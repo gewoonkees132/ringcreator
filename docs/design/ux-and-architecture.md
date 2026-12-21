@@ -914,7 +914,7 @@ Build order:
 
 ### 23. Decisions
 
-Decisions D40–D83, D96 and D97 are the owner's answers in the interview (the question number is in brackets). D84–D95 came out of the design sections, and D98–D103 out of the check of this document; they have no question number.
+Decisions D40–D83, D96 and D97 are the owner's answers in the interview (the question number is in brackets). D84–D95 came out of the design sections, and D98–D103 out of the check of this document; they have no question number. From D104 on, a decision is the owner's answer to a question of the M1 build, which numbers its questions from Q50.
 
 | No. | Decision | Changes or adds to |
 |---|---|---|
@@ -982,6 +982,7 @@ Decisions D40–D83, D96 and D97 are the owner's answers in the interview (the q
 | D101 | UK sizes end at Z½ (22.0 mm). Above that the UK field says so. | adds to D62 |
 | D102 | Only ring B carries own values: the shared design is ring A's. Shape, Width and Metal change ring A, and ring B with it wherever it has no value of its own. A control on a shared step that opens while ring B has its own value changes ring A only, until the step is left, the button in its line is used, or a change is undone or redone. | D9; adds to D84 |
 | D103 | The Look and Feel chips sort and dim; they never hide a card. Where nothing matches, all cards show. | D7 |
+| D104 [Q50] | Cloudflare is connected after build step 4a, as soon as the stage renders, so that the owner can open it on the Pixel 6 early. `server/` serves the files only from then on; `/api/prices` follows in build step 7a. Until the M1 review an unfinished app is on the workers.dev address. | adds to D82 |
 
 ### 24. Changes to the brief
 
