@@ -5,8 +5,8 @@
 // mean so far is put back on the canvas.
 
 import {
-  AddEquation, CustomBlending, FramebufferTexture, HalfFloatType, Mesh, NearestFilter, NoBlending, OneFactor,
-  OrthographicCamera, PlaneGeometry, Scene, ShaderMaterial, Vector2, WebGLRenderTarget,
+  AddEquation, ConstantAlphaFactor, CustomBlending, FramebufferTexture, HalfFloatType, Mesh, NearestFilter, NoBlending,
+  OneFactor, OrthographicCamera, PlaneGeometry, Scene, ShaderMaterial, Vector2, WebGLRenderTarget,
 } from '../vendor/three-r188/three.module.js';
 
 /**
@@ -37,7 +37,7 @@ const FRAGMENT = /* glsl */ `
 
 /**
  * @param {import('../vendor/three-r188/three.module.js').WebGLRenderer} renderer
- * @returns {{take: (index: number) => void, dispose: () => void} | null} null where the
+ * @returns {{take: (index: number) => void, show: (count: number) => void, dispose: () => void} | null} null where the
  *   graphics card cannot keep the sum (no float render targets): the picture then stays
  *   at one frame
  */
@@ -104,6 +104,27 @@ export function createBlender(renderer) {
       renderer.setRenderTarget(null);
       renderer.autoClear = autoClear;
     },
+    /**
+     * Puts the mean of the first `count` frames back on the canvas, after something else
+     * was drawn there (a small picture). Only while the canvas has the size it had then.
+     * @returns {boolean} false when there is nothing to put back
+     */
+    show(count) {
+      renderer.getDrawingBufferSize(size);
+      if (!sum || count < 1 || frame.image.width !== size.x || frame.image.height !== size.y) return false;
+      const autoClear = renderer.autoClear;
+      renderer.autoClear = false;
+      draw(sum.texture, 1 / count, NoBlending, null);
+      renderer.autoClear = autoClear;
+      return true;
+    },
+    /** The graphics card lost everything: what was kept is gone. */
+    forget() {
+      frame?.dispose();
+      sum?.dispose();
+      frame = null;
+      sum = null;
+    },
     dispose() {
       frame?.dispose();
       sum?.dispose();
@@ -111,6 +132,72 @@ export function createBlender(renderer) {
       material.dispose();
       frame = null;
       sum = null;
+    },
+  };
+}
+
+/**
+ * A cross-fade from one picture to the next (section 9: with "reduce motion" set, views
+ * cross-fade; so does the move to and from the flat Real size view). The picture on the
+ * canvas is kept, and laid over the frames that follow, fading out.
+ * @param {import('../vendor/three-r188/three.module.js').WebGLRenderer} renderer
+ * @returns {{keep: () => void, over: (share: number) => void, drop: () => void, dispose: () => void}}
+ */
+export function createFader(renderer) {
+  const camera = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const geometry = new PlaneGeometry(2, 2);
+  // The canvas becomes the kept picture × (1 − share) + what is on it × share.
+  const material = new ShaderMaterial({
+    uniforms: { map: { value: null }, scale: { value: 1 } },
+    vertexShader: VERTEX,
+    fragmentShader: FRAGMENT,
+    depthTest: false,
+    depthWrite: false,
+    blending: CustomBlending,
+    blendEquation: AddEquation,
+    blendSrc: OneFactor,
+    blendDst: ConstantAlphaFactor,
+  });
+  const quad = new Mesh(geometry, material);
+  quad.frustumCulled = false;
+  const scene = new Scene();
+  scene.add(quad);
+  const size = new Vector2();
+  let kept = null;
+
+  return {
+    /** Keeps the picture that was just drawn on the canvas. */
+    keep() {
+      renderer.getDrawingBufferSize(size);
+      if (!kept || kept.image.width !== size.x || kept.image.height !== size.y) {
+        kept?.dispose();
+        kept = new FramebufferTexture(size.x, size.y);
+      }
+      renderer.setRenderTarget(null);
+      renderer.copyFramebufferToTexture(kept);
+    },
+    /** Lays the kept picture over the canvas: `share` is how much of the new picture shows, from 0 to 1. */
+    over(share) {
+      renderer.getDrawingBufferSize(size);
+      if (!kept || kept.image.width !== size.x || kept.image.height !== size.y) return;
+      material.uniforms.map.value = kept;
+      material.uniforms.scale.value = 1 - share;
+      material.blendAlpha = share;
+      const autoClear = renderer.autoClear;
+      renderer.autoClear = false;
+      renderer.setRenderTarget(null);
+      renderer.render(scene, camera);
+      renderer.autoClear = autoClear;
+    },
+    drop() {
+      kept?.dispose();
+      kept = null;
+    },
+    dispose() {
+      kept?.dispose();
+      geometry.dispose();
+      material.dispose();
+      kept = null;
     },
   };
 }

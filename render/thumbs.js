@@ -1,0 +1,120 @@
+// The small pictures (design document, section 17, "One 3D context for everything"): the
+// starting designs, the shape cards, the metal rows, and with them the still and the
+// pictures for the sheet. Each is drawn by the stage's own scene, copied to a 2D canvas
+// and kept by content, so the same picture is never made twice. The stage draws one per
+// frame, never all at once.
+
+import { ringDesign } from '../core/design.js';
+import { standardProfile } from '../core/library.js';
+import { ringOf } from '../core/profile.js';
+import { suggestThickness } from '../core/suggest.js';
+import { composeView } from './views.js';
+
+const KEPT = 80; // pictures kept at the most
+
+/**
+ * @param {{
+ *   library: object, scene: object,
+ *   meshes: {mesh: Function},
+ *   rig: object,
+ *   draw: (job: () => HTMLCanvasElement) => Promise<HTMLCanvasElement>,
+ *   paint: (aim: object, size: number[], region: number[], ratio: number, lines?: number) => HTMLCanvasElement,
+ *   ratio: () => number,
+ * }} options `rig` is the rig the pictures are made with; `draw` runs a job in a frame of
+ *   its own; `paint` draws what the rig shows; `ratio` is the pixel ratio of the screen
+ */
+export function createThumbs({ library, scene, meshes, rig, draw, paint, ratio }) {
+  const kept = new Map(); // what was asked, as text → the picture
+  let line = Promise.resolve(); // one picture is made at a time
+
+  /** The rings of a request with their metals and finishes. */
+  function subjects(request) {
+    const { design } = request;
+    if (request.view === 'shapeCard') {
+      // "The standard shape at 5 mm wide and its suggested thickness", in the metal and finish of ring A.
+      const { width } = scene.views.shapeCard;
+      const ring = {
+        profile: standardProfile(library, request.shape),
+        width,
+        thickness: suggestThickness(request.shape, width, library),
+        diameter: library.sizes.average[0],
+      };
+      return { rings: [ring], looks: [ringDesign(design, 0)] };
+    }
+    return {
+      rings: design.rings.map((ring, index) => ringOf(design, index)),
+      looks: design.rings.map((ring, index) => ringDesign(design, index)),
+    };
+  }
+
+  async function make(request) {
+    const { rings, looks } = subjects(request);
+    const shot = composeView(request.view, {
+      rings,
+      front: request.front ?? 0,
+      layout: request.layout ?? 'laptop',
+      aspect: request.width / request.height,
+      pixelsPerMm: request.pixelsPerMm,
+      height: request.height,
+    }, scene, library);
+
+    // The picture in pixels, and the part of it that is kept: all of it, or the frame the camera fitted.
+    let scale = request.ratio ?? Math.min(ratio(), scene.slots.pixelRatio);
+    const share = request.crop ? shot.frame : [1, 1];
+    if (request.maxWidth && request.width * scale * share[0] > request.maxWidth) scale = request.maxWidth / (request.width * share[0]);
+    const size = [Math.max(1, Math.round(request.width * scale)), Math.max(1, Math.round(request.height * scale))];
+    const part = [Math.max(1, Math.round(size[0] * share[0])), Math.max(1, Math.round(size[1] * share[1]))];
+    const region = [Math.round((size[0] - part[0]) / 2), Math.round((size[1] - part[1]) / 2), part[0], part[1]];
+
+    // The meshes, one after the other: the worker keeps only the latest request for a slot.
+    const made = [];
+    for (const figure of shot.figures) {
+      if (figure.twin) continue;
+      const slot = rig.slots[figure.ring];
+      const ring = rings[figure.ring];
+      const whole = await meshes.mesh(slot.key, ring, 'rest');
+      const cut = figure.cut ? await meshes.mesh(`${slot.key}-cut`, ring, 'rest', { from: scene.views.cut.keep[0], to: scene.views.cut.keep[1] }) : null;
+      if (!whole || (figure.cut && !cut)) throw new Error('The mesh of a small picture was overtaken');
+      made.push({ slot, ring, look: looks[figure.ring], whole, cut });
+    }
+
+    const canvas = await draw(() => {
+      rig.slots.forEach((slot) => rig.clear(slot));
+      for (const { slot, ring, look, whole, cut } of made) {
+        rig.setMaterial(slot, look.metal, look.finish);
+        rig.put(slot, whole, ring, 'rest');
+        if (cut) rig.put(slot, cut, ring, 'rest');
+      }
+      rig.place(shot.figures, shot.aim.target, 0);
+      return paint(shot.aim, size, region, scale, scene.views[request.view]?.lines);
+    });
+    return { canvas, frame: shot.frame, size: shot.size ?? null };
+  }
+
+  return {
+    /**
+     * Makes a picture, or gives the one that was made before for the same request.
+     * @param {{view: string, design: object, shape?: string, front?: number, layout?: string,
+     *   width: number, height: number, ratio?: number, pixelsPerMm?: number, crop?: boolean,
+     *   maxWidth?: number, keep?: boolean}} request `width` and `height` in CSS pixels;
+     *   `ratio` the pixels per CSS pixel, by default the screen's, at most that of the slots;
+     *   `crop` cuts the picture to the frame the camera fitted; `keep: false` makes it anew
+     * @returns {Promise<{canvas: HTMLCanvasElement, frame: number[], size: number[] | null}>}
+     *   the canvas is shared by everyone who asked for this picture: show it, do not draw on it
+     */
+    picture(request) {
+      const key = JSON.stringify([request.view, request.shape, request.front, request.layout, request.width, request.height,
+        request.ratio ?? Math.min(ratio(), scene.slots.pixelRatio), request.pixelsPerMm, request.crop, request.maxWidth, request.design]);
+      if (request.keep !== false && kept.has(key)) return kept.get(key);
+      const result = line.then(() => make(request));
+      // A picture that failed does not hold up the next one.
+      line = result.catch(() => {});
+      if (request.keep !== false) {
+        kept.set(key, result);
+        result.catch(() => kept.delete(key));
+        if (kept.size > KEPT) kept.delete(kept.keys().next().value);
+      }
+      return result;
+    },
+  };
+}

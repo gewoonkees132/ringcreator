@@ -134,15 +134,23 @@ test('section 17: camera and views', () => {
     turn: 34, gap: { laptop: 2.4, phone: 1.6 }, fieldOfView: 20, elevation: 13, margin: { laptop: 1.2, phone: 1.1 },
   });
   // Each ring: the chosen ring turned 34°; the other about 80 mm behind it and 30 mm to the left.
-  assert.deepEqual(views.each, { turn: 34, behind: 80, left: 30 });
+  // "As the pair, aimed at the chosen ring": `shows` is 'chosen'. With 'both' the camera fits both rings (Q52).
+  assert.deepEqual(views.each, { turn: 34, behind: 80, left: 30, shows: 'chosen' });
   // Cut open: 2°, 78° round to the side and 8° up; the band's width takes 36 % of the stage (44 %).
   // "Half of the ring kept, the cut faces at the top and the bottom": from a quarter to three quarters of the circle.
   assert.deepEqual(views.cut, { keep: [0.25, 0.75], fieldOfView: 2, round: 78, up: 8, bandShare: { laptop: 0.36, phone: 0.44 } });
   // Shape card: the standard shape at 5 mm wide; 20°, 74° round and 14° up; twice the band's width across.
-  assert.deepEqual(views.shapeCard, { width: 5, fieldOfView: 20, round: 74, up: 14, bandWidthsAcross: 2 });
+  assert.deepEqual(views.shapeCard, { width: 5, fieldOfView: 20, round: 74, up: 14, bandWidthsAcross: 2, lines: views.shapeCard.lines });
   // Starting-design card: as the pair, margin 1.22. Metal row: ring A, turned 32°, margin 1.25.
   assert.deepEqual(views.designCard, { margin: 1.22 });
   assert.deepEqual(views.metalRow, { turn: 32, margin: 1.25 });
+});
+
+test('the cut face: the thickness of its lines, which the document does not give', () => {
+  // In CSS pixels, read off the approved pictures 09 and 15.
+  assert.deepEqual(scene.cut.line, { hatch: 1, outline: 1.25, apart: 4 });
+  // In a shape card the lines are thinner than on the stage, and never as thin as nothing.
+  assert.ok(scene.views.shapeCard.lines > 0 && scene.views.shapeCard.lines <= 1);
 });
 
 test('Real size: the numbers the document does not give', () => {
@@ -163,7 +171,7 @@ test('section 17: the shadows and the cut face', () => {
   });
   // "The cut colour #F6F4EF; hatching in drafting blue at 55 % opacity, at 45°, one line every 0.24 mm; a blue outline."
   assert.deepEqual(scene.cut, {
-    colour: '#F6F4EF', hatch: { colour: '#2F4A78', opacity: 0.55, angle: 45, every: 0.24 }, outline: '#2F4A78',
+    colour: '#F6F4EF', hatch: { colour: '#2F4A78', opacity: 0.55, angle: 45, every: 0.24 }, outline: '#2F4A78', line: scene.cut.line,
   });
 });
 
