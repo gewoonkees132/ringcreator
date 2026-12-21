@@ -1,0 +1,168 @@
+// What a solid has to be, checked on a mesh of triangles (design document, section 20,
+// "Solid"). The checks use the language's own Math: they judge the core, they are not part
+// of it.
+
+/** The three corners of triangle t as [ax, ay, az, bx, by, bz, cx, cy, cz]. */
+export function cornersOf(positions, indices, t) {
+  const out = new Array(9);
+  for (let k = 0; k < 3; k++) {
+    const p = 3 * indices[3 * t + k];
+    out[3 * k] = positions[p];
+    out[3 * k + 1] = positions[p + 1];
+    out[3 * k + 2] = positions[p + 2];
+  }
+  return out;
+}
+
+/** (B − A) × (C − A), not brought to length 1. */
+export function crossOf([ax, ay, az, bx, by, bz, cx, cy, cz]) {
+  const ux = bx - ax;
+  const uy = by - ay;
+  const uz = bz - az;
+  const vx = cx - ax;
+  const vy = cy - ay;
+  const vz = cz - az;
+  return [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
+}
+
+/**
+ * Every edge occurs once in each direction, and the mesh is one piece.
+ * @returns {{closed: boolean, edges: number, pieces: number, used: number}} `edges` counts
+ *   each edge once, `used` the points that a triangle uses
+ */
+export function topologyOf(indices, pointCount) {
+  const directed = new Set();
+  let closed = true;
+  const parent = new Int32Array(pointCount).map((_, index) => index);
+  const find = (a) => {
+    while (parent[a] !== a) {
+      parent[a] = parent[parent[a]];
+      a = parent[a];
+    }
+    return a;
+  };
+  const seen = new Uint8Array(pointCount);
+  for (let t = 0; t < indices.length; t += 3) {
+    for (let k = 0; k < 3; k++) {
+      const a = indices[t + k];
+      const b = indices[t + ((k + 1) % 3)];
+      const key = a * pointCount + b;
+      if (a === b || directed.has(key)) closed = false; // an edge twice in the same direction
+      directed.add(key);
+      parent[find(a)] = find(b);
+      seen[a] = 1;
+    }
+  }
+  for (const key of directed) {
+    const a = Math.floor(key / pointCount);
+    const b = key - a * pointCount;
+    if (!directed.has(b * pointCount + a)) closed = false; // an edge without its other side
+  }
+  let pieces = 0;
+  let used = 0;
+  for (let index = 0; index < pointCount; index++) {
+    if (!seen[index]) continue;
+    used += 1;
+    if (find(index) === index) pieces += 1;
+  }
+  return { closed, edges: directed.size / 2, pieces, used };
+}
+
+/**
+ * The measures of a mesh.
+ * @returns {{volume: number, leastArea: number, box: {min: number[], max: number[]}, leastRadius: number, mostRadius: number}}
+ *   the radii are distances from the z axis
+ */
+export function measuresOf(positions, indices) {
+  let six = 0;
+  let leastArea = Infinity;
+  for (let t = 0; t < indices.length / 3; t++) {
+    const c = cornersOf(positions, indices, t);
+    const [nx, ny, nz] = crossOf(c);
+    leastArea = Math.min(leastArea, Math.hypot(nx, ny, nz) / 2);
+    // A · (B × C)
+    six += c[0] * (c[4] * c[8] - c[5] * c[7]) + c[1] * (c[5] * c[6] - c[3] * c[8]) + c[2] * (c[3] * c[7] - c[4] * c[6]);
+  }
+  const min = [Infinity, Infinity, Infinity];
+  const max = [-Infinity, -Infinity, -Infinity];
+  let leastRadius = Infinity;
+  let mostRadius = 0;
+  for (let p = 0; p < positions.length; p += 3) {
+    for (let k = 0; k < 3; k++) {
+      min[k] = Math.min(min[k], positions[p + k]);
+      max[k] = Math.max(max[k], positions[p + k]);
+    }
+    const radius = Math.hypot(positions[p], positions[p + 1]);
+    leastRadius = Math.min(leastRadius, radius);
+    mostRadius = Math.max(mostRadius, radius);
+  }
+  return { volume: six / 6, leastArea, box: { min, max }, leastRadius, mostRadius };
+}
+
+/**
+ * How many triangles face inward. The band's outline bulges outward everywhere, so a
+ * triangle faces outward when its normal points away from the middle of the outline, in the
+ * plane through the axis in which the triangle lies.
+ * @param {(t: number) => number[]} [normalOf] the normal to judge; the triangle's own by default
+ */
+export function inwardFacing(positions, indices, { diameter, width, thickness }, normalOf) {
+  const middleRadius = diameter / 2 + thickness / 2;
+  let inward = 0;
+  for (let t = 0; t < indices.length / 3; t++) {
+    const c = cornersOf(positions, indices, t);
+    const [nx, ny, nz] = normalOf ? normalOf(t) : crossOf(c);
+    const x = (c[0] + c[3] + c[6]) / 3;
+    const y = (c[1] + c[4] + c[7]) / 3;
+    const z = (c[2] + c[5] + c[8]) / 3;
+    const radius = Math.hypot(x, y);
+    const away = (radius - middleRadius) * ((nx * x + ny * y) / radius) + (z - width / 2) * nz;
+    if (!(away > 0)) inward += 1;
+  }
+  return inward;
+}
+
+/**
+ * Reads a binary STL.
+ * @param {Uint8Array} bytes
+ * @returns {{header: Uint8Array, count: number, normals: Float32Array, corners: Float32Array, attributes: number[]}}
+ *   `corners` holds nine numbers per triangle, `normals` three
+ */
+export function readStl(bytes) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const count = view.getUint32(80, true);
+  const normals = new Float32Array(3 * count);
+  const corners = new Float32Array(9 * count);
+  const attributes = [];
+  for (let t = 0; t < count; t++) {
+    const at = 84 + 50 * t;
+    for (let k = 0; k < 3; k++) normals[3 * t + k] = view.getFloat32(at + 4 * k, true);
+    for (let k = 0; k < 9; k++) corners[9 * t + k] = view.getFloat32(at + 12 + 4 * k, true);
+    attributes.push(view.getUint16(at + 48, true));
+  }
+  return { header: bytes.subarray(0, 80), count, normals, corners, attributes };
+}
+
+/**
+ * Makes one mesh of loose triangles: corners with exactly the same three numbers are one point.
+ * @param {Float32Array} corners nine numbers per triangle
+ * @returns {{positions: number[], indices: Uint32Array}}
+ */
+export function weld(corners) {
+  const known = new Map();
+  const positions = [];
+  const indices = new Uint32Array(corners.length / 3);
+  for (let c = 0; c < corners.length / 3; c++) {
+    const x = corners[3 * c];
+    const y = corners[3 * c + 1];
+    const z = corners[3 * c + 2];
+    const key = `${x},${y},${z}`;
+    let index = known.get(key);
+    if (index === undefined) {
+      index = positions.length / 3;
+      known.set(key, index);
+      positions.push(x, y, z);
+    }
+    indices[c] = index;
+  }
+  return { positions, indices };
+}
