@@ -1,0 +1,394 @@
+// The design in words (design document, section 13 and the places it points to: the rail
+// of section 2, the starting designs of 3.1, Done of 3.6, the link dialog of section 8, the
+// screen-reader sentence of section 11, the sentence for the two numbers of 3.3). Every
+// expected value is a sentence copied from the document, in English and in Dutch.
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { loadLibrary } from './helpers/library.js';
+import { firstDesign } from '../core/design.js';
+import { applyOperation } from '../core/ops.js';
+import { standardProfile } from '../core/library.js';
+import {
+  fill, formatNumber, formatMm, formatShort, formatDiameter, formatEuro, formatDate,
+  ringName, metalName, railLines, designCardLine, doneLines, otherRingLine, readerSentence,
+  linkCardLines, alsoLine, undoLine, redoLine, feelSentence,
+} from '../core/describe.js';
+
+const words = (language) => JSON.parse(readFileSync(new URL(`../i18n/${language}.json`, import.meta.url), 'utf8'));
+const en = words('en');
+const nl = words('nl');
+const library = loadLibrary();
+
+const apply = (design, name, args) => applyOperation(design, name, args, library).design;
+const own = (design, property, value) => apply(design, 'overrideRing', { ring: 1, property, value });
+const named = (design, ring, name) => apply(design, 'setName', { ring, name });
+
+const classic = firstDesign(library);
+const single = firstDesign(library, 1);
+// The pair of the mockups: the Classic pair with a wider ring B.
+const pair = own(classic, 'width', 5);
+// Ring B with everything of its own, as on Done (section 13).
+const everything = (() => {
+  let design = own(pair, 'thickness', 2);
+  design = own(design, 'profile', standardProfile(library, 'flat'));
+  design = own(design, 'metal', 'platinum-950');
+  return own(design, 'finish', 'matte');
+})();
+// Ring B wider, flat and platinum, as in the screen-reader sentence and the link dialog.
+const flatPlatinum = own(own(pair, 'profile', standardProfile(library, 'flat')), 'metal', 'platinum-950');
+const tunedB = own(classic, 'profile', { ...standardProfile(library, 'court'), dome: 0.4 });
+
+// ── Patterns and numbers ────────────────────────────────────────────────────
+
+test('a pattern gets its values; a placeholder without one is a mistake of the caller', () => {
+  assert.equal(fill('{a} and {b} mm', { a: '4.0', b: '5.0' }), '4.0 and 5.0 mm');
+  assert.equal(fill('{value} mm', { value: 4 }), '4 mm');
+  assert.equal(fill('{x}{x}', { x: 'a' }), 'aa');
+  assert.throws(() => fill('{a} and {b} mm', { a: '4.0' }));
+});
+
+test('numbers with the decimal sign of the language (section 13)', () => {
+  assert.equal(formatNumber(1080.5, 1, en), '1,080.5');
+  assert.equal(formatNumber(1080.5, 1, nl), '1.080,5');
+  assert.equal(formatNumber(1234567, 0, en), '1,234,567');
+  assert.equal(formatNumber(999, 2, nl), '999,00');
+  assert.equal(formatNumber(0.05, 1, en), '0.1', 'a half rounds up');
+});
+
+test('a width or thickness has one decimal: "4.0 × 1.7 mm"', () => {
+  assert.equal(formatMm(4, en), '4.0');
+  assert.equal(formatMm(4, nl), '4,0');
+  assert.equal(formatMm(1.7, nl), '1,7');
+  assert.equal(formatMm(10, en), '10.0');
+});
+
+test('in running text the shortest way: "4 mm", "2.5 mm"', () => {
+  assert.equal(formatShort(4, en), '4');
+  assert.equal(formatShort(2.5, en), '2.5');
+  assert.equal(formatShort(2.5, nl), '2,5');
+  assert.equal(formatShort(17.25, nl), '17,25');
+});
+
+test('a size: one decimal, or two where the second is not a zero (section 5)', () => {
+  assert.equal(formatDiameter(17.5, en), '17.5');
+  assert.equal(formatDiameter(17.25, en), '17.25');
+  assert.equal(formatDiameter(18.14, en), '18.14');
+  assert.equal(formatDiameter(20, en), '20.0');
+  assert.equal(formatDiameter(17.25, nl), '17,25');
+  assert.equal(formatDiameter(17.5, nl), '17,5');
+});
+
+test('euro: English "€1,080", Dutch "€ 1.080" (section 7)', () => {
+  assert.equal(formatEuro(750, en), '€750');
+  assert.equal(formatEuro(1080, en), '€1,080');
+  assert.equal(formatEuro(750, nl), '€ 750');
+  assert.equal(formatEuro(1080, nl), '€ 1.080');
+  assert.equal(formatEuro(109.47, en, 2), '€109.47');
+  assert.equal(formatEuro(109.47, nl, 2), '€ 109,47');
+});
+
+test('a date: "21 December 2026" (section 3.6), also from an ISO text as it stands', () => {
+  assert.equal(formatDate({ year: 2026, month: 12, day: 21 }, en), '21 December 2026');
+  assert.equal(formatDate({ year: 2026, month: 12, day: 21 }, nl), '21 december 2026');
+  assert.equal(formatDate('2026-12-14T23:59:00Z', en), '14 December 2026');
+  // The first ten characters as they stand: no time zone moves the day.
+  assert.equal(formatDate('2026-12-21T06:10:00Z', nl), '21 december 2026');
+});
+
+// ── Names ───────────────────────────────────────────────────────────────────
+
+test('a ring without a name: "Ring A" on a label, "ring A" in a sentence', () => {
+  assert.equal(ringName(classic, 0, en, 'label'), 'Ring A');
+  assert.equal(ringName(classic, 1, en, 'label'), 'Ring B');
+  assert.equal(ringName(classic, 1, en, 'inline'), 'ring B');
+  assert.equal(ringName(classic, 1, en, 'start'), 'Ring B');
+  assert.equal(ringName(classic, 1, nl, 'inline'), 'ring B');
+});
+
+test('a ring with a name: "Sam" on a label, "Sam\'s ring" in a sentence (sections 3.5 and 13)', () => {
+  const sam = named(classic, 0, 'Sam');
+  assert.equal(ringName(sam, 0, en, 'label'), 'Sam');
+  assert.equal(ringName(sam, 0, en, 'inline'), "Sam's ring");
+  assert.equal(ringName(sam, 0, nl, 'inline'), 'de ring van Sam');
+  assert.equal(ringName(sam, 0, en, 'start'), "Sam's ring");
+  assert.equal(ringName(sam, 0, nl, 'start'), 'De ring van Sam');
+  assert.equal(ringName(sam, 1, nl, 'label'), 'Ring B');
+});
+
+test('one ring without a name is "the ring" in a sentence', () => {
+  assert.equal(ringName(single, 0, en, 'inline'), 'the ring');
+  assert.equal(ringName(single, 0, nl, 'inline'), 'de ring');
+  assert.equal(ringName(single, 0, en, 'start'), 'The ring');
+  assert.equal(ringName(single, 0, nl, 'start'), 'De ring');
+  assert.equal(ringName(single, 0, en, 'label'), 'Ring A');
+});
+
+test('a metal: its family with the karat of a gold', () => {
+  assert.equal(metalName('gold-yellow-14k', library, en), 'yellow gold, 14 karat');
+  assert.equal(metalName('gold-yellow-14k', library, en, true), 'Yellow gold, 14 karat');
+  assert.equal(metalName('gold-white-18k', library, nl), 'witgoud, 18 karaat');
+  assert.equal(metalName('platinum-950', library, en), 'platinum');
+  assert.equal(metalName('platinum-950', library, nl, true), 'Platina');
+});
+
+// ── The rail (section 2) ────────────────────────────────────────────────────
+
+test('the rail of the Classic pair: "A pair · Classic", "Rounded all round", "4.0 × 1.7 mm", "Yellow gold, 14 karat"', () => {
+  assert.deepEqual(railLines(classic, library, en), {
+    start: 'A pair · Classic',
+    shape: 'Rounded all round',
+    width: '4.0 × 1.7 mm',
+    metal: 'Yellow gold, 14 karat',
+    each: '17.5 and 20.0 mm',
+  });
+  assert.deepEqual(railLines(classic, library, nl), {
+    start: 'Een paar · Klassiek',
+    shape: 'Rondom bol',
+    width: '4,0 × 1,7 mm',
+    metal: 'Geelgoud, 14 karaat',
+    each: '17,5 en 20,0 mm',
+  });
+});
+
+test('the rail names the design only while its card shows as chosen', () => {
+  assert.equal(railLines(apply(classic, 'setWidth', { width: 4.5 }), library, en).start, 'A pair');
+  assert.equal(railLines(apply(classic, 'startFrom', { design: 'soft' }), library, en).start, 'A pair · Soft');
+  assert.equal(railLines(single, library, en).start, 'One ring · Classic');
+  assert.equal(railLines(single, library, nl).start, 'Eén ring · Klassiek');
+});
+
+test('Each ring on the rail: the sizes, then what differs', () => {
+  assert.equal(railLines(pair, library, en).each, '17.5 and 20.0 mm · width differs');
+  assert.equal(railLines(pair, library, nl).each, '17,5 en 20,0 mm · breedte verschilt');
+  const two = own(pair, 'metal', 'platinum-950');
+  assert.equal(railLines(two, library, en).each, '17.5 and 20.0 mm · width and metal differ');
+  assert.equal(railLines(two, library, nl).each, '17,5 en 20,0 mm · breedte en metaal verschillen');
+  const three = own(two, 'finish', 'matte');
+  assert.equal(railLines(three, library, en).each, '17.5 and 20.0 mm · 3 things differ');
+  assert.equal(railLines(three, library, nl).each, '17,5 en 20,0 mm · 3 dingen verschillen');
+  assert.equal(railLines(single, library, en).each, '17.5 mm');
+  const sized = apply(classic, 'setSize', { ring: 0, diameter: 17.25, method: 'known' });
+  assert.equal(railLines(sized, library, en).each, '17.25 and 20.0 mm');
+});
+
+test('Shape, Width and Metal give ring A\'s value and add "B differs" where ring B has its own (D102)', () => {
+  const rail = railLines(pair, library, en);
+  assert.equal(rail.shape, 'Rounded all round');
+  assert.equal(rail.width, '4.0 × 1.7 mm · B differs');
+  assert.equal(rail.metal, 'Yellow gold, 14 karat');
+  assert.equal(railLines(pair, library, nl).width, '4,0 × 1,7 mm · B wijkt af');
+  // A thickness of its own counts on Width, a finish on Metal, a fine-tuning on Shape.
+  assert.equal(railLines(own(classic, 'thickness', 2), library, en).width, '4.0 × 1.7 mm · B differs');
+  assert.equal(railLines(own(classic, 'finish', 'matte'), library, en).metal, 'Yellow gold, 14 karat · B differs');
+  assert.equal(railLines(tunedB, library, en).shape, 'Rounded all round · B differs');
+  assert.equal(railLines(tunedB, library, en).width, '4.0 × 1.7 mm');
+});
+
+test('on the rail a name takes the place of B: "Robin differs" (section 13)', () => {
+  const robin = named(pair, 1, 'Robin');
+  assert.equal(railLines(robin, library, en).width, '4.0 × 1.7 mm · Robin differs');
+  assert.equal(railLines(robin, library, nl).width, '4,0 × 1,7 mm · Robin wijkt af');
+});
+
+// ── The starting designs (sections 3.1 and 13) ──────────────────────────────
+
+test('the line of each starting design, from the numbers of the library', () => {
+  assert.equal(designCardLine('classic', 2, library, en), 'Softly rounded, 4 mm, yellow gold');
+  assert.equal(designCardLine('classic', 2, library, nl), 'Zacht gebold, 4 mm, geelgoud');
+  assert.equal(designCardLine('slim', 2, library, en), 'Narrow and light, 2.5 mm, rose gold');
+  assert.equal(designCardLine('slim', 2, library, nl), 'Smal en licht, 2,5 mm, roségoud');
+  assert.equal(designCardLine('flat', 2, library, en), 'Flat and crisp, 5 mm, platinum');
+  assert.equal(designCardLine('flat', 2, library, nl), 'Vlak en strak, 5 mm, platina');
+  assert.equal(designCardLine('soft', 2, library, en), 'Low dome, 3 and 5 mm, yellow gold');
+  assert.equal(designCardLine('soft', 2, library, nl), 'Laag gebold, 3 en 5 mm, geelgoud');
+  assert.equal(designCardLine('bold', 2, library, en), 'High dome, 6 mm, yellow gold');
+  assert.equal(designCardLine('ridge', 2, library, en), 'Two slopes and a ridge, 4 mm, white gold');
+  assert.equal(designCardLine('ridge', 2, library, nl), 'Twee schuine vlakken met een rug, 4 mm, witgoud');
+});
+
+test('Soft as one ring: "Low dome, 3 mm, yellow gold" (section 13, one ring)', () => {
+  assert.equal(designCardLine('soft', 1, library, en), 'Low dome, 3 mm, yellow gold');
+  assert.equal(designCardLine('soft', 1, library, nl), 'Laag gebold, 3 mm, geelgoud');
+  assert.equal(designCardLine('classic', 1, library, en), 'Softly rounded, 4 mm, yellow gold');
+});
+
+// ── Done (sections 3.6 and 13) ──────────────────────────────────────────────
+
+test('Done on a phone: ring A\'s shape, sizes and metal, then what ring B has of its own', () => {
+  assert.deepEqual(doneLines(everything, library, en), [
+    'Rounded all round · 4.0 × 1.7 mm · yellow gold, 14 karat',
+    'Ring B: 5.0 mm wide · 2.0 mm thick · Flat · platinum · matte',
+  ]);
+  assert.deepEqual(doneLines(everything, library, nl), [
+    'Rondom bol · 4,0 × 1,7 mm · geelgoud, 14 karaat',
+    'Ring B: 5,0 mm breed · 2,0 mm dik · Vlak · platina · mat',
+  ]);
+  assert.deepEqual(doneLines(pair, library, en), [
+    'Rounded all round · 4.0 × 1.7 mm · yellow gold, 14 karat',
+    'Ring B: 5.0 mm wide',
+  ]);
+});
+
+test('Done when ring B has nothing of its own, a fine-tuning only, or there is one ring', () => {
+  assert.equal(doneLines(classic, library, en)[1], 'Ring B: the same design');
+  assert.equal(doneLines(classic, library, nl)[1], 'Ring B: hetzelfde ontwerp');
+  assert.equal(doneLines(tunedB, library, en)[1], 'Ring B: shape fine-tuned differently');
+  assert.equal(doneLines(tunedB, library, nl)[1], 'Ring B: vorm anders verfijnd');
+  assert.deepEqual(doneLines(single, library, en), ['Rounded all round · 4.0 × 1.7 mm · yellow gold, 14 karat']);
+});
+
+test('Done with a name for ring B: as section 13 writes the same line with a name, "Sam\'s ring: 4.0 mm wide"', () => {
+  const robin = named(pair, 1, 'Robin');
+  assert.equal(doneLines(robin, library, en)[1], "Robin's ring: 5.0 mm wide");
+  assert.equal(doneLines(robin, library, nl)[1], 'De ring van Robin: 5,0 mm breed');
+  assert.equal(doneLines(named(classic, 1, 'Robin'), library, nl)[1], 'De ring van Robin: hetzelfde ontwerp');
+  assert.equal(readerSentence(robin, library, en),
+    "Two rings, rounded all round, 4 mm wide, yellow gold. Robin's ring: 5 mm wide.");
+});
+
+// ── Each ring: the other ring's value (sections 3.5 and 13) ─────────────────
+
+test('the other ring\'s value in an open row', () => {
+  const lines = (design, language) => ['width', 'thickness', 'profile', 'metal', 'finish']
+    .map((property) => otherRingLine(design, 0, property, library, language));
+  assert.deepEqual(lines(everything, en), [
+    'Ring A: 4.0 mm wide', 'Ring A: 1.7 mm thick', 'Ring A: Rounded all round',
+    'Ring A: yellow gold, 14 karat', 'Ring A: polished',
+  ]);
+  assert.deepEqual(lines(everything, nl), [
+    'Ring A: 4,0 mm breed', 'Ring A: 1,7 mm dik', 'Ring A: Rondom bol',
+    'Ring A: geelgoud, 14 karaat', 'Ring A: gepolijst',
+  ]);
+  assert.equal(otherRingLine(everything, 1, 'width', library, en), 'Ring B: 5.0 mm wide');
+  assert.equal(otherRingLine(everything, 1, 'metal', library, nl), 'Ring B: platina');
+});
+
+test('with names: "Sam\'s ring: 4.0 mm wide", "De ring van Sam: 4,0 mm breed" (section 13)', () => {
+  const sam = named(pair, 0, 'Sam');
+  assert.equal(otherRingLine(sam, 0, 'width', library, en), "Sam's ring: 4.0 mm wide");
+  assert.equal(otherRingLine(sam, 0, 'width', library, nl), 'De ring van Sam: 4,0 mm breed');
+});
+
+// ── The screen-reader sentence (sections 11 and 13) ─────────────────────────
+
+test('for screen readers: the design, then what ring B has of its own', () => {
+  assert.equal(readerSentence(flatPlatinum, library, en),
+    'Two rings, rounded all round, 4 mm wide, yellow gold. Ring B: 5 mm wide, flat, platinum.');
+  assert.equal(readerSentence(flatPlatinum, library, nl),
+    'Twee ringen, rondom bol, 4 mm breed, geelgoud. Ring B: 5 mm breed, vlak, platina.');
+  assert.equal(readerSentence(classic, library, en), 'Two rings, rounded all round, 4 mm wide, yellow gold.');
+  assert.equal(readerSentence(single, library, en), 'One ring, rounded all round, 4 mm wide, yellow gold.');
+  assert.equal(readerSentence(single, library, nl), 'Eén ring, rondom bol, 4 mm breed, geelgoud.');
+});
+
+test('for screen readers, every own value in the order of the Done line', () => {
+  assert.equal(readerSentence(everything, library, en),
+    'Two rings, rounded all round, 4 mm wide, yellow gold. Ring B: 5 mm wide, 2 mm thick, flat, platinum, matte.');
+  assert.equal(readerSentence(tunedB, library, en),
+    'Two rings, rounded all round, 4 mm wide, yellow gold. Ring B: shape fine-tuned differently.');
+  const slim = apply(classic, 'startFrom', { design: 'slim' });
+  assert.equal(readerSentence(slim, library, nl), 'Twee ringen, rondom bol, 2,5 mm breed, roségoud.');
+});
+
+// ── The link dialog (sections 8 and 13) ─────────────────────────────────────
+
+test('the three lines of a card, with two values where the rings differ', () => {
+  assert.deepEqual(linkCardLines(flatPlatinum, library, en),
+    ['Yellow gold, 14 karat · platinum', '4.0 and 5.0 mm wide', 'Rounded all round · Flat']);
+  assert.deepEqual(linkCardLines(flatPlatinum, library, nl),
+    ['Geelgoud, 14 karaat · platina', '4,0 en 5,0 mm breed', 'Rondom bol · Vlak']);
+  assert.deepEqual(linkCardLines(classic, library, en), ['Yellow gold, 14 karat', '4.0 mm wide', 'Rounded all round']);
+  assert.deepEqual(linkCardLines(single, library, nl), ['Geelgoud, 14 karaat', '4,0 mm breed', 'Rondom bol']);
+  // A fine-tuning of its own is the same shape on the card.
+  assert.equal(linkCardLines(tunedB, library, en)[2], 'Rounded all round');
+});
+
+test('the fourth line: whatever else differs', () => {
+  const all = ['thickness', 'tuning', 'finish', 'sizes', 'names', 'count'];
+  assert.equal(alsoLine(all, en), 'also different: thickness, fine-tuning, finish, sizes, names, number of rings');
+  assert.equal(alsoLine(all, nl), 'ook anders: dikte, verfijning, afwerking, maten, namen, aantal ringen');
+  assert.equal(alsoLine(['finish', 'sizes'], en), 'also different: finish, sizes');
+});
+
+// ── Undo and redo (sections 8 and 13) ───────────────────────────────────────
+
+test('undo names the property, the ring when it was one ring\'s, and the value it went back to', () => {
+  assert.equal(undoLine({ property: 'width', ring: null }, classic, library, en), 'Undone: width back to 4.0 mm');
+  assert.equal(undoLine({ property: 'width', ring: null }, classic, library, nl), 'Ongedaan gemaakt: breedte terug naar 4,0 mm');
+  assert.equal(undoLine({ property: 'width', ring: 1 }, pair, library, en), 'Undone: width of ring B back to 5.0 mm');
+  assert.equal(undoLine({ property: 'width', ring: 1 }, pair, library, nl), 'Ongedaan gemaakt: breedte van ring B terug naar 5,0 mm');
+  // Without a ring, ring A's value: the shared control changed ring A.
+  assert.equal(undoLine({ property: 'width', ring: null }, pair, library, en), 'Undone: width back to 4.0 mm');
+  assert.equal(undoLine({ property: 'thickness', ring: null }, classic, library, en), 'Undone: thickness back to 1.7 mm');
+  assert.equal(undoLine({ property: 'metal', ring: null }, classic, library, en), 'Undone: metal back to yellow gold, 14 karat');
+  assert.equal(undoLine({ property: 'finish', ring: 1 }, everything, library, en), 'Undone: finish of ring B back to matte');
+  assert.equal(undoLine({ property: 'profile', ring: 1 }, everything, library, en), 'Undone: shape of ring B back to Flat');
+  assert.equal(undoLine({ property: 'size', ring: 1 }, classic, library, en), 'Undone: size of ring B back to 20.0 mm');
+});
+
+test('undo: fine-tuning and a name get no value; the number of rings and a whole design', () => {
+  assert.equal(undoLine({ property: 'tuning', ring: null }, classic, library, en), 'Undone: fine-tuning is back');
+  assert.equal(undoLine({ property: 'tuning', ring: null }, classic, library, nl), 'Ongedaan gemaakt: verfijning is terug');
+  assert.equal(undoLine({ property: 'name', ring: 1 }, classic, library, en), 'Undone: the name of ring B is as it was');
+  assert.equal(undoLine({ property: 'name', ring: 1 }, classic, library, nl), 'Ongedaan gemaakt: de naam van ring B is weer zoals hij was');
+  assert.equal(undoLine({ property: 'count', ring: null }, classic, library, en), 'Undone: ring B is back');
+  assert.equal(undoLine({ property: 'count', ring: null }, classic, library, nl), 'Ongedaan gemaakt: ring B is terug');
+  assert.equal(undoLine({ property: 'count', ring: null }, single, library, en), 'Undone: one ring again');
+  assert.equal(undoLine({ property: 'count', ring: null }, single, library, nl), 'Ongedaan gemaakt: weer één ring');
+  assert.equal(undoLine({ property: 'design', ring: null }, classic, library, en), 'Undone: your design is back');
+  assert.equal(undoLine({ property: 'design', ring: null }, classic, library, nl), 'Ongedaan gemaakt: je ontwerp is terug');
+});
+
+test('undo with a name: the ring in a sentence is "Robin\'s ring"', () => {
+  const robin = named(pair, 1, 'Robin');
+  assert.equal(undoLine({ property: 'width', ring: 1 }, robin, library, en), "Undone: width of Robin's ring back to 5.0 mm");
+  assert.equal(undoLine({ property: 'width', ring: 1 }, robin, library, nl), 'Ongedaan gemaakt: breedte van de ring van Robin terug naar 5,0 mm');
+});
+
+test('redo names the property and its new value in the same way', () => {
+  const wider = apply(classic, 'setWidth', { width: 4.5 });
+  assert.equal(redoLine({ property: 'width', ring: null }, wider, library, en), 'Redone: width 4.5 mm');
+  assert.equal(redoLine({ property: 'width', ring: null }, wider, library, nl), 'Opnieuw gedaan: breedte 4,5 mm');
+  assert.equal(redoLine({ property: 'width', ring: 1 }, pair, library, en), 'Redone: width of ring B 5.0 mm');
+  assert.equal(redoLine({ property: 'width', ring: 1 }, pair, library, nl), 'Opnieuw gedaan: breedte van ring B 5,0 mm');
+  assert.equal(redoLine({ property: 'tuning', ring: null }, classic, library, en), 'Redone: fine-tuning');
+  assert.equal(redoLine({ property: 'tuning', ring: null }, classic, library, nl), 'Opnieuw gedaan: verfijning');
+  assert.equal(redoLine({ property: 'name', ring: 1 }, classic, library, en), 'Redone: the name of ring B');
+  assert.equal(redoLine({ property: 'name', ring: 1 }, classic, library, nl), 'Opnieuw gedaan: de naam van ring B');
+  assert.equal(redoLine({ property: 'count', ring: null }, single, library, en), 'Redone: one ring');
+  assert.equal(redoLine({ property: 'count', ring: null }, single, library, nl), 'Opnieuw gedaan: één ring');
+  assert.equal(redoLine({ property: 'count', ring: null }, classic, library, en), 'Redone: a pair');
+  assert.equal(redoLine({ property: 'count', ring: null }, classic, library, nl), 'Opnieuw gedaan: een paar');
+  assert.equal(redoLine({ property: 'design', ring: null }, classic, library, en), 'Redone: the new design');
+  assert.equal(redoLine({ property: 'design', ring: null }, classic, library, nl), 'Opnieuw gedaan: het nieuwe ontwerp');
+  assert.equal(redoLine({ property: 'size', ring: 0 }, apply(classic, 'setSize', { ring: 0, diameter: 18.14, method: 'known' }), library, en),
+    'Redone: size of ring A 18.14 mm');
+});
+
+test('a fine-tuning of one ring names the ring, as a width of one ring does', () => {
+  assert.equal(undoLine({ property: 'tuning', ring: 1 }, tunedB, library, en), 'Undone: fine-tuning of ring B is back');
+  assert.equal(undoLine({ property: 'tuning', ring: 1 }, tunedB, library, nl), 'Ongedaan gemaakt: verfijning van ring B is terug');
+  assert.equal(redoLine({ property: 'tuning', ring: 1 }, tunedB, library, en), 'Redone: fine-tuning of ring B');
+  assert.equal(redoLine({ property: 'tuning', ring: 1 }, tunedB, library, nl), 'Opnieuw gedaan: verfijning van ring B');
+});
+
+// ── The sentence for the two numbers (sections 3.3 and 13) ──────────────────
+
+test('the sentence for width and thickness starts with the numbers', () => {
+  assert.equal(feelSentence(4, 1.7, 'court', library, en),
+    '4 mm wide and 1.7 mm thick: a balanced band that feels solid without being heavy.');
+  assert.equal(feelSentence(4, 1.7, 'court', library, nl),
+    '4 mm breed en 1,7 mm dik: een ring in balans, stevig zonder zwaar te zijn.');
+  // Ridge, 2.5 mm: the suggestion is 1.2 + 0.2 × 2.5 = 1.7, so 1.5 is 0.2 under it: light.
+  assert.equal(feelSentence(2.5, 1.5, 'knife-edge', library, en),
+    '2.5 mm wide and 1.5 mm thick: a fine, light band that you hardly feel.');
+  // Half-round, 6 mm: the suggestion is 0.9 + 0.25 × 6 = 2.4, so 2.6 is 0.2 over it: solid.
+  assert.equal(feelSentence(6, 2.6, 'half-round', library, en),
+    '6 mm wide and 2.6 mm thick: a bold, heavy band that is meant to be seen.');
+});
+
+test('under 1.5 mm the warning takes the sentence\'s place', () => {
+  assert.equal(feelSentence(4, 1.4, 'court', library, en), null);
+});
