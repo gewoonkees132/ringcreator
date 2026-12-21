@@ -34,6 +34,11 @@ To see many at once, make a contact sheet (ImageMagick is installed):
 magick montage .scratch/screenshots/metal-*-laptop.png -tile 4x -geometry 640x400+4+4 .scratch/screenshots/sheet-metals.png
 ```
 
+Two things in `index.html` are made, and `npm test` says when they are out of date:
+
+- the list of modules, after a module was added or an import changed: `npm run preload`;
+- the two first stills in `ui/stills/`, after a change to the Classic pair, the stage or the camera: `node tools/stills.mjs`. Look at both files afterwards.
+
 ## A new state needs a new shot
 
 Add an entry to `SHOTS` in `tools/shots.mjs`: a `name`, and `prepare`, the body of an async function that runs in the page once the app is ready, with `app` in scope. The page's handle is the export of `main.js`:
@@ -43,7 +48,7 @@ Add an entry to `SHOTS` in `tools/shots.mjs`: a `name`, and `prepare`, the body 
 - `app.model`: what the interface does: `next()`, `goTo(step)`, `toggleTag(tag)`, `toggleCut()`, `undo()`, `startAgain()`, `setLanguage(language)`.
 - `app.stage.whenStill()`: resolves when every mesh is in and the picture at rest is finished. The screenshot script awaits it after `prepare`.
 
-A shot is in English unless it has `language: 'nl'`, and `layouts` gives it windows of its own.
+A shot is in English unless it has `language: 'nl'`, and `layouts` gives it windows of its own, `query` adds to the address, and `still: false` is for a page without the stage. The failure states are `--only fail-`; `?speed` in the address shows how fast the app is on that device.
 
 A design changes only through the named operations of `core/ops.js`; the helper `change([name, args], …)` in `tools/shots.mjs` commits them in the page. A path of the page's own modules inside such a script must not stand in a literal `import('…')`: the import rules read the tool's source and would take it for the tool's import. Keep the path in a constant, as both tools do.
 

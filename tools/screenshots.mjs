@@ -36,7 +36,7 @@ const out = values.out ? resolve(values.out) : fileURLToPath(new URL('../.scratc
 const APP = '/main.js';
 
 // Runs in the page: wait for the app, set up the shot, wait for the picture at rest.
-const script = ({ prepare, language = 'en' }) => `(async () => {
+const script = ({ prepare, language = 'en', still = true }) => `(async () => {
   const { app } = await import(${JSON.stringify(APP)});
   await app.ready;
   await app.model.setLanguage(${JSON.stringify(language)});
@@ -47,7 +47,7 @@ ${prepare}
   // The small pictures on the cards come one per frame.
   const bare = () => [...document.querySelectorAll('.card-picture:empty, .row-picture:empty')].some((slot) => slot.offsetParent);
   while (bare()) await new Promise((done) => { setTimeout(done, 20); });
-  await app.stage.whenStill();
+  ${still ? 'await app.stage.whenStill();' : ''}
 })()`;
 
 const failures = [];

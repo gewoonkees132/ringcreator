@@ -81,7 +81,8 @@ const DESIGNS = ['classic', 'slim', 'flat', 'soft', 'bold', 'ridge'];
  * One entry per picture. `prepare` is the body of an async function that runs in the
  * page once the app is ready, with `app` in scope; empty means the page as it opens.
  * `query` is added to the page's address, `language` is English unless it says otherwise,
- * and `layouts` gives a shot windows of its own instead of the two of LAYOUTS.
+ * and `layouts` gives a shot windows of its own instead of the two of LAYOUTS. `still: false`
+ * is for a shot without the stage, which would never come to rest.
  */
 export const SHOTS = [
   // The page as it opens: the Classic pair.
@@ -182,6 +183,13 @@ export const SHOTS = [
   { name: 'done-one-nl', language: 'nl', prepare: `${change(['setRingCount', { count: 1 }], ['setName', { ring: 0, name: 'Sam' }])} ${GO(5)} ${DOWN}` },
   { name: 'small-done-nl', language: 'nl', layouts: SMALL, prepare: `${NAMES} ${GO(5)}` },
   { name: 'small-done-end-nl', language: 'nl', layouts: SMALL, prepare: `${NAMES} ${FLAT_B} ${GO(5)} ${DOWN}` },
+  // The failure states and the readout (build step 8a).
+  { name: 'fail-no3d', still: false, prepare: 'app.setNo3d(true);' },
+  { name: 'fail-no3d-again-nl', language: 'nl', still: false, prepare: "app.setNo3d(true, () => {}); app.model.notice(app.model.words.t('message.copied'));" },
+  { name: 'fail-storage', prepare: "app.model.notice(app.model.words.t('message.storage'), { stays: true });" },
+  { name: 'small-fail-nl', language: 'nl', layouts: SMALL, still: false, prepare: 'app.setNo3d(true, () => {});' },
+  { name: 'small-storage-nl', language: 'nl', layouts: SMALL, prepare: "app.model.notice(app.model.words.t('message.storage'), { stays: true });" },
+  { name: 'speed-nl', language: 'nl', query: '?speed', prepare: '' },
   { name: 'start-cut-open', prepare: 'app.model.toggleCut();' },
   { name: 'small-start-nl', language: 'nl', layouts: SMALL, prepare: '' },
   { name: 'small-each-nl', language: 'nl', layouts: SMALL, prepare: `${WIDE_B} for (let step = 0; step < 4; step += 1) app.model.next();` },
