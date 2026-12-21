@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { loadLibrary } from './helpers/library.js';
 import {
   sizeIn, parseSize, stepSize, snapToGrid, circumference, averageSize, systemForLanguage,
+  meanOfReadings, printedSizes, sizeAsShown, stripMarks,
 } from '../core/sizes.js';
 
 const library = loadLibrary();
@@ -187,4 +188,62 @@ test('both ways: every size that exists in 14-24 mm comes back as the same text'
     }
     assert.ok(count > 1000);
   }
+});
+
+// ── The ways of measuring (section 5, "Find my size") ───────────────────────
+
+test('ruler: the mean of two readings, rounded to 0.25 mm', () => {
+  // (17.4 + 17.8) / 2 = 17.6, which is nearer to 17.5 than to 17.75.
+  assert.deepEqual(meanOfReadings(17.4, 17.8, library), { diameter: 17.5, note: null, differ: false });
+  // (17 + 18) / 2 = 17.5
+  assert.deepEqual(meanOfReadings(17, 18, library), { diameter: 17.5, note: null, differ: false });
+  // (17.1 + 17.15) / 2 = 17.125, halfway between 17.0 and 17.25: "Take the larger one."
+  assert.equal(meanOfReadings(17.1, 17.15, library).diameter, 17.25);
+  assert.equal(meanOfReadings(17.15, 17.1, library).diameter, 17.25);
+});
+
+test('ruler: more than 1 mm apart asks to measure once more, exactly 1 mm does not', () => {
+  assert.equal(meanOfReadings(17, 18.1, library).differ, true);
+  assert.equal(meanOfReadings(18.1, 17, library).differ, true);
+  // Every pair exactly 1 mm apart, in tenths: a binary fraction must not make it more.
+  for (let tenth = 140; tenth <= 230; tenth += 1) {
+    assert.equal(meanOfReadings(tenth / 10, (tenth + 10) / 10, library).differ, false, `${tenth / 10}`);
+    assert.equal(meanOfReadings(tenth / 10, (tenth + 11) / 10, library).differ, true, `${tenth / 10}`);
+  }
+});
+
+test('ruler: a mean beyond the range stays at its end, and says so', () => {
+  assert.deepEqual(meanOfReadings(25, 25.5, library), { diameter: 24, note: 'size-max', differ: false });
+  assert.deepEqual(meanOfReadings(13, 13, library), { diameter: 14, note: 'size-min', differ: false });
+  // 13.9 rounds to 14.0 on the grid, but it was measured under the range.
+  assert.deepEqual(meanOfReadings(13.9, 13.9, library), { diameter: 14, note: 'size-min', differ: false });
+});
+
+test('printed sheet: 21 circles, 14.0 to 24.0 mm in steps of 0.5 (section 6)', () => {
+  const sizes = printedSizes(library);
+  assert.equal(sizes.length, 21);
+  assert.deepEqual(sizes.slice(0, 4), [14, 14.5, 15, 15.5]);
+  assert.equal(sizes[7], 17.5);
+  assert.equal(sizes[20], 24);
+});
+
+test('printed strip: the mark for size d stands pi x d from the slot (section 6)', () => {
+  const marks = stripMarks(library);
+  assert.deepEqual(marks.map((mark) => mark.diameter), printedSizes(library));
+  const at = (d) => marks.find((mark) => mark.diameter === d).at;
+  // 14 x 3.14159265 = 43.98230; 17.5 x 3.14159265 = 54.97787; 24 x 3.14159265 = 75.39822
+  assert.ok(Math.abs(at(14) - 43.9823) < 0.0001);
+  assert.ok(Math.abs(at(17.5) - 54.97787) < 0.0001);
+  assert.ok(Math.abs(at(24) - 75.39822) < 0.0001);
+});
+
+test('a known size: the exact diameter of the size that is shown', () => {
+  // 17.5 mm shows as EU 55, and EU 55 is 55 / pi = 17.507 mm.
+  assert.equal(sizeAsShown(17.5, 'eu', library), 17.51);
+  assert.equal(sizeAsShown(17.5, 'nl', library), 17.5);
+  assert.equal(sizeAsShown(17.51, 'nl', library), 17.5);
+  // US 8 is (8 x 0.032 + 0.458) x 25.4 = 18.1356 mm, and stays US 8.
+  assert.equal(sizeAsShown(18.14, 'us', library), 18.14);
+  // Over Z½ there is no UK size to be exact about: the diameter stays.
+  assert.equal(sizeAsShown(23, 'uk', library), 23);
 });

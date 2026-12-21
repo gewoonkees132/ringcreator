@@ -1,7 +1,7 @@
 // Where the visitor was (design document, sections 14, "Not in the document", and 3.1, "A
 // pair or one ring"): the step, the chips, the size system, the language, the karat shown
-// for the golds, and the size and name that ring B last had. A second object that stays in
-// the browser and is not part of the design.
+// for the golds, the size and name that ring B last had, and the set-up of the screen. A
+// second object that stays in the browser and is not part of the design.
 
 import { firstDesign, normaliseDesign } from '../core/design.js';
 import { findMetal } from '../core/library.js';
@@ -11,7 +11,7 @@ export const LANGUAGES = ['en', 'nl'];
 
 /** null is "not chosen yet": the interface decides from the browser's language. */
 export function firstInterface() {
-  return { step: 'start', tags: [], system: null, language: null, karat: 14, ringB: null };
+  return { step: 'start', tags: [], system: null, language: null, karat: 14, ringB: null, screen: null };
 }
 
 const isObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -32,6 +32,28 @@ const noteOf = (ring) => ({
   ...(ring.name ? { name: ring.name } : {}),
 });
 
+const KEY_LENGTH = 80; // no screen describes itself in more characters
+
+/** The screen set-up: how many pixels a millimetre takes, and on which screen; or null. */
+function cleanScreen(input, library) {
+  if (!isObject(input)) return null;
+  const { pixelsPerMm, device } = input;
+  const { least, most } = library.sizes.screen;
+  if (typeof pixelsPerMm !== 'number' || !(pixelsPerMm >= least && pixelsPerMm <= most)) return null;
+  if (typeof device !== 'string' || device.length > KEY_LENGTH) return null;
+  return { pixelsPerMm, device };
+}
+
+/**
+ * The state for the screen it is shown on now: a set-up made on another screen, or at another
+ * zoom, resolution or orientation, is dropped (section 5).
+ * @param {string} device the key of ui/size/device.js
+ * @returns the same object when there is nothing to drop
+ */
+export function screenFor(ui, device) {
+  return ui.screen === null || ui.screen.device === device ? ui : { ...ui, screen: null };
+}
+
 /**
  * Whatever was found in the browser, as a valid interface object of exactly this form. A
  * field that is not valid gets its first value; keys that are not known are dropped.
@@ -49,6 +71,7 @@ export function cleanInterface(input, library) {
     language: LANGUAGES.includes(given.language) ? given.language : first.language,
     karat: karats.includes(given.karat) ? given.karat : first.karat,
     ringB: cleanRingB(given.ringB, library),
+    screen: cleanScreen(given.screen, library),
   };
 }
 

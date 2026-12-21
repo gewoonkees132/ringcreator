@@ -169,6 +169,44 @@ export function stepSize(diameter, systemId, direction, library) {
 }
 
 /**
+ * The exact diameter of the size a system shows for a diameter: what "Use this size" stores.
+ * EU 55 is 17.51 mm, also where the ring was 17.5 mm before. Over Z½ there is no UK size, so
+ * the diameter stays.
+ */
+export function sizeAsShown(diameter, systemId, library) {
+  const { text, over } = sizeIn(diameter, systemId, library);
+  return over ? diameter : parseSize(text, systemId, library).diameter;
+}
+
+/**
+ * Two readings of a ruler across the inside of a ring: their mean on the 0.25 mm grid.
+ * @returns {{ diameter: number, note: null | 'size-min' | 'size-max', differ: boolean }}
+ *   `differ` is true when the two are so far apart that the ring has to be measured again;
+ *   the note tells that the mean lies beyond the range
+ */
+export function meanOfReadings(first, second, library) {
+  // In whole hundredths, so that 18.1 and 17.1 are exactly 1 mm apart.
+  const [a, b] = [Math.round(first * 100), Math.round(second * 100)];
+  const mean = (a + b) / 200;
+  return {
+    diameter: snapToGrid(mean, library),
+    note: withNote(mean, library).note,
+    differ: Math.abs(a - b) > library.sizes.ruler.differ * 100,
+  };
+}
+
+/** The sizes on the printed sheet, as inside diameters. */
+export function printedSizes(library) {
+  const { from, to, step } = library.sizes.print;
+  return Array.from({ length: Math.round((to - from) / step) + 1 }, (_, k) => from + k * step);
+}
+
+/** The scale of the paper strip: every printed size with its distance from the slot, π × d. */
+export function stripMarks(library) {
+  return printedSizes(library).map((diameter) => ({ diameter, at: circumference(diameter) }));
+}
+
+/**
  * The system id for a browser language tag, compared without regard to case.
  */
 export function systemForLanguage(languageTag, library) {

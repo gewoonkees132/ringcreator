@@ -426,7 +426,7 @@ test('a store made from a saved history walks it', () => {
 // ── Where the visitor was ───────────────────────────────────────────────────
 
 test('the first interface', () => {
-  assert.deepEqual(firstInterface(), { step: 'start', tags: [], system: null, language: null, karat: 14, ringB: null });
+  assert.deepEqual(firstInterface(), { step: 'start', tags: [], system: null, language: null, karat: 14, ringB: null, screen: null });
   assert.deepEqual(STEPS, ['start', 'shape', 'width', 'metal', 'each', 'done']);
   assert.deepEqual(LANGUAGES, ['en', 'nl']);
 });
@@ -438,7 +438,7 @@ test('cleanInterface gives the first interface for input that is no object', () 
 });
 
 test('cleanInterface keeps what is valid and drops the rest', () => {
-  const valid = { step: 'metal', tags: ['classic', 'substantial'], system: 'uk', language: 'nl', karat: 18, ringB: { size: { diameter: 18.2, method: 'known' }, name: 'Sam' } };
+  const valid = { step: 'metal', tags: ['classic', 'substantial'], system: 'uk', language: 'nl', karat: 18, ringB: { size: { diameter: 18.2, method: 'known' }, name: 'Sam' }, screen: { pixelsPerMm: 6.2, device: '412x915 2.625 portrait' } };
   assert.deepEqual(cleanInterface(valid, library), valid);
   assert.deepEqual(cleanInterface({ ...valid, extra: 1, step: 'nowhere', language: 'fr', system: 'xx', karat: 22 }, library), {
     ...valid, step: 'start', language: null, system: null, karat: 14,
@@ -486,19 +486,25 @@ test('cleanInterface on random junk gives a valid object of exactly that form', 
     language: random.chance(0.5) ? random.pick(LANGUAGES) : junk(),
     karat: random.chance(0.5) ? random.pick([14, 18, 9]) : junk(),
     ringB: random.chance(0.5) ? { size: { diameter: random.next() * 14 + 12, method: random.pick(library.sizes.methods) }, name: random.chance(0.5) ? 'Sam' : junk() } : junk(),
+    screen: random.chance(0.5) ? { pixelsPerMm: random.next() * 20, device: random.chance(0.5) ? 'a screen' : junk() } : junk(),
     [random.pick(['extra', 'more'])]: junk(),
   });
   const tagOrder = library.tags.flatMap((group) => group.tags);
   const systems = library.sizes.systems.map((s) => s.id);
   for (let i = 0; i < 400; i += 1) {
     const cleaned = cleanInterface(random.chance(0.3) ? junk() : mixed(), library);
-    assert.deepEqual(Object.keys(cleaned), ['step', 'tags', 'system', 'language', 'karat', 'ringB']);
+    assert.deepEqual(Object.keys(cleaned), ['step', 'tags', 'system', 'language', 'karat', 'ringB', 'screen']);
     assert.ok(STEPS.includes(cleaned.step));
     assert.ok(Array.isArray(cleaned.tags) && new Set(cleaned.tags).size === cleaned.tags.length);
     assert.deepEqual(cleaned.tags, tagOrder.filter((id) => cleaned.tags.includes(id)));
     assert.ok(cleaned.system === null || systems.includes(cleaned.system));
     assert.ok(cleaned.language === null || LANGUAGES.includes(cleaned.language));
     assert.ok(cleaned.karat === 14 || cleaned.karat === 18);
+    if (cleaned.screen !== null) {
+      assert.deepEqual(Object.keys(cleaned.screen), ['pixelsPerMm', 'device']);
+      assert.ok(cleaned.screen.pixelsPerMm >= library.sizes.screen.least && cleaned.screen.pixelsPerMm <= library.sizes.screen.most);
+      assert.equal(typeof cleaned.screen.device, 'string');
+    }
     if (cleaned.ringB !== null) {
       assert.ok(Object.keys(cleaned.ringB).every((key) => key === 'size' || key === 'name'));
       assert.ok(library.sizes.methods.includes(cleaned.ringB.size.method));

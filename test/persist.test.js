@@ -266,7 +266,7 @@ test('the real undo lines never throw for a history that persist let through', (
 // ── The interface state ─────────────────────────────────────────────────────
 
 test('loadInterface: what is there, cleaned; anything unreadable gives the first one', () => {
-  const ui = { step: 'metal', tags: ['classic'], system: 'uk', language: 'nl', karat: 18, ringB: null };
+  const ui = { step: 'metal', tags: ['classic'], system: 'uk', language: 'nl', karat: 18, ringB: null, screen: { pixelsPerMm: 6.2, device: '412x915 2.625 portrait' } };
   assert.deepEqual(makePersist(fakeStorage({ data: { [UI_KEY]: JSON.stringify(ui) } })).persist.loadInterface(), ui);
   assert.deepEqual(makePersist(fakeStorage({ data: { [UI_KEY]: JSON.stringify({ ...ui, step: 'nowhere', karat: 9 }) } })).persist.loadInterface(), { ...ui, step: 'start', karat: 14 });
   for (const raw of ['{{{', '5', 'null']) {

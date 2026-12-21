@@ -297,6 +297,18 @@ test('section 5: sizes', () => {
   assert.deepEqual(sizes.systemByLanguage, { 'en-US': 'us', 'en-CA': 'us', 'en-GB': 'uk', 'en-IE': 'uk', 'en-AU': 'uk', 'en-NZ': 'uk', 'en-ZA': 'uk' });
 });
 
+test('sections 5 and 6: the numbers of the ways of measuring', () => {
+  // "ID-1 card: 85.60 x 53.98 mm"
+  assert.deepEqual([sizes.card.width, sizes.card.height], [85.6, 53.98]);
+  // "asks to measure once more if the two differ by more than 1 mm"
+  assert.deepEqual(sizes.ruler, { differ: 1 });
+  // "circles from 14.0 to 24.0 mm in steps of 0.5", "a 100 mm line"
+  assert.deepEqual(sizes.print, { from: 14, to: 24, step: 0.5, line: 100 });
+  // The screen set-up starts from a guess inside the range its slider has.
+  const { least, most, start } = sizes.screen;
+  for (const layout of ['phone', 'laptop']) assert.ok(least < start[layout] && start[layout] < most, layout);
+});
+
 test('sections 7 and 19: margin 0, VAT 21 %', () => {
   assert.deepEqual(priceConfig, { margin: 0, vat: 0.21, currency: 'EUR' });
 });
