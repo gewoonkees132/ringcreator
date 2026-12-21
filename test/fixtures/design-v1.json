@@ -1,0 +1,17 @@
+{
+  "schema": "ringcreator.design",
+  "version": 1,
+  "base": {
+    "profile": { "type": "court", "dome": 0.36, "inside": 0.22, "edge": 0.6 },
+    "width": 4,
+    "thickness": 1.7,
+    "thicknessFollows": false,
+    "metal": "gold-yellow-14k",
+    "finish": "polished",
+    "details": []
+  },
+  "rings": [
+    { "size": { "diameter": 17.5, "method": "screen" }, "name": "Sam" },
+    { "size": { "diameter": 20, "method": "average" }, "own": { "width": 5 } }
+  ]
+}
