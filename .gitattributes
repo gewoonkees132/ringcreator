@@ -1,0 +1,3 @@
+# The site serves the files as they are written, so they are the same bytes on every
+# machine: line feeds only, also in a checkout on Windows.
+* text=auto eol=lf

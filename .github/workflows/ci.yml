@@ -1,0 +1,39 @@
+name: CI
+
+# The tests every push to main must pass (design document, section 20). After
+# Vasecreator's workflow of the same name. Only the owner changes this file.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      # Third-party actions are pinned to full commit SHAs.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The Node version is the one package.json names under "engines".
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: package.json
+
+      # npm test, with a floor under the line coverage of core/ (a starting value,
+      # tuned at the M1 review). Raise it; never lower it. The import rules run as
+      # test/architecture.test.js and the maths ban as test/math.test.js.
+      - name: Tests and coverage of core/
+        run: >-
+          node --test --experimental-test-coverage --test-coverage-include='core/**'
+          --test-coverage-lines=90 "test/*.test.js"

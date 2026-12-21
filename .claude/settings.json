@@ -1,0 +1,49 @@
+{
+  "attribution": { "commit": "", "pr": "", "sessionUrl": false },
+  "worktree": { "baseRef": "head" },
+  "permissions": {
+    "allow": [
+      "Bash(npm test *)",
+      "Bash(npm run *)",
+      "Bash(node --test *)",
+      "Bash(node tools/*)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git push origin main)"
+    ],
+    "ask": [
+      "Edit(/docs/design/ux-and-architecture.md)",
+      "Edit(/test/architecture.test.js)",
+      "Edit(/test/math.test.js)",
+      "Edit(/test/golden/**)",
+      "Edit(/tools/check-push.mjs)",
+      "Edit(/.github/workflows/**)",
+      "Edit(/.claude/settings.json)"
+    ],
+    "deny": [
+      "Edit(/docs/brief.md)",
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * --force*)",
+      "Bash(git push * -f*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "if": "Bash(git push*)",
+            "command": "node",
+            "args": ["${CLAUDE_PROJECT_DIR}/tools/check-push.mjs"],
+            "timeout": 300,
+            "onFailure": "block",
+            "statusMessage": "Checking the push: commit messages and tests"
+          }
+        ]
+      }
+    ]
+  }
+}

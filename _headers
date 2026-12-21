@@ -1,0 +1,16 @@
+# Headers for every file of the site (design document, section 19). Cloudflare reads this
+# file and does not serve it. It does not reach /api/prices: the Worker sets its own headers.
+
+# The app loads only from its own site, so the policy forbids everything else. Pictures may
+# also be data: and blob: (stills and small pictures the app makes). The page cannot be framed.
+# This also forbids inline scripts and style attributes in markup: set styles from code.
+/*
+  Content-Security-Policy: default-src 'self'; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+
+# Everything is re-checked on each visit: that is Cloudflare's default. The folder names in
+# vendor/ carry the version, so those files never change and are kept for a year.
+/vendor/*
+  Cache-Control: public, max-age=31536000, immutable

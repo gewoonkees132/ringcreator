@@ -1,0 +1,13 @@
+{
+  "name": "ringcreator",
+  "private": true,
+  "type": "module",
+  "description": "Ringcreator: a couple designs their pair of wedding bands in 3D. See docs/design/ux-and-architecture.md.",
+  "license": "GPL-3.0-only",
+  "engines": {
+    "node": "26.x"
+  },
+  "scripts": {
+    "test": "node --test \"test/*.test.js\""
+  }
+}

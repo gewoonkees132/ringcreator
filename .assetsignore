@@ -1,0 +1,15 @@
+# Everything that is not the app stays off the site (design document, section 19).
+# Forms: a name, a name with *, or a folder name ending in /. test/publish.test.js checks this file.
+server/
+test/
+tools/
+docs/
+.scratch/
+.git/
+.github/
+.claude/
+node_modules/
+package.json
+*.md
+.gitignore
+.gitattributes
