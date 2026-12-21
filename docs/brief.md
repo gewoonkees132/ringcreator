@@ -1,6 +1,6 @@
 # Ringcreator brief
 
-Decisions from the scoping session of 2026-12-21. These are settled: reopen one only with the owner. They say *what* the app does. The brainstorm in [`brainstorm-prompt.md`](brainstorm-prompt.md) decides *how* it looks, feels and is built, and numbers its own decisions from D40.
+Decisions from the scoping session of 2026-12-21. These are settled: reopen one only with the owner. They say *what* the app does. The brainstorm in [`brainstorm-prompt.md`](brainstorm-prompt.md) decides *how* it looks, feels and is built, and numbers its own decisions from D40. Its result is [`design/ux-and-architecture.md`](design/ux-and-architecture.md). Where one of those decisions changes something below, the change is marked with its number.
 
 ## What it is
 
@@ -19,47 +19,49 @@ It is a sister project of [Vasecreator](https://github.com/gewoonkees132/Vasecre
 ## Flow
 
 - **D6 Steps.** A step rail, like Vasecreator v2. On a first visit the user moves forward with Next; after that, any step on the rail can be clicked at any time.
-  1. **Start.** One ring or a pair (pair is the default). Choose a starting design or a plain band.
-  2. **Profile.** Shared by both rings.
-  3. **Dimensions.** Width and thickness, shared.
-  4. **Metal.** Shared.
-  5. **Details.** Shared (D13).
+  1. **Start.** One ring or a pair (pair is the default). Choose a starting design; in M1 all six are plain bands (D45).
+  2. **Shape.** The profile, shared by both rings. Named "Shape" on the rail (D42).
+  3. **Width.** Width and thickness, shared. Named "Width" on the rail (D42).
+  4. **Metal.** Shared. The finish is chosen here too (D76).
+  5. **Details.** Shared (D13). Hidden in M1 (D46).
   6. **Each ring.** Switch between ring A and ring B to set each ring's size and overrides (D9).
   7. **Done.** Spec sheet, share link and STL.
 - **D7 Look filter.** For people who know nothing about rings. There are two tag groups:
   - **Look:** Classic, Vintage, Modern, Minimal.
   - **Feel:** Slim, Comfortable, Substantial.
 
-  Both groups are multi-select chips. They filter the starting designs in step 1 and carry over to narrow the profile cards in step 2. Each card is a small render made by the app's own 3D engine. Its text gives the plain-language description first and the jeweller's term second, for example "Rounded inside and out, the most comfortable to wear · *court*". The tags are data in the library JSON.
+  Both groups are multi-select chips. They sort the starting designs in step 1 and carry over to the profile cards in step 2: the cards that match come first and the others are dimmed, never hidden (D103). Each card is a small render made by the app's own 3D engine. Its text gives the plain-language description first and the jeweller's term second, for example "Rounded inside and out, the most comfortable to wear · *court*". The tags are data in the library JSON.
 - **D8 Guidance.**
-  - The profile suggests a width and a thickness.
-  - The metal sets the minimum thickness (silver is soft, so it needs more).
-  - The ring size suggests a width.
+  - The profile and the width suggest a thickness. The thickness follows that suggestion until the user sets it by hand, or until the two rings differ in profile or width. The width never moves by itself (D77, D81).
+  - One thickness rule holds for every metal: under 0.8 mm is blocked, and under 1.5 mm gets a warning (D56).
+  - The ring size suggests a width, as a suggestion only: nothing is filled in (D79).
 
-  A suggestion pre-fills the value and highlights a recommended range on the slider, but never locks it. A value that can't be made is blocked; an unusual value gets a warning.
+  A suggestion highlights a recommended range on the slider and never locks a value; only the thickness is also filled in (D77, D79). A value that can't be made is blocked; an unusual value gets a warning.
 - **D9 Pair model.** A pair is a shared base plus per-ring overrides.
   - In step 6 any property can differ per ring, metal included.
-  - Each property shows a mark saying whether it is still linked to the other ring, and "match the other ring" re-links it.
-  - Editing steps 2–5 later changes both rings, except properties a ring has overridden.
+  - Each property shows a mark saying whether it is the same for both rings or different, and "match the other ring" makes it the same again. The mark follows the values; there is no hidden link (D84).
+  - Editing steps 2–5 later changes both rings. Where the rings differ in a property, the step changes ring A and ring B keeps its own value (D102).
   - A single ring is the same model with one ring.
-- **D10 Ring size.** The user picks "unknown" or "measure".
-  - **Unknown** designs at an average size, and the spec sheet says "size to be measured by the jeweller". The flow never blocks on size.
+- **D10 Ring size.** The user picks "unknown" or "measure", or types in a size they already know (D85).
+  - **Unknown** designs at an average size (17.5 mm for ring A and 20.0 mm for ring B: D65), and the spec sheet says "size to be measured by the jeweller". The flow never blocks on size.
   - **Measure** offers three methods:
     - (a) measure the inside of a ring you own with a ruler;
-    - (b) a printable paper strip;
+    - (b) a printable sheet with circles for a ring you own and a paper strip for the finger; the sheet carries its own print check (D63, D86);
     - (c) hold a ring against the screen after calibrating the screen with a bank card (ID-1 format, 85.60 × 53.98 mm).
 
-  The size is stored internally as inner diameter in mm. It is shown in the Dutch, EU-circumference, US or UK system, switchable next to the value and remembered. Before relying on the conversion tables, verify them against ISO 8653 and Dutch jewellers' practice (Dutch sizes are usually the inner diameter in mm).
+    Test rings to print in plastic follow in M2 (D64, D75).
+
+  The size is stored internally as inner diameter in mm. It is shown in the Dutch, EU-circumference, US or UK system, switchable next to the value and remembered. The systems follow formulas: the Dutch size is the inner diameter in mm and the EU size the inner circumference; US and UK sizes are marked approximate. ISO 8653 was not bought (D62).
 
 ## Price
 
-- **D11 Indicative retail price.**
-  - Shown as one rough figure per ring and for the pair, in EUR: "≈ €…, indicative, excluding workmanship", without a breakdown.
-  - Formula: `weight × purity × spot price per gram × (1 + margin) × 1.21` (Dutch VAT), rounded.
+- **D11 Indicative metal value.** It is called "metal value", not a retail price (D57).
+  - Shown as one rough figure for the pair, in EUR: "≈ €… metal value · without the goldsmith's work" (D57). The Each ring step shows the figure of the chosen ring. A tap shows the weight and value per ring and the metal price per gram with its date. The figure is never split into metal, margin and VAT (D94).
+  - Formula: for each counted metal in the alloy, `weight × its share × its spot price per gram`; the sum `× (1 + margin) × 1.21` (Dutch VAT), rounded. Counted are gold, platinum, the palladium in white gold and the silver of a silver ring (D58).
   - The margin and VAT live in a config file. There is no casting loss, and working hours are not priced.
 - **D12 Price source.**
-  - A small Cloudflare Worker serves `/api/prices`. It holds the provider's API key as a secret, caches prices for a day, and falls back to a bundled price shown with its date.
-  - Every provider found that covers gold, platinum and silver in EUR needs a key: MetalpriceAPI, GoldAPI.io, API Ninjas and MetalCharts. Choose one at build time, on its current free-tier terms.
+  - A small Cloudflare Worker serves `/api/prices`. It refreshes the prices twice a day and keeps the last good answer (D60). The app falls back to a bundled price shown with its date.
+  - The provider is gold-api.com, which needs no key, behind a small adapter. MetalCharts is the documented replacement (D59).
 
 ## Details
 
@@ -68,7 +70,7 @@ It is a sister project of [Vasecreator](https://github.com/gewoonkees132/Vasecre
   - **Grooves:** straight, diagonal or wavy.
   - **Edge treatments:** bevel, step or chamfer.
   - **Procedural relief:** 3–4 repeating motifs, such as wave, rope or twist, leaf vine, scallop or Greek key.
-  - **Finishes:** polished, satin or matte, brushed, sandblasted, hammered.
+  - **Finishes:** polished, satin or matte, brushed, sandblasted, hammered. The finish is chosen in the Metal step: polished and matte from M1, brushed and sandblasted from M2. Hammered is a detail (D76).
   - **Relief from an uploaded image.**
   - **Faceting:** diamond-cut surfaces that catch the light without stones.
 - **D14 Geometry or render.** Milgrain, grooves, edges, relief, faceting and hammered texture are real geometry in the STL. Polished, satin, brushed and sandblasted appear only in the render and on the spec sheet.
@@ -78,7 +80,7 @@ It is a sister project of [Vasecreator](https://github.com/gewoonkees132/Vasecre
 
 - **D16 The look is top priority.**
   - **Style:** a light studio scene with a soft backdrop, jewellery-catalogue lighting and a soft contact shadow.
-  - **Rendering:** physically based metal materials, reflections from a bundled CC0 studio HDRI, AgX tone mapping and anti-aliasing. Mesh resolution is high enough for milgrain to read as beads.
+  - **Rendering:** physically based metal materials, reflections from a light tent built in code (D50), Khronos PBR Neutral tone mapping (D49) and anti-aliasing. Mesh resolution is high enough for milgrain to read as beads.
   - **On phones:** render cheaper while the user drags, and at full quality once still.
 - **D17 Scene contents.**
   - Steps 2–5 show both rings side by side; step 6 centres the selected ring.
@@ -92,7 +94,7 @@ It is a sister project of [Vasecreator](https://github.com/gewoonkees132/Vasecre
 - **D20 Spec sheet.** A printable page, printed to PDF by the browser, in the current UI language. It holds:
   - a front and a side render;
   - a cross-section drawing with dimensions;
-  - for each ring: size in every system, width, thickness, profile, metal, details, estimated weight in grams and the indicative price.
+  - for each ring: size in every system, width, thickness, profile, metal, details, estimated weight in grams and the metal value (D57).
 - **D21 STL.** One watertight binary STL per ring, in mm, ready for wax printing and casting. No shrinkage compensation and no sprues.
 - **D22 Editor basics.**
   - Undo and redo.
@@ -113,14 +115,14 @@ It is a sister project of [Vasecreator](https://github.com/gewoonkees132/Vasecre
 - **D25 Named operations.**
   - Every change goes through a named operation in `core/`, such as `setProfile`, `setWidth`, `addDetail`, `overrideRing` or `linkRing`.
   - The UI calls these operations, and a future MCP server for AI co-design will call the same ones. That makes the app ready for co-design, but co-design itself is not built.
-- **D26 Library data.** Profiles, tags, starting designs, metals (density, purity, colour) and size tables are JSON files in `library/`.
-- **D27 Hosting.** Cloudflare Workers with static assets, plus the price Worker. The domain is still to be decided.
+- **D26 Library data.** Profiles, tags, starting designs, metals (density, purity, colour) and size systems (formulas, not tables: D62) are JSON files in `library/`.
+- **D27 Hosting.** One Cloudflare Worker serves the static assets and `/api/prices` (D60). Every push to main updates the site (D82). It runs on the workers.dev address for now (D61).
 
 ## Milestones
 
 - **D28 Three milestones,** each ending in a working app.
-  - **M1, the plain band:** everything above except details. Look filter, profiles, dimensions, metal, pair and overrides, ring size with every method, studio scene, cross-section, price Worker, spec sheet, STL, English and Dutch, undo, share link, autosave. The starting designs are plain bands.
-  - **M2, details:** milgrain, grooves, edges, finishes and procedural relief. Also about 8 final starting designs, together covering every Look and Feel tag, for the owner to review.
+  - **M1, the plain band:** everything above except details. Look filter, profiles, dimensions, metal with a polished or matte finish (D76), pair and overrides, ring size with every method except the test rings (D75), studio scene, cross-section, price Worker, spec sheet, STL, English and Dutch, undo, share link, autosave. The starting designs are six plain pairs (D45).
+  - **M2, details:** first the plastic test rings (D75); then milgrain, grooves, edges, the other finishes (D76) and procedural relief. Also about 8 final starting designs, together covering every Look and Feel tag, for the owner to review.
   - **M3:** relief from an uploaded image, and faceting.
 - **D29 Review between milestones.** After each milestone the build session stops and shows screenshots of every step on desktop and on a phone. It continues only on the owner's approval.
 
@@ -142,8 +144,11 @@ Stones, two-tone rings, engraving, free profile editing, a hand model, building 
 ## Still open
 
 - **Margin %** for D11: the owner fills it in. Until then the config holds 0%.
-- **Gold purity:** 14k, 18k or both. This wasn't settled in scoping.
-- **Price provider** for D12: chosen at build time.
-- **Domain.**
-- **Size tables:** verify Dutch practice against ISO 8653 (D10).
-- **Image relief** (D13): what images are accepted, and how they map onto the band.
+- **Domain:** the workers.dev address for now (D61). A domain of its own is still to be chosen.
+- **Image relief** (D13): what images are accepted, and how they map onto the band. Parked until M3 (D71).
+
+Settled in the design session:
+
+- **Gold purity:** both 14 and 18 karat, with 14 preselected (D53).
+- **Price provider** for D12: gold-api.com, with MetalCharts as the replacement (D59).
+- **Size tables:** the size systems follow formulas, and Dutch practice was checked in the research. ISO 8653 was not bought (D62).

@@ -1,0 +1,265 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Spec sheet</title><style>@font-face{font-family:'Inter';font-style:normal;font-weight:100 900;src:url(assets/inter-latin.woff2) format('woff2');}
+/* Mockup only. Page chrome uses the viewer's theme variables; the app frames use Ringcreator's own tokens. */
+html, body { margin: 0; }
+.wrap { font: 13.5px/1.55 var(--font-sans, system-ui, sans-serif); color: var(--foreground, #222); }
+.wrap h3 { font: 600 16px/1.3 var(--font-sans, system-ui, sans-serif); margin: 0 0 4px; }
+.wrap p { margin: 0 0 10px; }
+.wrap .cap { font-weight: 600; font-size: 12px; letter-spacing: .02em; color: var(--muted-foreground, #666); margin: 16px 0 6px; }
+.wrap .two { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 20px; margin: 12px 0 0; }
+.wrap .two h4 { font: 600 12.5px/1.4 var(--font-sans, system-ui, sans-serif); margin: 0 0 2px; }
+.wrap .two ul { margin: 0; padding-left: 18px; }
+.wrap .two li { margin: 0 0 3px; }
+@media (max-width: 520px) { .wrap .two { grid-template-columns: 1fr; } }
+.fit { position: relative; width: 100%; overflow: hidden; border-radius: var(--radius, 10px); border: 1px solid var(--border, #ddd); }
+.fit > .rc { position: absolute; left: 0; top: 0; transform-origin: 0 0; transform: scale(var(--s, .55)); }
+.phones { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+.phones > div { flex: 1 1 300px; max-width: 360px; min-width: 0; }
+.scroller { overflow-x: auto; border-radius: var(--radius, 10px); border: 1px solid var(--border, #ddd); }
+.scroller > .rc { position: relative; }
+
+/* ---------- Ringcreator tokens ---------- */
+.rc {
+  --tent: #FDFCFA; --paper: #F2F0EC; --paper-2: #E8E5DF; --line: #DAD6CF;
+  --ink: #22201D; --ink-2: #5C5853; --ink-3: #8D8881;
+  --blue: #2F4A78; --blue-wash: #E7ECF4;
+  --amber: #8A5800; --amber-wash: #F6ECD6; --red: #A3271F; --red-wash: #F5E1DE;
+  position: relative; overflow: hidden; color: var(--ink);
+  font: 400 13px/1.45 'Inter', system-ui, sans-serif; font-feature-settings: 'tnum' 1, 'ss03' 1;
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+  background: radial-gradient(85% 75% at 50% 44%, var(--tent) 0%, #F8F6F3 52%, var(--paper) 100%);
+}
+.rc *, .rc *::before, .rc *::after { box-sizing: border-box; }
+.rc svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.rc p { margin: 0; }
+.rc.desk { width: 1280px; height: 800px; }
+.rc.phone { width: 360px; height: 740px; }
+
+/* top bar */
+.top { position: absolute; left: 0; right: 0; top: 0; height: 56px; display: flex; align-items: center; padding: 0 24px; gap: 12px; z-index: 3; }
+.phone .top { height: 48px; padding: 0 12px; gap: 4px; }
+.brand { display: flex; align-items: center; gap: 9px; font-weight: 600; font-size: 15px; letter-spacing: -.012em; }
+.brand svg { width: 26px; height: 26px; stroke-width: 1.5; }
+.sp { flex: 1; }
+.ib { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; color: var(--ink-2); }
+.ib svg { width: 20px; height: 20px; }
+.ib.off { color: #B9B4AC; }
+.lang { font-size: 12.5px; color: var(--ink-2); padding: 0 6px; }
+.lang b { color: var(--ink); font-weight: 600; }
+.btn { height: 36px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line); font: 500 13px/1 'Inter', system-ui, sans-serif; color: var(--ink); display: inline-flex; align-items: center; gap: 8px; background: rgba(255,255,255,.5); white-space: nowrap; }
+.btn svg { width: 16px; height: 16px; }
+.btn.primary { background: var(--ink); border-color: var(--ink); color: #FBFAF8; }
+.btn.big { height: 44px; padding: 0 18px; font-size: 14px; border-radius: 12px; }
+
+/* price */
+.price { display: inline-flex; align-items: baseline; gap: 7px; height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid var(--line); background: rgba(255,255,255,.62); font-size: 12px; color: var(--ink-2); line-height: 34px; white-space: nowrap; }
+.price b { font-weight: 600; font-size: 15px; color: var(--ink); letter-spacing: -.01em; }
+.phone .price { height: 32px; line-height: 30px; padding: 0 11px; font-size: 11px; gap: 5px; }
+.phone .price b { font-size: 14px; }
+
+/* stage */
+.stage { position: absolute; }
+.stage img { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: none; }
+.tools { position: absolute; display: flex; gap: 8px; }
+.tool { height: 34px; padding: 0 12px 0 9px; border-radius: 17px; border: 1px solid var(--line); background: rgba(255,255,255,.55); display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-2); white-space: nowrap; }
+.tool svg { width: 18px; height: 18px; }
+.tool.on { border-color: var(--blue); color: var(--blue); background: var(--blue-wash); }
+.who { position: absolute; font-size: 11.5px; color: var(--ink-2); display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.who svg { width: 22px; height: 12px; }
+
+/* chips */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.chips .lab { font-size: 11.5px; color: var(--ink-2); min-width: 34px; }
+.chip { height: 28px; padding: 0 11px; border-radius: 14px; border: 1px solid var(--line); font-size: 12.5px; display: inline-flex; align-items: center; gap: 5px; color: var(--ink); background: rgba(255,255,255,.5); white-space: nowrap; }
+.chip.on { border-color: var(--blue); background: var(--blue-wash); color: var(--blue); font-weight: 500; }
+.chip.on::before { content: ''; width: 9px; height: 5px; border-left: 1.6px solid var(--blue); border-bottom: 1.6px solid var(--blue); transform: rotate(-45deg) translateY(-1px); }
+
+/* cards */
+.card { position: relative; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: rgba(255,255,255,.5); }
+.card .im { height: 84px; background-color: var(--tent); background-repeat: no-repeat; background-position: 50% 22%; background-size: 118% auto; border-bottom: 1px solid var(--line); }
+.card .tx { padding: 8px 10px 10px; font-size: 12px; line-height: 1.38; color: var(--ink); }
+.card .tx i { color: var(--ink-2); }
+.card.on { border-color: var(--blue); box-shadow: inset 0 0 0 1px var(--blue); background: var(--blue-wash); }
+.card.on .im { border-bottom-color: #C9D3E4; }
+.card.on::after { content: ''; position: absolute; right: 8px; top: 8px; width: 18px; height: 18px; border-radius: 50%; background: var(--blue) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M5 9.2l2.6 2.6L13 6.5' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/18px no-repeat; }
+.card.dim { opacity: .62; }
+
+/* fields: slider with a recommended range */
+.field { padding: 2px 0 0; }
+.fl { display: flex; align-items: baseline; justify-content: space-between; }
+.fl .nm { font-size: 13px; font-weight: 600; }
+.fl .val { font-size: 22px; font-weight: 500; letter-spacing: -.02em; }
+.fl .val small { font-size: 12px; font-weight: 400; color: var(--ink-2); letter-spacing: 0; }
+.track { position: relative; height: 28px; margin-top: 4px; }
+.track::before { content: ''; position: absolute; left: 0; right: 0; top: 12px; height: 4px; border-radius: 2px; background: var(--paper-2); }
+.track .no { position: absolute; top: 9px; height: 10px; border-radius: 2px; background: repeating-linear-gradient(135deg, #D9A9A4 0 2px, #F3E3E1 2px 5px); }
+.track .rec { position: absolute; top: 9px; height: 10px; border-radius: 3px; background: #C5D2E7; }
+.track .thumb { position: absolute; top: 2px; width: 24px; height: 24px; margin-left: -12px; border-radius: 50%; background: #fff; border: 1.5px solid var(--ink); }
+.scale { position: relative; height: 16px; font-size: 10.5px; color: var(--ink-2); }
+.scale span { position: absolute; transform: translateX(-50%); }
+.scale .r { color: var(--blue); font-weight: 500; }
+.hint { font-size: 12px; color: var(--ink-2); margin-top: 4px; }
+.hint b { color: var(--blue); font-weight: 500; }
+
+/* phone bottom bar */
+.bbar { position: absolute; left: 0; right: 0; bottom: 0; height: 64px; display: grid; grid-template-columns: repeat(7, 1fr); border-top: 1px solid var(--line); background: rgba(246,244,240,.94); z-index: 3; }
+.bbar .it { position: relative; display: grid; justify-items: center; align-content: center; gap: 3px; font-size: 10px; color: var(--ink-2); white-space: nowrap; }
+.bbar .it svg { width: 22px; height: 22px; color: var(--ink-3); }
+.bbar .it.on { color: var(--ink); font-weight: 600; }
+.bbar .it.on svg { color: var(--ink); }
+.bbar .it.on::before { content: ''; position: absolute; top: -1px; width: 26px; height: 2px; background: var(--ink); border-radius: 1px; }
+.bbar .it.next { color: var(--ink-3); }
+
+/* ---------- concept A: the guide beside the rings ---------- */
+.vrail { position: absolute; left: 24px; top: 86px; width: 140px; }
+.vrail::before { content: ''; position: absolute; left: 11px; top: 14px; bottom: 30px; width: 1px; background: var(--line); }
+.vrail .st { position: relative; display: grid; grid-template-columns: 23px 1fr; column-gap: 10px; padding: 0 0 15px; }
+.vrail .n { width: 23px; height: 23px; border-radius: 50%; border: 1px solid var(--line); background: #F7F5F2; display: grid; place-items: center; font-size: 11px; font-weight: 600; color: var(--ink-2); }
+.vrail .nm { font-size: 13px; line-height: 23px; color: var(--ink-2); }
+.vrail .sm { grid-column: 2; font-size: 11.5px; line-height: 1.3; color: var(--ink-2); }
+.vrail .st.on .n { background: var(--ink); border-color: var(--ink); color: #fff; }
+.vrail .st.on .nm { color: var(--ink); font-weight: 600; }
+.vrail .st.todo .nm, .vrail .st.todo .sm { color: var(--ink-3); }
+.vrail .st.todo .n { color: var(--ink-3); }
+.panel { position: absolute; left: 184px; top: 72px; width: 400px; bottom: 22px; display: flex; flex-direction: column; }
+.panel .card .im { height: 72px; }
+.panel .card .tx { font-size: 12.5px; }
+.panel h2, .sheet h2 { font: 600 22px/1.2 'Inter', system-ui, sans-serif; letter-spacing: -.022em; margin: 10px 0 3px; }
+.panel .lede { color: var(--ink-2); margin: 0 0 12px; }
+.panel .chips { margin-bottom: 7px; }
+.panel .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 7px; }
+.panel .also { grid-column: 1 / -1; font-size: 11.5px; color: var(--ink-2); display: flex; align-items: center; gap: 10px; margin: 2px 0 -2px; }
+.panel .also::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.panel .more { font-size: 13px; color: var(--ink-2); display: flex; align-items: center; gap: 4px; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; }
+.panel .foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; padding-top: 10px; }
+
+.sheet { position: absolute; left: 0; right: 0; bottom: 64px; border-top: 1px solid var(--line); background: rgba(246,244,240,.9); padding: 0 14px; }
+.sheet .hd { height: 50px; display: flex; align-items: center; justify-content: space-between; }
+.sheet .hd h2 { font-size: 18px; margin: 0; }
+.sheet .row { display: flex; gap: 6px; overflow: hidden; margin: 0 -14px 10px; padding: 0 14px; }
+.sheet .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sheet .card .im { height: 70px; }
+.sheet .card .tx { font-size: 11.5px; padding: 7px 9px 8px; }
+
+/* ---------- concept B: the showroom, a dock under the rings ---------- */
+.stick { position: absolute; left: 50%; top: 9px; width: 660px; margin-left: -330px; height: 42px; z-index: 4; }
+.stick .ln { position: absolute; left: 30px; right: 30px; top: 12px; height: 1px; background: #BDB8B0; }
+.stick .t { position: absolute; top: 0; width: 100px; margin-left: -50px; text-align: center; font-size: 11.5px; color: var(--ink-2); padding-top: 22px; white-space: nowrap; }
+.stick .t::before { content: ''; position: absolute; left: 50%; top: 7px; width: 1px; height: 11px; background: #BDB8B0; }
+.stick .t.on { color: var(--ink); font-weight: 600; }
+.stick .t.on::before { width: 15px; height: 15px; margin-left: -7.5px; top: 4.5px; border-radius: 50%; background: #F8F6F3; border: 2px solid var(--ink); }
+.stick .t.todo { color: var(--ink-3); }
+.dock { position: absolute; left: 50%; bottom: 22px; width: 900px; margin-left: -450px; }
+.dock .r1 { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
+.dock .strip { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+.dock .strip .card .im { height: 88px; }
+.dock .strip .card .tx { font-size: 12px; font-weight: 500; padding: 7px 10px 9px; }
+.dock .desc { text-align: center; font-size: 15px; margin: 0 0 14px; letter-spacing: -.01em; }
+.dock .desc i { color: var(--ink-2); }
+.pdock { position: absolute; left: 0; right: 0; bottom: 64px; }
+.pdock .grab { width: 36px; height: 4px; border-radius: 2px; background: #CFCAC2; margin: 0 auto 10px; }
+.pdock .desc { padding: 0 18px; font-size: 14.5px; line-height: 1.35; text-align: center; letter-spacing: -.01em; min-height: 40px; }
+.pdock .desc i { color: var(--ink-2); }
+.pdock .film { display: flex; gap: 8px; padding: 12px 0 12px 14px; overflow: hidden; }
+.pdock .film .card { flex: 0 0 104px; }
+.pdock .film .card .im { height: 66px; }
+.pdock .film .card .tx { font-size: 11.5px; font-weight: 500; padding: 6px 8px 7px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pdock .frow { display: flex; gap: 6px; padding: 0 14px 12px; overflow: hidden; }
+.pdock .toolrow { display: flex; gap: 8px; padding: 0 14px 12px; align-items: center; }
+.tchip { height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255,255,255,.5); display: grid; align-content: center; font-size: 10.5px; color: var(--ink-2); line-height: 1.25; }
+.tchip b { font-size: 13.5px; font-weight: 600; color: var(--ink); }
+.tchip.on { border-color: var(--ink); background: var(--ink); color: #D9D5CE; }
+.tchip.on b { color: #fff; }
+.dial { position: relative; padding: 2px 0 0; }
+.dial .dv { text-align: center; font-size: 30px; font-weight: 500; letter-spacing: -.03em; line-height: 1.1; }
+.dial .dv small { font-size: 14px; font-weight: 400; color: var(--ink-2); letter-spacing: 0; }
+.ruler { position: relative; height: 54px; margin-top: 4px; overflow: hidden; }
+.ruler .rec { position: absolute; top: 0; height: 22px; background: #D3DDEC; }
+.ruler .no { position: absolute; top: 0; height: 22px; background: repeating-linear-gradient(135deg, #D9A9A4 0 2px, #F3E3E1 2px 6px); }
+.ruler .tk { position: absolute; top: 0; width: 1px; height: 12px; background: var(--ink-3); }
+.ruler .tk.M { height: 22px; background: var(--ink-2); }
+.ruler .nb { position: absolute; top: 26px; font-size: 11px; color: var(--ink-2); transform: translateX(-50%); }
+.ruler .mark { position: absolute; left: 50%; top: -2px; width: 2px; height: 30px; margin-left: -1px; background: var(--ink); border-radius: 1px; }
+.ruler .lab { position: absolute; top: 40px; font-size: 10.5px; color: var(--blue); font-weight: 500; transform: translateX(-50%); white-space: nowrap; }
+.dial .pm { position: absolute; top: 0; width: 40px; height: 40px; border-radius: 20px; border: 1px solid var(--line); display: grid; place-items: center; font-size: 20px; color: var(--ink); background: rgba(255,255,255,.5); }
+
+/* ---------- concept C: the drawing, design on the ring ---------- */
+.rc .draw { color: var(--blue); }
+.rc .draw text { font: 500 12px 'Inter', system-ui, sans-serif; fill: var(--blue); stroke: none; }
+.rc .draw .dimtxt { font-size: 14px; font-weight: 600; }
+.callout { position: absolute; height: 34px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,.72); display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; white-space: nowrap; }
+.callout small { font-size: 11px; color: var(--ink-2); }
+.callout b { font-weight: 600; }
+.callout.on { border-color: var(--blue); box-shadow: inset 0 0 0 1px var(--blue); background: #fff; }
+.pop { position: absolute; border: 1px solid var(--line); border-radius: 14px; background: rgba(253,252,250,.96); padding: 12px; }
+.pop .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.pop .card .im { height: 62px; }
+.pop .card .tx { font-size: 11.5px; font-weight: 500; padding: 6px 8px 7px; }
+.pop .desc { font-size: 12.5px; margin-top: 10px; }
+.pop .desc i { color: var(--ink-2); }
+.handle { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: #fff; border: 2px solid var(--blue); }
+
+/* recommended mix */
+.panel .focus { margin: -10px -12px; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.6); box-shadow: inset 0 0 0 1px var(--line); }
+.panel .say { margin-top: 26px; font-size: 14px; line-height: 1.45; letter-spacing: -.005em; }
+.stagecap { position: absolute; font-size: 12.5px; color: var(--ink-2); }
+
+/* look evidence */
+.shots { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.shot { margin: 0; }
+.shot img { display: block; width: 100%; height: auto; border-radius: var(--radius, 10px); border: 1px solid var(--border, #ddd); }
+.shot figcaption { font-size: 12px; color: var(--muted-foreground, #666); margin: 4px 0 4px; }
+.im-court{background-image:url(assets/mk-card-court.webp)}
+.im-dshape{background-image:url(assets/mk-card-dshape.webp)}
+.im-flatcourt{background-image:url(assets/mk-card-flatcourt.webp)}
+.im-flat{background-image:url(assets/mk-card-flat.webp)}
+.im-halfround{background-image:url(assets/mk-card-halfround.webp)}
+.im-knife{background-image:url(assets/mk-card-knife.webp)}
+</style><style>/* standalone viewing */body{background:#fff}.wrap{max-width:1100px;margin:0 auto;padding:24px 24px 48px}.wrap table.copy{border-collapse:collapse}</style></head><body><div class="wrap"><style>
+.sheet{position:absolute;left:0;top:0;width:794px;height:1123px;background:#fff;color:#22201D;font-family:Inter,system-ui,sans-serif;font-size:10.5px;line-height:1.4;
+  padding:46px 57px 0;box-sizing:border-box;transform-origin:0 0;transform:scale(var(--s,1));text-align:left;letter-spacing:0}
+.sheet *{box-sizing:border-box;margin:0}
+.shead{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:1.2px solid #22201D;padding-bottom:10px;height:118px}
+.shead .brand{display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:600;color:#5C5853;margin-bottom:26px}
+.shead .brand svg{width:20px;height:20px;fill:none;stroke:#22201D;stroke-width:1.5}
+.shead h1{font-size:23px;font-weight:620;letter-spacing:-.015em;line-height:1.15}
+.shead .sub{color:#5C5853;margin-top:5px}
+.shead .pair{width:205px;height:112px;object-fit:contain;margin-bottom:-6px}
+.cols{display:grid;grid-template-columns:1fr 1fr;column-gap:32px;position:relative}
+.cols:before{content:"";position:absolute;left:50%;top:14px;bottom:0;border-left:1px solid #DAD6CF}
+.col{padding-top:14px;min-width:0}
+.chead{display:flex;align-items:baseline;gap:8px;margin-bottom:2px}
+.chead .tag{font-size:9px;font-weight:650;letter-spacing:.09em;text-transform:uppercase;color:#2F4A78}
+.chead b{font-size:15px;font-weight:620}
+.chead .sum{color:#5C5853;margin-left:auto}
+.views{position:relative;height:186px;margin-top:2px}
+.views .vf{position:absolute;left:0;top:-5px;width:200px;height:200px}
+.views .vs{position:absolute;left:204px;top:-5px;width:80px;height:200px}
+.views .vd{position:absolute;left:0;top:-5px;overflow:visible}
+.vcap{font-size:9px;color:#8D8881;letter-spacing:.02em;margin:-2px 0 0}
+.xs{display:block;margin-top:6px;overflow:visible}
+.sheet svg text{font-family:Inter,system-ui,sans-serif}
+.sheet .dl{stroke:#2F4A78;stroke-width:.9;fill:none}
+.sheet .ext{stroke:#2F4A78;stroke-width:.7;opacity:.5;fill:none}
+.sheet .dv{font-size:11px;font-weight:650;fill:#2F4A78}
+.sheet .ds{font-size:9px;fill:#2F4A78;opacity:.9}
+.sheet .dn{font-weight:650}
+.sheet .dq{font-size:9px;fill:#8D8881}
+.spec{margin-top:10px;border-top:1px solid #22201D}
+.spec .r{display:grid;grid-template-columns:86px 1fr;padding:4.5px 0;border-bottom:1px solid #E8E5DF}
+.spec dt{color:#5C5853;position:relative}
+.spec dd b{font-weight:650;font-size:11.5px}
+.spec .q{color:#8D8881}
+.dif{display:inline-block;width:6px;height:6px;border-radius:50%;background:#2F4A78;margin-left:5px;vertical-align:1px}
+.key{margin-top:10px;color:#5C5853;font-size:9.5px}
+.key .dif{margin:0 4px 0 0}
+.sfoot{position:absolute;left:57px;right:57px;bottom:46px;display:grid;grid-template-columns:1fr 190px 96px;column-gap:26px;border-top:1.2px solid #22201D;padding-top:10px}
+.sfoot h2{font-size:9px;font-weight:650;letter-spacing:.09em;text-transform:uppercase;color:#2F4A78;margin-bottom:5px}
+.notes ol{padding-left:14px;color:#22201D;font-size:9.5px;line-height:1.45}
+.notes li{margin-bottom:2px}
+.true p,.open p{font-size:8.5px;color:#5C5853;line-height:1.35;margin-top:4px}
+.true .tc{fill:none;stroke:#2F4A78;stroke-width:.9}
+.true .check{height:9px;margin-top:2px}
+.true .check span{display:block;width:189px;height:7px;border-left:1px solid #22201D;border-right:1px solid #22201D;position:relative}
+.true .check span:after{content:"";position:absolute;left:0;right:0;top:3px;border-top:1px solid #22201D}
+.qr{display:block;fill:#22201D}
+</style><h3>The Done step: the sheet for the jeweller</h3><p>One A4 page for the pair, printed to PDF by the browser. The same blue drawing the couple saw while choosing the thickness returns here with every size on it. A dot marks what differs between the two rings.</p><div class="cap">Spec sheet, A4 (scaled to fit)</div><div class="fit" data-w="794" style="aspect-ratio:794/1123"><div class="sheet"><header class="shead"><div><div class="brand"><svg viewBox="0 0 26 26"><circle cx="10" cy="13" r="6.5"/><circle cx="16" cy="13" r="6.5"/></svg><span>Ringcreator</span></div><h1>Wedding bands for Sam &amp; Robin</h1><p class="sub">Specification for the jeweller · 21 December 2026 · sizes in millimetres</p></div><img class="pair" src="assets/ss-pair.webp" alt=""></header><div class="cols"><section class="col"><div class="chead"><span class="tag">Ring A</span><b>Sam</b><span class="sum">Rounded inside and out · <i>court</i></span></div><div class="views"><img class="vf" src="assets/ss-a-front.webp" alt=""><img class="vs" src="assets/ss-a-side.webp" alt=""><svg class="vd" viewBox="0 0 324 200" width="324" height="200"><path class="dl" d="M33.9 100H166.1"/><path d="M33.9 100.0l7.0 -3v6z" fill="#2F4A78" stroke="none"/><path d="M166.1 100.0l-7.0 -3v6z" fill="#2F4A78" stroke="none"/><text class="dv" x="100" y="92" text-anchor="middle">⌀ 17.5</text><text class="dq" x="100" y="116" text-anchor="middle">inside</text><path class="ext" d="M258 21.0H281.0M258 179.0H281.0"/><path class="dl" d="M276.0 21.0V179.0"/><path d="M276.0 21.0l-3 7.0h6z" fill="#2F4A78" stroke="none"/><path d="M276.0 179.0l-3 -7.0h6z" fill="#2F4A78" stroke="none"/><text class="dv" x="283.0" y="97">⌀ 20.9</text><text class="dq" x="283.0" y="111">outside</text></svg></div><p class="vcap">Front and side · scale 2 : 1</p><svg class="xs" viewBox="0 0 324 138" width="324" height="138"><defs><pattern id="h40" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="5" stroke="#2F4A78" stroke-width=".8" opacity=".55"/></pattern></defs><path d="M106.8 64.7 A137.3 137.3 0 0 1 245.2 64.7 Q251.6 68.7 251.6 76.2 L251.6 87.6 Q251.6 95.1 244.6 97.9 A196.6 196.6 0 0 1 107.4 97.9 Q100.4 95.1 100.4 87.6 L100.4 76.2 Q100.4 68.7 106.8 64.7 Z" fill="url(#h40)" stroke="#2F4A78" stroke-width="1.3"/><path class="ext" d="M100.4 64.7V19.0M251.6 64.7V19.0"/><path class="dl" d="M100.4 24.0H251.6"/><path d="M100.4 24.0l7.0 -3v6z" fill="#2F4A78" stroke="none"/><path d="M251.6 24.0l-7.0 -3v6z" fill="#2F4A78" stroke="none"/><text class="dv" x="176.0" y="18.0" text-anchor="middle">4.0</text><path class="ext" d="M188.0 46.0H278.6M188.0 110.3H278.6"/><path class="dl" d="M273.6 46.0V110.3"/><path d="M273.6 46.0l-3 7.0h6z" fill="#2F4A78" stroke="none"/><path d="M273.6 110.3l-3 -7.0h6z" fill="#2F4A78" stroke="none"/><text class="dv" x="281.6" y="82.1">1.7</text><path class="ext" d="M164.0 46.0H79.4M97.4 68.7H79.4M97.4 95.1H79.4M164.0 110.3H79.4"/><path class="dl" d="M84.4 46.0V110.3"/><path class="dl" d="M81.4 49.0l6 -6"/><path class="dl" d="M81.4 71.7l6 -6"/><path class="dl" d="M81.4 98.1l6 -6"/><path class="dl" d="M81.4 113.3l6 -6"/><text class="ds" x="75.4" y="60.8" text-anchor="end">dome <tspan class="dn">0.6</tspan></text><text class="ds" x="75.4" y="85.4" text-anchor="end">edge <tspan class="dn">0.7</tspan></text><text class="ds" x="75.4" y="106.2" text-anchor="end">curve <tspan class="dn">0.4</tspan></text><path class="dl" d="M250.1 93.6L263.6 123.3"/><text class="ds" x="266.6" y="127.3">R <tspan class="dn">0.2</tspan></text><text class="dq" x="176.0" y="129.3" text-anchor="middle">inside, against the finger</text></svg><p class="vcap">Cross-section · scale 10 : 1</p><dl class="spec"><div class="r"><dt>Ring size</dt><dd><b>17.5 mm</b> <span class="q">inside diameter</span><br>NL 17,5 · EU 55 · US 7¼* · UK O*<br><span class="q">Measured at home, on a screen. Please measure the finger.</span></dd></div><div class="r"><dt>Width</dt><dd><b>4.0 mm</b></dd></div><div class="r"><dt>Thickness</dt><dd><b>1.7 mm</b> <span class="q">at the centre</span></dd></div><div class="r"><dt>Shape</dt><dd>Court <span class="q">· rounded outside and inside, edges rounded</span></dd></div><div class="r"><dt>Metal</dt><dd>Yellow gold, 14 karat <span class="q">(585)</span></dd></div><div class="r"><dt>Finish</dt><dd>Polished</dd></div><div class="r"><dt>Details</dt><dd>None</dd></div><div class="r"><dt>Weight</dt><dd>≈ 4.6 g</dd></div><div class="r"><dt>Metal value</dt><dd>≈ € 350</dd></div></dl></section><section class="col"><div class="chead"><span class="tag">Ring B</span><b>Robin</b><span class="sum">Rounded inside and out · <i>court</i></span></div><div class="views"><img class="vf" src="assets/ss-b-front.webp" alt=""><img class="vs" src="assets/ss-b-side.webp" alt=""><svg class="vd" viewBox="0 0 324 200" width="324" height="200"><path class="dl" d="M24.4 100H175.6"/><path d="M24.4 100.0l7.0 -3v6z" fill="#2F4A78" stroke="none"/><path d="M175.6 100.0l-7.0 -3v6z" fill="#2F4A78" stroke="none"/><text class="dv" x="100" y="92" text-anchor="middle">⌀ 20.0</text><text class="dq" x="100" y="116" text-anchor="middle">inside</text><path class="ext" d="M258 11.5H281.0M258 188.5H281.0"/><path class="dl" d="M276.0 11.5V188.5"/><path d="M276.0 11.5l-3 7.0h6z" fill="#2F4A78" stroke="none"/><path d="M276.0 188.5l-3 -7.0h6z" fill="#2F4A78" stroke="none"/><text class="dv" x="283.0" y="97">⌀ 23.4</text><text class="dq" x="283.0" y="111">outside</text></svg></div><p class="vcap">Front and side · scale 2 : 1</p><svg class="xs" viewBox="0 0 324 138" width="324" height="138"><defs><pattern id="h50" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="5" stroke="#2F4A78" stroke-width=".8" opacity=".55"/></pattern></defs><path d="M88.3 65.4 A208.2 208.2 0 0 1 263.7 65.4 Q270.5 68.7 270.5 76.2 L270.5 87.6 Q270.5 95.1 263.3 97.4 A302.9 302.9 0 0 1 88.7 97.4 Q81.5 95.1 81.5 87.6 L81.5 76.2 Q81.5 68.7 88.3 65.4 Z" fill="url(#h50)" stroke="#2F4A78" stroke-width="1.3"/><path class="ext" d="M81.5 64.7V19.0M270.5 64.7V19.0"/><path class="dl" d="M81.5 24.0H270.5"/><path d="M81.5 24.0l7.0 -3v6z" fill="#2F4A78" stroke="none"/><path d="M270.5 24.0l-7.0 -3v6z" fill="#2F4A78" stroke="none"/><text class="dv" x="176.0" y="18.0" text-anchor="middle">5.0</text><path class="ext" d="M188.0 46.0H297.5M188.0 110.3H297.5"/><path class="dl" d="M292.5 46.0V110.3"/><path d="M292.5 46.0l-3 7.0h6z" fill="#2F4A78" stroke="none"/><path d="M292.5 110.3l-3 -7.0h6z" fill="#2F4A78" stroke="none"/><text class="dv" x="300.5" y="82.1">1.7</text><path class="ext" d="M164.0 46.0H60.5M78.5 68.7H60.5M78.5 95.1H60.5M164.0 110.3H60.5"/><path class="dl" d="M65.5 46.0V110.3"/><path class="dl" d="M62.5 49.0l6 -6"/><path class="dl" d="M62.5 71.7l6 -6"/><path class="dl" d="M62.5 98.1l6 -6"/><path class="dl" d="M62.5 113.3l6 -6"/><text class="ds" x="56.5" y="60.8" text-anchor="end">dome <tspan class="dn">0.6</tspan></text><text class="ds" x="56.5" y="85.4" text-anchor="end">edge <tspan class="dn">0.7</tspan></text><text class="ds" x="56.5" y="106.2" text-anchor="end">curve <tspan class="dn">0.4</tspan></text><path class="dl" d="M269.0 93.6L282.5 123.3"/><text class="ds" x="285.5" y="127.3">R <tspan class="dn">0.2</tspan></text><text class="dq" x="176.0" y="129.3" text-anchor="middle">inside, against the finger</text></svg><p class="vcap">Cross-section · scale 10 : 1</p><dl class="spec"><div class="r"><dt>Ring size<i class="dif" title="differs"></i></dt><dd><b>20.0 mm</b> <span class="q">inside diameter</span><br>NL 20 · EU 63 · US 10¼* · UK U*<br><span class="q">Not measured: an average size. Please measure the finger.</span></dd></div><div class="r"><dt>Width<i class="dif" title="differs"></i></dt><dd><b>5.0 mm</b></dd></div><div class="r"><dt>Thickness</dt><dd><b>1.7 mm</b> <span class="q">at the centre</span></dd></div><div class="r"><dt>Shape</dt><dd>Court <span class="q">· rounded outside and inside, edges rounded</span></dd></div><div class="r"><dt>Metal</dt><dd>Yellow gold, 14 karat <span class="q">(585)</span></dd></div><div class="r"><dt>Finish</dt><dd>Polished</dd></div><div class="r"><dt>Details</dt><dd>None</dd></div><div class="r"><dt>Weight<i class="dif" title="differs"></i></dt><dd>≈ 6.4 g</dd></div><div class="r"><dt>Metal value<i class="dif" title="differs"></i></dt><dd>≈ € 500</dd></div></dl></section></div><p class="key"><i class="dif"></i> differs from ring A. Everything else is the same for both rings.</p><footer class="sfoot"><div class="notes"><h2>For the jeweller</h2><ol><li>All sizes are finished sizes. Ring size is the smallest inside diameter.</li><li>* US and UK sizes are approximate; the millimetres count.</li><li>Weight is calculated from the model at 13.7 g/cm³. Expect a few per cent either way.</li><li>Metal value: fine gold at € 109.47 per gram on 21 December 2026, with 21 % VAT, without the goldsmith's work. The pair: ≈ € 850.</li><li>Files <b>ring-a.stl</b> and <b>ring-b.stl</b>: solid models at finished size, in mm. No shrinkage allowance, no sprues.</li></ol></div><div class="true"><h2>True size</h2><svg viewBox="0 0 190 86" width="190" height="86"><circle cx="42" cy="43" r="33.1" class="tc"/><circle cx="136" cy="43" r="37.8" class="tc"/><text x="42" y="46" text-anchor="middle" class="dq">A</text><text x="136" y="46" text-anchor="middle" class="dq">B</text></svg><div class="check"><span></span></div><p>The circles are the inside of each ring. This line is 50 mm: if not, the page was scaled in printing.</p></div><div class="open"><h2>Open this design</h2><svg class="qr" viewBox="0 0 29 29" width="76" height="76" shape-rendering="crispEdges"><rect x="0" y="0" width="1" height="1"/><rect x="1" y="0" width="1" height="1"/><rect x="2" y="0" width="1" height="1"/><rect x="3" y="0" width="1" height="1"/><rect x="4" y="0" width="1" height="1"/><rect x="5" y="0" width="1" height="1"/><rect x="6" y="0" width="1" height="1"/><rect x="8" y="0" width="1" height="1"/><rect x="9" y="0" width="1" height="1"/><rect x="10" y="0" width="1" height="1"/><rect x="11" y="0" width="1" height="1"/><rect x="12" y="0" width="1" height="1"/><rect x="14" y="0" width="1" height="1"/><rect x="15" y="0" width="1" height="1"/><rect x="19" y="0" width="1" height="1"/><rect x="22" y="0" width="1" height="1"/><rect x="23" y="0" width="1" height="1"/><rect x="24" y="0" width="1" height="1"/><rect x="25" y="0" width="1" height="1"/><rect x="26" y="0" width="1" height="1"/><rect x="27" y="0" width="1" height="1"/><rect x="28" y="0" width="1" height="1"/><rect x="0" y="1" width="1" height="1"/><rect x="6" y="1" width="1" height="1"/><rect x="8" y="1" width="1" height="1"/><rect x="9" y="1" width="1" height="1"/><rect x="11" y="1" width="1" height="1"/><rect x="12" y="1" width="1" height="1"/><rect x="15" y="1" width="1" height="1"/><rect x="20" y="1" width="1" height="1"/><rect x="22" y="1" width="1" height="1"/><rect x="28" y="1" width="1" height="1"/><rect x="0" y="2" width="1" height="1"/><rect x="2" y="2" width="1" height="1"/><rect x="3" y="2" width="1" height="1"/><rect x="4" y="2" width="1" height="1"/><rect x="6" y="2" width="1" height="1"/><rect x="10" y="2" width="1" height="1"/><rect x="12" y="2" width="1" height="1"/><rect x="17" y="2" width="1" height="1"/><rect x="18" y="2" width="1" height="1"/><rect x="20" y="2" width="1" height="1"/><rect x="22" y="2" width="1" height="1"/><rect x="24" y="2" width="1" height="1"/><rect x="25" y="2" width="1" height="1"/><rect x="26" y="2" width="1" height="1"/><rect x="28" y="2" width="1" height="1"/><rect x="0" y="3" width="1" height="1"/><rect x="2" y="3" width="1" height="1"/><rect x="3" y="3" width="1" height="1"/><rect x="4" y="3" width="1" height="1"/><rect x="6" y="3" width="1" height="1"/><rect x="8" y="3" width="1" height="1"/><rect x="9" y="3" width="1" height="1"/><rect x="12" y="3" width="1" height="1"/><rect x="13" y="3" width="1" height="1"/><rect x="14" y="3" width="1" height="1"/><rect x="15" y="3" width="1" height="1"/><rect x="18" y="3" width="1" height="1"/><rect x="19" y="3" width="1" height="1"/><rect x="20" y="3" width="1" height="1"/><rect x="22" y="3" width="1" height="1"/><rect x="24" y="3" width="1" height="1"/><rect x="25" y="3" width="1" height="1"/><rect x="26" y="3" width="1" height="1"/><rect x="28" y="3" width="1" height="1"/><rect x="0" y="4" width="1" height="1"/><rect x="2" y="4" width="1" height="1"/><rect x="3" y="4" width="1" height="1"/><rect x="4" y="4" width="1" height="1"/><rect x="6" y="4" width="1" height="1"/><rect x="8" y="4" width="1" height="1"/><rect x="9" y="4" width="1" height="1"/><rect x="10" y="4" width="1" height="1"/><rect x="11" y="4" width="1" height="1"/><rect x="12" y="4" width="1" height="1"/><rect x="13" y="4" width="1" height="1"/><rect x="14" y="4" width="1" height="1"/><rect x="15" y="4" width="1" height="1"/><rect x="16" y="4" width="1" height="1"/><rect x="17" y="4" width="1" height="1"/><rect x="18" y="4" width="1" height="1"/><rect x="22" y="4" width="1" height="1"/><rect x="24" y="4" width="1" height="1"/><rect x="25" y="4" width="1" height="1"/><rect x="26" y="4" width="1" height="1"/><rect x="28" y="4" width="1" height="1"/><rect x="0" y="5" width="1" height="1"/><rect x="6" y="5" width="1" height="1"/><rect x="10" y="5" width="1" height="1"/><rect x="12" y="5" width="1" height="1"/><rect x="17" y="5" width="1" height="1"/><rect x="18" y="5" width="1" height="1"/><rect x="19" y="5" width="1" height="1"/><rect x="22" y="5" width="1" height="1"/><rect x="28" y="5" width="1" height="1"/><rect x="0" y="6" width="1" height="1"/><rect x="1" y="6" width="1" height="1"/><rect x="2" y="6" width="1" height="1"/><rect x="3" y="6" width="1" height="1"/><rect x="4" y="6" width="1" height="1"/><rect x="5" y="6" width="1" height="1"/><rect x="6" y="6" width="1" height="1"/><rect x="8" y="6" width="1" height="1"/><rect x="11" y="6" width="1" height="1"/><rect x="15" y="6" width="1" height="1"/><rect x="16" y="6" width="1" height="1"/><rect x="17" y="6" width="1" height="1"/><rect x="18" y="6" width="1" height="1"/><rect x="19" y="6" width="1" height="1"/><rect x="22" y="6" width="1" height="1"/><rect x="23" y="6" width="1" height="1"/><rect x="24" y="6" width="1" height="1"/><rect x="25" y="6" width="1" height="1"/><rect x="26" y="6" width="1" height="1"/><rect x="27" y="6" width="1" height="1"/><rect x="28" y="6" width="1" height="1"/><rect x="8" y="7" width="1" height="1"/><rect x="9" y="7" width="1" height="1"/><rect x="12" y="7" width="1" height="1"/><rect x="13" y="7" width="1" height="1"/><rect x="14" y="7" width="1" height="1"/><rect x="17" y="7" width="1" height="1"/><rect x="0" y="8" width="1" height="1"/><rect x="3" y="8" width="1" height="1"/><rect x="4" y="8" width="1" height="1"/><rect x="5" y="8" width="1" height="1"/><rect x="6" y="8" width="1" height="1"/><rect x="8" y="8" width="1" height="1"/><rect x="9" y="8" width="1" height="1"/><rect x="10" y="8" width="1" height="1"/><rect x="12" y="8" width="1" height="1"/><rect x="13" y="8" width="1" height="1"/><rect x="16" y="8" width="1" height="1"/><rect x="21" y="8" width="1" height="1"/><rect x="22" y="8" width="1" height="1"/><rect x="23" y="8" width="1" height="1"/><rect x="24" y="8" width="1" height="1"/><rect x="26" y="8" width="1" height="1"/><rect x="27" y="8" width="1" height="1"/><rect x="1" y="9" width="1" height="1"/><rect x="5" y="9" width="1" height="1"/><rect x="7" y="9" width="1" height="1"/><rect x="8" y="9" width="1" height="1"/><rect x="14" y="9" width="1" height="1"/><rect x="19" y="9" width="1" height="1"/><rect x="21" y="9" width="1" height="1"/><rect x="26" y="9" width="1" height="1"/><rect x="1" y="10" width="1" height="1"/><rect x="2" y="10" width="1" height="1"/><rect x="3" y="10" width="1" height="1"/><rect x="4" y="10" width="1" height="1"/><rect x="5" y="10" width="1" height="1"/><rect x="6" y="10" width="1" height="1"/><rect x="10" y="10" width="1" height="1"/><rect x="13" y="10" width="1" height="1"/><rect x="16" y="10" width="1" height="1"/><rect x="18" y="10" width="1" height="1"/><rect x="22" y="10" width="1" height="1"/><rect x="23" y="10" width="1" height="1"/><rect x="25" y="10" width="1" height="1"/><rect x="26" y="10" width="1" height="1"/><rect x="27" y="10" width="1" height="1"/><rect x="0" y="11" width="1" height="1"/><rect x="2" y="11" width="1" height="1"/><rect x="3" y="11" width="1" height="1"/><rect x="4" y="11" width="1" height="1"/><rect x="7" y="11" width="1" height="1"/><rect x="11" y="11" width="1" height="1"/><rect x="12" y="11" width="1" height="1"/><rect x="13" y="11" width="1" height="1"/><rect x="15" y="11" width="1" height="1"/><rect x="16" y="11" width="1" height="1"/><rect x="17" y="11" width="1" height="1"/><rect x="20" y="11" width="1" height="1"/><rect x="21" y="11" width="1" height="1"/><rect x="25" y="11" width="1" height="1"/><rect x="26" y="11" width="1" height="1"/><rect x="28" y="11" width="1" height="1"/><rect x="0" y="12" width="1" height="1"/><rect x="4" y="12" width="1" height="1"/><rect x="6" y="12" width="1" height="1"/><rect x="8" y="12" width="1" height="1"/><rect x="9" y="12" width="1" height="1"/><rect x="12" y="12" width="1" height="1"/><rect x="13" y="12" width="1" height="1"/><rect x="15" y="12" width="1" height="1"/><rect x="16" y="12" width="1" height="1"/><rect x="17" y="12" width="1" height="1"/><rect x="18" y="12" width="1" height="1"/><rect x="19" y="12" width="1" height="1"/><rect x="20" y="12" width="1" height="1"/><rect x="21" y="12" width="1" height="1"/><rect x="23" y="12" width="1" height="1"/><rect x="25" y="12" width="1" height="1"/><rect x="26" y="12" width="1" height="1"/><rect x="27" y="12" width="1" height="1"/><rect x="28" y="12" width="1" height="1"/><rect x="0" y="13" width="1" height="1"/><rect x="3" y="13" width="1" height="1"/><rect x="4" y="13" width="1" height="1"/><rect x="6" y="13" width="1" height="1"/><rect x="8" y="13" width="1" height="1"/><rect x="11" y="13" width="1" height="1"/><rect x="15" y="13" width="1" height="1"/><rect x="19" y="13" width="1" height="1"/><rect x="20" y="13" width="1" height="1"/><rect x="21" y="13" width="1" height="1"/><rect x="22" y="13" width="1" height="1"/><rect x="23" y="13" width="1" height="1"/><rect x="25" y="13" width="1" height="1"/><rect x="26" y="13" width="1" height="1"/><rect x="27" y="13" width="1" height="1"/><rect x="2" y="14" width="1" height="1"/><rect x="3" y="14" width="1" height="1"/><rect x="4" y="14" width="1" height="1"/><rect x="5" y="14" width="1" height="1"/><rect x="6" y="14" width="1" height="1"/><rect x="7" y="14" width="1" height="1"/><rect x="8" y="14" width="1" height="1"/><rect x="12" y="14" width="1" height="1"/><rect x="14" y="14" width="1" height="1"/><rect x="15" y="14" width="1" height="1"/><rect x="16" y="14" width="1" height="1"/><rect x="17" y="14" width="1" height="1"/><rect x="18" y="14" width="1" height="1"/><rect x="20" y="14" width="1" height="1"/><rect x="22" y="14" width="1" height="1"/><rect x="23" y="14" width="1" height="1"/><rect x="24" y="14" width="1" height="1"/><rect x="25" y="14" width="1" height="1"/><rect x="26" y="14" width="1" height="1"/><rect x="27" y="14" width="1" height="1"/><rect x="28" y="14" width="1" height="1"/><rect x="0" y="15" width="1" height="1"/><rect x="7" y="15" width="1" height="1"/><rect x="8" y="15" width="1" height="1"/><rect x="10" y="15" width="1" height="1"/><rect x="13" y="15" width="1" height="1"/><rect x="19" y="15" width="1" height="1"/><rect x="0" y="16" width="1" height="1"/><rect x="1" y="16" width="1" height="1"/><rect x="2" y="16" width="1" height="1"/><rect x="3" y="16" width="1" height="1"/><rect x="4" y="16" width="1" height="1"/><rect x="11" y="16" width="1" height="1"/><rect x="17" y="16" width="1" height="1"/><rect x="19" y="16" width="1" height="1"/><rect x="20" y="16" width="1" height="1"/><rect x="21" y="16" width="1" height="1"/><rect x="23" y="16" width="1" height="1"/><rect x="27" y="16" width="1" height="1"/><rect x="28" y="16" width="1" height="1"/><rect x="4" y="17" width="1" height="1"/><rect x="5" y="17" width="1" height="1"/><rect x="6" y="17" width="1" height="1"/><rect x="8" y="17" width="1" height="1"/><rect x="10" y="17" width="1" height="1"/><rect x="11" y="17" width="1" height="1"/><rect x="12" y="17" width="1" height="1"/><rect x="16" y="17" width="1" height="1"/><rect x="18" y="17" width="1" height="1"/><rect x="19" y="17" width="1" height="1"/><rect x="20" y="17" width="1" height="1"/><rect x="22" y="17" width="1" height="1"/><rect x="25" y="17" width="1" height="1"/><rect x="26" y="17" width="1" height="1"/><rect x="0" y="18" width="1" height="1"/><rect x="1" y="18" width="1" height="1"/><rect x="2" y="18" width="1" height="1"/><rect x="4" y="18" width="1" height="1"/><rect x="6" y="18" width="1" height="1"/><rect x="9" y="18" width="1" height="1"/><rect x="14" y="18" width="1" height="1"/><rect x="17" y="18" width="1" height="1"/><rect x="18" y="18" width="1" height="1"/><rect x="20" y="18" width="1" height="1"/><rect x="21" y="18" width="1" height="1"/><rect x="22" y="18" width="1" height="1"/><rect x="23" y="18" width="1" height="1"/><rect x="24" y="18" width="1" height="1"/><rect x="26" y="18" width="1" height="1"/><rect x="0" y="19" width="1" height="1"/><rect x="4" y="19" width="1" height="1"/><rect x="5" y="19" width="1" height="1"/><rect x="6" y="19" width="1" height="1"/><rect x="9" y="19" width="1" height="1"/><rect x="10" y="19" width="1" height="1"/><rect x="11" y="19" width="1" height="1"/><rect x="12" y="19" width="1" height="1"/><rect x="13" y="19" width="1" height="1"/><rect x="15" y="19" width="1" height="1"/><rect x="17" y="19" width="1" height="1"/><rect x="18" y="19" width="1" height="1"/><rect x="20" y="19" width="1" height="1"/><rect x="21" y="19" width="1" height="1"/><rect x="1" y="20" width="1" height="1"/><rect x="3" y="20" width="1" height="1"/><rect x="6" y="20" width="1" height="1"/><rect x="7" y="20" width="1" height="1"/><rect x="9" y="20" width="1" height="1"/><rect x="10" y="20" width="1" height="1"/><rect x="11" y="20" width="1" height="1"/><rect x="12" y="20" width="1" height="1"/><rect x="15" y="20" width="1" height="1"/><rect x="17" y="20" width="1" height="1"/><rect x="19" y="20" width="1" height="1"/><rect x="20" y="20" width="1" height="1"/><rect x="21" y="20" width="1" height="1"/><rect x="22" y="20" width="1" height="1"/><rect x="25" y="20" width="1" height="1"/><rect x="28" y="20" width="1" height="1"/><rect x="10" y="21" width="1" height="1"/><rect x="11" y="21" width="1" height="1"/><rect x="13" y="21" width="1" height="1"/><rect x="14" y="21" width="1" height="1"/><rect x="15" y="21" width="1" height="1"/><rect x="16" y="21" width="1" height="1"/><rect x="18" y="21" width="1" height="1"/><rect x="22" y="21" width="1" height="1"/><rect x="23" y="21" width="1" height="1"/><rect x="24" y="21" width="1" height="1"/><rect x="25" y="21" width="1" height="1"/><rect x="26" y="21" width="1" height="1"/><rect x="0" y="22" width="1" height="1"/><rect x="1" y="22" width="1" height="1"/><rect x="2" y="22" width="1" height="1"/><rect x="3" y="22" width="1" height="1"/><rect x="4" y="22" width="1" height="1"/><rect x="5" y="22" width="1" height="1"/><rect x="6" y="22" width="1" height="1"/><rect x="8" y="22" width="1" height="1"/><rect x="13" y="22" width="1" height="1"/><rect x="14" y="22" width="1" height="1"/><rect x="15" y="22" width="1" height="1"/><rect x="22" y="22" width="1" height="1"/><rect x="24" y="22" width="1" height="1"/><rect x="26" y="22" width="1" height="1"/><rect x="0" y="23" width="1" height="1"/><rect x="6" y="23" width="1" height="1"/><rect x="9" y="23" width="1" height="1"/><rect x="10" y="23" width="1" height="1"/><rect x="12" y="23" width="1" height="1"/><rect x="13" y="23" width="1" height="1"/><rect x="14" y="23" width="1" height="1"/><rect x="18" y="23" width="1" height="1"/><rect x="19" y="23" width="1" height="1"/><rect x="20" y="23" width="1" height="1"/><rect x="23" y="23" width="1" height="1"/><rect x="24" y="23" width="1" height="1"/><rect x="27" y="23" width="1" height="1"/><rect x="28" y="23" width="1" height="1"/><rect x="0" y="24" width="1" height="1"/><rect x="2" y="24" width="1" height="1"/><rect x="3" y="24" width="1" height="1"/><rect x="4" y="24" width="1" height="1"/><rect x="6" y="24" width="1" height="1"/><rect x="11" y="24" width="1" height="1"/><rect x="13" y="24" width="1" height="1"/><rect x="15" y="24" width="1" height="1"/><rect x="16" y="24" width="1" height="1"/><rect x="18" y="24" width="1" height="1"/><rect x="21" y="24" width="1" height="1"/><rect x="22" y="24" width="1" height="1"/><rect x="23" y="24" width="1" height="1"/><rect x="26" y="24" width="1" height="1"/><rect x="27" y="24" width="1" height="1"/><rect x="28" y="24" width="1" height="1"/><rect x="0" y="25" width="1" height="1"/><rect x="2" y="25" width="1" height="1"/><rect x="3" y="25" width="1" height="1"/><rect x="4" y="25" width="1" height="1"/><rect x="6" y="25" width="1" height="1"/><rect x="10" y="25" width="1" height="1"/><rect x="11" y="25" width="1" height="1"/><rect x="14" y="25" width="1" height="1"/><rect x="16" y="25" width="1" height="1"/><rect x="17" y="25" width="1" height="1"/><rect x="18" y="25" width="1" height="1"/><rect x="19" y="25" width="1" height="1"/><rect x="20" y="25" width="1" height="1"/><rect x="21" y="25" width="1" height="1"/><rect x="22" y="25" width="1" height="1"/><rect x="24" y="25" width="1" height="1"/><rect x="26" y="25" width="1" height="1"/><rect x="27" y="25" width="1" height="1"/><rect x="0" y="26" width="1" height="1"/><rect x="2" y="26" width="1" height="1"/><rect x="3" y="26" width="1" height="1"/><rect x="4" y="26" width="1" height="1"/><rect x="6" y="26" width="1" height="1"/><rect x="9" y="26" width="1" height="1"/><rect x="10" y="26" width="1" height="1"/><rect x="13" y="26" width="1" height="1"/><rect x="14" y="26" width="1" height="1"/><rect x="15" y="26" width="1" height="1"/><rect x="17" y="26" width="1" height="1"/><rect x="20" y="26" width="1" height="1"/><rect x="21" y="26" width="1" height="1"/><rect x="24" y="26" width="1" height="1"/><rect x="26" y="26" width="1" height="1"/><rect x="27" y="26" width="1" height="1"/><rect x="28" y="26" width="1" height="1"/><rect x="0" y="27" width="1" height="1"/><rect x="6" y="27" width="1" height="1"/><rect x="9" y="27" width="1" height="1"/><rect x="10" y="27" width="1" height="1"/><rect x="11" y="27" width="1" height="1"/><rect x="14" y="27" width="1" height="1"/><rect x="20" y="27" width="1" height="1"/><rect x="21" y="27" width="1" height="1"/><rect x="22" y="27" width="1" height="1"/><rect x="24" y="27" width="1" height="1"/><rect x="25" y="27" width="1" height="1"/><rect x="27" y="27" width="1" height="1"/><rect x="28" y="27" width="1" height="1"/><rect x="0" y="28" width="1" height="1"/><rect x="1" y="28" width="1" height="1"/><rect x="2" y="28" width="1" height="1"/><rect x="3" y="28" width="1" height="1"/><rect x="4" y="28" width="1" height="1"/><rect x="5" y="28" width="1" height="1"/><rect x="6" y="28" width="1" height="1"/><rect x="8" y="28" width="1" height="1"/><rect x="11" y="28" width="1" height="1"/><rect x="12" y="28" width="1" height="1"/><rect x="13" y="28" width="1" height="1"/><rect x="19" y="28" width="1" height="1"/><rect x="21" y="28" width="1" height="1"/><rect x="23" y="28" width="1" height="1"/><rect x="25" y="28" width="1" height="1"/><rect x="26" y="28" width="1" height="1"/><rect x="27" y="28" width="1" height="1"/><rect x="28" y="28" width="1" height="1"/></svg><p>Scan to open and change the design.</p></div></footer></div></div><div class="two"><div><h4>What is on it</h4><ul><li>Front and side at 2 : 1, the cross-section at 10 : 1, both with dimensions.</li><li>The size in four systems, and how it was found.</li><li>True-size circles and a 50 mm check line, because printers scale pages.</li><li>A code that opens the design again.</li></ul></div><div><h4>Open points</h4><ul><li>The code needs a small QR encoder in the app.</li><li>Names on the sheet are optional.</li><li>The price line says "metal value", not "price".</li></ul></div></div></div><script>for(const f of document.querySelectorAll('.fit')){const b=f.firstElementChild,w=+f.dataset.w;const a=()=>b.style.setProperty('--s',f.clientWidth/w);new ResizeObserver(a).observe(f);a();}</script></body></html>

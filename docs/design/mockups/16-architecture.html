@@ -1,0 +1,257 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Architecture in four pictures</title><style>@font-face{font-family:'Inter';font-style:normal;font-weight:100 900;src:url(assets/inter-latin.woff2) format('woff2');}
+/* Mockup only. Page chrome uses the viewer's theme variables; the app frames use Ringcreator's own tokens. */
+html, body { margin: 0; }
+.wrap { font: 13.5px/1.55 var(--font-sans, system-ui, sans-serif); color: var(--foreground, #222); }
+.wrap h3 { font: 600 16px/1.3 var(--font-sans, system-ui, sans-serif); margin: 0 0 4px; }
+.wrap p { margin: 0 0 10px; }
+.wrap .cap { font-weight: 600; font-size: 12px; letter-spacing: .02em; color: var(--muted-foreground, #666); margin: 16px 0 6px; }
+.wrap .two { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 20px; margin: 12px 0 0; }
+.wrap .two h4 { font: 600 12.5px/1.4 var(--font-sans, system-ui, sans-serif); margin: 0 0 2px; }
+.wrap .two ul { margin: 0; padding-left: 18px; }
+.wrap .two li { margin: 0 0 3px; }
+@media (max-width: 520px) { .wrap .two { grid-template-columns: 1fr; } }
+.fit { position: relative; width: 100%; overflow: hidden; border-radius: var(--radius, 10px); border: 1px solid var(--border, #ddd); }
+.fit > .rc { position: absolute; left: 0; top: 0; transform-origin: 0 0; transform: scale(var(--s, .55)); }
+.phones { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+.phones > div { flex: 1 1 300px; max-width: 360px; min-width: 0; }
+.scroller { overflow-x: auto; border-radius: var(--radius, 10px); border: 1px solid var(--border, #ddd); }
+.scroller > .rc { position: relative; }
+
+/* ---------- Ringcreator tokens ---------- */
+.rc {
+  --tent: #FDFCFA; --paper: #F2F0EC; --paper-2: #E8E5DF; --line: #DAD6CF;
+  --ink: #22201D; --ink-2: #5C5853; --ink-3: #8D8881;
+  --blue: #2F4A78; --blue-wash: #E7ECF4;
+  --amber: #8A5800; --amber-wash: #F6ECD6; --red: #A3271F; --red-wash: #F5E1DE;
+  position: relative; overflow: hidden; color: var(--ink);
+  font: 400 13px/1.45 'Inter', system-ui, sans-serif; font-feature-settings: 'tnum' 1, 'ss03' 1;
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+  background: radial-gradient(85% 75% at 50% 44%, var(--tent) 0%, #F8F6F3 52%, var(--paper) 100%);
+}
+.rc *, .rc *::before, .rc *::after { box-sizing: border-box; }
+.rc svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.rc p { margin: 0; }
+.rc.desk { width: 1280px; height: 800px; }
+.rc.phone { width: 360px; height: 740px; }
+
+/* top bar */
+.top { position: absolute; left: 0; right: 0; top: 0; height: 56px; display: flex; align-items: center; padding: 0 24px; gap: 12px; z-index: 3; }
+.phone .top { height: 48px; padding: 0 12px; gap: 4px; }
+.brand { display: flex; align-items: center; gap: 9px; font-weight: 600; font-size: 15px; letter-spacing: -.012em; }
+.brand svg { width: 26px; height: 26px; stroke-width: 1.5; }
+.sp { flex: 1; }
+.ib { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; color: var(--ink-2); }
+.ib svg { width: 20px; height: 20px; }
+.ib.off { color: #B9B4AC; }
+.lang { font-size: 12.5px; color: var(--ink-2); padding: 0 6px; }
+.lang b { color: var(--ink); font-weight: 600; }
+.btn { height: 36px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line); font: 500 13px/1 'Inter', system-ui, sans-serif; color: var(--ink); display: inline-flex; align-items: center; gap: 8px; background: rgba(255,255,255,.5); white-space: nowrap; }
+.btn svg { width: 16px; height: 16px; }
+.btn.primary { background: var(--ink); border-color: var(--ink); color: #FBFAF8; }
+.btn.big { height: 44px; padding: 0 18px; font-size: 14px; border-radius: 12px; }
+
+/* price */
+.price { display: inline-flex; align-items: baseline; gap: 7px; height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid var(--line); background: rgba(255,255,255,.62); font-size: 12px; color: var(--ink-2); line-height: 34px; white-space: nowrap; }
+.price b { font-weight: 600; font-size: 15px; color: var(--ink); letter-spacing: -.01em; }
+.phone .price { height: 32px; line-height: 30px; padding: 0 11px; font-size: 11px; gap: 5px; }
+.phone .price b { font-size: 14px; }
+
+/* stage */
+.stage { position: absolute; }
+.stage img { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: none; }
+.tools { position: absolute; display: flex; gap: 8px; }
+.tool { height: 34px; padding: 0 12px 0 9px; border-radius: 17px; border: 1px solid var(--line); background: rgba(255,255,255,.55); display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-2); white-space: nowrap; }
+.tool svg { width: 18px; height: 18px; }
+.tool.on { border-color: var(--blue); color: var(--blue); background: var(--blue-wash); }
+.who { position: absolute; font-size: 11.5px; color: var(--ink-2); display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.who svg { width: 22px; height: 12px; }
+
+/* chips */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.chips .lab { font-size: 11.5px; color: var(--ink-2); min-width: 34px; }
+.chip { height: 28px; padding: 0 11px; border-radius: 14px; border: 1px solid var(--line); font-size: 12.5px; display: inline-flex; align-items: center; gap: 5px; color: var(--ink); background: rgba(255,255,255,.5); white-space: nowrap; }
+.chip.on { border-color: var(--blue); background: var(--blue-wash); color: var(--blue); font-weight: 500; }
+.chip.on::before { content: ''; width: 9px; height: 5px; border-left: 1.6px solid var(--blue); border-bottom: 1.6px solid var(--blue); transform: rotate(-45deg) translateY(-1px); }
+
+/* cards */
+.card { position: relative; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: rgba(255,255,255,.5); }
+.card .im { height: 84px; background-color: var(--tent); background-repeat: no-repeat; background-position: 50% 22%; background-size: 118% auto; border-bottom: 1px solid var(--line); }
+.card .tx { padding: 8px 10px 10px; font-size: 12px; line-height: 1.38; color: var(--ink); }
+.card .tx i { color: var(--ink-2); }
+.card.on { border-color: var(--blue); box-shadow: inset 0 0 0 1px var(--blue); background: var(--blue-wash); }
+.card.on .im { border-bottom-color: #C9D3E4; }
+.card.on::after { content: ''; position: absolute; right: 8px; top: 8px; width: 18px; height: 18px; border-radius: 50%; background: var(--blue) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M5 9.2l2.6 2.6L13 6.5' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/18px no-repeat; }
+.card.dim { opacity: .62; }
+
+/* fields: slider with a recommended range */
+.field { padding: 2px 0 0; }
+.fl { display: flex; align-items: baseline; justify-content: space-between; }
+.fl .nm { font-size: 13px; font-weight: 600; }
+.fl .val { font-size: 22px; font-weight: 500; letter-spacing: -.02em; }
+.fl .val small { font-size: 12px; font-weight: 400; color: var(--ink-2); letter-spacing: 0; }
+.track { position: relative; height: 28px; margin-top: 4px; }
+.track::before { content: ''; position: absolute; left: 0; right: 0; top: 12px; height: 4px; border-radius: 2px; background: var(--paper-2); }
+.track .no { position: absolute; top: 9px; height: 10px; border-radius: 2px; background: repeating-linear-gradient(135deg, #D9A9A4 0 2px, #F3E3E1 2px 5px); }
+.track .rec { position: absolute; top: 9px; height: 10px; border-radius: 3px; background: #C5D2E7; }
+.track .thumb { position: absolute; top: 2px; width: 24px; height: 24px; margin-left: -12px; border-radius: 50%; background: #fff; border: 1.5px solid var(--ink); }
+.scale { position: relative; height: 16px; font-size: 10.5px; color: var(--ink-2); }
+.scale span { position: absolute; transform: translateX(-50%); }
+.scale .r { color: var(--blue); font-weight: 500; }
+.hint { font-size: 12px; color: var(--ink-2); margin-top: 4px; }
+.hint b { color: var(--blue); font-weight: 500; }
+
+/* phone bottom bar */
+.bbar { position: absolute; left: 0; right: 0; bottom: 0; height: 64px; display: grid; grid-template-columns: repeat(7, 1fr); border-top: 1px solid var(--line); background: rgba(246,244,240,.94); z-index: 3; }
+.bbar .it { position: relative; display: grid; justify-items: center; align-content: center; gap: 3px; font-size: 10px; color: var(--ink-2); white-space: nowrap; }
+.bbar .it svg { width: 22px; height: 22px; color: var(--ink-3); }
+.bbar .it.on { color: var(--ink); font-weight: 600; }
+.bbar .it.on svg { color: var(--ink); }
+.bbar .it.on::before { content: ''; position: absolute; top: -1px; width: 26px; height: 2px; background: var(--ink); border-radius: 1px; }
+.bbar .it.next { color: var(--ink-3); }
+
+/* ---------- concept A: the guide beside the rings ---------- */
+.vrail { position: absolute; left: 24px; top: 86px; width: 140px; }
+.vrail::before { content: ''; position: absolute; left: 11px; top: 14px; bottom: 30px; width: 1px; background: var(--line); }
+.vrail .st { position: relative; display: grid; grid-template-columns: 23px 1fr; column-gap: 10px; padding: 0 0 15px; }
+.vrail .n { width: 23px; height: 23px; border-radius: 50%; border: 1px solid var(--line); background: #F7F5F2; display: grid; place-items: center; font-size: 11px; font-weight: 600; color: var(--ink-2); }
+.vrail .nm { font-size: 13px; line-height: 23px; color: var(--ink-2); }
+.vrail .sm { grid-column: 2; font-size: 11.5px; line-height: 1.3; color: var(--ink-2); }
+.vrail .st.on .n { background: var(--ink); border-color: var(--ink); color: #fff; }
+.vrail .st.on .nm { color: var(--ink); font-weight: 600; }
+.vrail .st.todo .nm, .vrail .st.todo .sm { color: var(--ink-3); }
+.vrail .st.todo .n { color: var(--ink-3); }
+.panel { position: absolute; left: 184px; top: 72px; width: 400px; bottom: 22px; display: flex; flex-direction: column; }
+.panel .card .im { height: 72px; }
+.panel .card .tx { font-size: 12.5px; }
+.panel h2, .sheet h2 { font: 600 22px/1.2 'Inter', system-ui, sans-serif; letter-spacing: -.022em; margin: 10px 0 3px; }
+.panel .lede { color: var(--ink-2); margin: 0 0 12px; }
+.panel .chips { margin-bottom: 7px; }
+.panel .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 7px; }
+.panel .also { grid-column: 1 / -1; font-size: 11.5px; color: var(--ink-2); display: flex; align-items: center; gap: 10px; margin: 2px 0 -2px; }
+.panel .also::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.panel .more { font-size: 13px; color: var(--ink-2); display: flex; align-items: center; gap: 4px; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; }
+.panel .foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; padding-top: 10px; }
+
+.sheet { position: absolute; left: 0; right: 0; bottom: 64px; border-top: 1px solid var(--line); background: rgba(246,244,240,.9); padding: 0 14px; }
+.sheet .hd { height: 50px; display: flex; align-items: center; justify-content: space-between; }
+.sheet .hd h2 { font-size: 18px; margin: 0; }
+.sheet .row { display: flex; gap: 6px; overflow: hidden; margin: 0 -14px 10px; padding: 0 14px; }
+.sheet .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sheet .card .im { height: 70px; }
+.sheet .card .tx { font-size: 11.5px; padding: 7px 9px 8px; }
+
+/* ---------- concept B: the showroom, a dock under the rings ---------- */
+.stick { position: absolute; left: 50%; top: 9px; width: 660px; margin-left: -330px; height: 42px; z-index: 4; }
+.stick .ln { position: absolute; left: 30px; right: 30px; top: 12px; height: 1px; background: #BDB8B0; }
+.stick .t { position: absolute; top: 0; width: 100px; margin-left: -50px; text-align: center; font-size: 11.5px; color: var(--ink-2); padding-top: 22px; white-space: nowrap; }
+.stick .t::before { content: ''; position: absolute; left: 50%; top: 7px; width: 1px; height: 11px; background: #BDB8B0; }
+.stick .t.on { color: var(--ink); font-weight: 600; }
+.stick .t.on::before { width: 15px; height: 15px; margin-left: -7.5px; top: 4.5px; border-radius: 50%; background: #F8F6F3; border: 2px solid var(--ink); }
+.stick .t.todo { color: var(--ink-3); }
+.dock { position: absolute; left: 50%; bottom: 22px; width: 900px; margin-left: -450px; }
+.dock .r1 { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
+.dock .strip { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+.dock .strip .card .im { height: 88px; }
+.dock .strip .card .tx { font-size: 12px; font-weight: 500; padding: 7px 10px 9px; }
+.dock .desc { text-align: center; font-size: 15px; margin: 0 0 14px; letter-spacing: -.01em; }
+.dock .desc i { color: var(--ink-2); }
+.pdock { position: absolute; left: 0; right: 0; bottom: 64px; }
+.pdock .grab { width: 36px; height: 4px; border-radius: 2px; background: #CFCAC2; margin: 0 auto 10px; }
+.pdock .desc { padding: 0 18px; font-size: 14.5px; line-height: 1.35; text-align: center; letter-spacing: -.01em; min-height: 40px; }
+.pdock .desc i { color: var(--ink-2); }
+.pdock .film { display: flex; gap: 8px; padding: 12px 0 12px 14px; overflow: hidden; }
+.pdock .film .card { flex: 0 0 104px; }
+.pdock .film .card .im { height: 66px; }
+.pdock .film .card .tx { font-size: 11.5px; font-weight: 500; padding: 6px 8px 7px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pdock .frow { display: flex; gap: 6px; padding: 0 14px 12px; overflow: hidden; }
+.pdock .toolrow { display: flex; gap: 8px; padding: 0 14px 12px; align-items: center; }
+.tchip { height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255,255,255,.5); display: grid; align-content: center; font-size: 10.5px; color: var(--ink-2); line-height: 1.25; }
+.tchip b { font-size: 13.5px; font-weight: 600; color: var(--ink); }
+.tchip.on { border-color: var(--ink); background: var(--ink); color: #D9D5CE; }
+.tchip.on b { color: #fff; }
+.dial { position: relative; padding: 2px 0 0; }
+.dial .dv { text-align: center; font-size: 30px; font-weight: 500; letter-spacing: -.03em; line-height: 1.1; }
+.dial .dv small { font-size: 14px; font-weight: 400; color: var(--ink-2); letter-spacing: 0; }
+.ruler { position: relative; height: 54px; margin-top: 4px; overflow: hidden; }
+.ruler .rec { position: absolute; top: 0; height: 22px; background: #D3DDEC; }
+.ruler .no { position: absolute; top: 0; height: 22px; background: repeating-linear-gradient(135deg, #D9A9A4 0 2px, #F3E3E1 2px 6px); }
+.ruler .tk { position: absolute; top: 0; width: 1px; height: 12px; background: var(--ink-3); }
+.ruler .tk.M { height: 22px; background: var(--ink-2); }
+.ruler .nb { position: absolute; top: 26px; font-size: 11px; color: var(--ink-2); transform: translateX(-50%); }
+.ruler .mark { position: absolute; left: 50%; top: -2px; width: 2px; height: 30px; margin-left: -1px; background: var(--ink); border-radius: 1px; }
+.ruler .lab { position: absolute; top: 40px; font-size: 10.5px; color: var(--blue); font-weight: 500; transform: translateX(-50%); white-space: nowrap; }
+.dial .pm { position: absolute; top: 0; width: 40px; height: 40px; border-radius: 20px; border: 1px solid var(--line); display: grid; place-items: center; font-size: 20px; color: var(--ink); background: rgba(255,255,255,.5); }
+
+/* ---------- concept C: the drawing, design on the ring ---------- */
+.rc .draw { color: var(--blue); }
+.rc .draw text { font: 500 12px 'Inter', system-ui, sans-serif; fill: var(--blue); stroke: none; }
+.rc .draw .dimtxt { font-size: 14px; font-weight: 600; }
+.callout { position: absolute; height: 34px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,.72); display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; white-space: nowrap; }
+.callout small { font-size: 11px; color: var(--ink-2); }
+.callout b { font-weight: 600; }
+.callout.on { border-color: var(--blue); box-shadow: inset 0 0 0 1px var(--blue); background: #fff; }
+.pop { position: absolute; border: 1px solid var(--line); border-radius: 14px; background: rgba(253,252,250,.96); padding: 12px; }
+.pop .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.pop .card .im { height: 62px; }
+.pop .card .tx { font-size: 11.5px; font-weight: 500; padding: 6px 8px 7px; }
+.pop .desc { font-size: 12.5px; margin-top: 10px; }
+.pop .desc i { color: var(--ink-2); }
+.handle { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: #fff; border: 2px solid var(--blue); }
+
+/* recommended mix */
+.panel .focus { margin: -10px -12px; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.6); box-shadow: inset 0 0 0 1px var(--line); }
+.panel .say { margin-top: 26px; font-size: 14px; line-height: 1.45; letter-spacing: -.005em; }
+.stagecap { position: absolute; font-size: 12.5px; color: var(--ink-2); }
+
+/* look evidence */
+.shots { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.shot { margin: 0; }
+.shot img { display: block; width: 100%; height: auto; border-radius: var(--radius, 10px); border: 1px solid var(--border, #ddd); }
+.shot figcaption { font-size: 12px; color: var(--muted-foreground, #666); margin: 4px 0 4px; }
+.im-court{background-image:url(assets/mk-card-court.webp)}
+.im-dshape{background-image:url(assets/mk-card-dshape.webp)}
+.im-flatcourt{background-image:url(assets/mk-card-flatcourt.webp)}
+.im-flat{background-image:url(assets/mk-card-flat.webp)}
+.im-halfround{background-image:url(assets/mk-card-halfround.webp)}
+.im-knife{background-image:url(assets/mk-card-knife.webp)}
+</style><style>/* standalone viewing */body{background:#fff}.wrap{max-width:1100px;margin:0 auto;padding:24px 24px 48px}.wrap table.copy{border-collapse:collapse}</style></head><body><div class="wrap"><style>
+.arch{background:#F7F5F2;border:1px solid #DAD6CF;border-radius:12px;padding:16px;color:#22201D;font-family:Inter,system-ui,sans-serif;margin:0 0 6px}
+.arch svg{display:block;width:100%;height:auto}
+.arch svg text{font-family:Inter,system-ui,sans-serif}
+.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.fb{background:#FDFCFA;border:1px solid #DAD6CF;border-radius:10px;padding:10px 11px;font-size:12px;line-height:1.4;color:#5C5853}
+.fb b{display:block;font-size:12.5px;font-weight:600;margin-bottom:3px;color:#22201D}
+.fb i{font-style:normal;color:#2F4A78;font-weight:600;font-size:10.5px;display:block;margin-bottom:4px;letter-spacing:.04em;text-transform:uppercase}
+.arch code{font-family:ui-monospace,Consolas,monospace;font-size:11px;background:#E7ECF4;color:#2F4A78;padding:1px 4px;border-radius:4px;white-space:nowrap}
+.fnote{font-size:12px;line-height:1.45;color:#5C5853;margin:10px 2px 0}
+.doc{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px;align-items:start}
+.doc pre{margin:0;background:#FDFCFA;border:1px solid #DAD6CF;border-radius:10px;padding:12px 13px;font:11.5px/1.55 ui-monospace,Consolas,monospace;color:#22201D;overflow-x:auto;white-space:pre}
+.doc pre em{font-style:normal;color:#2F4A78;font-weight:600}
+.doc ul{margin:0;padding:0;list-style:none;font-size:12px;line-height:1.45;color:#5C5853}
+.doc li{padding:7px 0;border-bottom:1px solid #DAD6CF}
+.doc li:first-child{padding-top:0}
+.doc li:last-child{border-bottom:0}
+.doc li b{font-weight:600;color:#22201D}
+@media(max-width:560px){.flow{grid-template-columns:1fr 1fr}.doc{grid-template-columns:1fr}}
+</style><h3>Architecture · the app in four pictures</h3><div class="cap">Who may use whom · an arrow means "may import", and a test fails on any other import</div><div class="arch"><svg viewBox="0 0 720 372"><defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0.500L7.500 4L0 7.500z" fill="#2F4A78"/></marker></defs><rect x="270" y="8" width="180" height="44" rx="9" fill="#FDFCFA" stroke="#8D8881" stroke-width="1"/><text x="281" y="28" font-size="13" font-weight="620" fill="#22201D">main.js</text><text x="281" y="43" font-size="10.5" fill="#5C5853">wires the app together</text><rect x="10" y="100" width="165" height="72" rx="9" fill="#FDFCFA" stroke="#8D8881" stroke-width="1"/><text x="21" y="120" font-size="13" font-weight="620" fill="#22201D">ui/</text><text x="21" y="135" font-size="10.5" fill="#5C5853">steps, controls, the sheet,</text><text x="21" y="148" font-size="10.5" fill="#5C5853">drawings, words</text><text x="21" y="161" font-size="10.5" fill="#2F4A78" font-weight="600">imports: core, store</text><rect x="190" y="100" width="165" height="72" rx="9" fill="#FDFCFA" stroke="#8D8881" stroke-width="1"/><text x="201" y="120" font-size="13" font-weight="620" fill="#22201D">store/</text><text x="201" y="135" font-size="10.5" fill="#5C5853">undo, autosave, share link,</text><text x="201" y="148" font-size="10.5" fill="#5C5853">price fetch</text><text x="201" y="161" font-size="10.5" fill="#2F4A78" font-weight="600">imports: core</text><rect x="370" y="100" width="165" height="72" rx="9" fill="#FDFCFA" stroke="#8D8881" stroke-width="1"/><text x="381" y="120" font-size="13" font-weight="620" fill="#22201D">worker/</text><text x="381" y="135" font-size="10.5" fill="#5C5853">builds meshes and 3D files</text><text x="381" y="148" font-size="10.5" fill="#5C5853">off the main thread</text><text x="381" y="161" font-size="10.5" fill="#2F4A78" font-weight="600">imports: core</text><rect x="550" y="100" width="160" height="72" rx="9" fill="#FDFCFA" stroke="#8D8881" stroke-width="1"/><text x="561" y="120" font-size="13" font-weight="620" fill="#22201D">render/</text><text x="561" y="135" font-size="10.5" fill="#5C5853">the three.js scene</text><text x="561" y="148" font-size="10.5" fill="#5C5853">and every small picture</text><text x="561" y="161" font-size="10.5" fill="#2F4A78" font-weight="600">imports: core, three.js</text><rect x="10" y="226" width="525" height="74" rx="9" fill="#FDFCFA" stroke="#8D8881" stroke-width="1"/><text x="21" y="246" font-size="13" font-weight="620" fill="#22201D">core/</text><text x="21" y="261" font-size="10.5" fill="#5C5853">pure and repeatable: the design, named operations, rules, suggestions,</text><text x="21" y="274" font-size="10.5" fill="#5C5853">shape, mesh, 3D file, weight, price, sizes. No screen, no three.js, no clock.</text><text x="21" y="287" font-size="10.5" fill="#2F4A78" font-weight="600">imports: itself only</text><rect x="550" y="226" width="160" height="74" rx="9" fill="#FDFCFA" stroke="#8D8881" stroke-width="1"/><text x="561" y="246" font-size="13" font-weight="620" fill="#22201D">vendor/</text><text x="561" y="261" font-size="10.5" fill="#5C5853">three.js r188, Inter</text><text x="561" y="274" font-size="10.5" fill="#5C5853">nothing loads from</text><text x="561" y="287" font-size="10.5" fill="#5C5853">another site</text><rect x="10" y="322" width="345" height="42" rx="9" fill="#FDFCFA" stroke="#8D8881" stroke-width="1" stroke-dasharray="4 3"/><text x="21" y="342" font-size="13" font-weight="620" fill="#22201D">server/</text><text x="21" y="357" font-size="10.5" fill="#5C5853">the Cloudflare Worker: /api/prices, fetched twice a day</text><rect x="370" y="322" width="340" height="42" rx="9" fill="#FDFCFA" stroke="#8D8881" stroke-width="1" stroke-dasharray="4 3"/><text x="381" y="342" font-size="13" font-weight="620" fill="#22201D">library/ · i18n/</text><text x="381" y="357" font-size="10.5" fill="#5C5853">data: shapes, metals, designs, rules · words in EN and NL</text><path d="M300 52L96 98" stroke="#2F4A78" stroke-width="1.3" fill="none" marker-end="url(#ah)"/><path d="M340 52L274 98" stroke="#2F4A78" stroke-width="1.3" fill="none" marker-end="url(#ah)"/><path d="M380 52L450 98" stroke="#2F4A78" stroke-width="1.3" fill="none" marker-end="url(#ah)"/><path d="M420 52L626 98" stroke="#2F4A78" stroke-width="1.3" fill="none" marker-end="url(#ah)"/><path d="M175 150L188 150" stroke="#2F4A78" stroke-width="1.3" fill="none" marker-end="url(#ah)"/><path d="M92 172L92 224" stroke="#2F4A78" stroke-width="1.3" fill="none" marker-end="url(#ah)"/><path d="M272 172L272 224" stroke="#2F4A78" stroke-width="1.3" fill="none" marker-end="url(#ah)"/><path d="M452 172L452 224" stroke="#2F4A78" stroke-width="1.3" fill="none" marker-end="url(#ah)"/><path d="M585 172L505 224" stroke="#2F4A78" stroke-width="1.3" fill="none" marker-end="url(#ah)"/><path d="M650 172L650 224" stroke="#2F4A78" stroke-width="1.3" fill="none" marker-end="url(#ah)"/></svg></div><div class="cap">One touch, start to finish</div><div class="arch"><div class="flow"><div class="fb"><i>you</i><b>Move the width slider</b>to 4.5 mm</div><div class="fb"><i>ui to store</i><b>One named operation</b><code>change("setWidth", 4.5)</code> while dragging; <code>commit</code> on release is one undo step</div><div class="fb"><i>core</i><b>Applies and corrects</b>returns the new design, and says what it corrected; thickness follows if it should</div><div class="fb"><i>core · worker · render</i><b>Three results</b>the price, at once, from the cross-section · the mesh, built in the worker · one frame drawn</div></div><p class="fnote">On release the design is saved in the browser and the full-quality picture follows within 0.3 s. A later AI tool would send the same operation by its name (D25).</p></div><div class="cap">The design document · the pair from the mockups, ring B 5 mm wide</div><div class="arch"><div class="doc"><pre>{
+  <em>"schema"</em>: "ringcreator.design",
+  <em>"version"</em>: 1,
+  <em>"base"</em>: {
+    "profile": { "type": "court", "dome": 0.36,
+                 "inside": 0.22, "edge": 0.22 },
+    "width": 4.0,
+    "thickness": 1.7,
+    "thicknessFollows": false,
+    "metal": "gold-yellow-14k",
+    "finish": "polished",
+    "details": []
+  },
+  <em>"rings"</em>: [
+    { "size": { "diameter": 17.5,
+                "method": "screen" },
+      "name": "Sam" },
+    { "size": { "diameter": 20.0,
+                "method": "average" },
+      "own": { "width": 5.0 } }
+  ]
+}</pre><ul><li><b>schema, version.</b> Every document says what it is. Old versions are upgraded step by step, and the upgrade steps are kept for good, so old links keep opening.</li><li><b>base.</b> What the rings share. The steps Shape, Width and Metal write here.</li><li><b>profile.</b> The shape and its fine-tuning as proportions, so the shape survives a change of thickness.</li><li><b>details.</b> Empty in M1. Milgrain, grooves and the rest land here in M2.</li><li><b>rings.</b> One or two. Each has its size and how it was found, a name if given, and under "own" only what differs from the base.</li><li><b>Not in here.</b> Language, the step you are on, the size system and the screen set-up stay in the browser.</li><li><b>Same design, same text.</b> Fixed order, fixed decimals: the same design gives the same bytes, in the link and in the 3D file.</li></ul></div></div><div class="cap">From numbers to metal file</div><div class="arch"><svg viewBox="0 0 720 176"><defs><marker id="ah2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0.500L7.500 4L0 7.500z" fill="#2F4A78"/></marker><pattern id="ht" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="5" stroke="#2F4A78" stroke-width=".8" opacity=".45"/></pattern></defs><text x="10" y="16" font-size="10.5" font-weight="600" fill="#2F4A78" letter-spacing=".4">NUMBERS</text><text x="10" y="44" font-size="11" fill="#22201D" font-weight="600">Rounded all round</text><text x="10" y="60" font-size="11" fill="#5C5853">4.0 × 1.7 mm</text><text x="10" y="76" font-size="11" fill="#5C5853">dome 0.36 · inside 0.22</text><text x="10" y="92" font-size="11" fill="#5C5853">edges 0.22</text><text x="10" y="108" font-size="11" fill="#5C5853">size 17.5 mm</text><text x="200" y="16" font-size="10.5" font-weight="600" fill="#2F4A78" letter-spacing=".4">OUTLINE</text><path d="M313.8 91.8L315.1 91.2L316.3 90.4L317.3 89.5L318.0 88.4L318.6 87.2L318.9 85.8L319.0 84.3L319.0 76.2L318.9 74.7L318.6 73.2L318.1 71.9L317.5 70.7L316.6 69.6L315.5 68.5L314.3 67.6L312.9 66.8L310.8 65.7L308.7 64.6L306.6 63.5L304.4 62.5L302.2 61.6L300.0 60.7L297.8 59.8L295.5 59.1L293.2 58.3L290.9 57.7L288.6 57.0L286.3 56.5L284.0 56.0L281.6 55.5L279.3 55.2L276.9 54.8L274.5 54.6L272.2 54.4L269.8 54.2L267.4 54.1L265.0 54.1L262.6 54.1L260.2 54.2L257.8 54.4L255.5 54.6L253.1 54.8L250.7 55.2L248.4 55.5L246.0 56.0L243.7 56.5L241.4 57.0L239.1 57.7L236.8 58.3L234.5 59.1L232.2 59.8L230.0 60.7L227.8 61.6L225.6 62.5L223.4 63.5L221.3 64.6L219.2 65.7L217.1 66.8L215.7 67.6L214.5 68.5L213.4 69.6L212.5 70.7L211.9 71.9L211.4 73.2L211.1 74.7L211.0 76.2L211.0 84.3L211.1 85.8L211.4 87.2L212.0 88.4L212.7 89.5L213.7 90.4L214.9 91.2L216.2 91.8L217.5 92.2L219.7 93.0L221.9 93.6L224.1 94.3L226.3 94.9L228.5 95.5L230.8 96.0L233.0 96.5L235.3 97.0L237.5 97.5L239.8 97.9L242.1 98.2L244.3 98.6L246.6 98.9L248.9 99.1L251.2 99.4L253.5 99.6L255.8 99.7L258.1 99.8L260.4 99.9L262.7 100.0L265.0 100.0L267.3 100.0L269.6 99.9L271.9 99.8L274.2 99.7L276.5 99.6L278.8 99.4L281.1 99.1L283.4 98.9L285.7 98.6L287.9 98.2L290.2 97.9L292.5 97.5L294.7 97.0L297.0 96.5L299.2 96.0L301.5 95.5L303.7 94.9L305.9 94.3L308.1 93.6L310.3 93.0L312.5 92.2Z" fill="url(#ht)" stroke="#2F4A78" stroke-width="1.2"/><circle cx="313.8" cy="91.8" r="1.1" fill="#2F4A78" stroke="none"/><circle cx="316.3" cy="90.4" r="1.1" fill="#2F4A78" stroke="none"/><circle cx="318.0" cy="88.4" r="1.1" fill="#2F4A78" stroke="none"/><circle cx="318.9" cy="85.8" r="1.1" fill="#2F4A78" stroke="none"/><circle cx="319.0" cy="76.2" r="1.1" fill="#2F4A78" stroke="none"/><circle cx="318.6" cy="73.2" r="1.1" fill="#2F4A78" stroke="none"/><circle cx="317.5" cy="70.7" r="1.1" fill="#2F4A78" stroke="none"/><circle cx="315.5" cy="68.5" r="1.1" fill="#2F4A78" stroke="none"/><circle cx="312.9" cy="66.8" r="1.1" fill="#2F4A78" stroke="none"/><circle cx="308.7" cy="64.6" r="1.1" fill="#2F4A78" stroke="none"/><circle cx="304.4" cy="62.5" r="1.1" fill="#2F4A78" stroke="none"/><circle cx="300.0" cy="60.7" r="1.1" fill="#2F4A78" stroke="none"/><circle cx="295.5" cy="59.1" r="1.1" fill="#2F4A78" stroke="none"/><circle cx="290.9" cy="57.7" r="1.1" fill="#2F4A78" stroke="none"/><circle cx="286.3" cy="56.5" r="1.1" fill="#2F4A78" stroke="none"/><circle cx="281.6" cy="55.5" r="1.1" fill="#2F4A78" stroke="none"/><circle cx="276.9" cy="54.8" r="1.1" fill="#2F4A78" stroke="none"/><circle cx="272.2" cy="54.4" r="1.1" fill="#2F4A78" stroke="none"/><circle cx="267.4" cy="54.1" r="1.1" fill="#2F4A78" stroke="none"/><circle cx="262.6" cy="54.1" r="1.1" fill="#2F4A78" stroke="none"/><circle cx="257.8" cy="54.4" r="1.1" fill="#2F4A78" stroke="none"/><circle cx="253.1" cy="54.8" r="1.1" fill="#2F4A78" stroke="none"/><circle cx="248.4" cy="55.5" r="1.1" fill="#2F4A78" stroke="none"/><circle cx="243.7" cy="56.5" r="1.1" fill="#2F4A78" stroke="none"/><circle cx="239.1" cy="57.7" r="1.1" fill="#2F4A78" stroke="none"/><circle cx="234.5" cy="59.1" r="1.1" fill="#2F4A78" stroke="none"/><circle cx="230.0" cy="60.7" r="1.1" fill="#2F4A78" stroke="none"/><circle cx="225.6" cy="62.5" r="1.1" fill="#2F4A78" stroke="none"/><circle cx="221.3" cy="64.6" r="1.1" fill="#2F4A78" stroke="none"/><circle cx="217.1" cy="66.8" r="1.1" fill="#2F4A78" stroke="none"/><circle cx="214.5" cy="68.5" r="1.1" fill="#2F4A78" stroke="none"/><circle cx="212.5" cy="70.7" r="1.1" fill="#2F4A78" stroke="none"/><circle cx="211.4" cy="73.2" r="1.1" fill="#2F4A78" stroke="none"/><circle cx="211.0" cy="76.2" r="1.1" fill="#2F4A78" stroke="none"/><circle cx="211.1" cy="85.8" r="1.1" fill="#2F4A78" stroke="none"/><circle cx="212.0" cy="88.4" r="1.1" fill="#2F4A78" stroke="none"/><circle cx="213.7" cy="90.4" r="1.1" fill="#2F4A78" stroke="none"/><circle cx="216.2" cy="91.8" r="1.1" fill="#2F4A78" stroke="none"/><circle cx="219.7" cy="93.0" r="1.1" fill="#2F4A78" stroke="none"/><circle cx="224.1" cy="94.3" r="1.1" fill="#2F4A78" stroke="none"/><circle cx="228.5" cy="95.5" r="1.1" fill="#2F4A78" stroke="none"/><circle cx="233.0" cy="96.5" r="1.1" fill="#2F4A78" stroke="none"/><circle cx="237.5" cy="97.5" r="1.1" fill="#2F4A78" stroke="none"/><circle cx="242.1" cy="98.2" r="1.1" fill="#2F4A78" stroke="none"/><circle cx="246.6" cy="98.9" r="1.1" fill="#2F4A78" stroke="none"/><circle cx="251.2" cy="99.4" r="1.1" fill="#2F4A78" stroke="none"/><circle cx="255.8" cy="99.7" r="1.1" fill="#2F4A78" stroke="none"/><circle cx="260.4" cy="99.9" r="1.1" fill="#2F4A78" stroke="none"/><circle cx="265.0" cy="100.0" r="1.1" fill="#2F4A78" stroke="none"/><circle cx="269.6" cy="99.9" r="1.1" fill="#2F4A78" stroke="none"/><circle cx="274.2" cy="99.7" r="1.1" fill="#2F4A78" stroke="none"/><circle cx="278.8" cy="99.4" r="1.1" fill="#2F4A78" stroke="none"/><circle cx="283.4" cy="98.9" r="1.1" fill="#2F4A78" stroke="none"/><circle cx="287.9" cy="98.2" r="1.1" fill="#2F4A78" stroke="none"/><circle cx="292.5" cy="97.5" r="1.1" fill="#2F4A78" stroke="none"/><circle cx="297.0" cy="96.5" r="1.1" fill="#2F4A78" stroke="none"/><circle cx="301.5" cy="95.5" r="1.1" fill="#2F4A78" stroke="none"/><circle cx="305.9" cy="94.3" r="1.1" fill="#2F4A78" stroke="none"/><circle cx="310.3" cy="93.0" r="1.1" fill="#2F4A78" stroke="none"/><text x="200" y="136" font-size="11" fill="#5C5853">a closed outline of 96 points,</text><text x="200" y="151" font-size="11" fill="#5C5853">drawn once per shape</text><text x="396" y="16" font-size="10.5" font-weight="600" fill="#2F4A78" letter-spacing=".4">TURNED ROUND</text><g stroke="#2F4A78" stroke-width=".7" fill="none"><circle cx="452" cy="78" r="34"/><circle cx="452" cy="78" r="41"/><path d="M486.0 78.0L493.0 78.0"/><path d="M485.7 82.4L492.6 83.4"/><path d="M484.8 86.8L491.6 88.6"/><path d="M483.4 91.0L489.9 93.7"/><path d="M481.4 95.0L487.5 98.5"/><path d="M479.0 98.7L484.5 103.0"/><path d="M476.0 102.0L481.0 107.0"/><path d="M472.7 105.0L477.0 110.5"/><path d="M469.0 107.4L472.5 113.5"/><path d="M465.0 109.4L467.7 115.9"/><path d="M460.8 110.8L462.6 117.6"/><path d="M456.4 111.7L457.4 118.6"/><path d="M452.0 112.0L452.0 119.0"/><path d="M447.6 111.7L446.6 118.6"/><path d="M443.2 110.8L441.4 117.6"/><path d="M439.0 109.4L436.3 115.9"/><path d="M435.0 107.4L431.5 113.5"/><path d="M431.3 105.0L427.0 110.5"/><path d="M428.0 102.0L423.0 107.0"/><path d="M425.0 98.7L419.5 103.0"/><path d="M422.6 95.0L416.5 98.5"/><path d="M420.6 91.0L414.1 93.7"/><path d="M419.2 86.8L412.4 88.6"/><path d="M418.3 82.4L411.4 83.4"/><path d="M418.0 78.0L411.0 78.0"/><path d="M418.3 73.6L411.4 72.6"/><path d="M419.2 69.2L412.4 67.4"/><path d="M420.6 65.0L414.1 62.3"/><path d="M422.6 61.0L416.5 57.5"/><path d="M425.0 57.3L419.5 53.0"/><path d="M428.0 54.0L423.0 49.0"/><path d="M431.3 51.0L427.0 45.5"/><path d="M435.0 48.6L431.5 42.5"/><path d="M439.0 46.6L436.3 40.1"/><path d="M443.2 45.2L441.4 38.4"/><path d="M447.6 44.3L446.6 37.4"/><path d="M452.0 44.0L452.0 37.0"/><path d="M456.4 44.3L457.4 37.4"/><path d="M460.8 45.2L462.6 38.4"/><path d="M465.0 46.6L467.7 40.1"/><path d="M469.0 48.6L472.5 42.5"/><path d="M472.7 51.0L477.0 45.5"/><path d="M476.0 54.0L481.0 49.0"/><path d="M479.0 57.3L484.5 53.0"/><path d="M481.4 61.0L487.5 57.5"/><path d="M483.4 65.0L489.9 62.3"/><path d="M484.8 69.2L491.6 67.4"/><path d="M485.7 73.6L492.6 72.6"/></g><text x="396" y="136" font-size="11" fill="#5C5853">360 steps: a grid of 360 × 96</text><text x="396" y="151" font-size="11" fill="#5C5853">points, closed both ways</text><text x="580" y="16" font-size="10.5" font-weight="600" fill="#2F4A78" letter-spacing=".4">OUT</text><text x="580" y="44" font-size="11" fill="#22201D" font-weight="600">The picture</text><text x="580" y="60" font-size="11" fill="#5C5853">192 × 64 while dragging,</text><text x="580" y="76" font-size="11" fill="#5C5853">360 × 96 at rest</text><text x="580" y="104" font-size="11" fill="#22201D" font-weight="600">The 3D file</text><text x="580" y="120" font-size="11" fill="#5C5853">69,120 triangles, 3.5 MB,</text><text x="580" y="136" font-size="11" fill="#5C5853">closed by construction</text><path d="M150 78H190" stroke="#2F4A78" stroke-width="1.3" fill="none" marker-end="url(#ah2)"/><path d="M346 78H386" stroke="#2F4A78" stroke-width="1.3" fill="none" marker-end="url(#ah2)"/><path d="M530 78H570" stroke="#2F4A78" stroke-width="1.3" fill="none" marker-end="url(#ah2)"/></svg></div></div><script>for(const f of document.querySelectorAll('.fit')){const b=f.firstElementChild,w=+f.dataset.w;const a=()=>b.style.setProperty('--s',f.clientWidth/w);new ResizeObserver(a).observe(f);a();}</script></body></html>

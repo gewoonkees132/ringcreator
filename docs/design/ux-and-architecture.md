@@ -1,0 +1,1006 @@
+# Ringcreator: experience and architecture
+
+This document turns the brief (`docs/brief.md`, decisions D1–D31) and the research (`docs/research/foundation.md`) into a design that the M1 build can be planned from. Part 1 is what a couple sees and does. Part 2 is how the app is built. Part 3 is the plan. New decisions are numbered from D40 and listed in section 23, with the brief decision each one changes or adds to. Section 24 lists what that changed in the brief.
+
+A number marked *starting value* is a sensible first choice without a tested source. It lives in a data file and is tuned at the M1 review.
+
+## Part 1 · The experience
+
+### 1. Principles
+
+1. **The rings are the screen.** The 3D stage is the brightest and largest thing on every step. The interface is quiet paper around it (D16, D18, D52).
+2. **Plain words first.** A sentence anyone understands, then the jeweller's term in italics (D7). Dutch uses "je" and "jullie" (D48).
+3. **Nothing is locked, nothing is impossible.** A suggestion marks a range; for thickness it also fills in the value, until the couple sets one themselves (D77). A slider ends where a ring can no longer be made. In between, the couple decides (D8).
+4. **The view follows the hand.** Touching a size cuts the band open and draws that size on the metal; letting go returns to the pair (D41).
+5. **No account, no tour, no banner.** The first screen is the first step, with a pair of rings already on it.
+6. **Honest numbers.** The price is the metal's value, and says so. A size found at home is an estimate, and says so.
+
+### 2. The frame
+
+**Two layouts** (D40). Side by side is the guide: the steps and their controls beside the rings. Stacked is the showroom: the rings on top, the controls under the thumb. In this document "laptop" means the side-by-side layout and "phone" the stacked one.
+
+| | Side by side | Stacked |
+|---|---|---|
+| When | the window is 900 px wide or more; or lower than 500 px, wider than it is high and at least 560 px wide (a phone held sideways) | every other window |
+| Parts | top bar 56 px · rail 140 px · panel 400 px · stage fills the rest | top bar 48 px · stage · dock · bottom bar 64 px |
+| Steps | rail at the left: number, name, and under each visited step the choice in words | bottom bar: six icons with names |
+| Controls | panel beside the stage, "Back" and "Next" at its foot | dock under the stage: the step's controls in a compact form; Width, fine-tuning and Each ring show one control at a time, chosen with chips |
+
+In a window lower than 500 px the side-by-side layout is compact: the rail 56 px wide with icons only, the panel 300 px wide, the top bar 48 px high with the price as a pill. That leaves the stage at least 204 px.
+
+**Top bar.** Laptop: logo and name, undo, redo, language (EN · NL), Share, and a "more" menu (Start again, About). Phone: logo, price pill, undo, redo, and a "more" menu (Share, language, Start again, About). Share does on every step what the link block on Done does (3.6).
+
+**About** is one small panel: what the app is, that it is free and open source (GPL-3.0) with a link to the source code, that a design is saved in this browser only and nothing is counted or tracked (D78), and the credits (three.js, Inter, the source of the metal prices).
+
+**Rail and bottom bar.** Six steps in M1: Start, Shape, Width, Metal, Each ring, Done (D42, D46). On a first visit a step opens once it has been reached with Next; after that every reached step can be opened in any order (D6). Which steps were reached is kept for the visit only: a visitor who comes back to a saved design, and someone who opens a share link, find every step open. With one ring, the Each ring step is called "Ring size". The words under a visited step on the rail: Start "A pair · Classic" (the design is named for exactly as long as its card shows as chosen, 3.1) · Shape "Rounded all round" · Width "4.0 × 1.7 mm" · Metal "Yellow gold, 14 karat" · Each ring "17.5 and 20.0 mm · width differs" (the sizes, then what differs: one or two things by name, more as "3 things differ"). Shape, Width and Metal give ring A's value; where ring B has its own, the line adds "· B differs" (D102): on Shape for a shape or a fine-tuning of its own, on Width for a width or a thickness, on Metal for a metal or a finish.
+
+**Price.** One figure, always visible from the first screen. Laptop: top right of the stage, "≈ €750" with two small lines under it: "metal value for the pair" and "without the goldsmith's work". Phone: a pill in the top bar, "≈ €750 metal value"; on Each ring it reads "≈ €490 ring B", and the pair's figure is in the details. With one ring the first line is "metal value". A tap opens the details (section 7).
+
+**Stage tools.** Two buttons on every step: Cut open and Real size. Each switches its view on and off, and switching one on switches the other off. Laptop: top left of the stage. Phone: bottom right of the stage, icons only.
+
+**The first second.** A still picture of the rings shows at once, and the 3D takes over when it is ready, without a jump. A still is a picture that the app's own stage has made of the rings and their shadows on a transparent background. It is cut to the frame the camera fits (section 17) and placed in the stage by the same rule, so it lies exactly where the live picture appears. First visit: a shipped still of the Classic pair, one for each layout. Return visit: the still saved with the design, which shows the resting view of the step the visitor left, in the pose the app sets. Where there is no still for this design in this layout (a share link, a turned phone), a line drawing of the rings from the front, an inside and an outside circle for each, stands in until the 3D is ready.
+
+**The first 30 seconds.** The page opens on Start with the Classic pair on the stage and its metal value beside it. Nothing asks for attention first. The couple taps one or two chips, or goes straight to a starting design; the rings and the price change at once. "Next: Shape" leads on. Whoever stops here already has a complete design: every step holds a sensible value, so Next alone leads to a finished sheet, and a later visit starts where this one ended.
+
+**Language.** On a first visit the browser's list of languages decides: the first one in it that is Dutch or English. With neither in the list, English. After a switch the choice is remembered (D19). The switch is in the top bar; on a phone, inside its "more" menu.
+
+### 3. The steps
+
+Each step has one sentence that says what to do. Its panel (or dock) is mounted once and never moves.
+
+#### 3.1 Start
+
+*Panel:* headline "Design your wedding rings"; one line "Pick a starting point. You can change everything later."; a switch [A pair | One ring]; Look chips; Feel chips; six starting designs as cards in two columns; one trust line; Next: Shape.
+
+- **Chips** (D7, D103) are optional. Inside a group they widen the choice (Classic or Vintage); across groups they narrow it (Classic and Slim). They sort and dim, and never hide: the designs that match come first, and the others follow under a divider "Other designs", dimmed. Within each of the two groups the cards keep the order of the table below. A dimmed card can be chosen like any other, and the chosen card is never dimmed. Cards change places only when a chip changes. Where a Look and a Feel together match no card, one line takes the divider's place, "No design matches both choices. Here are all six.", and no card is dimmed. With M1's tags every chip matches at least one card, so a Look together with a Feel is the only way to match nothing. The same chips stand above the Shape cards (3.2): a choice made on one step shows on the other.
+- **Starting designs** (D45). A card shows the pair rendered by the app, the name, and two short lines; with one ring chosen it shows one ring. Choosing a design sets shape, width, thickness, metal and finish for both rings and removes everything that differed between them; Soft then makes ring B wider. Every design has its shape's standard fine-tuning, and all six are polished. Sizes, names and the choice between a pair and one ring stay. It is one undo step. A card shows as chosen for as long as the design still has that card's shape with its standard fine-tuning, its widths, thickness, metal and finish; with one ring, ring A alone is compared. A starting design is a designer's pick: its thickness need not be the suggestion of 3.3 (Slim, Flat and Bold sit 0.1 mm under it, and Soft has one thickness for two widths). That does not count as set by hand: choosing a design switches following on (3.3), also where it was off. The one exception is Soft as a pair, whose rings differ in width (D81).
+
+| Design | Shape | Width × thickness | Metal | Tags |
+|---|---|---|---|---|
+| Classic (default) | court | 4.0 × 1.7 | yellow gold 14 k | Classic, Comfortable |
+| Slim | court | 2.5 × 1.5 | rose gold 14 k | Minimal, Classic, Slim |
+| Flat | flat | 5.0 × 1.6 | platinum | Modern, Minimal, Comfortable |
+| Soft | D-shape | 3.0 (ring A) and 5.0 (ring B) × 1.7 | yellow gold 14 k | Classic, Vintage, Comfortable |
+| Bold | half-round | 6.0 × 2.3 | yellow gold 14 k | Vintage, Substantial |
+| Ridge | knife-edge | 4.0 × 2.0 | white gold 14 k | Modern, Substantial |
+
+- **A pair or one ring.** One ring uses the same screens with one ring on the stage. Switching to one ring removes ring B and whatever it had of its own. Its size and its name are kept in this browser, because they belong to a person: switching back adds a ring B equal to ring A, with that size and name again. The browser notes them at every change while there is a ring B, so they are also there after an undo has taken ring B away. Opening a link clears the note, because a link brings its own sizes and names. Where there is nothing to give back, ring B starts at the larger average size of 20.0 mm, without a name. Each switch is one undo step.
+- *Phone:* stage on top; the dock holds the switch, the chips in one scrolling row, and the designs as a film strip. The strip has no divider: the cards that match come first and the others follow, dimmed. Where nothing matches, the no-match line stands above the strip, in the place of the chosen design's sentence, until a card or a chip is tapped.
+
+#### 3.2 Shape
+
+*Panel:* "The band, cut through. Both rings get this shape."; the Look and Feel chips of Start; six cards; "Fine-tune this shape".
+
+- A card shows the band cut through (a render in the metal and finish of ring A, with a hatched cut face), the plain name, one sentence, and the jeweller's term in italics. The chips work as on Start: cards that match come first, the rest follow under "Other shapes", and the chosen shape is never dimmed.
+- Choosing a shape changes both rings and starts at that shape's standard fine-tuning. Choosing the shape the rings already have changes nothing, so a tap on its own card does not reset a fine-tuned shape. Where ring B has its own shape, or its own fine-tuning of the same shape, the cards and the fine-tuning sliders change ring A, and the panel says so in place of "Both rings get this shape." (3.5). The view cuts the band open for 1.5 s, then returns to the pair. Width stays. Thickness follows the shape's suggestion while it is allowed to (3.3).
+- **Fine-tuning** (D5: no free profile editing; D99) opens in the panel in place of the cards, with "All shapes" to go back. For as long as it is open the stage shows the band cut open, with every size of the shape drawn on it. Each shape has one to three sliders with words at the ends and millimetres beside them, a recommended band, and "Back to the standard shape". Every slider has its own range per shape (section 14), so a shape stays recognisably itself, and nothing impossible can be set: the two curves together never take more than nine tenths of the thickness. The values are stored as proportions, so the shape survives a change of thickness. Edges runs from the crispest edge to the softest that fits on this band (section 16), so that slider always has its whole length to work with.
+- **A curve is never higher than half the width** (D99). This cap is applied when the shape is worked out in millimetres, so the stored proportions stay as they are and show again when the band gets wider. The slider shows what is built: its thumb stops at the first step that reaches the cap, the track beyond it is greyed out, and one line says why ("This band is too narrow for a higher curve."). Where the cap lies under a slider's lowest value, the slider cannot move: a High dome of 2.0 × 1.5 mm is a full half circle on a short straight side, and stays one. The ridge of the Ridge shape has no cap.
+
+| Shape (jeweller's term) | Plain name | Sliders | Tags |
+|---|---|---|---|
+| court | Rounded all round | dome, inside curve, edges | Classic, Comfortable |
+| D-shape (low dome, D70) | Rounded outside | dome, edges | Classic, Vintage, Slim |
+| flat court | Flat, soft inside | inside curve, edges | Modern, Comfortable |
+| flat | Flat | edges | Modern, Minimal, Slim |
+| half-round (high, full dome, D70) | High dome | dome, edges | Vintage, Substantial |
+| knife-edge | Ridge | ridge height, inside curve, edges | Modern, Substantial |
+
+- **On the drawing** the sizes are named dome (on the Ridge shape: ridge), side (the band's side between the two curves: the thickness less the dome and the inside curve), inside curve and R. R says how far each edge is rounded, measured from the corner along the faces: the r of section 16, as built. On a square corner that is the radius of the rounding. It is shown in millimetres to 0.1, or to 0.01 where it is under 0.1; where the four corners differ, the largest. The size whose slider is in use is filled blue.
+- *Phone:* the cards are a film strip in the dock, with the chosen shape's sentence above it and the chips in one scrolling row under it; the strip sorts and dims as on Start. Fine-tuning shows one slider at a time on the ruler of 3.3, with chips to choose between them (Dome or Ridge height · Inside curve · Edges) and "All shapes" beside the chips.
+
+#### 3.3 Width
+
+*Panel:* "How wide and how thick should the band be?"; a width slider; a thickness slider; one sentence that says what the two numbers mean together; a line that points to Each ring for different widths.
+
+| | Range | Slider step | Typed | Marked on the slider |
+|---|---|---|---|---|
+| Width | 1.5–10.0 mm | 0.5 mm | 0.1 mm | blue band 3–6 mm: "Most wedding rings are 3 to 6 mm wide." |
+| Thickness | 0.8–3.0 mm | 0.1 mm | 0.1 mm | blue band from 1.5 mm up to the top of the recommended range for this shape and width; amber stripes under 1.5 mm |
+
+- **Blue band** = recommended. **Amber stripes** = allowed, with a warning. **The slider ends** where a ring cannot be made. A typed value beyond an end stays in the field, in red, with the message that says why, while the ring takes the nearest possible value; on leaving the field it becomes that value (D8, D56). The ends at 1.5 and 10.0 mm of width and at 3.0 mm of thickness are *starting values*; the 0.8 mm is D56.
+- **Between two slider steps.** A typed width such as 4.3 mm stays, and the thumb stands on it: the slider's own input has steps of 0.1 mm. A drag snaps to the nearest 0.5 mm, and an arrow key goes to the next 0.5 mm mark in its direction (from 4.3 mm: to 4.5 or to 4.0).
+- **Thickness follows** (D77, D81, D100). Until a thickness is set by hand, every change of shape or width on the shared steps also sets the thickness to the suggestion for that shape and width. Setting a thickness by hand, on this step or for one ring on Each ring, stops that: the thickness stays. Following also stops as soon as ring B has a shape or a width of its own; a fine-tuning of its own counts as a shape of its own. This step's band, stops and suggestion are worked out for ring A; Each ring works them out for the chosen ring. Width never moves by itself. Section 15 lists exactly what switches following on and off.
+- **The suggestion stays one tap away.** A thickness equal to the suggestion carries the label "suggested", whether it follows or not. Once following has stopped and the thickness differs from the suggestion, one line offers it: "For this shape and width we suggest 1.7 mm. Use 1.7 mm". On this step, using it sets the thickness and switches following back on, unless ring B has a shape, width or thickness of its own. Where the thickness control changes ring A only (3.5), it sets ring A's thickness and following stays off. On Each ring it changes that ring only, and following is off afterwards.
+- **Suggested thickness** *(starting values)*, in mm for width W, rounded to 0.1 (a half rounds up) and kept within 1.5–3.0: flat 1.4 + 0.05 W · court 1.3 + 0.1 W · D-shape 1.2 + 0.1 W · flat court 1.4 + 0.05 W · half-round 0.9 + 0.25 W · knife-edge 1.2 + 0.2 W. The recommended range runs from 1.5 mm to the suggestion plus 0.3 mm, at most 3.0 (court, 4 mm: 1.5–2.0).
+- **Three named stops** under the thickness slider, Slim, Comfortable and Substantial, are the bottom of the recommended range, the suggestion and the top of the range (1.5, 1.7 and 2.0 for a 4 mm court). Where two fall on the same value (the suggestion for a narrow band is 1.5 mm), that stop is shown once, as Comfortable. Slim and Substantial set the thickness by hand. Comfortable does what "Use 1.7 mm" does.
+- **One sentence in words** for the pair of numbers, chosen from three width classes and three thickness classes: "4 mm wide and 1.7 mm thick: a balanced band that feels solid without being heavy."
+- **While dragging** the rings, the drawing and the price follow; the price moves in its rounded steps (section 7). The band is cut open and the size being changed is drawn on the cut. The view returns to the pair 1.5 s after release (D41).
+- *Phone:* one size at a time on a ruler under the thumb, with − and + for 0.1 mm and a tap on the number to type. Chips choose between width and thickness.
+
+#### 3.4 Metal
+
+*Panel:* "The same rings in five metals. The value follows today's metal prices."; a switch [14 karat | 18 karat] for the three golds, with two lines on the difference; five rows; a switch [Polished | Matte].
+
+- A row shows a picture of the couple's own ring (ring A) in that metal, one honest sentence, and the weight and metal value the pair would have after a tap on that row.
+- **The karat switch** sets the three gold rows: their pictures, weights and values. If the chosen metal is a gold, the design changes with it; with platinum or silver chosen, only the rows change. The switch shows the karat of ring A's metal whenever that is a gold; otherwise it shows the position last used, which the browser remembers (14 on a first visit).
+- **Where ring B has its own metal**, the rows and the karat switch change ring A only, and the panel says so, as on every shared step (3.5). For as long as they do, each row's weight and value count ring B in the metal it has.
+- **Metals** (D4, D53, D54, D55): yellow gold, white gold, rose gold (each 14 or 18 karat; 14 is preselected), platinum 950, silver 925. White gold is palladium white gold, shown rhodium white, with a note that the plating wears. Silver keeps an honest note.
+- The same thickness rule holds for every metal (D56).
+- **Finish** (D76): Polished or Matte in M1. Brushed and sandblasted join this switch in M2. Hammered goes to Details, because it changes the surface itself.
+- *Phone:* the dock shows the chosen metal's name and sentence, then all five metals as small cards in one row, without swiping. Tapping a card changes the rings on the stage and the value in the top bar. Under the cards the karat switch and the finish switch share one row; Next has its own row below them.
+
+#### 3.5 Each ring
+
+*Panel:* "Set the size of each ring, and change what should differ between them."; a switch [Ring A | Ring B] with "Add names"; the size block; five rows: Width, Thickness, Shape, Metal, Finish; one line of explanation.
+
+- **The stage** brings the chosen ring to the front and keeps the other behind it (D17). Tapping the other ring switches too. A small label under each ring names it.
+- **Size first.** Each ring always has its own size (section 5).
+- **Five things can differ**: width, thickness, shape (with its fine-tuning, as one thing), metal (with karat) and finish (D9).
+- **A row** shows the name, the value and a mark: "Same for both" (two open circles) or "Different" (one filled, one open, in blue). It opens in place to the same control as in its own step. One row is open at a time. The karat switch in the Metal row shows the karat of that ring's metal when it is a gold, and otherwise the position last used, as in 3.4.
+- **A change here touches one value of one ring. Nothing else moves.**
+- **"Match ring A"** (with ring A chosen: "Match ring B") gives this ring the other ring's value. It shows in the open row where the two differ, beside the other ring's value ("Ring A: 4.0 mm wide"). The mark follows the values: equal means the same. There is no hidden lock, so setting ring B to ring A's width by hand counts as the same again (D84).
+- **Shape, Width and Metal are for both rings** (D102). Their controls change ring A, and ring B with it wherever ring B has no value of its own. Where ring B has its own value when such a step is opened, that control changes ring A only, and the step says so above it: "Ring B has its own width: 5.0 mm. This slider changes ring A. Make them the same". The control stays that way until the step is left, the button in that line is used, or a change is undone or redone; nothing else ends it. Bringing ring A to ring B's value does not: stepping past that value with the keys, or with − and +, never drags ring B along. While the two values are equal the rings are the same (D84): the mark on Each ring says so at once, and the line reads "Both rings are 5.0 mm wide now. This slider still changes ring A only. Change both". Either button makes the control change both rings from then on; "Make them the same" first gives ring B ring A's value. The step looks again when it is opened, and after an undo or a redo. Each control has its own state: on Width the width slider, and the thickness control with its stops; on Metal the rows with the karat switch, and the finish switch; on Shape the cards and the fine-tuning sliders share one.
+- **Ring size and width** (D8, D79). The blue band on this step's width slider is worked out for that ring's size, labelled "recommended for this size": from 0.16 to 0.32 times the inside diameter, each rounded to 0.5 mm *(starting value: the 3 to 6 mm band of 3.3 scaled to the size, which gives 3.0–5.5 mm at 17.5 mm and 3.0–6.5 mm at 20.0 mm)*. Where the two sizes differ and the same look as the other ring asks for another width than the ring has, one line in the open Width row offers it: "On a larger hand a band looks narrower. For the same look as ring A: 4.5 mm. Use 4.5 mm", or on the smaller ring "On a smaller hand a band looks wider. For the same look as ring B: 4.5 mm. Use 4.5 mm" (the other ring's width times the ratio of the two diameters, rounded to 0.5 mm and kept within 1.5–10.0 mm). "Use 4.5 mm" is a button. Nothing is filled in by itself.
+- **Names** (D43) are optional and never asked for. "Add names" shows two fields (with one ring: "Add a name" and one field), up to 24 characters each. In the interface a name takes the place of "Ring A": on the switch and the labels it reads "Sam", in a sentence "Sam's ring". On the sheet it stands beside "Ring A". It names the 3D file and travels in the share link.
+- **Price on this step:** "≈ €490 metal value of ring B", with "the pair ≈ €840" below it. On a phone the pill reads "≈ €490 ring B".
+- **One ring:** the step shows the size block and the name field only.
+- *Phone:* the dock holds the ring switch, the control of the chosen property, one line about the other ring, and a row of chips (Size, Width, Thickness, Shape, Metal, Finish). Where the two rings differ in that property, the line gives the other ring's value and the button "Match ring A" ("Ring A: 4.0 mm wide"); where they do not, it reads "Same for both". A chip carries a blue dot when that property differs.
+
+#### 3.6 Done
+
+*Panel:* "Take the sheet to a jeweller. They measure your fingers and make the rings."; three blocks in this order; names for the sheet; "Start a new design".
+
+| Block | What it says | Button |
+|---|---|---|
+| Sheet for your jeweller | One page with every size, a drawing of the band and a true-size circle for each ring. | Print or save as PDF |
+| Link to this design | Opens it on any phone or computer. The design is in the link itself; nothing is stored on a server. | Copy link (laptop) · Share (phone) |
+| 3D file of each ring | A solid model at finished size, in millimetres. No shrinkage allowance, no sprues. (D69) | Ring A · Ring B |
+
+- **The sheet** (D20, D67) is one A4 page, upright, in the language of the interface. The button makes the pictures first, then opens the browser's print dialog; printing from the browser's own menu (Ctrl/Cmd+P) gives the same sheet. From top to bottom:
+  - *Head:* logo and name; the title ("Wedding bands for Sam & Robin" when every ring has a name, otherwise "Wedding bands"); "Specification for the jeweller · 21 December 2026 · sizes in millimetres"; a small picture of the pair at the right.
+  - *One column per ring* (with one ring: a single column of the same width, in the middle): "Ring A", the name, the shape's plain name with the jeweller's term ("Rounded all round · *court*"); the ring from the front and from the side, with the inside and outside diameters drawn on them; the cross-section with width, thickness, dome, side, inside curve and R drawn on it; then a table: ring size (millimetres first, then Dutch, EU, US and UK, the last two marked *, and one line on how it was found), width, thickness "at the centre", shape, metal with its fineness, finish, details, weight, metal value. In ring B's column a dot marks each of the rows width, thickness, shape, metal and finish that differs from ring A, and one line under the table says what the dot means. Size, weight and metal value belong to one ring and get no dot.
+  - *Scales* *(starting values)*. Front and side: 2 : 1 while outside diameter plus width is at most 29 mm for every ring, else 1.5 : 1 up to 38 mm, else 1 : 1. Cross-section: 10 : 1 while every ring is at most 5 mm wide, else 5 : 1. Both rings share a scale, and each caption names it.
+  - *Foot:* five notes for the jeweller (finished sizes and what the ring size means; the note that goes with the *: US and UK sizes are approximate; how the weight was calculated, with the density of each metal used; what the metal value is, with the price per gram of every metal that counts, its date and the pair's total; what the files are, by name); the inside of each ring as a circle at true size, with a 50 mm line that shows whether the page was scaled in printing; and a QR code of the share link (D68: in M1 if it fits, else M2).
+- **The link**: on a laptop it is copied; on a phone the share sheet opens, and where that is missing the link is copied. One line confirms: "Link copied. It shows the design as it is now."
+- **The files** (D21, D69): one binary STL per ring, named `ring-a-size-17.5.stl`: the diameter as stored, with at least one decimal. A ring with a name uses it in place of "ring-a": lower case, the letters and digits of any alphabet kept, every run of other characters one hyphen, none at the ends (`sam-size-17.5.stl`). If nothing is left, the name is not used; if both rings give the same, "-a" and "-b" are added.
+- **A size that is not measured** gets a note: "The size of ring B is not measured yet. The sheet asks the jeweller to measure it. Find my size". Where neither size is measured there is one note for both: "The ring sizes are not measured yet. The sheet asks the jeweller to measure them. Find my size". The button opens the size block of that ring on Each ring; for both, ring A's.
+- The stage shows the pair. *Phone:* the design is written out in two lines under the rings ("Rounded all round · 4.0 × 1.7 mm · yellow gold, 14 karat / Ring B: 5.0 mm wide"); on a laptop the rail already says it.
+
+### 4. The pair (D9, D84, D102)
+
+- A pair is a shared design plus what differs per ring. On screen every property is in one of two states: the same for both, or different.
+- In the design file the shared design is ring A's. A difference is stored as ring B's own value beside it, and an own value is never equal to the shared one. Ring A and a single ring have no own values (D102). One design therefore has one way of being written down.
+- The shared steps write the shared value: ring A changes, and ring B with it unless it has its own. A control that opened on a difference changes ring A only until it is released (3.5). Each ring writes one ring's value. For ring B that is its own value, which disappears when it equals the shared one. For ring A the shared value moves, and ring B keeps what it had as its own value. On screen the result is always what was asked for: one value of one ring changed.
+- Thickness following (D77) belongs to the design as a whole. It is on only while ring B has no shape, width or thickness of its own (D81, D100).
+
+### 5. Ring size (D10, D62–D66, D85, D86, D101)
+
+**The size block** on Each ring shows the size in the chosen system with the millimetres beside it, one line that says how it was found ("Not measured yet: an average size." · "Measured on this screen" · "Measured with a ruler" · "From the printed sheet" · "Typed in"), and the button "Find my size". The system's name is a button that lists the four systems. On a first visit the system follows the browser's first language *(starting value)*: US for `en-US` and `en-CA`; UK for `en-GB`, `en-IE`, `en-AU`, `en-NZ` and `en-ZA`; Dutch for everything else, plain `en` included.
+
+**Not known** (D65): ring A starts at 17.5 mm and ring B at 20.0 mm, with a switch [Smaller 17.5 | Larger 20.0] per ring, labelled in the chosen size system (US: Smaller 7¼ | Larger 10¼). The flow never waits for a size.
+
+**Find my size** opens a list of ways; on a phone it takes the whole screen, so a card or a ring can lie on it. The list comes from a data file, so M2's test rings slot in.
+
+| Way | How it works |
+|---|---|
+| I know my size | Dutch, EU, US or UK, with − and + and typing; the other three systems are shown beside it. US and UK are marked "approximate". |
+| Lay a ring on this screen | Step 1, once per device: hold a bank card against the screen and make the outline exactly as wide as the card (ID-1 card: 85.60 × 53.98 mm; in the stacked layout the card stands upright and its short side is used). Step 2: lay the ring on a circle and make the circle fill the inside of the ring, in steps of 0.25 mm. "Look straight down, with one eye." |
+| Measure a ring with a ruler | The widest reading across the inside, taken twice, a quarter turn apart. The app takes the mean, rounded to 0.25 mm, and asks to measure once more if the two differ by more than 1 mm. |
+| Print a sheet | An A4 page with its own check (a box the size of a bank card and a 100 mm line, D63), circles from 14.0 to 24.0 mm in steps of 0.5 for a ring the user owns, and a cut-out strip for the finger as second choice. The user enters the size found in millimetres, as printed in the circle or read at the slot, with − and + in steps of 0.25 mm. If the check fails, the answer is to print again at 100 %; there is no correction factor (D86). |
+| I don't know yet | Marks the size as not measured and puts the ring at its average size again (17.5 mm for ring A, 20.0 mm for ring B). The Smaller or Larger switch shows again. |
+| *M2:* test rings in plastic | D73–D75. |
+
+- **The promise** (D66) stands under every way of measuring: "An estimate, within about half a millimetre. Your jeweller measures your finger before making the ring." A typed, known size shows only the second sentence. Under the list of ways the first sentence reads "Measuring at home gives an estimate, within about half a millimetre."
+- **Sizes** (D62, D85, D101). The design stores the inside diameter in millimetres and how it was found. Dutch size = the diameter, in steps of 0.25 mm, written the Dutch way with a comma in both languages ("NL 17,5"). EU size = the circumference π × d in mm, rounded to a whole number (17.5 mm is 55). US size = (d / 25.4 − 0.458) / 0.032, in quarter sizes (17.5 mm is 7¼). UK size = the letter at step k = (d / 25.4 − 0.474) / 0.008, rounded, on the shops' letter scale A, A½, B … Z½, which has no I½ and no Y½ and on which A is step 0 (17.5 mm is O, 20.0 mm is U). The letters end at Z½, which is 22.0 mm: from 22.1 mm up the UK field reads "over Z½", and a UK size can be typed up to Z½. A typed I½ or Y½, which this scale does not have, is taken as the next size up, J or Z. Measured sizes fall on the 0.25 mm grid, and so does a typed Dutch size (the nearest quarter millimetre, a tie going up); a typed EU, US or UK size is stored at its exact diameter, rounded to 0.01 mm, so US 8 stays US 8. The range is 14.0–24.0 mm *(starting value)*. The system is chosen once and remembered; the millimetres are always shown beside it, with one decimal, or two where the second is not a zero (17.5 mm, 17.25 mm, 18.14 mm).
+- **Between two sizes** the larger one is right. The screen, the ruler and the printed sheet say so: "Between two sizes? Take the larger one."
+- **Wide rings.** From 6 mm wide *(starting value)* the size block adds: "A wide ring sits tighter. Your jeweller may advise a slightly larger size."
+- **The screen set-up** is remembered per device and dropped when zoom, resolution or orientation changes. "Set up the screen again" is always offered. While the page is pinched in, the measuring circle and Real size say so and wait: "The page is zoomed in, so sizes are not true. Zoom out to go on."
+- **Real size** (D47), on every step, shows each ring from the front and from the side at true size, with a 10 mm bar: "True size on this screen. Hold your own ring, or a finger, next to them." It needs the screen set-up once; opened from here, the set-up shows without "Step 1 of 2" and ends in the Real size view. On a phone each ring has its own row.
+
+### 6. The printed sizing sheet
+
+A4, in the language of the interface. Top: title and "Print at 100 % ("actual size"). Check the print before you measure." Then the bank-card box (85.60 × 53.98 mm: "Lay a bank card here. If it covers this box exactly, the print is true to size."), three numbered instructions beside it (check the print; a ring that fits; no ring: section 13), and the 100 mm line. Then 21 circles, 14.0 to 24.0 mm, each with its size inside and the EU size under it. Then the strip with a slot and a scale that reads the size directly (the scale mark for size d sits π × d from the slot). Bottom: the promise.
+
+### 7. Price (D11, D57, D58, D94, D98)
+
+- **What it is:** the value of the precious metal in the rings, with VAT: weight × the share of each counted metal in the alloy × today's price per gram, summed, × (1 + margin) × 1.21. Counted are gold, platinum, the palladium in white gold and the silver of a silver ring (D58, section 19). The margin is 0 % and stays a setting (Q20).
+- **Where:** one figure in one place (section 2). On Each ring it is the chosen ring's value with the pair below it. On Metal every row shows the value the pair would have with that row chosen.
+- **Details**, behind a tap: weight and value per ring, the pair, the sentence "What the gold in your rings is worth today, with 21 % VAT. A jeweller's price is higher: it also covers making the rings.", and the price per gram, before VAT, with its date. The sentence names what is counted in the rings taken together (D58). Where that is one metal it reads "the gold", "the platinum" or "the silver": yellow gold beside rose gold, or 14 beside 18 karat, is gold. Where it is gold and palladium, as in white gold alone or beside another gold, it reads "the gold and palladium" ("What the gold and palladium in your rings are worth today"). Every other mix reads "the metal". The price line gives each counted metal with its price per gram: one, two or three of them. Laptop: a small panel under the figure. Phone: a sheet from the bottom.
+- **Rounding** (D98): each ring's value is rounded by itself: to €10 from €100 up, to €5 from €20 to €100, to €1 below €20, a half going up, and never to less than €1. The pair is the sum of the two rounded values, so the figures on screen and on the sheet always add up. Always with "≈". The figure follows a slider live, in the same steps.
+- **Weight** is shown in grams to one decimal, a half going up; the pair's weight is the sum of the two rounded weights. The value is worked out from the weight before rounding.
+- **Prices:** a dated price file ships with the app, so a figure is there at once. Today's prices replace it quietly. If they cannot be loaded, the figure stays and the details say "Prices of 14 December 2026. Today's prices could not be loaded." Once prices are more than two days old, their date also shows under the figure: "prices of 14 December 2026".
+- Euro only. English "€1,080", Dutch "€ 1.080".
+
+### 8. Undo, saving, sharing, and when things go wrong (D22, D44, D87, D88)
+
+- **Two people** (D44). The app is made for two people at one screen. To carry on apart, one sends the other the link; each then has a copy, and a link sent back is compared before it replaces anything. Nothing is synchronised live.
+- **Undo and redo.** Every change is one step; a drag is one step. Ctrl/Cmd+Z, Shift+Ctrl/Cmd+Z and Ctrl+Y work. A short line says what came back: "Undone: width back to 4.0 mm". A change that leaves everything as it was is not a step. The last 50 steps are saved with the design and survive a reload.
+- **Autosave.** The design and where the visitor was (step, chips, size system, language, screen set-up) are kept in the browser. A returning visitor lands in their design, at the step they left. There is no library of designs.
+- **Start again** (and "Start a new design" on Done) goes back to the Classic design on Start, with the chips cleared. Ring sizes, names and the choice between a pair and one ring stay: they belong to the people, not to the design. It asks nothing, because it is one undo step.
+- **The share link** holds the whole design, with names and sizes, in the part of the address after the #. That part is never sent to a server. It does not hold the step or the language. A link opens on Done with every step open. The address is cleaned as soon as the link has been read, whatever the outcome. A link pasted into a page that is already open is handled the same way.
+- **A link over an own design.** If the visitor has a design of their own (at least one saved step of history) and the link differs from it, a dialog shows both as cards: a picture and three lines each (metal, widths, shape), with the parts that differ in blue and, when more differs, a fourth line "also different: finish, sizes". The buttons are "Keep mine" and "Open the link". Undo brings the own design back. With no own design, or an equal one, the link simply opens. There is no live sync: the link is a copy (D44).
+- **Old and broken links.** A link from an older version is upgraded step by step and opens. A link from a newer version says "This link was made with a newer version. Reload the page to open it." A damaged link says so and leaves the visitor's own design untouched. A link with values that cannot be made opens with those values corrected, and says so: "Some values in this link could not be made and were changed." Only a correction raises that line: a value moved into its range or onto its step, something unknown or missing replaced by its default, a name cut short, a third ring dropped. Writing the same design down the normal way does not (section 14).
+- **A saved design that cannot be read** (damaged, or written by a newer version) is set aside untouched under a second name. The app starts with the Classic pair and says so: "The design saved in this browser could not be read. You are starting with a new one." A saved design that can be read but needed a correction opens corrected, and says so as a link does: "Some values in your design could not be made and were changed."
+- **No 3D** (D80). If the browser cannot show 3D, one message takes the place of the steps and the stage, under the top bar: "This browser can't show the rings in 3D. Your design is safe. Open it in another browser, or on your phone, with this link.", the link with a copy button, and a hint about graphics acceleration. If 3D is lost while in use, it comes back by itself; if it is not back within 5 s, the same message appears with "Try again". A drawing mode is parked.
+- **Storage blocked or full:** the app works, with a note: "Your design can't be saved in this browser. Use Share to keep it."
+- **Clipboard blocked:** the link appears in a field to copy by hand, under the line "The link could not be copied. Copy it here."
+- **Old browser:** a browser older than the baseline of section 18 cannot run the app. It gets a plain message in both languages, written in `index.html` and switched on by a small script of the old kind: "This browser is too old for Ringcreator. Please use a current version of Chrome, Edge, Firefox or Safari."
+- **Offline:** there is no install in M1. A page that is open keeps working, with the last prices.
+
+### 9. Look and camera (D16, D17, D41, D49–D52)
+
+**Four views.**
+
+| View | Where | What it shows |
+|---|---|---|
+| The pair | Start, Metal and Done; Shape and Width at rest | both rings standing side by side, each turned about 34° towards the other |
+| Cut open | Shape and Width while a control is in use, and Each ring while its width, thickness or shape control is in use; all the time while fine-tuning is open; the Cut open button on every step | one ring cut through: on Each ring the chosen ring, otherwise ring A. The cut face is off-white (the cut colour of section 10) with blue hatching, with the sizes drawn on it |
+| Each ring | Each ring | the chosen ring in front, the other behind it |
+| Real size | the Real size button on every step | front and side of each ring, flat and at true size |
+
+- A move between views takes about 0.4 s. With "reduce motion" set, views cross-fade.
+- **Turning.** A drag to the side turns the rings about the vertical axis, the pair as one; the light stays where it is, so the reflections move over the metal. A drag up or down raises or lowers the camera, between 5° and 60° above the floor. Pinch or wheel zooms between 0.6 and 2.5 times. A double tap or double click resets. Arrow keys do the same in steps of 10° when the picture has focus. *(The angles, the zoom limits and the step are starting values.)*
+- **Cut open.** By the button it stays, from step to step, until the button is pressed again or Real size is switched on. By a shape or size control it returns 1.5 s after release; while fine-tuning is open it stays. While Real size is on, a control does not cut the band open: the true-size view stays and follows the values. The sizes are drawn only in the pose the app sets, nearly square-on to the cut; turning hides them.
+- **Idle motion.** On Start and Done only, after 6 s of rest, the pair sways 8° each way, once in 12 s *(starting values)*. It stops at any touch, after 60 s, in a hidden tab, and never runs with "reduce motion".
+- **Light and material.** Tone mapping Khronos PBR Neutral (D49). A light tent built in code (D50): warm for yellow and rose gold, neutral for white gold, platinum and silver. Two soft shadows under each ring. The canvas is transparent over the page backdrop. Polished has roughness 0.07 and matte 0.34 *(starting values)*.
+- **Metal colours** (D51), linear sRGB, starting from measured values and tuned at the M1 review: yellow 14 k 0.971, 0.777, 0.512 · yellow 18 k 0.968, 0.706, 0.459 · rose 18 k 0.962, 0.679, 0.470 · rose 14 k 0.945, 0.648, 0.480 *(the measured value of red gold, standing in: the research found none for 14 karat rose)* · white gold (rhodium) 0.797, 0.762, 0.737 · platinum 0.759, 0.718, 0.668 · silver 0.965, 0.955, 0.925 *(by eye)*. The look-development renders used a richer yellow (0.98, 0.74, 0.38); the review decides between measured and rich.
+- **Quality.** A frame is drawn only when something changes. While dragging, the pixel ratio drops and a lighter mesh is used; full quality is back within 0.3 s of letting go (section 17).
+
+### 10. Visual identity (D18, D52)
+
+- **Type:** Inter only (variable, upright, plus an italic subset for the jeweller's term, loaded when first needed). Tabular figures. Body 13 px, small text never under 12 px in running copy, headline 22 px semibold, large values 22–30 px medium.
+- **Colour:**
+
+| Token | Value | Use |
+|---|---|---|
+| tent | `#FDFCFA` | the brightest surface: the middle of the stage, card pictures |
+| paper | `#F2F0EC` | the edge of the stage backdrop, quiet surfaces |
+| paper-2 | `#E8E5DF` | slider tracks |
+| line | `#DAD6CF` | hairlines, card and button borders |
+| ink | `#22201D` | text, primary buttons, the active step |
+| ink-2 | `#5C5853` | secondary text |
+| ink-3 | `#8D8881` | inactive or decorative only; borders that carry meaning |
+| drafting blue | `#2F4A78`, wash `#E7ECF4` | the only accent: selection, recommended bands, links, and every drawing |
+| amber | `#8A5800`, wash `#F6ECD6` | warnings |
+| red | `#A3271F`, wash `#F5E1DE` | what cannot be made |
+| cut | `#F6F4EF` | the cut face of the band, on the stage and on the shape cards |
+
+- **Backdrop:** a soft radial gradient from tent in the middle to paper at the edges, in CSS, behind a transparent canvas. No shadows in the interface; the only shadows are under the rings.
+- **Signature:** the hatched, dimensioned cross-section in drafting blue. It is the cut-open view, the shape cards, the sheet and the sizing sheet.
+- **Controls:** buttons 36 px high with a 10 px radius (44 px and 12 px for the main action); the primary button is ink with near-white text. Chips 28 px, fully rounded; selected chips are blue on blue wash with a check mark. Cards have a 12 px radius and a hairline border; the selected card has a blue border, a blue wash and a check badge. Sliders have a 4 px track, a 10 px recommended band and a 24 px white thumb with an ink border. Icons are line icons with a 1.6 px stroke. Light theme only.
+
+### 11. Accessibility (D95)
+
+Target: WCAG 2.1 AA.
+
+- **Keyboard.** The rail is a tab list, cards are a radio group, chips are toggle buttons. A slider is the browser's own range input with a number field beside it; the ruler on a phone is drawn by the app and behaves like one (the slider role, arrow keys, Page Up and Page Down, Home and End). Every drag has buttons beside it. The focus ring is always visible.
+- **Screen reader.** The picture is one image with a sentence describing the design ("Two rings, rounded all round, 4 mm wide, yellow gold"). Everything the picture shows is also in words. Warnings are announced politely; the price is announced on release, not while dragging. The page language follows the switch.
+- **Never colour alone.** Every mark has an icon and words; recommended, warning and impossible differ in pattern as well as colour.
+- **Contrast** (calculated): ink on the three surfaces 12.9–15.8 : 1; ink-2 5.6–6.9; blue 7.0–8.6; amber 4.8–5.9; red 5.8–7.1; near-white on ink 15.8 and on blue 8.6. Ink-3 reaches 3.1–3.4 on tent and paper, so it is for inactive or decorative things, and for borders that carry meaning on those two surfaces only. The hairline colour (1.2–1.4) never carries meaning alone.
+- **Size and motion.** On a touch screen every target is at least 44 px in both directions; a control that is drawn smaller (a chip, a 36 px button) gets a larger touch area. The app works at 200 % zoom and at 320 px wide. "Reduce motion" is honoured. The sheet is real text.
+
+### 12. Speed budget on the review phone (D72, D93)
+
+Google Pixel 6, Chrome. Checked at every milestone review.
+
+| What | Budget |
+|---|---|
+| First visit, download | about 0.6 MB compressed: 3D library 0.4 MB, app code at most 100 KB, fonts about 80 KB, first still at most 40 KB, data and styles at most 30 KB |
+| Picture and working controls | within 1.2 s |
+| 3D takes over | within 3 s on a good 4G connection (9 Mbit/s); within 1 s from cache |
+| A touch on a control | at most 4 ms of work on the main thread; the picture follows within 50 ms (95th percentile) |
+| Dragging | at least 60 frames a second at lowered quality |
+| 3D file | about 1 s per ring, in the background; the page never freezes longer than 50 ms |
+| Small pictures | one per frame, never all at once |
+| Nothing moving | no frames drawn |
+
+Measured on 21 December 2026: three.js r188 is published unminified only (the npm package 0.188.0 holds no minified core build): `three.module.js` 675,006 bytes and `three.core.js` 1,500,994 bytes, together 431 KB with gzip and 378 KB with Brotli at level 5. That is why the first picture is a still (D92).
+
+**How it is measured.** The address ending in `?speed` shows a small readout on the page: the time to the first picture and to the 3D taking over, the frames per second while dragging, the longest task, and the time a 3D file took. The owner opens it on the Pixel 6 at each review, and the numbers go into the review notes.
+
+### 13. Words
+
+English and Dutch. A middle dot separates items in one row. Numbers use a decimal point in English and a comma in Dutch. Sizes, prices, dates and names in the rows are examples; the app fills in the real ones. Where a ring has a name, a label in the interface reads "Sam" and a sentence reads "Sam's ring" (Dutch: "de ring van Sam") in place of "Ring A" and "ring A". The sheet keeps "Ring A" and "ring A", with the name beside the head of the column (3.5). Sentences that are put together from a design (the lines on the rail, the description for screen readers, the lines in the link dialog and on Done, the undo line) come from one function in the core, with their patterns in the language files; the last table of this section gives the patterns. Strings that are not listed here (labels for screen readers, button titles) are written during the build in the same voice, in both languages, and listed for the owner at the M1 review.
+
+**Frame and Start**
+
+| English | Dutch |
+|---|---|
+| Start · Shape · Width · Metal · Each ring · Done | Start · Vorm · Breedte · Metaal · Per ring · Klaar |
+| Ring size (the name of the Each ring step with one ring) | Ringmaat |
+| Next · Back · Cut open · Real size · Share | Verder · Terug · Doorsnede · Ware grootte · Delen |
+| ≈ €750 metal value for the pair, without the goldsmith's work | ≈ € 750 metaalwaarde voor het paar, zonder het werk van de goudsmid |
+| Design your wedding rings | Ontwerp jullie trouwringen |
+| Pick a starting point. You can change everything later. | Kies een beginpunt. Alles kan later nog anders. |
+| A pair · One ring | Een paar · Eén ring |
+| Look: Classic · Vintage · Modern · Minimal | Stijl: Klassiek · Vintage · Modern · Minimalistisch |
+| Feel: Slim · Comfortable · Substantial | Gevoel: Slank · Comfortabel · Stevig |
+| **Classic.** Softly rounded, 4 mm, yellow gold | **Klassiek.** Zacht gebold, 4 mm, geelgoud |
+| **Slim.** Narrow and light, 2.5 mm, rose gold | **Slank.** Smal en licht, 2,5 mm, roségoud |
+| **Flat.** Flat and crisp, 5 mm, platinum | **Vlak.** Vlak en strak, 5 mm, platina |
+| **Soft.** Low dome, 3 and 5 mm, yellow gold | **Zacht.** Laag gebold, 3 en 5 mm, geelgoud |
+| **Bold.** High dome, 6 mm, yellow gold | **Stoer.** Hoog gebold, 6 mm, geelgoud |
+| **Ridge.** Two slopes and a ridge, 4 mm, white gold | **Scherp.** Twee schuine vlakken met een rug, 4 mm, witgoud |
+| Other designs | Andere ontwerpen |
+| No design matches both choices. Here are all six. | Geen ontwerp past bij beide keuzes. Hier zijn ze alle zes. |
+| Free, no account. You leave with a sheet for your jeweller and a 3D file of each ring. | Gratis, zonder account. Jullie krijgen een blad voor jullie juwelier en een 3D-bestand van elke ring. |
+| *On the rail:* A pair · Classic · One ring · 17.5 and 20.0 mm · width differs · width and metal differ · 3 things differ · B differs | *Op de rail:* Een paar · Klassiek · Eén ring · 17,5 en 20,0 mm · breedte verschilt · breedte en metaal verschillen · 3 dingen verschillen · B wijkt af |
+
+**Shape**
+
+| English | Dutch |
+|---|---|
+| The band, cut through. Both rings get this shape. | De ring in doorsnede. Beide ringen krijgen deze vorm. |
+| **Rounded all round.** Rounded inside and out, the most comfortable to wear · *court* | **Rondom bol.** Bol van buiten en van binnen, draagt het prettigst · *bol, comfort fit* |
+| **Rounded outside.** Rounded outside, flat inside, the classic wedding band · *D-shape* | **Bol van buiten.** Bol van buiten, vlak van binnen, de klassieke trouwring · *D-profiel* |
+| **Flat, soft inside.** Flat outside, rounded inside, a modern look that slips on easily · *flat court* | **Vlak, zacht van binnen.** Vlak van buiten, bol van binnen: strak, en schuift makkelijk om je vinger · *flat court* |
+| **Flat.** Flat inside and out, crisp and contemporary · *flat* | **Vlak.** Vlak van buiten en van binnen, strak en eigentijds · *vlak* |
+| **High dome.** A high, full dome, soft and traditional · *half-round* | **Hoog gebold.** Hoog en vol gebold, zacht en traditioneel · *halfrond* |
+| **Ridge.** Two slopes that meet in a ridge, sharp and distinctive · *knife-edge* | **Dakvorm.** Twee schuine vlakken met een rug in het midden, scherp en uitgesproken · *knife-edge* |
+| Other shapes · Fine-tune this shape · All shapes · Back to the standard shape | Andere vormen · Deze vorm verfijnen · Alle vormen · Terug naar de standaardvorm |
+| No shape matches both choices. Here are all six. | Geen vorm past bij beide keuzes. Hier zijn ze alle zes. |
+| **Dome.** How far the outside rises in the middle. (low, high) | **Bolling.** Hoe ver de buitenkant in het midden omhoogkomt. (laag, hoog) |
+| **Inside curve.** A rounded inside slides over the knuckle more easily. (flat, rounded) | **Bolling binnenkant.** Een bolle binnenkant glijdt makkelijker over de knokkel. (vlak, bol) |
+| **Edges.** How much the four edges are rounded. (crisp, soft) | **Randen.** Hoe sterk de vier randen zijn afgerond. (scherp, zacht) |
+| **Ridge height.** How high the ridge stands. (low, high) | **Hoogte van de rug.** Hoe hoog de rug staat. (laag, hoog) |
+| This band is too narrow for a higher curve. | Deze ring is te smal voor een hogere bolling. |
+| The band, cut through. The hatched shape is solid metal. | De ring in doorsnede. Het gearceerde vlak is massief metaal. |
+| *On the drawing:* width · thickness · dome · ridge · side · inside curve · R · inside, against your finger | *Op de tekening:* breedte · dikte · bolling · rug · zijkant · bolling binnenkant · R · binnenkant, tegen je vinger |
+
+**Width**
+
+| English | Dutch |
+|---|---|
+| How wide and how thick should the band be? | Hoe breed en hoe dik moet de ring worden? |
+| Width · Most wedding rings are 3 to 6 mm wide. | Breedte · De meeste trouwringen zijn 3 tot 6 mm breed. |
+| Thickness · 1.5 to 2.0 mm wears well. A thinner ring can bend out of shape. | Dikte · 1,5 tot 2,0 mm draagt goed. Een dunnere ring kan vervormen. |
+| suggested · recommended · thin | voorstel · aanbevolen · dun |
+| Slim 1.5 · Comfortable 1.7 · Substantial 2.0 | Slank 1,5 · Comfortabel 1,7 · Stevig 2,0 |
+| 4 mm wide and 1.7 mm thick: a balanced band that feels solid without being heavy. | 4 mm breed en 1,7 mm dik: een ring in balans, stevig zonder zwaar te zijn. |
+| A different width for each of you? You set that in Each ring. | Voor ieder een andere breedte? Dat kan bij Per ring. |
+| **Thin.** A ring under 1.5 mm can bend out of shape with daily wear. Make it 1.5 mm | **Dun.** Een ring onder 1,5 mm kan bij dagelijks dragen vervormen. Maak er 1,5 mm van |
+| **0.8 mm is the thinnest that can be made.** The ring stays at 0.8 mm. | **0,8 mm is het dunste dat gemaakt kan worden.** De ring blijft 0,8 mm. |
+| **3.0 mm is the thickest this app makes.** The ring stays at 3.0 mm. | **3,0 mm is het dikste dat deze app maakt.** De ring blijft 3,0 mm. |
+| **1.5 mm is the narrowest this app makes.** The ring stays at 1.5 mm. | **1,5 mm is het smalste dat deze app maakt.** De ring blijft 1,5 mm. |
+| **10.0 mm is the widest this app makes.** The ring stays at 10.0 mm. | **10,0 mm is het breedste dat deze app maakt.** De ring blijft 10,0 mm. |
+| For this shape and width we suggest 1.7 mm. Use 1.7 mm | Bij deze vorm en breedte stellen we 1,7 mm voor. Gebruik 1,7 mm |
+
+The sentence for the two numbers together. Width is narrow under 3 mm, medium from 3 mm to under 6 mm, and wide from 6 mm. Thickness is light at 0.2 mm or more under the suggestion, balanced within 0.1 mm of it, solid at 0.2 mm or more over it. Under 1.5 mm the warning takes the sentence's place. Narrow and light is therefore rare: only a Ridge of 2.3 to 2.9 mm wide can show it. Each sentence starts with the numbers ("4 mm wide and 1.7 mm thick:" · "4 mm breed en 1,7 mm dik:").
+
+| Width, thickness | English | Dutch |
+|---|---|---|
+| narrow, light | a fine, light band that you hardly feel. | een fijne, lichte ring die je nauwelijks voelt. |
+| narrow, balanced | a slim band with enough body to keep its shape. | een smalle ring met genoeg stevigheid om zijn vorm te houden. |
+| narrow, solid | narrow but thick, a band that stands tall on the finger. | smal maar dik, een ring die hoog op de vinger staat. |
+| medium, light | a light band that sits low on the finger. | een lichte ring die laag op de vinger ligt. |
+| medium, balanced | a balanced band that feels solid without being heavy. | een ring in balans, stevig zonder zwaar te zijn. |
+| medium, solid | a sturdy band with real weight to it. | een stevige ring met echt gewicht. |
+| wide, light | a wide band, kept light and low. | een brede ring, licht en laag gehouden. |
+| wide, balanced | a wide band with the weight to match. | een brede ring met het gewicht dat erbij hoort. |
+| wide, solid | a bold, heavy band that is meant to be seen. | een stoere, zware ring die gezien mag worden. |
+
+**Metal**
+
+| English | Dutch |
+|---|---|
+| The same rings in five metals. The value follows today's metal prices. | Dezelfde ringen in vijf metalen. De waarde volgt de metaalprijzen van vandaag. |
+| 14 karat · 18 karat | 14 karaat · 18 karaat |
+| 14 karat is the Dutch standard: harder, and it costs less. 18 karat holds more gold: richer in colour, heavier and a little softer. | 14 karaat is in Nederland de standaard: harder en voordeliger. 18 karaat bevat meer goud: rijker van kleur, zwaarder en iets zachter. |
+| **Yellow gold.** Warm and classic. Keeps its colour for life. | **Geelgoud.** Warm en klassiek. Houdt zijn kleur een leven lang. |
+| **White gold.** Bright white from a thin coat of rhodium. The coat wears off with time; a jeweller renews it. | **Witgoud.** Helderwit door een dun laagje rhodium. Dat laagje slijt op den duur; een juwelier brengt het opnieuw aan. |
+| **Rose gold.** Soft pink, from the copper in the alloy. | **Roségoud.** Zachtroze, door het koper in de legering. |
+| **Platinum.** White by nature, heavy and hard-wearing. Scratches turn it softly matte. | **Platina.** Van nature wit, zwaar en slijtvast. Krassen maken het zacht mat. |
+| **Silver.** Costs little, but soft: it scratches and bends sooner, and it darkens. | **Zilver.** Kost weinig, maar is zacht: het krast en buigt sneller, en het loopt donker aan. |
+| Finish: Polished · Matte | Afwerking: Gepolijst · Mat |
+
+**Each ring**
+
+| English | Dutch |
+|---|---|
+| Set the size of each ring, and change what should differ between them. | Stel de maat van elke ring in, en verander wat er anders moet zijn. |
+| Ring A · Ring B · Add names | Ring A · Ring B · Namen toevoegen |
+| Ring size · Not measured yet: an average size. · Smaller · Larger · Find my size | Ringmaat · Nog niet gemeten: een gemiddelde maat. · Kleiner · Groter · Mijn maat bepalen |
+| Measured on this screen · Measured with a ruler · From the printed sheet · Typed in | Gemeten op dit scherm · Gemeten met een liniaal · Van het geprinte blad · Ingevuld |
+| Same for both · Different | Voor beide gelijk · Verschillend |
+| *In an open row, where the two rings differ:* Ring A: 4.0 mm wide · Match ring A · Match ring B | *In een open rij, waar de twee ringen verschillen:* Ring A: 4,0 mm breed · Gelijk maken aan ring A · Gelijk maken aan ring B |
+| recommended for this size | aanbevolen bij deze maat |
+| On a larger hand a band looks narrower. For the same look as ring A: 4.5 mm. Use 4.5 mm | Aan een grotere hand lijkt een ring smaller. Voor hetzelfde beeld als ring A: 4,5 mm. Gebruik 4,5 mm |
+| On a smaller hand a band looks wider. For the same look as ring B: 4.5 mm. Use 4.5 mm | Aan een kleinere hand lijkt een ring breder. Voor hetzelfde beeld als ring B: 4,5 mm. Gebruik 4,5 mm |
+| Changes here apply to ring B only. To change both rings, go back to Shape, Width or Metal. | Wat je hier verandert, geldt alleen voor ring B. Beide ringen veranderen? Ga terug naar Vorm, Breedte of Metaal. |
+| Ring B has its own width: 5.0 mm. This slider changes ring A. Make them the same | Ring B heeft een eigen breedte: 5,0 mm. Deze schuifregelaar verandert ring A. Maak ze gelijk |
+| *The same line elsewhere:* Ring B has its own thickness: 2.0 mm. · Ring B has its own shape: Flat. These cards change ring A. · *with fine-tuning open:* These sliders change ring A. · *the same shape, fine-tuned differently:* Ring B has its own fine-tuning of this shape. · Ring B has its own metal: platinum. These rows change ring A. · Ring B has its own finish: matte. This switch changes ring A. | *Dezelfde regel op andere plekken:* Ring B heeft een eigen dikte: 2,0 mm. · Ring B heeft een eigen vorm: Vlak. Deze kaarten veranderen ring A. · *met verfijnen open:* Deze schuifregelaars veranderen ring A. · *dezelfde vorm, anders verfijnd:* Ring B heeft een eigen verfijning van deze vorm. · Ring B heeft een eigen metaal: platina. Deze rijen veranderen ring A. · Ring B heeft een eigen afwerking: mat. Deze schakelaar verandert ring A. |
+| *Once ring A has been brought to ring B's value:* Both rings are 5.0 mm wide now. This slider still changes ring A only. Change both · Both rings are 2.0 mm thick now. · Both rings have the same shape now. These cards still change ring A only. · Both rings are the same metal now. These rows still change ring A only. · Both rings have the same finish now. This switch still changes ring A only. | *Zodra ring A op de waarde van ring B staat:* Beide ringen zijn nu 5,0 mm breed. Deze schuifregelaar verandert nog steeds alleen ring A. Beide veranderen · Beide ringen zijn nu 2,0 mm dik. · Beide ringen hebben nu dezelfde vorm. Deze kaarten veranderen nog steeds alleen ring A. · Beide ringen zijn nu van hetzelfde metaal. Deze rijen veranderen nog steeds alleen ring A. · Beide ringen hebben nu dezelfde afwerking. Deze schakelaar verandert nog steeds alleen ring A. |
+| ≈ €490 metal value of ring B · the pair ≈ €840 · *on a phone, in the top bar:* ≈ €490 ring B | ≈ € 490 metaalwaarde van ring B · het paar ≈ € 840 · *op een telefoon, in de bovenbalk:* ≈ € 490 ring B |
+| *With names:* Sam · Robin · Match Sam's ring · Sam's ring: 4.0 mm wide · Robin's ring has its own width: 5.0 mm. This slider changes Sam's ring. · ≈ €490 metal value of Robin's ring · *in the top bar:* ≈ €490 Robin · *on the rail:* Robin differs | *Met namen:* Sam · Robin · Gelijk maken aan de ring van Sam · De ring van Sam: 4,0 mm breed · De ring van Robin heeft een eigen breedte: 5,0 mm. Deze schuifregelaar verandert de ring van Sam. · ≈ € 490 metaalwaarde van de ring van Robin · *in de bovenbalk:* ≈ € 490 Robin · *op de rail:* Robin wijkt af |
+| *Chips on a phone:* Size · Width · Thickness · Shape · Metal · Finish | *Chips op een telefoon:* Maat · Breedte · Dikte · Vorm · Metaal · Afwerking |
+| A wide ring sits tighter. Your jeweller may advise a slightly larger size. | Een brede ring zit strakker. Je juwelier kan een iets grotere maat adviseren. |
+
+**Ring size**
+
+| English | Dutch |
+|---|---|
+| I know my size · Type it in: Dutch, EU, US or UK. | Ik weet mijn maat · Vul hem in: Nederlands, EU, US of UK. |
+| Lay a ring on this screen · A ring that fits the right finger. You need a bank card once. | Leg een ring op dit scherm · Een ring die past om de juiste vinger. Je hebt één keer een bankpas nodig. |
+| Measure a ring with a ruler · Straight across the inside of a ring that fits. | Meet een ring met een liniaal · Recht over de binnenkant van een ring die past. |
+| Print a sheet · Circles for a ring that fits, and a strip for your finger. | Print een blad · Cirkels voor een ring die past, en een strookje voor je vinger. |
+| I don't know yet · Use an average size for now. | Ik weet het nog niet · Gebruik voorlopig een gemiddelde maat. |
+| An estimate, within about half a millimetre. Your jeweller measures your finger before making the ring. | Een schatting, op ongeveer een halve millimeter nauwkeurig. Je juwelier meet je vinger voordat de ring wordt gemaakt. |
+| *Under the list of ways:* Measuring at home gives an estimate, within about half a millimetre. Your jeweller measures your finger before making the ring. | *Onder de lijst:* Thuis meten geeft een schatting, op ongeveer een halve millimeter nauwkeurig. Je juwelier meet je vinger voordat de ring wordt gemaakt. |
+| Set up the screen · Step 1 of 2 · Hold a bank card against the screen (on a phone: upright against the screen). Make the outline exactly as wide as the card. · It matches | Scherm instellen · Stap 1 van 2 · Houd een bankpas tegen het scherm (op een telefoon: rechtop tegen het scherm). Maak de omtrek precies zo breed als de pas. · Het klopt |
+| Measure the ring · Step 2 of 2 · Lay the ring on the circle. Make the circle fill the inside of the ring exactly. · Look straight down, with one eye. · Use 17.5 mm | Ring meten · Stap 2 van 2 · Leg de ring op de cirkel. Maak de cirkel precies zo groot als de binnenkant van de ring. · Kijk recht van boven, met één oog. · Gebruik 17,5 mm |
+| Dutch size: the inside diameter in millimetres · approximate · Use this size | Nederlandse maat: de binnendiameter in millimeters · bij benadering · Deze maat gebruiken |
+| NL 17,5 · EU 55 · US 7¼ · UK O · over Z½ | NL 17,5 · EU 55 · US 7¼ · UK O · boven Z½ |
+| Sizes run from 14 to 24 mm. The ring stays at 24.0 mm. | De maten lopen van 14 tot 24 mm. De ring blijft 24,0 mm. |
+| inside diameter 17.5 mm · circumference 55.0 mm | binnendiameter 17,5 mm · omtrek 55,0 mm |
+| *In the outline of the card:* bank card, ID card or driving licence | *In de omtrek van de pas:* bankpas, identiteitskaart of rijbewijs |
+| US and UK sizes differ a little from jeweller to jeweller. The millimetres are what counts. | Amerikaanse en Britse maten verschillen een beetje per juwelier. De millimeters tellen. |
+| Lay the ruler across the inside of the ring and find the widest reading, in millimetres. Turn the ring a quarter turn and measure again. · First reading · Second reading | Leg de liniaal over de binnenkant van de ring en zoek de grootste afstand, in millimeters. Draai de ring een kwartslag en meet nog een keer. · Eerste meting · Tweede meting |
+| The two readings differ by more than 1 mm. Measure once more. | De twee metingen verschillen meer dan 1 mm. Meet nog een keer. |
+| Print the sheet at 100 % ("actual size"). Check it with a bank card or the 100 mm line. · Print the sheet · Enter the size you found, in millimetres | Print het blad op 100 % ("werkelijke grootte"). Controleer het met een bankpas of de lijn van 100 mm. · Blad printen · Vul de maat in die je hebt gevonden, in millimeters |
+| Between two sizes? Take the larger one. | Tussen twee maten? Neem de grootste. |
+| True size on this screen. Hold your own ring, or a finger, next to them. · Set up the screen again | Ware grootte op dit scherm. Houd je eigen ring, of een vinger, ernaast. · Scherm opnieuw instellen |
+| *Sheet:* Ring size sheet · Print at 100 % ("actual size"). Check the print before you measure. · Lay a bank card here · If it covers this box exactly, the print is true to size. · This line is 100 mm long. | *Blad:* Ringmaatblad · Print op 100 % ("werkelijke grootte"). Controleer de print voordat je meet. · Leg hier een bankpas · Past hij precies op dit vak, dan klopt de print. · Deze lijn is 100 mm lang. |
+| *Sheet, the three numbered instructions:* **1 Check the print.** Lay a bank card on the box, or measure the line under it. · **2 A ring that fits.** Lay it on the circles. The right circle just shows inside the ring, all round. · **3 No ring.** Cut out the strip and wrap it round the finger. Less exact than a ring. | *Blad, de drie genummerde stappen:* **1 Controleer de print.** Leg een bankpas op het vak, of meet de lijn eronder. · **2 Een ring die past.** Leg hem op de cirkels. De juiste cirkel is rondom nog net te zien binnen de ring. · **3 Geen ring.** Knip het strookje uit en leg het om de vinger. Minder nauwkeurig dan een ring. |
+| Cut along the dashes and cut the slot. Push the pointed end through the slot, pull it snug and read the size at the slot. | Knip langs de stippellijn en knip de sleuf open. Steek de punt door de sleuf, trek het strookje aan en lees de maat af bij de sleuf. |
+
+**Price and Done**
+
+| English | Dutch |
+|---|---|
+| Metal value · Ring A · Ring B · The pair | Metaalwaarde · Ring A · Ring B · Het paar |
+| What the gold in your rings is worth today, with 21 % VAT. A jeweller's price is higher: it also covers making the rings. | Wat het goud in jullie ringen vandaag waard is, met 21 % btw. De prijs bij een juwelier is hoger: daar zit ook het maken van de ringen in. |
+| *White gold:* What the gold and palladium in your rings are worth today, with 21 % VAT. | *Witgoud:* Wat het goud en palladium in jullie ringen vandaag waard zijn, met 21 % btw. |
+| Gold €109.47 per gram before VAT, 21 December 2026. | Goud € 109,47 per gram zonder btw, 21 december 2026. |
+| the gold · the platinum · the silver · the gold and palladium · the metal (in the sentence above; section 7 says which) | het goud · het platina · het zilver · het goud en palladium · het metaal |
+| *The metals in that line: each counted metal once, in the order gold, palladium, platinum, silver.* Gold €109.47 and palladium €27.79 · Platinum €39.98 · Silver €1.28 · Gold €109.47 and platinum €39.98 · Gold €109.47, palladium €27.79 and platinum €39.98 | *De metalen in die regel: elk meegeteld metaal één keer, in de volgorde goud, palladium, platina, zilver.* Goud € 109,47 en palladium € 27,79 · Platina € 39,98 · Zilver € 1,28 · Goud € 109,47 en platina € 39,98 · Goud € 109,47, palladium € 27,79 en platina € 39,98 |
+| Prices of 14 December 2026. Today's prices could not be loaded. | Prijzen van 14 december 2026. De prijzen van vandaag konden niet worden geladen. |
+| *Under the figure, once prices are more than two days old:* prices of 14 December 2026 | *Onder het bedrag, als de prijzen ouder zijn dan twee dagen:* prijzen van 14 december 2026 |
+| Take the sheet to a jeweller. They measure your fingers and make the rings. | Neem het blad mee naar een juwelier. Die meet jullie vingers en maakt de ringen. |
+| **Sheet for your jeweller.** One page with every size, a drawing of the band and a true-size circle for each ring. · Print or save as PDF | **Blad voor jullie juwelier.** Eén pagina met alle maten, een tekening van de ring en van elke ring een cirkel op ware grootte. · Printen of opslaan als pdf |
+| **Link to this design.** Opens it on any phone or computer. The design is in the link itself; nothing is stored on a server. · Copy link · Share | **Link naar dit ontwerp.** Opent het op elke telefoon of computer. Het ontwerp zit in de link zelf; er wordt niets op een server opgeslagen. · Link kopiëren · Delen |
+| **3D file of each ring.** A solid model at finished size, in millimetres. No shrinkage allowance, no sprues. | **3D-bestand van elke ring.** Een massief model op eindmaat, in millimeters. Zonder krimptoeslag, zonder gietkanalen. |
+| Names on the sheet · optional | Namen op het blad · niet verplicht |
+| The size of ring B is not measured yet. The sheet asks the jeweller to measure it. Find my size | De maat van ring B is nog niet gemeten. Op het blad staat dat de juwelier hem meet. Mijn maat bepalen |
+| *Neither size measured:* The ring sizes are not measured yet. The sheet asks the jeweller to measure them. Find my size | *Geen van beide gemeten:* De ringmaten zijn nog niet gemeten. Op het blad staat dat de juwelier ze meet. Mijn maat bepalen |
+| Start again · Start a new design | Opnieuw beginnen · Nieuw ontwerp beginnen |
+
+**The sheet for the jeweller**
+
+| English | Dutch |
+|---|---|
+| Wedding bands for Sam & Robin · Wedding bands · Wedding band for Sam · Wedding band | Trouwringen voor Sam & Robin · Trouwringen · Trouwring voor Sam · Trouwring |
+| Specification for the jeweller · 21 December 2026 · sizes in millimetres | Specificatie voor de juwelier · 21 december 2026 · maten in millimeters |
+| Front and side · scale 2 : 1 (or 1.5 : 1, or 1 : 1) · inside · outside | Voor- en zijaanzicht · schaal 2 : 1 (of 1,5 : 1, of 1 : 1) · binnen · buiten |
+| Cross-section · scale 10 : 1 (or 5 : 1) | Doorsnede · schaal 10 : 1 (of 5 : 1) |
+| Ring size · inside diameter | Ringmaat · binnendiameter |
+| Width · Thickness · at the centre · Shape · Metal · Finish · Details · None · Weight · Metal value | Breedte · Dikte · in het midden · Vorm · Metaal · Afwerking · Details · Geen · Gewicht · Metaalwaarde |
+| *Shape row:* Court · rounded outside and inside | Bol, comfort fit · bol van buiten en van binnen |
+| D-shape · rounded outside, flat inside | D-profiel · bol van buiten, vlak van binnen |
+| Flat court · flat outside, rounded inside | Flat court · vlak van buiten, bol van binnen |
+| Flat · flat outside and inside | Vlak · vlak van buiten en van binnen |
+| Half-round · high dome outside, flat inside | Halfrond · hoog gebold van buiten, vlak van binnen |
+| Knife-edge · two slopes that meet in a ridge | Knife-edge · twee schuine vlakken met een rug |
+| *On the cross-section:* dome · ridge · side · inside curve · R (each edge is rounded over this length) · inside, against the finger | *Bij de doorsnede:* bolling · rug · zijkant · bolling binnenkant · R (over deze lengte is elke rand afgerond) · binnenkant, tegen de vinger |
+| Yellow gold, 14 karat (585) · White gold, 14 karat (585), palladium alloy, rhodium-plated · Rose gold, 14 karat (585) · Platinum (950) · Silver (925) | Geelgoud, 14 karaat (585) · Witgoud, 14 karaat (585), palladiumlegering, gerhodineerd · Roségoud, 14 karaat (585) · Platina (950) · Zilver (925) |
+| Measured at home, on a screen. Please measure the finger. | Thuis gemeten, op een scherm. Graag de vinger meten. |
+| Measured at home, with a ruler. Please measure the finger. | Thuis gemeten, met een liniaal. Graag de vinger meten. |
+| Measured at home, on a printed sheet. Please measure the finger. | Thuis gemeten, met een geprint blad. Graag de vinger meten. |
+| Given by the wearer. Please check the finger. | Opgegeven door de drager. Graag de vinger controleren. |
+| Not measured: an average size. Please measure the finger. | Niet gemeten: een gemiddelde maat. Graag de vinger meten. |
+| *Under the table:* ● differs from ring A. Width, thickness, shape, metal and finish without a dot are the same for both rings. · *with no dot at all:* Both rings have the same width, thickness, shape, metal and finish. | *Onder de tabel:* ● wijkt af van ring A. Breedte, dikte, vorm, metaal en afwerking zonder stip zijn voor beide ringen gelijk. · *zonder stip:* Beide ringen hebben dezelfde breedte, dikte, vorm, metaal en afwerking. |
+| For the jeweller | Voor de juwelier |
+| All sizes are finished sizes. Ring size is the smallest inside diameter. | Alle maten zijn eindmaten. De ringmaat is de kleinste binnendiameter. |
+| * US and UK sizes are approximate; the millimetres count. | * Amerikaanse en Britse maten zijn een benadering; de millimeters tellen. |
+| Weight is calculated from the model at 13.7 g/cm³. Expect a few per cent either way. | Het gewicht is berekend uit het model, met 13,7 g/cm³. Reken op een paar procent meer of minder. |
+| *Rings of two metals:* Weight is calculated from the model at 13.7 g/cm³ (ring A) and 20.7 g/cm³ (ring B). Expect a few per cent either way. | *Ringen van twee metalen:* Het gewicht is berekend uit het model, met 13,7 g/cm³ (ring A) en 20,7 g/cm³ (ring B). Reken op een paar procent meer of minder. |
+| Metal value: the fine gold in the rings at €109.47 per gram (21 December 2026), plus 21 % VAT. The goldsmith's work is not included. The pair: ≈ €840. | Metaalwaarde: het fijngoud in de ringen à € 109,47 per gram (21 december 2026), plus 21 % btw. Het werk van de goudsmid zit er niet in. Het paar: ≈ € 840. |
+| *Other metals in that note:* the fine gold and palladium in the rings at €109.47 and €27.79 per gram · the fine platinum · the fine silver · the fine gold and platinum in the rings at €109.47 and €39.98 per gram · the fine gold, palladium and platinum in the rings at €109.47, €27.79 and €39.98 per gram | *Andere metalen in die notitie:* het fijngoud en palladium in de ringen à € 109,47 en € 27,79 per gram · het zuivere platina · het fijnzilver · het fijngoud en platina in de ringen à € 109,47 en € 39,98 per gram · het fijngoud, palladium en platina in de ringen à € 109,47, € 27,79 en € 39,98 per gram |
+| Files ring-a-size-17.5.stl and ring-b-size-20.0.stl: solid models at finished size, in mm. No shrinkage allowance, no sprues. | Bestanden ring-a-size-17.5.stl en ring-b-size-20.0.stl: massieve modellen op eindmaat, in mm. Zonder krimptoeslag, zonder gietkanalen. |
+| True size · The circles are the inside of each ring. This line is 50 mm: if not, the page was scaled in printing. | Ware grootte · De cirkels zijn de binnenkant van elke ring. Deze lijn is 50 mm: zo niet, dan is de pagina bij het printen geschaald. |
+| Open this design · Scan to open and change the design. | Dit ontwerp openen · Scan om het ontwerp te openen en aan te passen. |
+
+**One ring**
+
+With one ring, every sentence that speaks of rings, a pair or both rings has a one-ring form, and a line that only makes sense for two rings is left out (the Width step's pointer to Each ring). These differ by more than a plural:
+
+| English | Dutch |
+|---|---|
+| ≈ €350 metal value, without the goldsmith's work | ≈ € 350 metaalwaarde, zonder het werk van de goudsmid |
+| Design your wedding ring | Ontwerp je trouwring |
+| **Soft.** Low dome, 3 mm, yellow gold | **Zacht.** Laag gebold, 3 mm, geelgoud |
+| Free, no account. You leave with a sheet for your jeweller and a 3D file of the ring. | Gratis, zonder account. Je krijgt een blad voor je juwelier en een 3D-bestand van de ring. |
+| The band, cut through. | De ring in doorsnede. |
+| The same ring in five metals. The value follows today's metal prices. | Dezelfde ring in vijf metalen. De waarde volgt de metaalprijzen van vandaag. |
+| Set the size of your ring. | Stel de maat van je ring in. |
+| Add a name | Naam toevoegen |
+| Take the sheet to a jeweller. They measure your finger and make the ring. | Neem het blad mee naar een juwelier. Die meet je vinger en maakt de ring. |
+| **Sheet for your jeweller.** | **Blad voor je juwelier.** |
+| One page with every size, a drawing of the band and a true-size circle of the ring. | Eén pagina met alle maten, een tekening van de ring en een cirkel van de ring op ware grootte. |
+| **3D file of the ring.** | **3D-bestand van de ring.** |
+| Name on the sheet · optional | Naam op het blad · niet verplicht |
+| What the gold in your ring is worth today, with 21 % VAT. A jeweller's price is higher: it also covers making the ring. | Wat het goud in je ring vandaag waard is, met 21 % btw. De prijs bij een juwelier is hoger: daar zit ook het maken van de ring in. |
+| The size of the ring is not measured yet. The sheet asks the jeweller to measure it. Find my size | De maat van de ring is nog niet gemeten. Op het blad staat dat de juwelier hem meet. Mijn maat bepalen |
+| *Sheet:* Metal value: the fine gold in the ring at €109.47 per gram (21 December 2026), plus 21 % VAT. The goldsmith's work is not included. · File ring-a-size-17.5.stl: a solid model at finished size, in mm. No shrinkage allowance, no sprues. · True size · The circle is the inside of the ring. | *Blad:* Metaalwaarde: het fijngoud in de ring à € 109,47 per gram (21 december 2026), plus 21 % btw. Het werk van de goudsmid zit er niet in. · Bestand ring-a-size-17.5.stl: een massief model op eindmaat, in mm. Zonder krimptoeslag, zonder gietkanalen. · Ware grootte · De cirkel is de binnenkant van de ring. |
+
+**Messages**
+
+| English | Dutch |
+|---|---|
+| Open the design from this link? · You already have a design in this browser. Opening the link replaces it. Undo brings yours back. | Het ontwerp uit deze link openen? · Je hebt al een ontwerp in deze browser. Als je de link opent, wordt dat vervangen. Met Ongedaan maken krijg je het jouwe terug. |
+| From the link · Yours · Keep mine · Open the link | Uit de link · Van jou · Het mijne houden · Link openen |
+| also different: finish, sizes | ook anders: afwerking, maten |
+| Link copied. It shows the design as it is now. | Link gekopieerd. Hij toont het ontwerp zoals het nu is. |
+| This link was made with a newer version. Reload the page to open it. | Deze link is gemaakt met een nieuwere versie. Laad de pagina opnieuw om hem te openen. |
+| This link is damaged, so the design could not be opened. Your own design is untouched. | Deze link is beschadigd; het ontwerp kon niet worden geopend. Je eigen ontwerp is ongewijzigd. |
+| Some values in this link could not be made and were changed. | Sommige waarden in deze link konden niet worden gemaakt en zijn aangepast. |
+| Some values in your design could not be made and were changed. | Sommige waarden in je ontwerp konden niet worden gemaakt en zijn aangepast. |
+| The link could not be copied. Copy it here. | De link kon niet worden gekopieerd. Kopieer hem hier. |
+| The design saved in this browser could not be read. You are starting with a new one. | Het ontwerp dat in deze browser was bewaard, kon niet worden gelezen. Je begint met een nieuw ontwerp. |
+| This browser can't show the rings in 3D · Your design is safe. Open it in another browser, or on your phone, with this link. · Copy link · Try again | Deze browser kan de ringen niet in 3D tonen · Je ontwerp is veilig. Open het in een andere browser, of op je telefoon, met deze link. · Link kopiëren · Opnieuw proberen |
+| Switched off graphics acceleration in this browser? Switching it on brings the 3D back. | Heb je grafische versnelling in deze browser uitgezet? Zet die aan en de 3D-weergave is terug. |
+| This browser is too old for Ringcreator. Please use a current version of Chrome, Edge, Firefox or Safari. | Deze browser is te oud voor Ringcreator. Gebruik een recente versie van Chrome, Edge, Firefox of Safari. |
+| Your design can't be saved in this browser. Use Share to keep it. | Je ontwerp kan in deze browser niet worden bewaard. Gebruik Delen om het te bewaren. |
+| About · Design a pair of wedding rings and take the result to a jeweller. · Free and open source (GPL-3.0). Source code · Your design is saved in this browser only. Nothing is counted or tracked. · Made with three.js and Inter. Metal prices: gold-api.com. | Over deze app · Ontwerp een paar trouwringen en neem het resultaat mee naar een juwelier. · Gratis en open source (GPL-3.0). Broncode · Je ontwerp wordt alleen in deze browser bewaard. Er wordt niets geteld of gevolgd. · Gemaakt met three.js en Inter. Metaalprijzen: gold-api.com. |
+| The page is zoomed in, so sizes are not true. Zoom out to go on. | De pagina is ingezoomd, dus de maten kloppen niet. Zoom uit om verder te gaan. |
+
+**Lines put together from the design**
+
+| Where | English | Dutch |
+|---|---|---|
+| Done on a phone, first line: ring A's shape, sizes and metal | Rounded all round · 4.0 × 1.7 mm · yellow gold, 14 karat | Rondom bol · 4,0 × 1,7 mm · geelgoud, 14 karaat |
+| Done on a phone, second line: what ring B has of its own | Ring B: 5.0 mm wide · 2.0 mm thick · Flat · platinum · matte | Ring B: 5,0 mm breed · 2,0 mm dik · Vlak · platina · mat |
+| The same line when ring B has nothing of its own | Ring B: the same design | Ring B: hetzelfde ontwerp |
+| A shape that differs in its fine-tuning only | shape fine-tuned differently | vorm anders verfijnd |
+| Each ring, the other ring's value in an open row: one of | Ring A: 4.0 mm wide · Ring A: 1.7 mm thick · Ring A: Rounded all round · Ring A: yellow gold, 14 karat · Ring A: polished | Ring A: 4,0 mm breed · Ring A: 1,7 mm dik · Ring A: Rondom bol · Ring A: geelgoud, 14 karaat · Ring A: gepolijst |
+| Link dialog, the three lines of a card, with two values where the rings differ | Yellow gold, 14 karat · platinum / 4.0 and 5.0 mm wide / Rounded all round · Flat | Geelgoud, 14 karaat · platina / 4,0 en 5,0 mm breed / Rondom bol · Vlak |
+| Link dialog, the fourth line: whatever else differs | also different: thickness, fine-tuning, finish, sizes, names, number of rings | ook anders: dikte, verfijning, afwerking, maten, namen, aantal ringen |
+| For screen readers; the second sentence lists what ring B has of its own, in the words of the Done line | Two rings, rounded all round, 4 mm wide, yellow gold. Ring B: 5 mm wide, flat, platinum. · One ring, rounded all round, 4 mm wide, yellow gold. | Twee ringen, rondom bol, 4 mm breed, geelgoud. Ring B: 5 mm breed, vlak, platina. · Eén ring, rondom bol, 4 mm breed, geelgoud. |
+| Undo | Undone: width back to 4.0 mm · Undone: width of ring B back to 5.0 mm · Undone: fine-tuning is back · Undone: the name of ring B is as it was · Undone: ring B is back · Undone: one ring again · Undone: your design is back | Ongedaan gemaakt: breedte terug naar 4,0 mm · Ongedaan gemaakt: breedte van ring B terug naar 5,0 mm · Ongedaan gemaakt: verfijning is terug · Ongedaan gemaakt: de naam van ring B is weer zoals hij was · Ongedaan gemaakt: ring B is terug · Ongedaan gemaakt: weer één ring · Ongedaan gemaakt: je ontwerp is terug |
+| Redo | Redone: width 4.5 mm · Redone: width of ring B 5.0 mm · Redone: fine-tuning · Redone: the name of ring B · Redone: one ring · Redone: a pair · Redone: the new design | Opnieuw gedaan: breedte 4,5 mm · Opnieuw gedaan: breedte van ring B 5,0 mm · Opnieuw gedaan: verfijning · Opnieuw gedaan: de naam van ring B · Opnieuw gedaan: één ring · Opnieuw gedaan: een paar · Opnieuw gedaan: het nieuwe ontwerp |
+
+The undo line names the property (shape, fine-tuning, width, thickness, metal, finish, size, name), the ring when the change was one ring's, and the value it went back to; fine-tuning and a name get no value. After a starting design, Start again or an opened link it reads "Undone: your design is back". The redo line names the property and its new value in the same way.
+
+## Part 2 · The architecture
+
+The shape of the app follows Vasecreator (research, section 8): plain JavaScript ES modules, no build step, no framework (D23); a pure core; one JSON design document (D24); named operations (D25); library data in JSON (D26); Cloudflare Workers static assets (D27).
+
+### 14. The design document (D24, D9, D84, D85, D99, D102)
+
+One JSON document describes a design completely. The pair from the mockups, with ring B 5 mm wide:
+
+```json
+{
+  "schema": "ringcreator.design",
+  "version": 1,
+  "base": {
+    "profile": { "type": "court", "dome": 0.36, "inside": 0.22, "edge": 0.6 },
+    "width": 4,
+    "thickness": 1.7,
+    "thicknessFollows": false,
+    "metal": "gold-yellow-14k",
+    "finish": "polished",
+    "details": []
+  },
+  "rings": [
+    { "size": { "diameter": 17.5, "method": "screen" }, "name": "Sam" },
+    { "size": { "diameter": 20, "method": "average" }, "own": { "width": 5 } }
+  ]
+}
+```
+
+| Field | Meaning | Values |
+|---|---|---|
+| `schema`, `version` | what the document is; the version rises whenever the structure of the document changes | `"ringcreator.design"`, whole number from 1 |
+| `base` | ring A's design, which ring B shares wherever it has no value of its own (D102) | |
+| `base.profile.type` | the shape | `flat`, `court`, `d-shape`, `flat-court`, `half-round`, `knife-edge` |
+| `base.profile.dome`, `inside`, `edge` | fine-tuning as proportions: height of the outside curve and rise of the inside curve as a share of the thickness, the rounding of the edges from 0, the crispest edge, to 1, the largest rounding that fits (section 16) | within the shape's ranges (below), in steps of 0.01; a value a shape does not use is 0; knife-edge uses `dome` for its ridge height |
+| `base.width`, `base.thickness` | millimetres | steps of 0.1 |
+| `base.thicknessFollows` | true while no thickness has been set by hand: a change of shape or width then also sets the suggested thickness (D77, D81, D100). It says nothing about the present value | true or false; always false when ring B has its own `profile`, `width` or `thickness` |
+| `base.metal` | metal id | `gold-yellow-14k`, `gold-yellow-18k`, `gold-white-14k`, `gold-white-18k`, `gold-rose-14k`, `gold-rose-18k`, `platinum-950`, `silver-925` |
+| `base.finish` | finish id | M1: `polished`, `matte` |
+| `base.details` | details as geometry (D13) | empty in M1 |
+| `rings` | one or two rings, A first | |
+| `rings[].size.diameter` | smallest inside diameter in mm | 14.00–24.00, steps of 0.01 |
+| `rings[].size.method` | how the size was found | `average`, `known`, `screen`, `ruler`, `print`; M2 adds `testring` |
+| `rings[].name` | optional | up to 24 characters, counted as Unicode code points |
+| `rings[1].own` | what ring B has that differs from the base (D102) | any of `profile` (whole), `width`, `thickness`, `metal`, `finish`; ring A and a single ring have none |
+
+- **Normal form.** Only ring B has own values, an own value is never equal to the base (for `profile`: the type and all three proportions equal), and `own` is left out when it is empty. A size with the method `average` is 17.5 or 20.0 mm. Every number is rounded to its step (width and thickness to 0.1, proportions and diameters to 0.01) and written the shortest way: 4, 1.7, 17.5. Keys come in the order of the table above. The text is what `JSON.stringify` gives for an object built that way, without spaces (the example above is spaced out for reading). The same design therefore always gives the same text, byte for byte.
+- **The Classic pair**, which a first visit starts with, in normal form: `{"schema":"ringcreator.design","version":1,"base":{"profile":{"type":"court","dome":0.36,"inside":0.22,"edge":0.6},"width":4,"thickness":1.7,"thicknessFollows":true,"metal":"gold-yellow-14k","finish":"polished","details":[]},"rings":[{"size":{"diameter":17.5,"method":"average"}},{"size":{"diameter":20,"method":"average"}}]}`
+- **Resolving a shape.** The core turns the proportions into millimetres: dome height d = dome × thickness and inside rise i = inside × thickness, each at most half the width (D99), because a circular curve cannot rise higher than that. The ridge height of a knife-edge has no such cap; its inside curve has. The stored proportions do not change when width or thickness change. The ranges below keep dome and inside together at 0.90 or less, so at least a tenth of the thickness is always left for the band's side (0.08 mm on the thinnest ring), and the rounding of the edges leaves at least a tenth of that side straight (section 16). Every stored shape can therefore be built.
+- **Standard proportions and slider ranges** *(starting values)*, written as standard (lowest–highest). A dash is a value the shape does not use; it is stored as 0. The recommended band on a slider runs a fifth of its range to each side of the standard value, cut off at the ends.
+
+| Shape | Dome | Inside | Edge |
+|---|---|---|---|
+| flat | – | – | 0.20 (0–1) |
+| court | 0.36 (0.20–0.55) | 0.22 (0.10–0.35) | 0.60 (0–1) |
+| D-shape | 0.55 (0.30–0.65) | – | 0.45 (0–1) |
+| flat court | – | 0.26 (0.10–0.40) | 0.30 (0–1) |
+| half-round | 0.90 (0.75–0.90) | – | 0.60 (0–1) |
+| knife-edge (ridge height) | 0.62 (0.40–0.70) | 0.14 (0–0.20) | 0.70 (0–1) |
+
+- **One cleaner.** `normaliseDesign(input)` handles every document that comes in, from a link or from the browser, and gives one of three answers. *Damaged:* the input is not an object, the schema name is wrong, the version is not a whole number from 1, or there is no ring. *Newer:* the version is higher than the app's. *A design*, with a note for every correction. An old version is upgraded one step at a time. A field that is missing or of the wrong type gets its default and is never converted from another type. The defaults are the Classic pair's values; for a size the average of that ring; and for `thicknessFollows` false, so that a thickness that came in is never replaced by itself. An unknown shape, metal or finish gets the default. A number outside its range moves to the nearest end, and onto its step. A third ring and unknown keys are dropped. `details` is emptied in M1. A name is cut to 24 code points. An own value of the wrong type, or with an unknown shape, metal or finish, is dropped. Own values on ring A are folded in: each becomes the base value, and ring B keeps the old base value as its own unless it has one already; on a single ring they simply become the base. A size with the method `average` that is neither 17.5 nor 20.0 mm moves to the nearer of the two (18.75 mm goes to 20.0). `thicknessFollows` is switched off where ring B has its own shape, width or thickness. A design that has passed the cleaner is in normal form and can always be built. The notes are of two kinds. A *correction* means the design differs from what came in: a number moved into its range or onto its step; a default in the place of something unknown, missing or of the wrong type; a name cut; a third ring dropped; details emptied; an own value dropped as invalid; an average size moved. *Tidying* means the same design written down the normal way: own values of ring A folded in, an own value equal to the base dropped, unknown keys dropped, an old version upgraded, the following switched off. Only a correction is told to the visitor (section 8).
+- **Old links keep working.** Every version has an upgrade step to the next and a stored example in the tests. Upgrade steps are never removed. The document stores every value a suggestion produced, so an old link is never recomputed with newer suggestions.
+- **A link is untrusted input.** Limits apply before and after unpacking (section 18), types are checked strictly, and names are shown as text only.
+- **Schema from code** (D24). A field catalogue in the core is the single source; a script writes `library/design.schema.json`, and a test fails when that file is out of date.
+- **Not in the document:** the step, the chips, the size system, the language, the karat shown for the golds, the screen set-up, the saved still, and the size and name that ring B last had (3.1). They form a second object that stays in the browser.
+
+### 15. Operations, rules and suggestions (D25, D8, D91, D100, D102)
+
+**Every change is a named operation**: a pure function that takes a design, its arguments and the library data, and returns the new design with notes on what it corrected. The list of operations is itself data (name, argument types, one-line description), used by the interface, the tests and, later, an AI tool. A setter that is asked for the value the design already has returns the design unchanged, `thicknessFollows` included: `setThickness` or `overrideRing` with a value that is already there does not stop the following. `startFrom` and `followThickness` are not setters in that sense: they switch the following as their rows say, also when no value changes.
+
+| Operation | Arguments | What it does |
+|---|---|---|
+| `startFrom` | design id | sets shape (at its standard fine-tuning), width, thickness, metal and finish from a starting design; removes every own value, then gives ring B the own values of that design (with one ring: none); keeps sizes, names and the number of rings; afterwards the following is on, unless ring B then has its own shape, width or thickness |
+| `setRingCount` | 1 or 2; with 2, optionally a size and a name for ring B | to 1: ring B goes, with its own values, and ring A is unchanged. To 2: adds a ring B without own values, with the size and name passed in (the interface passes what ring B last had in this browser), otherwise at 20.0 mm, not measured and without a name |
+| `setProfile` | shape id | sets the base shape, at its standard fine-tuning; the shape the base already has changes nothing; thickness follows if it should |
+| `tuneProfile` | dome, inside, edge | changes the base fine-tuning, within the shape's ranges |
+| `resetProfile` | – | puts the base shape back at its standard fine-tuning |
+| `setWidth` | mm | sets the base width; thickness follows if it should |
+| `setThickness` | mm | sets the base thickness and stops the following |
+| `followThickness` | – | sets the base thickness to its suggestion; then switches the following on, unless ring B, with the design back in normal form, still has its own shape, width or thickness |
+| `setMetal` | metal id | sets the base metal |
+| `setFinish` | finish id | sets the base finish |
+| `setSize` | ring, diameter, method | sets one ring's size |
+| `setName` | ring, name | sets or clears one ring's name |
+| `overrideRing` | ring, property, value | sets `profile` (whole), `width`, `thickness`, `metal` or `finish` for one ring and leaves the other ring as it shows. For ring B the value becomes its own. For ring A the base takes the value, and ring B keeps the old one as its own unless it has one already. On thickness it stops the following; on shape or width it stops it when ring B then has its own (D81). With one ring it does what the base setters do (for a shape: `setProfile`, then `tuneProfile`) |
+| `linkRing` | ring, property | gives this ring the other ring's value for that property: for ring B its own value goes; for ring A the base takes ring B's value |
+
+M2 adds `addDetail`, `changeDetail`, `removeDetail` and `moveDetail`.
+
+**Base and own** (D102). The base is ring A's design. A base setter changes ring A, and ring B with it wherever ring B has no value of its own. "Thickness follows if it should" means: while `thicknessFollows` is true, the base thickness becomes the suggestion for the base shape and width. After every operation the design is brought back to normal form (section 14): an own value equal to the base is dropped. On the shared steps the interface calls the base setters, and `followThickness` for "Use 1.7 mm" and the stop Comfortable. A control that changes ring A only (3.5) calls `overrideRing` for ring A instead, always with the whole value. A shape card passes that shape at its standard fine-tuning, and does nothing where ring A already has that shape. A fine-tuning slider and "Back to the standard shape" pass ring A's shape with the new proportions. The width slider, the thickness slider, the three stops and "Use 1.7 mm" pass the millimetres. A metal row, the karat switch and the finish switch pass the id.
+
+**Thickness following, exactly.** It goes off through `setThickness`; through `overrideRing` on thickness; and through `overrideRing` on shape or width when ring B then has its own. A setter that changes nothing does not switch it off. It goes on through `startFrom` and `followThickness` only, and only when ring B then has no shape, width or thickness of its own. Nothing else touches it: not `linkRing`, not `setRingCount`, and not a base setter that happens to land on ring B's value.
+
+**Rules.** `checkDesign(design, library)` returns findings, each with a level, a code, the ring and the property. The words come from the language files by code.
+
+| Level | Meaning | In M1 |
+|---|---|---|
+| Block | cannot be made; never stored: the operation moves the value to the nearest possible one and says so | width 1.5–10.0 mm · thickness 0.8–3.0 mm · size 14.0–24.0 mm · fine-tuning within the shape's ranges (section 14) · name at most 24 characters |
+| Warning | unusual; allowed, shown in amber | thickness under 1.5 mm, in every metal (D56) |
+| Note | information | silver is soft and darkens · white gold's plating wears · a wide ring sits tighter (from 6 mm) · a size is not measured |
+
+**Suggestions** are pure functions. Their numbers live in the library: what belongs to a shape (its thickness formula, standard proportions and ranges) in `profiles.json`, everything else in `rules.json`.
+
+| Function | Result |
+|---|---|
+| `suggestThickness(shape, width)` | the formulas of section 3.3 |
+| `recommendedThickness(shape, width)` | 1.5 mm to the suggestion plus 0.3 mm, at most 3.0 |
+| `thicknessStops(shape, width)` | Slim = bottom of the range, Comfortable = the suggestion, Substantial = top; where two fall on the same value, that stop is Comfortable |
+| `recommendedWidth()` | 3–6 mm |
+| `recommendedWidthForSize(d)` | 0.16 d to 0.32 d, each rounded to 0.5 mm |
+| `sameLookWidth(width, dFrom, dTo)` | width × dTo / dFrom, rounded to 0.5 mm and kept within 1.5–10.0 mm |
+
+Suggestions are worked out in whole numbers (thousandths of a millimetre for the thickness formulas, exact fractions for the widths that depend on a size) and rounded once at the end, a half up, so every browser gives the same answer. Each takes one shape and one width: the shared steps pass ring A's, Each ring passes the chosen ring's.
+
+**Where things live.** Logic in `core/`, every number in `library/`, every word in `i18n/`. The screen only shows. Tuning a range or a sentence never touches code.
+
+### 16. Geometry and the 3D file (D21, D24, D90)
+
+**From numbers to a solid.**
+
+1. *Resolve* the shape to millimetres (section 14).
+2. *Outline.* A closed polygon in the plane through the ring's axis: the cross-section, 96 points in the file and at rest, 64 while dragging. Bevels, steps and straight grooves (M2) are part of this polygon.
+3. *Turn it round.* The outline is turned round the axis in U steps into one grid of U × 96 (or U × 64) points, addressed with wrap-around in both directions, two triangles per cell. There is no seam to stitch and no point is computed twice.
+4. *Preview and file* come from the same builder at different step counts.
+
+**The outline, exactly.** x runs along the finger from −W/2 to W/2 and y outward from the smallest inside radius. W is the width, T the thickness, d the dome height and i the inside rise, all in millimetres (section 14). The sharp outline has four corners and four parts, and runs anticlockwise:
+
+| Part | From, to | Construction |
+|---|---|---|
+| Right side | C1 (W/2, i) to C2 (W/2, T − d) | straight |
+| Outside | C2 to C3 (−W/2, T − d) | the circular arc through C2, (0, T) and C3; a straight line when d = 0; for knife-edge two straight slopes and a ridge (below) |
+| Left side | C3 to C4 (−W/2, i) | straight |
+| Inside | C4 to C1 | the circular arc through C4, (0, 0) and C1; a straight line when i = 0 |
+
+- **Rounded corners.** Each corner is replaced by a quadratic Bézier curve. The curve starts on the part before the corner, a distance r before it, and ends on the part after the corner, a distance r after it. Distances and the lengths of parts are measured along the sharp outline, from corner to corner: along the arc, where the part is an arc. The control point of the curve is where two tangent lines meet: the tangent to the part before the corner at the point where the curve starts, and the tangent to the part after the corner at the point where the curve ends. Between two straight parts that is the corner itself; where one part is an arc it lies a little off the corner, on the line of the straight side. The curve thus leaves each part without a bend. The rounding r runs from 0.02 mm, the crispest edge, to the largest that fits at that corner: with c = 45 % of the length of the shorter of the two parts that meet there, r = 0.02 mm + edge × (c − 0.02 mm). Should c ever be under 0.02 mm, r = c; within the ranges of section 14 it never is. Each straight side has a corner at both ends, so a tenth of it or more stays straight. A corner is rounded by this rule even where its two parts already meet without a bend (a dome that is a full half circle): that keeps the number of points, and it changes the shape less than rounding a real corner does. The drawings show r as "R", to 0.1 mm, and to 0.01 mm where it is under 0.1 mm; where the four corners differ, the largest. On a square corner between straight faces, r is the radius of the round fillet that touches the faces at the same two points, and the curve stays within about 6 % of r of that fillet. At a blunter corner the same reach gives a gentler curve. *(The 45 % and the 0.02 mm are starting values.)*
+- **The ridge of a knife-edge.** The two slopes run from C2 and from C3 towards the point V = (0, T + 0.02 mm) *(starting value)*. They stop where they reach the height T − 0.02 mm; between those two points the ridge is a quadratic Bézier curve with V as its control point, so its top is exactly (0, T). For the corners C2 and C3, the part on the ridge side is the slope, and its length is the length of the slope up to V. The tip of the ridge is thereby rounded with a radius of 0.01 × W² ÷ (d + 0.02)² mm: 0.10 mm on the Ridge design. Within the ranges of section 14 the ridge is at least 0.32 mm high, so the slopes always reach that height.
+- **Points.** 96 in the file and at rest, 64 while dragging, in this order, starting with the curve at C1 (which begins on the inside and ends on the right side). The first point has index 0:
+
+| Part | Points (file and rest · dragging) | Index (file and rest · dragging) | Placed |
+|---|---|---|---|
+| Curve at C1 | 8 · 4 | 0–7 · 0–3 | at equal steps of the curve's parameter, both ends included |
+| Right side | 7 · 3 | 8–14 · 4–6 | at equal distances, strictly between the ends of the two curves |
+| Curve at C2 | 8 · 4 | 15–22 · 7–10 | as the curve at C1 |
+| Outside | 25 · 21 | 23–47 · 11–31 | at equal distances along the arc or the line, strictly between the ends of the two curves. Knife-edge: 9 · 8 on each slope, at equal distances strictly between its corner curve and the ridge curve; between the slopes, 7 · 5 on the ridge curve, at equal steps of its parameter, both ends included |
+| Curve at C3 | 8 · 4 | 48–55 · 32–35 | as the curve at C1 |
+| Left side | 7 · 3 | 56–62 · 36–38 | as the right side |
+| Curve at C4 | 8 · 4 | 63–70 · 39–42 | as the curve at C1 |
+| Inside | 25 · 21 | 71–95 · 43–63 | at equal distances along the arc or the line, strictly between the ends of the two curves |
+
+A point at the share t between two points A and B is A + (B − A) × t; on an arc, equal distances are equal angles. A curve point at the parameter t is (1 − t)² P0 + 2 (1 − t) t P1 + t² P2, with P1 the control point. The middle point of the outside (index 35, or 21 while dragging) is set to (0, T) and the middle point of the inside (index 83, or 53) to (0, 0): written down as such, not computed. Every outline therefore holds the points (0, 0) and (0, T) and a stretch of both straight sides, so the solid measures its size, width and thickness exactly (in the file: to the nearest 32-bit float). That was checked by calculation for every shape at the ends of every range while this document was written.
+
+- **Size.** The ring size is the smallest inside diameter: the middle of a comfort-fit curve. A curved inside never makes a ring tighter than its size.
+- **Turning it round.** The axis is z and the ring rests on z = 0. Step u of U turns the outline point (x, y) to (ρ cos θ, ρ sin θ, x + W/2), with ρ = D/2 + y, θ = 2π u / U and D the inside diameter. With v counting along the outline, cell (u, v) gives the two triangles (u, v), (u + 1, v + 1), (u + 1, v) and (u, v), (u, v + 1), (u + 1, v + 1), where u + 1 and v + 1 start again at 0 after the last. In this order every normal points outward.
+- **Resolution in M1.** U = 192 with the 64-point outline while dragging; U = 360 with the 96-point outline at rest and in the file: 69,120 triangles and 3.5 MB per ring. At 360 steps a flat facet is at most 0.0006 mm away from the true circle, on the largest ring (size 24.0 mm, 3.0 mm thick).
+- **Normals.** For the picture each outline point carries the direction square to the outline at that point: that of its arc, its line or its curve. The outline has no bend anywhere, so one direction per point is enough and the picture is smooth. For the file they are computed from the rounded corners of each triangle (below).
+- **The file** (D21, D69): binary STL, millimetres, every number little-endian. The 80-byte header is the ASCII text `Ringcreator STL, millimetres`, filled up with zero bytes: it never starts with the word "solid" and holds no date. Then comes the number of triangles as an unsigned 32-bit whole number. Triangles are written cell by cell, u from 0 and within it v from 0, in the order above: the normal, the three corners, and two attribute bytes that are 0. Every coordinate is rounded to a 32-bit float once. A normal is (B − A) × (C − A) for the corners A, B, C as rounded, worked out in double precision, brought to length 1 and then rounded to 32-bit floats, a zero always written as +0. The same design gives the same bytes; the tests keep the hash.
+- **Cut-open view.** The same builder over part of the circle, closed with two flat caps (triangulated by ear clipping, so M2's grooves need no change). It is for the picture only.
+- **Weight.** The exact volume of the 96-point outline turned round the axis: the area of the polygon × 2π × the distance of its area centroid from the axis (the centroid of the polygon, not the mean of its points), in mm³. Divided by 1,000 and multiplied by the density in g/cm³, that is the weight in grams. The 96-point outline is used even while dragging, so the weight and the price never depend on how fine the picture's mesh is. The mesh volume is checked against it in the tests.
+- **Own maths.** Sine, cosine and arctangent come from `core/math.js`, because the language standard lets `Math.sin` and its family differ between engines; `Math.sqrt` is exact and allowed. A test bans the others in `core/`. This document fixes the shape, and the reference volumes of section 20 check it; the exact bytes follow from the code of `core/` and are pinned by the stored hashes.
+- **Web Worker: yes, from M1.** The worker builds every mesh and every file. Its client keeps only the latest request per ring and passes the arrays without copying. A plain band would manage on the main thread; M2's details (up to a million triangles) would not, and adding the worker later would change every caller.
+- **Details in M2 and M3** use the same grid: milgrain, relief, hammering and image relief as a height pushed along the surface normal; facets as cutting planes; U a multiple of the pattern count; grid rows dense where details sit. The connections between points never change, so the solid stays closed. M1 builds the plain grid only; M2 adds the height function and the denser rows where details sit. Limits for details are in the research (section 5.9).
+- **Test rings** (M2, D73–D75) are written by the same file writer.
+
+### 17. Rendering (D16, D49–D52, D92)
+
+- **Renderer.** three.js r188, `WebGLRenderer` on WebGL 2, vendored unminified. `MeshPhysicalMaterial` with metalness 1; colour and roughness per metal and finish from the library. Tone mapping Khronos PBR Neutral. The canvas is transparent over the page backdrop.
+- **Light.** A tent built in code (a bright dome, four soft-box cards, three narrow dark cards) is turned into an environment map once at start. Two tents: warm for yellow and rose gold, neutral for white gold, platinum and silver. One half-day experiment in M1: r188 can darken reflections where the ring faces itself, through an occlusion map. The build makes the review pictures both ways, with the two tents and with one neutral tent plus that darkening, and the owner decides at the M1 review. Until then the two tents stay.
+- **Shadows.** Two soft blobs under each ring. No shadow maps.
+- **The cut face** is drawn unlit: the cut colour of section 10, blue hatching, a blue outline. The sizes on it are an SVG layer, drawn by the interface (`ui/draw`) from the places on screen that the stage reports, and shown only in the pose the app sets.
+- **One 3D context** for everything. Small pictures (starting designs, shape cards, metal rows) are drawn by the same scene at the size of their slot times the pixel ratio (at most 2), copied to 2D canvases and kept by content, one per frame. The six starting-design pictures and the last stage still are kept in the browser for the next visit.
+- **Quality ramp** *(starting values)*. A frame only when something changes. The pixel ratio is the device's, at most 2. While moving it is at most 1.5, with multisampling; when the last ten frames took more than 20 ms each on average, it drops by a quarter, to 1 at the least. It is back at rest. At rest: the full mesh, then 8 slightly shifted frames blended, in own code (r188 removed the ready-made pass).
+- **Print.** Front and side views are rendered large and placed as images sized in millimetres.
+- **Lost context.** Environment maps and code-made textures are rebuilt and the picture is redrawn.
+- **The stage contract.** The interface code never touches three.js. `main.js` hands it a small stage object. *Calls:* show this design; set the view and the ring in front; set the quality (moving or at rest); make a small picture of a design in a given view and size; make the print pictures; give a still; give the place on screen of a list of points on the rings. *Events:* ready; 3D lost, back, or failed for good; a ring was tapped; the pose changed (the user turned or zoomed, or the app's own pose is back). A drawing mode (D80) could later be a second such object.
+
+**The values behind the approved pictures** *(starting values, from the look-development scene of the research, section 4.9)*. They live in `library/scene.json`. Scene units are millimetres, y is up, and the rings stand on y = 0.
+
+*The tent.* It is turned into the environment map with `PMREMGenerator.fromScene(tent, 0.02, 0.1, 200)`; environment intensity 1, exposure 1. Each card is a flat rectangle that faces the point (0, 1.5, 0). Radiance is linear.
+
+| Part | Centre (x, y, z) | Size | Radiance |
+|---|---|---|---|
+| Dome | a sphere of radius 60, seen from inside | | by the angle from the zenith, as a share of the half circle down to the nadir: 0.8 at the zenith, 0.7 at 42 %, 0.6 at the horizon (50 %), (0.6 + n) / 2 at 62 %, n at the nadir, with straight lines between; n = 0.4 in the warm tent and 0.3 in the neutral one |
+| Key soft box | −20, 26, 20 | 30 × 22 | 6.5 |
+| Fill | 28, 12, 10 | 16 × 30 | 2.73 |
+| Top strip | 0, 38, −4 | 44 × 9 | 5.53 |
+| Back | 4, 16, −34 | 46 × 16 | 3.25 |
+| Dark card, left | −34, 8, 0 | 8 × 44 | 0.10 warm · 0.02 neutral |
+| Dark card, right back | 33, 6, −16 | 8 × 36 | 0.10 warm · 0.02 neutral |
+| Dark band behind the camera | 0, −4, 34 | 70 × 7 | 0.20 warm · 0.04 neutral |
+
+In the warm tent the dome below the horizon and the three dark parts are tinted (1, 0.80, 0.58). The close-up pictures (cut open, shape cards) were made with a brighter floor: horizon 0.7, nadir 0.6. M1 starts with one map per tent and the review decides whether close-ups need their own.
+
+*Camera and views.* One perspective camera. It looks at the middle of what it shows, from the distance at which the box round the rings and their shadows, times the margin, just fits the picture in both directions. Angles of view are measured from top to bottom.
+
+| View | Rings | Camera |
+|---|---|---|
+| The pair | ring A at the left turned 34° about the vertical axis, ring B turned −34°, so they face each other; 2.4 mm between them (1.6 mm on a phone) | an angle of view of 20°, 13° above the horizon, straight in front; margin 1.2 (1.1 on a phone) |
+| Each ring | the chosen ring turned 34°; the other about 80 mm behind it and 30 mm to the left, where it shows at about half the size | as the pair, aimed at the chosen ring |
+| Cut open | half of the ring kept, the cut faces at the top and the bottom | an angle of view of 2° (as good as parallel), 78° round to the side and 8° up, aimed at the cut face at the top; the band's width takes 36 % of the stage's width (44 % on a phone) |
+| Real size and the sheet | one ring, from the front and from the side | parallel, level with the ring; on screen at 1 : 1, on the sheet at the scale of 3.6 |
+| Shape card | the standard shape at 5 mm wide and its suggested thickness, cut open | an angle of view of 20°, 74° round and 14° up; the picture is twice the band's width across |
+| Starting-design card | the pair | as the pair, margin 1.22 |
+| Metal row | ring A, turned 32° | as the pair, margin 1.25 |
+
+*Shadows.* Under each standing ring lie two dark patches (`#1A1612`) on the floor. A patch is an ellipse that is darkest in the middle: its darkness is its opacity × exp(−4.2 r²) × (1 − r⁴), with r = 0 in the middle and r = 1 on the edge. The wide one measures 2.3 × the outside radius along the ring's diameter and 3.2 × the width along its axis, at 20 % opacity. The one at the contact point measures 0.9 × the outside radius by 1.5 × the width, at 42 %.
+
+*The cut face.* The cut colour `#F6F4EF` (section 10); hatching in drafting blue at 55 % opacity, at 45°, one line every 0.24 mm; a blue outline. On the cut the drawing shows width and thickness, and while fine-tuning also the dome (on the Ridge shape the ridge), the side, the inside curve and R; the size being changed is filled blue.
+
+*Picture slots* (as in the mockups). Cards in the panel: about 173 × 72 px. Film-strip cards on a phone: 128 × 70 px for starting designs and 104 × 66 px for shapes. Metal rows: 78 × 70 px. The five metal cards on a phone: about 61 × 46 px each on a 360 px screen. A small picture is made for its slot: the view of the table above, fitted to the slot.
+
+### 18. Store, link and interface code (D22, D87–D89)
+
+- **Store.** Three verbs. `change(operation, arguments)` is for dragging: it applies the operation to the design as it was when the drag began, and writes no history. `commit(operation, arguments)` is one undo step with a label; choosing a starting design and Start again are commits of `startFrom`. `open(design, label)` replaces the whole design with one that has passed the cleaner; only an opened link uses it. Undo and redo walk snapshots of the document text, 50 deep. A commit that leaves the text as it was writes no step; one that changes `thicknessFollows` and nothing else is saved without a step.
+- **Saved in the browser** (localStorage): the design with its history; the interface state; the last answer of the price Worker; the stage still and the six starting-design pictures (WebP where the browser can write it, PNG otherwise; the still at most 800 px wide). Written 300 ms after the last commit *(starting value)*, and at once when the page is hidden. With two tabs open, the last write wins.
+- **No routing by address.** The step is interface state, not part of the address. The address holds a design only while a share link is being opened. The one switch in the address is `?speed` (section 12).
+- **Storage names:** `ringcreator.design` (the document and its history), `ringcreator.ui`, `ringcreator.prices`, `ringcreator.pictures`, and `ringcreator.design.unread` for a saved design that could not be read (section 8).
+- **Share link.** `#z.` followed by base64url(deflate-raw(document text)). Measured on 21 December 2026: about 270 characters for the Classic pair, about 300 for the example of section 14, and about 410 for a pair in which everything differs and both rings carry a name of 24 characters. With the site's address in front that is about 320 to 460 characters. Limits: 4,096 characters in, 65,536 bytes out. Opening a link replaces the design through `open`, so it is one undo step; without an own design the history starts empty.
+- **QR code** (D68). Made by own code in `core/`, from the same link: byte mode, error correction level L, the smallest version that holds the link. For the links measured above, 320 to 460 characters, that is version 11 to 15: 61 to 77 modules a side. Long names in other alphabets need a higher version. It is printed 26 mm wide, with a clear margin of four modules round it. The build checks on paper that the Pixel 6 reads the largest one, and prints it larger if it does not.
+- **Browser baseline** (D89): Chrome and Edge 103+, Firefox 114+, Safari 16.4+. These are the versions with WebGL 2, module workers and `CompressionStream("deflate-raw")`. Anything older gets the message of section 8: `index.html` loads a small script of the old kind, `boot.js`, ahead of the modules, and it shows the message when module workers or `CompressionStream("deflate-raw")` are missing. A browser that cannot start WebGL 2 gets the "No 3D" message of section 8 instead.
+- **Interface modules.** A frame (rail or bottom bar, panel or dock, top bar); one module per step, mounted once; controls (slider, ruler dial, switch, chips, cards, rows, notes); the size screens; the two printed sheets; the price; dialogs; SVG drawings made from the core's outlines; words; accessibility helpers. They import `core` and `store` only; the stage, the worker client and the prices are handed in by `main.js`.
+- **Words** (D19). `i18n/en.json` and `i18n/nl.json` with flat keys. Library data holds ids only. A test checks that both files have the same keys and that every id has its words.
+- **No build step.** Files are served as written. `index.html` carries the two first stills (the layout decides which one is loaded), the old-browser message with `boot.js`, and the name of every module for early loading; a test keeps that list complete. The two stills are made by `tools/stills` with the app's own stage, and committed. `vendor/` is cached for a year, because its folder names carry the version; everything else is re-checked on each visit.
+
+### 19. Prices and hosting (D11, D12, D27, D57–D61, D78, D82)
+
+- **One Cloudflare Worker** serves the files and `GET /api/prices` (`assets.run_worker_first` for `/api/*`).
+- **Twice a day** (06:10 and 18:10 UTC) a Cron Trigger asks gold-api.com for gold, silver, platinum and palladium in euro: one request per metal, each answered with a price per troy ounce and the time it was updated. One small adapter turns the four answers into euro per gram of fine metal (one troy ounce is 31.1034768 g) with the oldest of the four times. It is the only code that knows the provider's format; the build records the four live answers once and keeps them as test data. MetalCharts is the documented replacement (D59).
+- **A new set of four prices is accepted as a whole, and only if it is sane.** Each price must be a number above zero; between 0.25 and 4 times the bundled value (this catches ounces mistaken for grams; the Worker reads the same `library/prices.json` that the app ships); and within 20 % of the last accepted value. A set that fails the last test only is kept aside: the next run accepts its own set if that is within 20 % of the last accepted one, or within 5 % of the set kept aside. While nothing has been accepted yet, the first two tests decide. The last accepted set is kept in Workers KV with its date.
+- **The answer:** `{ "version": 1, "date": "2026-12-21T06:10:00Z", "currency": "EUR", "perGram": { "au": 109.47, "ag": 1.284, "pt": 39.98, "pd": 27.79 }, "source": "gold-api.com" }`, cacheable for an hour. With an empty store the Worker fetches once; if that fails it answers 503.
+- **In the browser** the app starts with the newer of two: the last answer it kept (`ringcreator.prices`) and the dated file `library/prices.json` that ships with the app. It asks the Worker in the background, once more after a minute if that fails, and takes the answer when it is newer. It never waits for prices and never hides the figure. `tools/refresh-prices` rewrites `library/prices.json` through the same adapter; the build session runs it before each review.
+- **The formula** (D58) is in `core/price.js`: for each counted metal in the alloy, weight × share × price per gram; the sum × (1 + margin) × (1 + VAT). Counted are gold, platinum, the palladium in white gold and the silver of silver 925. The weight is the one before rounding. Margin 0 and VAT 0.21 are in `library/price-config.json`.
+- **Alloys**: density in g/cm³ (research, section 7.3) and the share of each counted metal by mass. Yellow gold 14 k 13.7, Au 58.5 % · 18 k 15.5, Au 75 % · white gold 14 k 14.4, Au 58.5 % + Pd 14 % · 18 k 16.0, Au 75 % + Pd 13 % · rose gold 14 k 13.3, Au 58.5 % · 18 k 15.2, Au 75 % · platinum 950 20.7, Pt 95 % · silver 925 10.4, Ag 92.5 %. The palladium shares are those of two suppliers' alloys; the research found 13 to 19 %. The little silver in yellow and rose gold is not counted: the research found that it adds about €0.21 per gram of alloy and does not matter (section 7.6), and its share differs from one supplier to the next.
+- **Settings.** `server/wrangler.jsonc`: the Worker's name (`ringcreator`), the assets folder, the KV binding `PRICES` without an id, the cron times, request logs off. `.assetsignore` keeps everything that is not the app off the site: `server/`, `test/`, `tools/`, `docs/`, `.scratch/`, `.git/`, `.github/`, `node_modules/`, `package.json` and every `*.md`. `_headers` sets caching and a strict content security policy: everything comes from the own site (`default-src 'self'`), pictures may also be `data:` and `blob:`, and the page cannot be framed.
+- **Licences.** three.js (MIT) and Inter (SIL Open Font Licence) keep their licence files beside them in `vendor/`. The About panel names both and the price source.
+- **Address:** the workers.dev address for now (D61). No statistics, no cookies (D78).
+- **Going live** (D82): every push to main updates the site, through Cloudflare's connection to the GitHub repository (Workers Builds). It only sees committed files and runs `npx wrangler@4 deploy` in `server/`.
+- **What the owner does once**, in a browser, with no command line: create a free Cloudflare account; under Workers & Pages import the GitHub repository; name the Worker `ringcreator` (the name in `server/wrangler.jsonc`; the two must match); set the root directory to `server`; leave the build command empty; set the deploy command to `npx wrangler@4 deploy`; save and deploy. The first deploy creates the price store by itself, because the KV binding carries no id (checked in Cloudflare's documentation on 21 December 2026). If that fails, `npx wrangler kv namespace create PRICES` creates it by hand and prints the id to put in `wrangler.jsonc`.
+
+### 20. Data, layout, rules and tests (D26, D30)
+
+**Library files** (`library/`):
+
+| File | Holds |
+|---|---|
+| `profiles.json` | the six shapes: standard proportions, which sliders with their ranges, tags, thickness formula |
+| `metals.json` | per metal: family, fineness, density, precious shares, colour, tent, notes |
+| `finishes.json` | per finish: roughness (later anisotropy); M1 holds polished and matte only |
+| `designs.json` | the six starting pairs with their tags |
+| `tags.json` | the Look and Feel chips, in order |
+| `rules.json` | limits, recommended bands, thresholds, rounding |
+| `sizes.json` | size systems with their constants, the range, the ways of measuring in order, the system per browser language |
+| `scene.json` | the tents, the views, the shadows and the cut face (section 17) |
+| `price-config.json`, `prices.json` | margin and VAT; the bundled, dated prices |
+| `design.schema.json` | generated; never edited by hand |
+
+**Layout.**
+
+```
+index.html  boot.js  app.css  print.css  main.js
+_headers  .assetsignore  package.json  ARCHITECTURE.md
+core/      math  fields  design  migrate  ops  rules  suggest  profile  band
+           measure  price  sizes  stl  describe  diff  (qr)
+render/    stage  tent  materials  views  cutface  shadows  quality  thumbs  print
+store/     store  history  persist  link  prices
+worker/    engine  client
+ui/        frame  steps/  controls/  size/  sheet  sizesheet  price  dialogs  draw  i18n  a11y
+server/    worker  provider-goldapi  bounds  wrangler.jsonc
+library/   i18n/   vendor/three-r188/   vendor/inter-<version>/
+tools/     serve  build-schema  build-preload  stills  screenshots  refresh-prices
+test/      *.test.js  golden/
+```
+
+The file names are a starting layout; the import rules are what binds. `vendor/inter-<version>/` carries the number of the Inter release that is vendored: the current one in the rsms/inter repository when the build starts.
+
+**`ARCHITECTURE.md`** at the root, in Vasecreator's form and under 2,000 characters:
+
+```markdown
+# Architecture
+
+Keep this under 2,000 characters and true. The full design is in `docs/design/ux-and-architecture.md`.
+
+## Modules
+Plain JavaScript ES modules: no build step, no framework. Each imports only what its line names.
+- `core/`: the design document, operations, rules, suggestions, shape, mesh, STL, weight, price, sizes; pure. Itself.
+- `render/`: the three.js stage and every small picture. `core`, three.js.
+- `store/`: undo, autosave, share link, price fetch. `core`.
+- `worker/`: builds meshes and STL files in a Web Worker. `core`.
+- `ui/`: steps, controls, sheets, drawings, words. `core`, `store`.
+- `main.js`: wires the app. All of the above.
+- `server/`: the Cloudflare Worker for `/api/prices`. `core`, `library/prices.json`.
+- `tools/`: dev server, generators, screenshots. `core`, `server`, Node.
+- `library/`, `i18n/`: data and words, loaded by `main.js` and passed in.
+
+## Rules
+- Imports follow the list above, with no cycles. Enforced by `test/architecture.test.js`.
+- `core/` gives the same bytes in every engine: it uses `core/math.js`, never `Math.sin`, `cos`, `atan2`, `exp`, `pow`, `**` and the like. Enforced by `test/math.test.js`.
+- A design changes only through the named operations in `core/ops.js`.
+- The app gains no dependency and loads nothing from another site: three.js and Inter are in `vendor/`.
+- STL bytes are pinned by hashes in `test/golden/`; rewrite them only for a change that was asked for.
+- `library/design.schema.json` is generated by `npm run schema`, never edited by hand.
+- CI keeps the coverage of `core/` at or above its floor.
+
+## Decisions
+- One JSON design document. Old versions are upgraded step by step; an upgrade step is never removed.
+- A pair is ring A's design as the base, plus ring B's own values.
+- Every mesh is one closed grid, so an STL is watertight by construction.
+- Prices: the newest of the Worker's answer, the last one kept and the bundled file.
+```
+
+**Tests** (`node --test`, D30):
+
+| Area | What is tested |
+|---|---|
+| Solid | every edge occurs once in each direction; points − edges + triangles = 0; one piece; no empty triangle after rounding to 32 bits; every normal points outward; the box around the ring equals size, width and thickness within 0.001 mm, for every shape at the ends of its ranges; the volume of each mesh equals the exact volume of its own outline × sin(2π/U) ÷ (2π/U), within one part in a million (the file mesh is 0.005 % under the exact volume) |
+| File | length is 84 + 50 × triangles; the header text; the bytes read back give the same solid; the SHA-256 of the file equals the stored one, for each ring of the six starting pairs (same design, same bytes) |
+| Numbers | the exact volumes (section 16, Weight; not the mesh volumes) of the six starting pairs, ring A at 17.5 mm and ring B at 20.0 mm, within 0.02 mm³: Classic 330.44 and 373.60 · Slim 181.42 and 205.35 · Flat 478.97 and 541.66 · Soft 255.63 and 472.33 · Bold 633.21 and 714.76 · Ridge 310.05 and 350.68 (the Classic pair weighs 9.65 g in yellow gold of 14 karat, before rounding); and of two rings the pairs do not cover, at the standard fine-tuning and at the same two sizes: a flat court of 4.0 × 1.7 mm, 376.46 and 425.15, and a half-round of 2.0 × 1.5 mm, where the dome is held at half the width, 151.43 and 171.54; a flat band with the crispest edges against π × ((r + T)² − r²) × W, within 0.1 %; the price formula and its rounding with fixed prices; size conversions both ways; suggestions and ranges |
+| Document | every operation and its normal form; the text of the Classic pair (section 14), byte for byte; the rules; every old version upgrades; random input never breaks the cleaner |
+| Link | round trip; the limits; damaged and newer links |
+| Housekeeping | both languages have the same keys; every library file is valid; import rules; the maths ban; schema and preload list are up to date; the files that would be published are exactly the expected ones |
+| Price Worker | the adapter and the sanity checks, with recorded answers |
+
+- **Not unit-tested:** the picture and the screens. Each milestone is reviewed with screenshots of every step on a laptop and a phone (D29), made by a script that drives the installed Chrome without any dependency, and by hand on the Pixel 6 (D72).
+- **CI:** GitHub Actions runs the tests on every push, on the Node version named in `package.json` (the active long-term-support release when the build starts), and fails when fewer than 90 % of the lines in `core/` are covered *(starting value)*.
+
+### 21. The door for an AI tool (D25)
+
+Nothing is built for it in M1. Three things keep the door open:
+
+1. Operations are the only way a design changes.
+2. The list of operations is data, so a tool list can be generated from it.
+3. The core runs without a screen; the tests prove that on every push.
+
+A later server would hold nothing: a design or a link comes in with an operation, and the new design, its link, the findings and the price go out. No rooms, no stored designs.
+
+## Part 3 · The plan
+
+### 22. Milestones (D28, D46, D75, D76)
+
+**M1 · the plain band.** Everything in Part 1 and Part 2, except: the Details step (hidden), finishes other than polished and matte, test rings, the drawing mode. The QR code on the sheet is the last M1 item (D68). It fits if it is built, tested and read from paper by the Pixel 6 without holding up the review; the build session decides, and says so in its report. Otherwise it moves to M2.
+
+Build order:
+
+1. Skeleton: layout, `ARCHITECTURE.md`, import and maths tests, CI.
+2. Core: document, cleaner, operations, rules, suggestions, sizes, price.
+3. Core: outline, mesh, 3D file, with the solid and file tests.
+4. Render: stage, light tents, materials, the four views, the cut face, quality ramp.
+5. Frame, and the steps Start, Shape, Width and Metal, on both layouts.
+6. Each ring and ring size: the ways of measuring, the screen set-up, Real size, the sizing sheet.
+7. The price Worker and its client; Done: the sheet, the link, the files.
+8. Failure states, accessibility, speed on the phone, screenshots of every step, the review.
+
+**Delivery** (D83, D97, D31). This design session builds nothing. M1 is built by a separate session that the owner starts from `docs/build-prompt.md`. That prompt is written with the owner's best-practice guide: a session in the owner's best-practices repository writes it, from a request that this design session hands over. The build session orchestrates and implements: it writes the plan, hands parts of the build order to sub-agents, checks what comes back against this document and the tests, and commits. It works in small commits on main, each with the tests green, a plain message and no AI attribution. From the first public release on, work goes through branches. It stops for the owner's review at the end of M1 (D29), and earlier whenever a decision in this document turns out not to work.
+
+**Reference mockups** (D96). The mockups the owner approved are in `docs/design/mockups/`: the pages as HTML, a picture of every screen, and an index that says what each page shows and where it has been overtaken. They show layout, spacing and tone. Where a mockup and this document differ, this document wins.
+
+**M2 · details.** First the plastic test rings (D73–D75). Then the Details step with milgrain, grooves, edges and relief as geometry (D13, D14); brushed and sandblasted in the Metal step and hammered in Details (D76); about eight final starting designs (D28).
+
+**M3 · image relief and faceting** (D28, D71).
+
+**Review between milestones** (D29): screenshots of every step on laptop and phone, the speed table of section 12 measured on the Pixel 6, and the list of starting values below.
+
+**Starting values to tune at the M1 review:** the standard proportions of the six shapes and their fine-tuning ranges; the rounding of the edges (the 45 % and the 0.02 mm) and of the ridge of the knife-edge; the thickness formulas; the ends of the width, thickness and size ranges (except the 0.8 mm of D56); the width band per ring size; the 6 mm wide-ring hint; the scales on the sheet; the metal colours and the two roughness values; the tents, the camera angles and margins, the shadows and the cut face; the zoom limits, the turning limits and the idle sway; the quality ramp and the saving delay; the size system per browser language; the look of white metals in the neutral tent; the Look and Feel tags of the designs and the shapes; the coverage floor.
+
+### 23. Decisions
+
+Decisions D40–D83, D96 and D97 are the owner's answers in the interview (the question number is in brackets). D84–D95 came out of the design sections, and D98–D103 out of the check of this document; they have no question number.
+
+| No. | Decision | Changes or adds to |
+|---|---|---|
+| D40 [Q1] | The guide layout on a laptop, the showroom layout on a phone, the dimensioned drawing as the cut-open view. | |
+| D41 [Q2] | The view follows the control: touching a size cuts the band open by itself and returns afterwards. The Cut open button stays. | adds to D17 |
+| D42 [Q3] | Rail names: Start, Shape, Width, Metal, Details, Each ring, Done. Dutch: Start, Vorm, Breedte, Metaal, Details, Per ring, Klaar. | D6 |
+| D43 [Q4] | Ring names are optional, never asked for, travel in the share link and show on the sheet. | |
+| D44 [Q5] | One screen first; a share link hands over a copy, with no live sync. A link over an own design shows what differs and asks first. | adds to D22 |
+| D45 [Q6] | Six starting pairs in M1: Classic, Slim, Flat, Soft, Bold, Ridge. | D6, D28 |
+| D46 [Q7] | The Details step is hidden in M1. | D6 |
+| D47 [Q8] | A Real size view in M1. | |
+| D48 [Q9] | Dutch uses "je" and "jullie". | |
+| D49 [Q10] | Tone mapping is Khronos PBR Neutral. | D16 |
+| D50 [Q11] | A light tent built in code replaces the bundled HDRI. | D16 |
+| D51 [Q12] | Metal colours start from measured values and are tuned at the M1 review. | |
+| D52 [Q13] | The visual identity of section 10 is locked, with drafting blue as the only accent. | adds to D18 |
+| D53 [Q14] | Gold in 14 and 18 karat; 14 is preselected. | Still open: gold purity |
+| D54 [Q15] | White gold is palladium white gold, shown rhodium white, with a note that the plating wears. | adds to D4 |
+| D55 [Q16] | Silver stays, with an honest note. | adds to D4 |
+| D56 [Q17] | One thickness rule for every metal: blocked under 0.8 mm, a warning under 1.5 mm, recommended from 1.5 mm. | D8 |
+| D57 [Q18] | The price is called "metal value": "≈ €350 metal value · without the goldsmith's work". | D11, D20 |
+| D58 [Q19] | The formula counts the precious metals in the alloy, so the palladium in white gold counts. The little silver in yellow and rose gold is left out, as the research advised (7.6). | D11 |
+| D59 [Q21] | Prices from gold-api.com behind a small adapter; MetalCharts is the documented replacement. The margin stays a setting at 0 % (Q20). | D12; Still open: price provider |
+| D60 [Q22] | One Worker for the site and `/api/prices`; Workers KV refreshed twice a day by a Cron Trigger; Wrangler; request logs off. | D12, D27 |
+| D61 [Q23] | The workers.dev address for now. | D27; Still open: domain |
+| D62 [Q24, Q25] | Sizes follow formulas: Dutch in 0.25 mm steps, EU as the circumference, US and UK marked approximate. ISO 8653 is not bought. | D10, D26; Still open: size tables |
+| D63 [Q26] | The paper strip stays, on a sheet with a printed check. | D10 |
+| D64 [Q26] | Test rings to print in plastic, with sizes above and below and the size on each. | D10 |
+| D65 [Q27] | Unknown size: ring A 17.5 mm, ring B 20.0 mm, with a plain smaller or larger choice per ring. | D10 |
+| D66 [Q28] | The same promise under every way of measuring: "An estimate, within about half a millimetre. Your jeweller measures your finger before making the ring." | adds to D10 |
+| D67 [Q29] | The spec sheet is one A4 page for the pair. | adds to D20 |
+| D68 [Q30] | A QR code of the share link on the sheet: in M1 if it fits, else M2. | adds to D20 |
+| D69 [Q31] | The 3D file is described as "a solid model at finished size, no shrinkage allowance, no sprues"; the sheet comes first, the file last. | adds to D21 |
+| D70 [Q32] | D-shape is the low dome, half-round the high, full dome. | adds to D5 |
+| D71 [Q33] | Hammered and facets as geometry, and image relief, are parked until M2 and M3. | Still open: image relief |
+| D72 [Q34] | The review phone is a Google Pixel 6. | adds to D29 |
+| D73 [Q35] | Test rings: plain rings lying flat, with the real ring's width and inside curve and a flat outside; a fine set (five rings, 0.25 mm apart) and a wide set (nine rings, 0.5 mm apart). | adds to D64 |
+| D74 [Q36] | Test rings carry their size as raised digits, 5 mm tall, on a small tab. | adds to D64 |
+| D75 [Q37] | Test rings are the first item of M2; M1 prepares for them. | D10, D28 |
+| D76 [Q38] | Finish: a Polished or Matte switch in the Metal step from M1; brushed and sandblasted join it in M2; hammered goes to Details. | D6, D13, D28 |
+| D77 [Q39] | Thickness follows the suggestion for the shape and width until it is set by hand; then it stays, with the suggestion one tap away. Width never moves by itself. | D8 |
+| D78 [Q40] | No visitor statistics in M1: no script, no counter, no cookie banner. | |
+| D79 [Q41] | The ring size suggests a width as a suggestion only: a band on the slider for that ring's size and a one-tap "same look" width. Nothing is filled in by itself. | D8 |
+| D80 [Q42] | A browser without 3D gets a message with a way out; a drawing mode is parked. | |
+| D81 [Q43] | Thickness stops following once the rings differ in shape or width. | D8; adds to D77 |
+| D82 [Q44] | Every push to main updates the site. | D27 |
+| D83 [Q45] | M1 is built by a separate session that orchestrates and implements. It delivers small commits on main; branches from the first public release. | adds to D29 |
+| D84 | On screen a property is the same for both rings or different, and the mark follows the values. In the file a difference is the shared value plus one ring's own value (ring B's: D102). | D9 |
+| D85 | A size is stored as the smallest inside diameter in mm with how it was found. A known size can be typed in, as a fourth way beside the three of D10; a typed EU, US or UK size keeps its exact diameter. The range is 14–24 mm. | D10 |
+| D86 | The printed sizing sheet checks itself with a bank-card box and a 100 mm line; a failed check means printing again, with no correction factor. | D10; adds to D63 |
+| D87 | Undo keeps 50 steps and they are saved with the design. | adds to D22 |
+| D88 | A share link opens on Done with every step open; the address is cleaned afterwards. | adds to D22 |
+| D89 | Browser baseline: Chrome and Edge 103+, Firefox 114+, Safari 16.4+. | adds to D23 |
+| D90 | Meshes and files are built in a Web Worker from M1. | |
+| D91 | A design changes only through named operations (opening a link replaces it whole); a value that cannot be made is corrected and reported, never stored. | adds to D8, D25 |
+| D92 | three.js r188 is vendored unminified; the first picture is a still. | adds to D23 |
+| D93 | The speed budget of section 12, measured on the Pixel 6 at each review. | adds to D29 |
+| D94 | The price is one figure. A tap shows weight and value per ring, the pair, and the metal price per gram with its date. It is never split into metal, margin and VAT. | D11 |
+| D95 | Accessibility target: WCAG 2.1 AA. | adds to D18 |
+| D96 [Q46] | The approved mockups are kept in the repository as a reference, in `docs/design/mockups/`. Where they differ from this document, this document wins. | the brainstorm's rule to keep mockups out of git |
+| D97 [Q47] | `docs/build-prompt.md` is the pointer to the build session. It is written with the owner's best-practice guide, by a session in the owner's best-practices repository, from a request that this design session hands over. The owner starts the build session from it. | |
+| D98 | Each ring's metal value is rounded by itself: to €10 from €100, to €5 from €20, to €1 below that. The pair is the sum of the two rounded values. | adds to D11 |
+| D99 | Fine-tuning has a range per shape. The two curves together take at most nine tenths of the thickness, and a curve is never higher than half the width. The rounding of the edges runs from the crispest edge to the largest that fits. | adds to D5 |
+| D100 | A thickness set by hand, shared or for one ring, stops the following. Using the suggestion on the Width step switches it back on, unless ring B has its own shape, width or thickness. | adds to D77, D81 |
+| D101 | UK sizes end at Z½ (22.0 mm). Above that the UK field says so. | adds to D62 |
+| D102 | Only ring B carries own values: the shared design is ring A's. Shape, Width and Metal change ring A, and ring B with it wherever it has no value of its own. A control on a shared step that opens while ring B has its own value changes ring A only, until the step is left, the button in its line is used, or a change is undone or redone. | D9; adds to D84 |
+| D103 | The Look and Feel chips sort and dim; they never hide a card. Where nothing matches, all cards show. | D7 |
+
+### 24. Changes to the brief
+
+`docs/brief.md` changes only where a decision above changes what it says, or settles one of its open items. Each change carries the new number. Decisions that only add to the brief, such as D41 or D67, and new ones, such as D43 or D47, stay in this document.
+
+| In the brief | What changes | By |
+|---|---|---|
+| Opening paragraph | points to this document and explains the marks | |
+| D6 | step 1 offers the starting designs, all plain bands in M1; steps 2 and 3 are named Shape and Width; the finish is chosen under Metal; Details is hidden in M1 | D45, D42, D76, D46 |
+| D7 | the chips sort the cards and dim those that do not match; they never hide one | D103 |
+| D8 | shape and width suggest a thickness, which follows until it is set by hand; one thickness rule for every metal; the ring size suggests a width without filling it in; a suggestion fills in the thickness only | D77, D81, D56, D79 |
+| D9 | the mark says "same" or "different" and follows the values; where the rings differ in a property, steps 2 to 5 change ring A | D84, D102 |
+| D10 | a known size can be typed in; the two average sizes; the printed sheet with its own check; test rings in M2; sizes by formula | D85, D65, D63, D86, D64, D75, D62 |
+| D11 | called "metal value"; one figure for the pair, and the chosen ring's figure on Each ring; details behind a tap; which metals count | D57, D94, D58 |
+| D12 | gold-api.com, without a key; refreshed twice a day | D59, D60 |
+| D13 | where and when each finish arrives | D76 |
+| D16 | a light tent built in code, and Khronos PBR Neutral | D50, D49 |
+| D20 | "indicative price" becomes "metal value" | D57 |
+| D26 | size systems by formula instead of size tables | D62 |
+| D27 | one Worker, live on every push, the workers.dev address for now | D60, D82, D61 |
+| D28 | matte in M1; six starting pairs; every way of measuring except the test rings, which come first in M2 | D76, D45, D75 |
+| Still open | gold purity, price provider and size tables are settled; domain and image relief get a note; the margin stays open | D53, D59, D62, D61, D71 |
