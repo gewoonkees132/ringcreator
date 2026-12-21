@@ -18,6 +18,8 @@ const change = (...operations) => `
   app.show(design);
 `;
 
+const WIDE_B = change(['overrideRing', { ring: 1, property: 'width', value: 5 }]);
+
 const METALS = ['gold-yellow-14k', 'gold-yellow-18k', 'gold-white-14k', 'gold-white-18k', 'gold-rose-14k', 'gold-rose-18k', 'platinum-950', 'silver-925'];
 const FINISHES = ['polished', 'matte'];
 const DESIGNS = ['classic', 'slim', 'flat', 'soft', 'bold', 'ridge'];
@@ -40,4 +42,16 @@ export const SHOTS = [
     prepare: change(['startFrom', { design }]),
   })),
   { name: 'one-ring', prepare: change(['setRingCount', { count: 1 }]) },
+  // The other views (build step 4b). The pair of the design document's example: ring B 5 mm wide.
+  { name: 'view-each-a', prepare: `${WIDE_B} app.stage.setView('each', { front: 0 });` },
+  { name: 'view-each-b', prepare: `${WIDE_B} app.stage.setView('each', { front: 1 });` },
+  { name: 'view-cut', prepare: "app.stage.setView('cut');" },
+  { name: 'view-cut-b', prepare: `${WIDE_B} app.stage.setView('cut', { front: 1 });` },
+  ...DESIGNS.filter((design) => design !== 'classic').map((design) => ({
+    name: `view-cut-${design}`,
+    prepare: `${change(['startFrom', { design }])} app.stage.setView('cut');`,
+  })),
+  // Real size, on a screen of 6 pixels to the millimetre.
+  { name: 'view-real', prepare: `${WIDE_B} app.stage.setView('real', { pixelsPerMm: 6 });` },
+  { name: 'view-real-one', prepare: `${change(['setRingCount', { count: 1 }])} app.stage.setView('real', { pixelsPerMm: 6 });` },
 ];
