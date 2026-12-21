@@ -11,3 +11,8 @@ export function loadLibrary() {
   }
   return library;
 }
+
+/** library/scene.json: the tents, the views, the shadows and the cut face. The stage takes it; the core does not. */
+export function loadScene() {
+  return JSON.parse(readFileSync(new URL('../library/scene.json', import.meta.url), 'utf8'));
+}

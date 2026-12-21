@@ -1,0 +1,65 @@
+{
+  "renderer": { "exposure": 1, "environmentIntensity": 1 },
+  "tent": {
+    "bake": { "sigma": 0.02, "near": 0.1, "far": 200 },
+    "faces": [0, 1.5, 0],
+    "domeRadius": 60,
+    "horizon": 0.5,
+    "cards": [
+      { "id": "key", "centre": [-20, 26, 20], "size": [30, 22], "radiance": { "warm": 6.5, "neutral": 6.5 }, "tinted": false },
+      { "id": "fill", "centre": [28, 12, 10], "size": [16, 30], "radiance": { "warm": 2.73, "neutral": 2.73 }, "tinted": false },
+      { "id": "top", "centre": [0, 38, -4], "size": [44, 9], "radiance": { "warm": 5.53, "neutral": 5.53 }, "tinted": false },
+      { "id": "back", "centre": [4, 16, -34], "size": [46, 16], "radiance": { "warm": 3.25, "neutral": 3.25 }, "tinted": false },
+      { "id": "dark-left", "centre": [-34, 8, 0], "size": [8, 44], "radiance": { "warm": 0.1, "neutral": 0.02 }, "tinted": true },
+      { "id": "dark-right-back", "centre": [33, 6, -16], "size": [8, 36], "radiance": { "warm": 0.1, "neutral": 0.02 }, "tinted": true },
+      { "id": "dark-behind-camera", "centre": [0, -4, 34], "size": [70, 7], "radiance": { "warm": 0.2, "neutral": 0.04 }, "tinted": true }
+    ]
+  },
+  "tents": {
+    "warm": { "dome": [[0, 0.8], [0.42, 0.7], [0.5, 0.6], [0.62, 0.5], [1, 0.4]], "tint": [1, 0.8, 0.58] },
+    "neutral": { "dome": [[0, 0.8], [0.42, 0.7], [0.5, 0.6], [0.62, 0.45], [1, 0.3]], "tint": [1, 1, 1] }
+  },
+  "views": {
+    "pair": { "turn": 34, "gap": { "laptop": 2.4, "phone": 1.6 }, "fieldOfView": 20, "elevation": 13, "margin": { "laptop": 1.2, "phone": 1.1 } },
+    "each": { "turn": 34, "behind": 80, "left": 30 },
+    "cut": { "fieldOfView": 2, "round": 78, "up": 8, "bandShare": { "laptop": 0.36, "phone": 0.44 } },
+    "shapeCard": { "width": 5, "fieldOfView": 20, "round": 74, "up": 14, "bandWidthsAcross": 2 },
+    "designCard": { "margin": 1.22 },
+    "metalRow": { "turn": 32, "margin": 1.25 }
+  },
+  "shadows": {
+    "colour": "#1A1612",
+    "falloff": 4.2,
+    "wide": { "along": 2.3, "across": 3.2, "opacity": 0.2 },
+    "contact": { "along": 0.9, "across": 1.5, "opacity": 0.42 }
+  },
+  "cut": {
+    "colour": "#F6F4EF",
+    "hatch": { "colour": "#2F4A78", "opacity": 0.55, "angle": 45, "every": 0.24 },
+    "outline": "#2F4A78"
+  },
+  "motion": {
+    "viewChange": 0.4,
+    "cutReturn": 1.5,
+    "elevation": { "min": 5, "max": 60 },
+    "zoom": { "min": 0.6, "max": 2.5 },
+    "keyStep": 10,
+    "idle": { "after": 6, "sway": 8, "period": 12, "stopAfter": 60 },
+    "lostWait": 5
+  },
+  "quality": {
+    "pixelRatio": { "rest": 2, "moving": 1.5, "least": 1 },
+    "slow": { "frames": 10, "over": 20, "drop": 0.25 },
+    "restWithin": 0.3,
+    "blend": 8
+  },
+  "slots": {
+    "pixelRatio": 2,
+    "card": [173, 72],
+    "stripDesign": [128, 70],
+    "stripShape": [104, 66],
+    "metalRow": [78, 70],
+    "metalCard": [61, 46],
+    "still": 800
+  }
+}
