@@ -60,9 +60,14 @@ export function createLinkDialog({ model }) {
       },
     },
   });
-  const element = el('dialog.dialog.link-dialog', { 'aria-labelledby': 'link-title', 'aria-describedby': 'link-text', on: { close: () => { asked = null; } } },
+  const element = el('dialog.dialog.link-dialog', { 'aria-labelledby': 'link-title', 'aria-describedby': 'link-text', on: { close: closed } },
     el('div.dialog-body', {}, title, text, el('div.link-cards', {}, ...cards.map((card) => card.element)), el('div.dialog-actions', {}, keep, open)));
   let asked = null;
+
+  // The event comes a moment later: by then another link may have opened the dialog again.
+  function closed() {
+    if (!element.open) asked = null;
+  }
 
   /** The rings as they are, once the 3D is there. */
   function draw(picture, design, now) {

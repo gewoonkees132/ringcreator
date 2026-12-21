@@ -139,6 +139,7 @@ test('one answer that is not right, and there is no set at all', async () => {
     'a price of zero': { price: 0 },
     'no time': { updatedAt: undefined },
     'a time that is none': { updatedAt: 'a few seconds ago' },
+    'an empty time': { updatedAt: '0001-01-01T00:00:00Z' },
     // It would stay the newest for ever in every browser that kept it.
     'a time that is still to come': { updatedAt: '2027-12-21T22:31:05Z' },
   };
@@ -197,15 +198,15 @@ test('a jump is accepted when the next run finds it again, within 5 % of the set
 
 // ── The route and the store ─────────────────────────────────────────────────
 
-/** Stands in for Workers KV. */
-function fakeStore(data = {}, { broken = false } = {}) {
+/** Stands in for Workers KV. `broken` names the calls that fail. */
+function fakeStore(data = {}, { broken = [] } = {}) {
   const map = new Map(Object.entries(data).map(([key, value]) => [key, typeof value === 'string' ? value : JSON.stringify(value)]));
-  const guard = () => { if (broken) throw new Error('KV is down'); };
+  const guard = (call) => { if (broken.includes(call)) throw new Error('KV is down'); };
   return {
     map,
-    async get(key) { guard(); return map.get(key) ?? null; },
-    async put(key, value) { guard(); map.set(key, value); },
-    async delete(key) { guard(); map.delete(key); },
+    async get(key) { guard('get'); return map.get(key) ?? null; },
+    async put(key, value) { guard('put'); map.set(key, value); },
+    async delete(key) { guard('delete'); map.delete(key); },
   };
 }
 const ask = (route, store, method = 'GET') => route.answer(new Request('https://ringcreator.example/api/prices', { method }), { PRICES: store });
@@ -251,12 +252,49 @@ test('with an empty store and no provider it answers 503, and leaves the provide
   assert.equal(asked.length, 8);
 });
 
-test('a store that is down, or holds something unreadable, does not break the route', async () => {
-  const down = await ask(routeWith({ XAU: new TypeError('fetch failed') }).route, fakeStore({}, { broken: true }));
-  assert.equal(down.status, 503);
-  // The prices are there, even where they cannot be kept.
-  const unkept = await ask(routeWith().route, fakeStore({}, { broken: true }));
-  assert.equal(unkept.status, 200);
+test('a store that cannot be read is not an empty one: 503, and the provider is not asked', async () => {
+  // Section 19: the Worker fetches "with an empty store", and a set has to lie within 20 % of
+  // the last accepted one, which is not known here. The app has its own prices meanwhile.
+  const { asked, route } = routeWith();
+  const answer = await ask(route, fakeStore({ accepted: set(100) }, { broken: ['get'] }));
+  assert.equal(answer.status, 503);
+  assert.deepEqual(asked, []);
+});
+
+test('a timed run that cannot read the last accepted set changes nothing', async () => {
+  // Gold went from 80 to 108.914, 36 % more: without the last accepted set nobody would know.
+  const store = fakeStore({ accepted: set(80, 1.2, 40, 28) }, { broken: ['get'] });
+  await assert.rejects(routeWith().route.refresh({ PRICES: store }));
+  assert.equal(kept(store, 'accepted').perGram.au, 80);
+});
+
+test('prices that cannot be kept are answered all the same, and the provider is asked once a minute', async () => {
+  let now = NOW;
+  const { asked, route } = routeWith({}, () => now);
+  const store = fakeStore({}, { broken: ['put'] });
+  for (let visitor = 0; visitor < 5; visitor += 1) {
+    const answer = await ask(route, store);
+    assert.equal(answer.status, 200);
+    assert.equal((await answer.json()).perGram.au, 108.914);
+  }
+  assert.equal(asked.length, 4);
+  now += 60_001;
+  await ask(route, store);
+  assert.equal(asked.length, 8);
+});
+
+test('visitors who come at the same time to an empty store do not each ask the provider', async () => {
+  // Section 19: "With an empty store the Worker fetches once".
+  const { asked, route } = routeWith();
+  const store = fakeStore();
+  const answers = await Promise.all(Array.from({ length: 5 }, () => ask(route, store)));
+  assert.equal(asked.length, 4);
+  assert.ok(answers.some((answer) => answer.status === 200));
+  // The others are told to come back, which the app does after a minute.
+  assert.ok(answers.every((answer) => [200, 503].includes(answer.status)));
+});
+
+test('something unreadable in the store counts as nothing', async () => {
   const store = fakeStore({ accepted: '{"half' });
   assert.equal((await (await ask(routeWith().route, store)).json()).perGram.au, 108.914);
 });
@@ -291,6 +329,24 @@ test('a jump waits for the next run: the answer stays, and the second run accept
   await route.refresh({ PRICES: store });
   assert.equal(kept(store, 'accepted').perGram.au, 108.914);
   assert.equal(store.map.has('aside'), false);
+});
+
+test('an accepted set is never replaced by an older one', async () => {
+  // The recorded answers are of 22:31:04; this set is a second younger.
+  const accepted = { ...set(100, 1.2, 40, 28), date: '2026-12-21T22:31:05Z' };
+  const store = fakeStore({ accepted });
+  await routeWith().route.refresh({ PRICES: store });
+  assert.deepEqual(kept(store, 'accepted'), accepted);
+  assert.deepEqual([...store.map.keys()], ['accepted']);
+});
+
+test('a timed run that cannot keep its prices fails, and leaves what was kept aside', async () => {
+  // The run before kept the jump from 80 to 108.914 aside; this one confirms it.
+  const aside = set(108.914, 1.267, 39.876, 27.538);
+  const store = fakeStore({ accepted: set(80, 1.2, 40, 28), aside }, { broken: ['put'] });
+  await assert.rejects(routeWith().route.refresh({ PRICES: store }));
+  assert.equal(kept(store, 'accepted').perGram.au, 80);
+  assert.deepEqual(kept(store, 'aside'), aside);
 });
 
 test('a run that fails, or brings nonsense, leaves the last accepted set where it is', async () => {

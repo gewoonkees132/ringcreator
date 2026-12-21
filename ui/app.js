@@ -101,7 +101,7 @@ export function createApp({ canvas, library, words, store, persist, stage, price
   fit();
   if (greeting) model.notice(greeting);
   // Before the stand-in, which has to show the design of the link.
-  if (link) links.receive(link);
+  if (link) links.receive(link, greeting);
   standIn = pictures.standIn();
   frame.picture.append(standIn);
   // Both: the stage changes with the dock's height, the pixel ratio without any size changing.

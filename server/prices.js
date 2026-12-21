@@ -7,12 +7,16 @@ import bundled from '../library/prices.json' with { type: 'json' };
 import { judge } from './bounds.js';
 import { fetchPrices } from './provider-goldapi.js';
 
-const REST = 60_000; // milliseconds the provider is left alone after it failed a visitor
+const REST = 60_000; // milliseconds between two times that visitors make the Worker ask the provider
 
-/** A set from the store; null when there is none, or none that can be read. */
+/**
+ * A set from the store; null when there is none, or none that can be read.
+ * @throws when the store does not answer: that is not the same as being empty
+ */
 async function load(store, key) {
+  const text = await store.get(key);
   try {
-    return cleanPrices(JSON.parse(await store.get(key)));
+    return cleanPrices(JSON.parse(text));
   } catch {
     return null;
   }
@@ -21,35 +25,48 @@ async function load(store, key) {
 /** @param {{fetchUrl?: typeof fetch, now?: () => number}} [options] stand-ins for the tests */
 export function createPriceRoute({ fetchUrl = (...values) => fetch(...values), now = Date.now } = {}) {
   let restUntil = 0;
+  let found = null; // what a visitor's request last got from the provider
 
   /**
-   * Fetches the four prices and keeps them when they are sane.
-   * @returns the accepted set after this run; null when nothing has been accepted yet
-   * @throws when the provider failed or its prices are impossible: Cloudflare then lists the run as failed
+   * The timed run: fetches the four prices and keeps them when they are sane.
+   * @throws when the provider or the store failed, or the prices are impossible: Cloudflare then
+   *   lists the run as failed, and what was kept stays as it is
    */
   async function refresh({ PRICES: store }) {
-    const next = await fetchPrices({ fetchUrl, now: now() });
     const [accepted, aside] = await Promise.all([load(store, 'accepted'), load(store, 'aside')]);
+    const next = await fetchPrices({ fetchUrl, now: now() });
     const verdict = judge(next, { bundled, accepted, aside });
     if (verdict === 'refuse') throw new Error('The new prices are out of bounds');
+    if (accepted !== null && next.date < accepted.date) return; // nothing new
     if (verdict === 'aside') {
       await store.put('aside', JSON.stringify(next));
-      return accepted;
+      return;
     }
-    // A store that is down keeps nothing; the prices are good all the same.
+    await store.put('accepted', JSON.stringify(next));
+    if (aside !== null) await store.delete('aside');
+  }
+
+  /**
+   * The first set of all, for a visitor who comes before the first timed run. Whoever comes
+   * while it is being fetched is not kept waiting: the app asks again after a minute.
+   */
+  async function first(store) {
+    if (now() < restUntil) return found;
+    restUntil = now() + REST;
+    found = null;
+    const next = await fetchPrices({ fetchUrl, now: now() });
+    if (judge(next, { bundled, accepted: null, aside: null }) !== 'accept') return null;
+    found = next;
+    // Where they cannot be kept, the prices are good all the same.
     await store.put('accepted', JSON.stringify(next)).catch(() => {});
-    if (aside !== null) await store.delete('aside').catch(() => {});
     return next;
   }
 
-  /** The last accepted set. With an empty store it is fetched here, once. */
-  async function find(env) {
-    const accepted = await load(env.PRICES, 'accepted');
-    if (accepted !== null || now() < restUntil) return accepted;
+  /** The last accepted set, or null when there is none to be had. */
+  async function find({ PRICES: store }) {
     try {
-      return await refresh(env);
+      return await load(store, 'accepted') ?? await first(store);
     } catch {
-      restUntil = now() + REST;
       return null;
     }
   }

@@ -16,7 +16,8 @@ async function fetchMetal(symbol, fetchUrl, now) {
   if (body?.symbol !== symbol || body.currency !== 'EUR') throw new Error(`gold-api.com answered something else for ${symbol}`);
   if (!Number.isFinite(body.price) || body.price <= 0) throw new Error(`gold-api.com gave no price for ${symbol}`);
   const time = typeof body.updatedAt === 'string' ? Date.parse(body.updatedAt) : NaN;
-  if (Number.isNaN(time) || time > now + AHEAD) throw new Error(`gold-api.com gave no time for ${symbol}`);
+  // Not a time, the year 1 that some programs write for none, or a time still to come.
+  if (!(time > 0) || time > now + AHEAD) throw new Error(`gold-api.com gave no time for ${symbol}`);
   // A tenth of a cent is as fine as the figures need.
   return { perGram: Math.round((body.price / OUNCE) * 1000) / 1000, time };
 }
