@@ -10,10 +10,11 @@
  * @param {{library: object, worker?: {postMessage: Function, onmessage: Function, onerror: Function, terminate: Function}}} options
  *   `worker` is for the tests; without it the engine starts in a Web Worker
  * @returns {{
- *   mesh: (slot: string, ring: import('../core/profile.js').Ring, detail: 'rest'|'drag') => Promise<{around: number, along: number, positions: Float32Array, normals: Float32Array, indices: Uint32Array} | null>,
+ *   mesh: (slot: string, ring: import('../core/profile.js').Ring, detail: 'rest'|'drag', cut?: {from: number, to: number}) => Promise<object | null>,
  *   stl: (ring: import('../core/profile.js').Ring) => Promise<Uint8Array>,
  *   dispose: () => void,
- * }} `mesh` resolves null when a newer request for the same slot overtook this one
+ * }} `mesh` resolves with what buildBand gives, or with what buildCutBand gives when `cut`
+ *   names the part of the circle to keep; null when a newer request for the same slot overtook this one
  */
 export function createMeshClient({ library, worker = new Worker(new URL('./engine.js', import.meta.url), { type: 'module' }) }) {
   const waiting = new Map(); // id → { resolve, reject, slot }; a file has no slot
@@ -72,7 +73,7 @@ export function createMeshClient({ library, worker = new Worker(new URL('./engin
   }
 
   return {
-    mesh: (slot, ring, detail) => request({ type: 'mesh', slot, ring, detail }),
+    mesh: (slot, ring, detail, cut) => request({ type: 'mesh', slot, ring, detail, ...(cut ? { cut } : {}) }),
     stl: (ring) => request({ type: 'stl', ring }),
     dispose() {
       if (disposed) return;

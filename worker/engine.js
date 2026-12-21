@@ -3,7 +3,8 @@
 // here, so the main thread only hands buffers to the picture.
 //
 // Messages in:  { type: 'init', library }                     no answer
-//               { type: 'mesh', id, slot, ring, detail }      detail 'rest' or 'drag'
+//               { type: 'mesh', id, slot, ring, detail, cut } detail 'rest' or 'drag'; with
+//                                                             `cut` ({ from, to }) the ring cut open
 //               { type: 'stl', id, ring }
 // Messages out: { id, result } | { id, superseded: true } | { id, error, name }
 //
@@ -12,7 +13,7 @@
 // already queued behind it is read first; the ones it replaces answer "superseded" and
 // are never computed. A file is never superseded.
 
-import { buildBand } from '../core/band.js';
+import { buildBand, buildCutBand } from '../core/band.js';
 import { ringStl } from '../core/stl.js';
 
 /**
@@ -38,9 +39,13 @@ export function createEngine(post) {
   }
 
   function computeMesh(slot) {
-    const { id, ring, detail } = pending.get(slot);
+    const { id, ring, detail, cut } = pending.get(slot);
     pending.delete(slot);
-    answer(id, () => buildBand(ring, detail, library), (mesh) => [mesh.positions.buffer, mesh.normals.buffer, mesh.indices.buffer]);
+    answer(
+      id,
+      () => (cut ? buildCutBand(ring, detail, library, cut) : buildBand(ring, detail, library)),
+      (mesh) => [mesh.positions.buffer, mesh.normals.buffer, mesh.indices.buffer, ...(mesh.outline ? [mesh.outline.buffer] : [])],
+    );
   }
 
   return function receive(message) {

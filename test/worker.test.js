@@ -8,7 +8,7 @@ import { loadLibrary } from './helpers/library.js';
 import { firstDesign } from '../core/design.js';
 import { applyOperation } from '../core/ops.js';
 import { ringOf } from '../core/profile.js';
-import { buildBand } from '../core/band.js';
+import { buildBand, buildCutBand } from '../core/band.js';
 import { ringStl } from '../core/stl.js';
 import { createEngine } from '../worker/engine.js';
 import { createMeshClient } from '../worker/client.js';
@@ -86,6 +86,17 @@ for (const detail of ['rest', 'drag']) {
     [positions, normals, indices].forEach((array, i) => assert.equal(transfer[i], array.buffer));
   });
 }
+
+test('a mesh asked for cut open is what buildCutBand gives, its four buffers passed without copying', async () => {
+  const { receive, answered } = engine();
+  const cut = { from: 0.25, to: 0.75 };
+  receive({ type: 'mesh', id: 8, slot: 'a', ring: ridge, detail: 'drag', cut });
+  const [{ message, transfer }] = await answered(1);
+  assert.deepStrictEqual(message, { id: 8, result: buildCutBand(ridge, 'drag', library, cut) });
+  const { positions, normals, indices, outline } = message.result;
+  assert.equal(transfer.length, 4);
+  [positions, normals, indices, outline].forEach((array, i) => assert.equal(transfer[i], array.buffer));
+});
 
 test('in a burst for one slot only the last request is computed', async () => {
   const { receive, answers, answered } = engine();
@@ -197,6 +208,13 @@ test('mesh and stl resolve with what the engine made', async () => {
   const client = createMeshClient({ library, worker: standIn() });
   assert.deepStrictEqual(await client.mesh('a', ringA, 'rest'), buildBand(ringA, 'rest', library));
   assert.deepStrictEqual(await client.stl(ringB), ringStl(ringB, library));
+});
+
+test('a mesh asked for cut open resolves with the cut mesh', async () => {
+  const client = createMeshClient({ library, worker: standIn() });
+  const cut = { from: 0.25, to: 0.75 };
+  assert.deepStrictEqual(await client.mesh('a', ringB, 'rest', cut), buildCutBand(ringB, 'rest', library, cut));
+  assert.deepStrictEqual(await client.mesh('a', ringB, 'rest'), buildBand(ringB, 'rest', library));
 });
 
 test('an overtaken mesh resolves null and the newest its mesh; another slot resolves too', async () => {
