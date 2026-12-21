@@ -1,0 +1,94 @@
+// Development server. The app needs http (module workers do not load from file://),
+// but no build step. It serves the repository root as the live site does, with the
+// headers of _headers, so the content security policy bites here as it does there.
+// After Vasecreator's tool of the same name.
+//
+//   node tools/serve.mjs [port]        http://localhost:8030/
+
+import { createServer } from 'node:http';
+import { readFileSync } from 'node:fs';
+import { readFile, stat } from 'node:fs/promises';
+import { extname, join, normalize, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = resolve(fileURLToPath(new URL('../', import.meta.url)));
+
+const types = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+  '.jpg': 'image/jpeg',
+  '.ico': 'image/x-icon',
+  '.txt': 'text/plain; charset=utf-8',
+  '.woff2': 'font/woff2',
+};
+
+/**
+ * The rules of _headers: a path, then indented `Name: value` lines. A path ending in *
+ * covers everything that starts with what comes before it.
+ * @returns {{ path: string, headers: [string, string][] }[]}
+ */
+export function readHeaderRules(text) {
+  const rules = [];
+  for (const line of text.split(/\r?\n/)) {
+    if (!line.trim() || line.trim().startsWith('#')) continue;
+    if (/^\s/.test(line)) {
+      const at = line.indexOf(':');
+      if (at > 0 && rules.length) rules.at(-1).headers.push([line.slice(0, at).trim(), line.slice(at + 1).trim()]);
+    } else {
+      rules.push({ path: line.trim(), headers: [] });
+    }
+  }
+  return rules;
+}
+
+const covers = (pattern, path) => (pattern.endsWith('*') ? path.startsWith(pattern.slice(0, -1)) : path === pattern);
+
+/**
+ * Starts the server.
+ * @param {{ port?: number }} [options] port 0 takes any free port
+ * @returns {Promise<{ url: string, port: number, close: () => Promise<void> }>}
+ */
+export function serve({ port = 8030 } = {}) {
+  const rules = readHeaderRules(readFileSync(join(root, '_headers'), 'utf8'));
+  const server = createServer(async (req, res) => {
+    try {
+      const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+      let file = normalize(join(root, path));
+      if (file !== root && !file.startsWith(root + sep)) throw new Error('outside the root');
+      if ((await stat(file)).isDirectory()) file = join(file, 'index.html');
+      const body = await readFile(file);
+      const headers = { 'Content-Type': types[extname(file)] || 'application/octet-stream' };
+      for (const rule of rules) if (covers(rule.path, path)) for (const [name, value] of rule.headers) headers[name] = value;
+      // While developing, nothing is kept: a changed file shows on the next load.
+      headers['Cache-Control'] = 'no-store';
+      res.writeHead(200, headers);
+      res.end(body);
+    } catch {
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('Not found');
+    }
+  });
+  return new Promise((done, failed) => {
+    server.once('error', failed);
+    server.listen(port, '127.0.0.1', () => {
+      const actual = server.address().port;
+      done({
+        url: `http://localhost:${actual}/`,
+        port: actual,
+        close: () => new Promise((closed) => { server.closeAllConnections(); server.close(() => closed()); }),
+      });
+    });
+  });
+}
+
+// Run as a command, not imported.
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const { url } = await serve({ port: Number(process.argv[2]) || 8030 });
+  console.log(`Serving ${root} at ${url}`);
+}
