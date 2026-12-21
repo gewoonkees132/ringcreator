@@ -298,3 +298,31 @@ test('section 5: sizes', () => {
 test('sections 7 and 19: margin 0, VAT 21 %', () => {
   assert.deepEqual(priceConfig, { margin: 0, vat: 0.21, currency: 'EUR' });
 });
+
+test('section 16: the rounding of the edges, the ridge, the points of the outline and the mesh', () => {
+  // "The 45 % and the 0.02 mm are starting values."
+  assert.deepEqual(rules.edge, { least: 0.02, share: 0.45 });
+  // "towards the point V = (0, T + 0.02 mm)"
+  assert.deepEqual(rules.ridge, { rise: 0.02 });
+  // Only the knife-edge has two slopes and a ridge for an outside.
+  assert.deepEqual(profiles.map((profile) => [profile.id, profile.outside]), [
+    ['court', 'curve'], ['d-shape', 'curve'], ['flat-court', 'curve'], ['flat', 'curve'], ['half-round', 'curve'], ['knife-edge', 'ridge'],
+  ]);
+  // The table "Points": file and rest · dragging.
+  assert.deepEqual(rules.outline, {
+    rest: { corner: 8, side: 7, face: 25, slope: 9, ridge: 7 },
+    drag: { corner: 4, side: 3, face: 21, slope: 8, ridge: 5 },
+  });
+  // "U = 192 with the 64-point outline while dragging; U = 360 with the 96-point outline at rest and in the file"
+  assert.deepEqual(rules.mesh, { rest: 360, drag: 192 });
+  const total = (o) => 4 * o.corner + 2 * o.side + 2 * o.face;
+  assert.equal(total(rules.outline.rest), 96);
+  assert.equal(total(rules.outline.drag), 64);
+  for (const o of Object.values(rules.outline)) {
+    // A face has a middle point, which is written down as (0, T) or (0, 0); so has the ridge.
+    assert.equal(o.face % 2, 1);
+    assert.equal(o.ridge % 2, 1);
+    assert.equal(2 * o.slope + o.ridge, o.face, 'two slopes and the ridge take the place of the outside');
+    assert.ok(o.corner >= 2 && o.side >= 1);
+  }
+});

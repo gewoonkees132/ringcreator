@@ -5,6 +5,13 @@
   "tuning": { "step": 0.01, "recommendedShare": 0.2 },
   "widthForSize": { "min": 0.16, "max": 0.32, "step": 0.5 },
   "sameLook": { "step": 0.5 },
+  "edge": { "least": 0.02, "share": 0.45 },
+  "ridge": { "rise": 0.02 },
+  "outline": {
+    "rest": { "corner": 8, "side": 7, "face": 25, "slope": 9, "ridge": 7 },
+    "drag": { "corner": 4, "side": 3, "face": 21, "slope": 8, "ridge": 5 }
+  },
+  "mesh": { "rest": 360, "drag": 192 },
   "wideRingFrom": 6,
   "nameLength": 24,
   "widthClasses": { "mediumFrom": 3, "wideFrom": 6 },
