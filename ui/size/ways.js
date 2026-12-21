@@ -10,8 +10,11 @@ import { createPrint } from './print.js';
 import { createRuler } from './ruler.js';
 import { createMeasuring, createSetUp } from './screen.js';
 
-/** @param {{model: object}} options ui/model.js */
-export function createWays({ model }) {
+/**
+ * @param {{model: object, onSheet: (sheet: string | null) => void}} options ui/model.js; `onSheet`
+ *   hears which sheet the page on show prints, or null
+ */
+export function createWays({ model, onSheet }) {
   const { library, words } = model;
   let trail = []; // the pages that were opened, the one on show last
   let forReal = false; // the set-up was asked for by Real size, and ends there
@@ -92,7 +95,7 @@ export function createWays({ model }) {
     for (const page of Object.values(pages)) page.element.hidden = page !== present();
     element.classList.toggle('wide', Boolean(present().wide));
     // While this page stands open, printing gives its sheet: by its button or by the browser's menu.
-    setAttribute(document.body, 'data-print', present().prints);
+    onSheet(present().prints ?? null);
     back.replaceChildren(icon(trail.length > 1 ? 'back' : 'close'));
     api.update();
     if (!element.open) element.showModal();
@@ -119,7 +122,7 @@ export function createWays({ model }) {
 
   function closed() {
     trail = [];
-    setAttribute(document.body, 'data-print', null);
+    onSheet(null);
   }
 
   function begin(id, real) {

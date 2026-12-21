@@ -4,19 +4,22 @@
 import { createAnnouncer } from './a11y.js';
 import { createLinkDialog, createLinkField } from './dialogs.js';
 import { createDrawing } from './draw.js';
+import { setAttribute } from './dom.js';
+import { createFiles } from './files.js';
 import { createFrame } from './frame.js';
 import { createLabels } from './labels.js';
 import { createLinks } from './links.js';
 import { createModel } from './model.js';
 import { createPictures } from './pictures.js';
 import { createShare } from './share.js';
+import { createSheet } from './sheet.js';
 import { createSizeSheet } from './sizesheet.js';
 import { deviceKey } from './size/device.js';
 import { createRealSize } from './size/real.js';
 import { createWays } from './size/ways.js';
+import { createDone } from './steps/done.js';
 import { createEach } from './steps/each.js';
 import { createMetal } from './steps/metal.js';
-import { createPlain } from './steps/plain.js';
 import { createShape } from './steps/shape.js';
 import { createStart } from './steps/start.js';
 import { createWidth } from './steps/width.js';
@@ -26,11 +29,12 @@ import { createWidth } from './steps/width.js';
  *   canvas: HTMLCanvasElement, library: object, words: object, store: object, persist: object,
  *   stage: object, prices: object, ui: object, returning: boolean, cutReturn: number,
  *   system: string, stamp: string, greeting: string | null, link: object | null, layout: () => {layout: 'laptop'|'phone', compact: boolean},
+ *   stl: (ring: object) => Promise<Uint8Array>,
  * }} options `stage` is the box of ui/stagebox.js; `prices` is store/prices.js; `greeting` is a
  *   line to open with; `link` is the share link the page was opened with, as store/link.js read
- *   it; `layout` tells which layout app.css has chosen for the window
+ *   it; `layout` tells which layout app.css has chosen for the window; `stl` writes a 3D file
  */
-export function createApp({ canvas, library, words, store, persist, stage, prices, ui, returning, cutReturn, system, stamp, greeting, link, layout }) {
+export function createApp({ canvas, library, words, store, persist, stage, prices, ui, returning, cutReturn, system, stamp, greeting, link, layout, stl }) {
   const device = () => deviceKey({
     width: screen.width, height: screen.height, ratio: window.devicePixelRatio, orientation: screen.orientation?.type,
   });
@@ -38,25 +42,35 @@ export function createApp({ canvas, library, words, store, persist, stage, price
   const model = createModel({ library, words, store, persist, stage, prices, ui, returning, cutReturn, system, device, zoomed });
   const announcer = createAnnouncer();
   const pictures = createPictures({ model, persist, stamp, layout: () => layout().layout });
-  const ways = createWays({ model });
+  // Which sheet goes to paper: that of an open page of Find my size, or on Done the jeweller's.
+  let pageSheet = null;
+  const chooseSheet = () => setAttribute(document.body, 'data-print', pageSheet ?? (model.step() === 'done' ? 'jeweller' : null));
+  const ways = createWays({ model, onSheet: (sheet) => { pageSheet = sheet; chooseSheet(); } });
   const byHand = createLinkField({ words });
   const share = createShare({ model, showLink: byHand.show });
   const linkDialog = createLinkDialog({ model });
   const links = createLinks({ model, dialog: linkDialog });
+  const sheet = createSheet({ model, share });
+  const each = createEach({ model, ways });
+  const openSize = (ring) => {
+    model.setFront(ring);
+    model.goTo('each');
+    each.openSize();
+  };
   const steps = [
     createStart({ model, pictures }),
     createShape({ model }),
     createWidth({ model }),
     createMetal({ model }),
-    createEach({ model, ways }),
-    createPlain('done', { model }),
+    each,
+    createDone({ model, share, sheet, files: createFiles({ model, stl }), openSize }),
   ];
   const frame = createFrame({
     model, canvas, steps, ways, share, say: announcer.say, noticeTime: library.rules.interface.noticeTime * 1000,
   });
   frame.picture.append(createDrawing({ model, tools: frame.tools }).element, createLabels({ model }).element);
   frame.stage.append(createRealSize({ model, ways }).element);
-  document.body.prepend(...frame.elements, ways.element, linkDialog.element, byHand.element, createSizeSheet({ model }).element, ...announcer.elements);
+  document.body.prepend(...frame.elements, ways.element, linkDialog.element, byHand.element, createSizeSheet({ model }).element, sheet.element, ...announcer.elements);
 
   const present = () => steps.find((step) => step.id === model.step());
   let arranged = '';
@@ -92,6 +106,7 @@ export function createApp({ canvas, library, words, store, persist, stage, price
     frame.update();
     ways.update();
     if (kind === 'step') {
+      chooseSheet();
       present().shown();
       // From the rail the focus stays on the rail.
       if (!document.activeElement?.closest('[role="tablist"]')) frame.focusPanel();
@@ -99,6 +114,7 @@ export function createApp({ canvas, library, words, store, persist, stage, price
   });
 
   fit();
+  chooseSheet();
   if (greeting) model.notice(greeting);
   // Before the stand-in, which has to show the design of the link.
   if (link) links.receive(link, greeting);

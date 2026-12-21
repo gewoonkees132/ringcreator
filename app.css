@@ -587,6 +587,27 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
 .stage.waits .picture canvas.on { visibility: hidden; }
 .stage.real .stage-heading { display: none; }
 
+/* Done: three blocks, the names on the sheet, and a size that is not measured. */
+.done-block { padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--veil); display: flex; align-items: center; gap: 12px; }
+.done-words { flex: 1; min-width: 0; font-size: 12px; line-height: 1.4; color: var(--ink-2); }
+.done-words h2 { margin-bottom: 1px; font-size: 13.5px; line-height: 1.35; letter-spacing: -.01em; color: var(--ink); }
+.done-buttons { flex: none; display: grid; gap: 6px; max-width: 45%; }
+.done-buttons .button { min-width: 0; }
+.done-buttons .button > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.for-files .button { justify-content: flex-start; }
+/* The print button goes under the words where they would be left with too little room. */
+.for-sheet { flex-wrap: wrap; }
+.for-sheet .done-words { flex: 999 1 140px; }
+.for-sheet .done-buttons { flex: 1 0 auto; max-width: none; }
+.button[aria-busy='true'] { opacity: .6; cursor: progress; }
+.sheet-sign { flex: none; width: 47px; height: 66px; border: 1px solid var(--line); border-radius: 4px; background: #fff; fill: none; stroke: var(--line); stroke-width: 1.6; }
+.sheet-sign .strong { stroke: var(--ink); }
+.sheet-sign circle { stroke: var(--blue); stroke-width: 1.4; }
+.names-head { font-size: 12.5px; }
+.names-head b { font-weight: 600; }
+.names-head span { color: var(--ink-2); }
+.done-lines span { display: block; }
+
 /* The printed sheets are not on the screen: print.css shows them. */
 .paper { display: none; }
 
@@ -660,6 +681,13 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .prop-body .tune { margin-top: 8px; }
   .prop-body.finish { display: block; margin: 0; }
   .each .explain { margin: 10px 0 0; }
+  .done .lede { margin-bottom: 12px; }
+  .done-block + .done-block { margin-top: 8px; }
+  .done .button.primary { height: 36px; padding: 0 12px; border-radius: 10px; font-size: 13px; }
+  .names-head { margin-top: 14px; }
+  .done .names { margin-top: 5px; }
+  .done .panel-body > .note { margin: 12px 0 0; }
+  .done-lines { display: none; }
   .cards-divider, .cards-none { grid-column: 1 / -1; font-size: 12px; color: var(--ink-2); }
   .cards-divider { display: flex; align-items: center; gap: 10px; margin: 2px 0 -2px; }
   .cards-divider::after { content: ''; flex: 1; height: 1px; background: var(--line); }
@@ -728,6 +756,7 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .prop-body > .field > .field-head { left: 84px; }
   .prop-head .mark span:not(.mark-sign) { display: none; }
   .chips { margin: 8px 0; }
+  .sheet-sign { display: none; }
   .chips-group { flex-wrap: nowrap; overflow: auto hidden; scrollbar-width: none; }
   .panel-body > .promise { max-width: none; margin-top: 12px; }
 }
@@ -845,6 +874,22 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .prop-body .tune-row { padding: 6px 14px 0; }
   .each > .panel-body > .picks { padding: 0 14px; scroll-padding: 14px; overflow: auto hidden; scrollbar-width: none; flex: none; }
   .each > .panel-body > .picks::-webkit-scrollbar { display: none; }
+
+  /* Done is one page under the rings: it scrolls, and leaves them the upper part of the screen. */
+  .panel:has(> .done:not([hidden])) { height: calc(100dvh - 48px - 64px - max(150px, 31dvh)); }
+  .done { padding: 0 14px 16px; }
+  .done .panel-body { flex: none; display: grid; gap: 10px; }
+  .done .panel-foot { display: none; }
+  .done-lines { padding-top: 2px; font-size: 12.5px; line-height: 1.35; text-align: center; color: var(--ink-2); }
+  .done > .panel-body > .lede { padding: 0; font-size: 14.5px; line-height: 1.35; text-align: center; color: var(--ink); }
+  .done-words { font-size: 12.5px; }
+  .done-words h2 { font-size: 14px; }
+  .done-buttons .button { height: 44px; border-radius: 12px; }
+  .for-sheet .done-buttons { flex-basis: 100%; }
+  .names-head { margin-top: 4px; }
+  .done .names { padding: 0; }
+  .done > .panel-body > .note { margin: 0; }
+  .done .restart { display: block; justify-self: center; min-height: 44px; }
 
   .caption { display: none; }
   .stage-heading { position: absolute; left: 0; right: 0; top: 8px; padding: 0 14px; text-align: center; z-index: 1; pointer-events: none; }

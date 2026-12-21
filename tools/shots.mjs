@@ -56,6 +56,10 @@ const FLAT_B = change(
   ['overrideRing', { ring: 1, property: 'metal', value: 'platinum-950' }], ['overrideRing', { ring: 1, property: 'finish', value: 'matte' }],
 );
 
+// Both sizes measured, so that Done has no note; and Done scrolled to its end.
+const MEASURED = change(['setSize', { ring: 0, diameter: 17.5, method: 'screen' }], ['setSize', { ring: 1, diameter: 20, method: 'known' }]);
+const DOWN = "for (const part of document.querySelectorAll('.step-panel.done, .step-panel.done .panel-body, .panel')) part.scrollTop = 9999;";
+
 // The price details, by a press on the figure; and prices of a week ago, with today's not to be had.
 const DETAILS = "document.querySelector('.price').click();";
 const STALE = `{
@@ -169,7 +173,15 @@ export const SHOTS = [
   { name: 'link-damaged-nl', language: 'nl', prepare: "location.hash = '#z.kapot'; while (!document.querySelector('.notice.on')) await new Promise((done) => { setTimeout(done, 20); });" },
   { name: 'small-price-nl', language: 'nl', layouts: SMALL, prepare: `${NAMES} ${GO(4)} ${DETAILS}` },
   { name: 'small-link-nl', language: 'nl', layouts: SMALL, prepare: LINK_OVER(`${NAMES} ${FLAT_B}`, change(['startFrom', { design: 'bold' }], ['setRingCount', { count: 1 }])) },
-  { name: 'step-done-nl', language: 'nl', prepare: `${WIDE_B} for (let step = 0; step < 5; step += 1) app.model.next();` },
+  { name: 'done-classic', prepare: GO(5) },
+  { name: 'done-names', prepare: `${NAMES} ${MEASURED} ${GO(5)}` },
+  { name: 'done-nl', language: 'nl', prepare: `${WIDE_B} ${GO(5)}` },
+  { name: 'done-differs-nl', language: 'nl', prepare: `${NAMES} ${FLAT_B} ${change(['setSize', { ring: 0, diameter: 17.5, method: 'screen' }])} ${GO(5)}` },
+  { name: 'done-end-nl', language: 'nl', prepare: `${NAMES} ${GO(5)} ${DOWN}` },
+  { name: 'done-one', prepare: `${change(['setRingCount', { count: 1 }])} ${GO(5)}` },
+  { name: 'done-one-nl', language: 'nl', prepare: `${change(['setRingCount', { count: 1 }], ['setName', { ring: 0, name: 'Sam' }])} ${GO(5)} ${DOWN}` },
+  { name: 'small-done-nl', language: 'nl', layouts: SMALL, prepare: `${NAMES} ${GO(5)}` },
+  { name: 'small-done-end-nl', language: 'nl', layouts: SMALL, prepare: `${NAMES} ${FLAT_B} ${GO(5)} ${DOWN}` },
   { name: 'start-cut-open', prepare: 'app.model.toggleCut();' },
   { name: 'small-start-nl', language: 'nl', layouts: SMALL, prepare: '' },
   { name: 'small-each-nl', language: 'nl', layouts: SMALL, prepare: `${WIDE_B} for (let step = 0; step < 4; step += 1) app.model.next();` },

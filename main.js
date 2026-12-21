@@ -76,6 +76,9 @@ async function start() {
   const link = await takeLink(library);
 
   const box = createStageBox();
+  // One worker for the meshes and the files, started when the first of them is asked for.
+  let engine = null;
+  const meshes = () => (engine ??= createMeshClient({ library }));
   const canvas = document.createElement('canvas');
   canvas.id = 'stage';
   canvas.tabIndex = 0;
@@ -99,6 +102,7 @@ async function start() {
       : returning && saved.corrected ? words.t('message.corrected.saved') : null,
     link,
     layout: layoutNow,
+    stl: (ring) => meshes().stl(ring),
   });
   Object.assign(app, { library, store, model, share });
   prices.start();
@@ -115,7 +119,7 @@ async function start() {
   const { createStage } = await stageModule;
   // ?light=one-tent shows the experiment of section 17, for the review pictures only.
   const light = new URLSearchParams(location.search).get('light');
-  const stage = createStage({ canvas, library, scene, meshes: createMeshClient({ library }), light });
+  const stage = createStage({ canvas, library, scene, meshes: meshes(), light });
   app.stage = stage;
   const ready = new Promise((done) => { stage.on('ready', done); });
   stage.on('error', (error) => console.error(error));

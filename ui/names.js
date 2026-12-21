@@ -1,11 +1,12 @@
 // The names of the rings (design document, section 3.5 "Names", D43): optional and never asked
-// for. "Add names" opens a field per ring; a ring that has a name shows them at once.
+// for. "Add names" opens a field per ring; a ring that has a name shows them at once. On Done
+// the fields stand open under a line of their own, with the ring they are for inside them.
 
 import { cutName } from '../core/fields.js';
 import { el, icon, setAttribute, setText } from './dom.js';
 
-/** @param {{model: object}} options ui/model.js */
-export function createNames({ model }) {
+/** @param {{model: object, onSheet?: boolean}} options ui/model.js; `onSheet` for the fields of Done */
+export function createNames({ model, onSheet = false }) {
   const { library, words } = model;
   const text = el('span');
   const button = el('button.add-names', { on: { click: () => { asked = true; model.refresh(); fields[model.ringInHand()].input.focus(); } } }, icon('pencil'), text);
@@ -44,7 +45,10 @@ export function createNames({ model }) {
       input,
       element: el('label.name-field', {}, label, input),
       update() {
-        setText(label, words.t(model.ringCount() > 1 ? `ring.${'ab'[ring]}` : 'each.name'));
+        const text = words.t(model.ringCount() > 1 ? `ring.${'ab'[ring]}` : 'each.name');
+        setText(label, text);
+        label.classList.toggle('unseen', onSheet);
+        setAttribute(input, 'placeholder', onSheet ? text : null);
         const name = model.design().rings[ring]?.name ?? '';
         if (!typing && input.value !== name) input.value = name;
       },
@@ -58,7 +62,7 @@ export function createNames({ model }) {
     fields: box,
     update() {
       const { rings } = model.design();
-      const open = asked || rings.some((ring) => ring.name);
+      const open = onSheet || asked || rings.some((ring) => ring.name);
       setText(text, words.tn('each.add-names', rings.length));
       button.hidden = open;
       box.hidden = !open;

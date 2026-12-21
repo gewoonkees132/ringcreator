@@ -243,6 +243,12 @@ export function createEach({ model, ways }) {
       next.update();
     },
 
+    /** Brings the size block in sight, whatever stood open. */
+    openSize() {
+      choose('size');
+      block.element.scrollIntoView({ block: 'nearest' });
+    },
+
     shown() {
       if (picked === 'profile' && model.tuning() === null) {
         cards.draw();

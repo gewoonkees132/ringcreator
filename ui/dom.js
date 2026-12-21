@@ -59,6 +59,8 @@ const ICONS = {
   redo: { box: 24, parts: [path('M15.5 5.5l4 4-4 4'), path('M19.5 9.5h-9a5.25 5.25 0 0 0 0 10.5h3')] },
   share: { box: 24, parts: [path('M12 14.5V4'), path('M8 8l4-4 4 4'), path('M5 12.5v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5')] },
   more: { box: 24, parts: [circle(5.5, 12, 1.3, DOT), circle(12, 12, 1.3, DOT), circle(18.5, 12, 1.3, DOT)] },
+  copy: { box: 24, parts: [['rect', { x: 9, y: 9, width: 11, height: 11, rx: 2 }], path('M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3')] },
+  download: { box: 24, parts: [path('M12 4.5V15'), path('M7.8 11 12 15.2 16.2 11'), path('M5.5 19.5h13')] },
   arrow: { box: 16, parts: [path('M3 8h10M9 4l4 4-4 4')] },
   back: { box: 16, parts: [path('M10 3.5 5.5 8l4.5 4.5')] },
   close: { box: 24, parts: [path('M6.5 6.5l11 11M17.5 6.5l-11 11')] },

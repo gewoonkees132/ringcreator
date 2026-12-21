@@ -1,5 +1,6 @@
 /* Ringcreator on paper. `data-print` on the body names the sheet that prints: "size" is the
-   sizing sheet (ui/sizesheet.js), while its page of "Find my size" stands open. */
+   sizing sheet (ui/sizesheet.js), while its page of "Find my size" stands open; "jeweller" is
+   the sheet for the jeweller (ui/sheet.js), on Done. */
 
 @page { size: A4 portrait; margin: 0; }
 
@@ -7,6 +8,7 @@ html:has(body[data-print]), body[data-print] { height: auto; background: none; o
 body[data-print] { display: block; }
 body[data-print] > * { display: none !important; }
 body[data-print='size'] > .sizesheet { display: block !important; }
+body[data-print='jeweller'] > .jeweller { display: flex !important; }
 
 /* One A4 page. A hair lower than the paper, so that rounding never makes a second one. */
 .paper { position: relative; width: 210mm; height: 296.8mm; overflow: hidden; color: #22201D; background: #fff; font-size: 3.1mm; line-height: 1.42; }
@@ -38,3 +40,71 @@ body[data-print='size'] > .sizesheet { display: block !important; }
 .sheet-line { left: 124mm; top: 97.8mm; color: #2F4A78; }
 .sheet-strip { left: 20mm; top: 238mm; width: 170mm; color: #5C5853; }
 .sheet-promise { left: 20mm; top: 262mm; width: 170mm; padding-top: 3.6mm; border-top: .3mm solid #22201D; }
+
+/* ── The sheet for the jeweller ───────────────────────────────────────────── */
+
+/* What is left of the page goes to the rows and to the room above the foot, so that a full
+   sheet and a short one both look whole. */
+.jeweller { flex-direction: column; padding: 11mm 15mm 9mm; font-size: 2.75mm; line-height: 1.36; font-feature-settings: normal; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.jeweller :is(h1, h2, p, ol) { margin: 0; }
+.jeweller header { display: flex; justify-content: space-between; align-items: flex-end; padding-bottom: 2.6mm; border-bottom: .3mm solid #22201D; }
+.sheet-logo { display: flex; align-items: center; gap: 1.6mm; font-weight: 600; font-size: 2.9mm; color: #5C5853; }
+.sheet-logo .icon { width: 4.6mm; height: 4.6mm; color: #22201D; }
+.jeweller h1 { margin-top: 3mm; font-size: 6mm; line-height: 1.17; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.jeweller .sheet-about { margin-top: 1mm; color: #5C5853; }
+.sheet-pair { flex: none; width: 38mm; height: 20mm; }
+.sheet-pair canvas { display: block; width: 100%; height: 100%; }
+
+.sheet-rings { flex: 2 0 auto; margin-top: 4mm; display: grid; grid-template: repeat(5, max-content) repeat(9, auto) / 86mm 86mm; gap: 0 8mm; position: relative; }
+.sheet-rings::before { content: ''; position: absolute; left: 90mm; top: 0; bottom: 0; border-left: .2mm solid #DAD6CF; }
+.sheet-rings.one { grid-template-columns: 86mm; justify-content: center; }
+.sheet-rings.one::before { display: none; }
+/* The head, two drawings with a caption each and nine rows: both rings share the lines. */
+.sheet-ring { display: grid; grid-row: span 14; grid-template: subgrid / 86mm; }
+.sheet-ring :is(table, tbody) { display: contents; }
+.sheet-ring tr { display: grid; grid-template-columns: 23mm 1fr; align-items: center; border-bottom: .15mm solid #DAD6CF; }
+.sheet-ring tr:first-child { margin-top: 2.4mm; border-top: .3mm solid #22201D; }
+.sheet-ring-head { display: flex; align-items: baseline; gap: 2mm; margin-bottom: 1.6mm; white-space: nowrap; }
+.sheet-letter, .jeweller h2 { font-size: 2.4mm; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #2F4A78; }
+.sheet-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 3.8mm; font-weight: 600; line-height: 4.6mm; }
+.sheet-shape { margin-left: auto; color: #5C5853; }
+.sheet-views { position: relative; }
+.sheet-views canvas { position: absolute; }
+.sheet-section { margin-top: 3mm; }
+.sheet-section .sheet-drawing, .sheet-true .sheet-drawing { position: static; display: block; }
+.sheet-caption { display: flex; justify-content: space-between; gap: 3mm; margin-top: .8mm; font-size: 2.4mm; color: #5C5853; }
+
+.jeweller .sheet-drawing { overflow: visible; }
+.jeweller .sheet-drawing line, .jeweller .sheet-drawing .size { stroke-width: .22; }
+.jeweller .sheet-drawing line.help { stroke-width: .12; opacity: .7; }
+.jeweller .sheet-drawing .arrow { fill: #2F4A78; stroke: none; }
+.jeweller .sheet-drawing .face { stroke-width: .32; }
+.jeweller .sheet-drawing .hatch { stroke-width: .12; opacity: .75; }
+.jeweller .sheet-drawing .true-size { stroke-width: .2; }
+.jeweller .sheet-drawing .true-line { stroke: #22201D; }
+.jeweller .sheet-drawing text { font-size: 2.5px; fill: #2F4A78; }
+.jeweller .sheet-drawing text.value { font-size: 2.9px; font-weight: 600; }
+.jeweller .sheet-drawing text.quiet { fill: #5C5853; }
+.jeweller .sheet-drawing .strong { font-weight: 600; }
+
+.jeweller :is(th, td) { padding: .85mm 0; text-align: left; font-weight: 400; }
+.jeweller th { color: #5C5853; }
+.jeweller td b { font-weight: 600; }
+.jeweller td b.plain { font-weight: 400; }
+.jeweller td :is(span, div) { color: #5C5853; }
+.jeweller td .sheet-systems { color: #22201D; }
+.jeweller .dot { display: inline-block; width: 1.5mm; height: 1.5mm; margin-left: 1.4mm; border-radius: 50%; background: #2F4A78; vertical-align: .1mm; }
+.sheet-dot { flex: 3 0 auto; padding-top: 1.6mm; font-size: 2.5mm; color: #5C5853; }
+.jeweller .sheet-dot .dot { margin: 0 .4mm 0 0; }
+
+.jeweller footer { margin-top: 3mm; display: flex; gap: 6mm; padding-top: 2.6mm; border-top: .3mm solid #22201D; font-size: 2.5mm; line-height: 1.4; }
+.jeweller h2 { margin-bottom: 1.4mm; line-height: 1.25; }
+.sheet-notes { flex: 1; min-width: 0; }
+.jeweller .sheet-notes ol { padding-left: 3.6mm; }
+.sheet-notes li + li { margin-top: .6mm; }
+.sheet-notes b { font-weight: 600; overflow-wrap: anywhere; }
+.sheet-true { flex: none; width: 52mm; }
+.sheet-open { flex: none; width: 28mm; }
+.jeweller :is(.sheet-true, .sheet-open) p { margin-top: .8mm; font-size: 2.4mm; color: #5C5853; }
+/* The clear margin of the code reaches out, so that the code itself lines up with the words. */
+.sheet-code svg { display: block; margin: -1.2mm -1.6mm; }
