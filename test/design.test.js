@@ -378,6 +378,13 @@ test('folding in leaves ring B the own value it already has', () => {
   assert.equal('own' in result.design.rings[1], false);
 });
 
+test('an own value on ring A that equals the base is simply dropped, and ring B gets nothing', () => {
+  const result = clean(withChange((doc) => { doc.rings[0].own = { width: 4, metal: 'gold-yellow-14k' }; }));
+  assert.equal(writeDesign(result.design), CLASSIC);
+  assert.deepEqual(corrections(result), []);
+  assert.deepEqual(codes(tidyings(result)), ['own-equal rings[0].own.width', 'own-equal rings[0].own.metal']);
+});
+
 test('on a single ring, own values simply become the base', () => {
   const result = clean(withChange((doc) => { doc.rings.pop(); doc.rings[0].own = { width: 6, finish: 'matte' }; }));
   assert.equal(result.design.base.width, 6);

@@ -1,0 +1,109 @@
+// The rules (design document, section 15, the table of levels; D56).
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { loadLibrary, copyOf } from './helpers/library.js';
+import { firstDesign } from '../core/design.js';
+import { applyOperation } from '../core/ops.js';
+import { checkDesign } from '../core/rules.js';
+
+const library = loadLibrary();
+const pair = () => firstDesign(library);
+const after = (design, ...steps) => steps.reduce((d, [name, args]) => applyOperation(d, name, args, library).design, design);
+const check = (design) => checkDesign(design, library);
+const at = (findings, level) => findings.filter((finding) => finding.level === level);
+const lines = (findings) => findings.map((f) => `${f.level} ${f.code} ring ${f.ring} ${f.property}`);
+
+test('the Classic pair has nothing against it but two sizes that are not measured', () => {
+  assert.deepEqual(check(pair()), [
+    { level: 'note', code: 'size-not-measured', ring: 0, property: 'size' },
+    { level: 'note', code: 'size-not-measured', ring: 1, property: 'size' },
+  ]);
+});
+
+test('a measured size has no note', () => {
+  const design = after(pair(), ['setSize', { ring: 0, diameter: 17.25, method: 'ruler' }], ['setSize', { ring: 1, diameter: 20, method: 'known' }]);
+  assert.deepEqual(check(design), []);
+  assert.deepEqual(check(firstDesign(library, 1)).map((f) => f.ring), [0]);
+});
+
+test('warning: a thickness under 1.5 mm, in every metal (D56)', () => {
+  for (const metal of library.metals.map((m) => m.id)) {
+    const thin = after(pair(), ['setMetal', { metal }], ['setThickness', { thickness: 1.4 }]);
+    assert.deepEqual(lines(at(check(thin), 'warning')), ['warning thin ring 0 thickness', 'warning thin ring 1 thickness'], metal);
+    const enough = after(pair(), ['setMetal', { metal }], ['setThickness', { thickness: 1.5 }]);
+    assert.deepEqual(at(check(enough), 'warning'), [], metal);
+  }
+});
+
+test('a finding names the ring it is about', () => {
+  // Ring B alone is thin, wide and silver.
+  const design = after(pair(),
+    ['overrideRing', { ring: 1, property: 'thickness', value: 1.2 }],
+    ['overrideRing', { ring: 1, property: 'width', value: 7 }],
+    ['overrideRing', { ring: 1, property: 'metal', value: 'silver-925' }]);
+  const findings = check(design).filter((f) => f.code !== 'size-not-measured');
+  assert.deepEqual(lines(findings), ['warning thin ring 1 thickness', 'note wide-ring ring 1 width', 'note silver-soft ring 1 metal']);
+});
+
+test('note: a wide ring sits tighter, from 6 mm', () => {
+  const codes = (width) => check(after(pair(), ['setWidth', { width }])).map((f) => f.code);
+  assert.ok(!codes(5.9).includes('wide-ring'));
+  assert.ok(codes(6).includes('wide-ring'));
+  assert.ok(codes(10).includes('wide-ring'));
+});
+
+test('note: silver is soft and darkens, white gold\'s plating wears', () => {
+  const noteFor = (metal) => at(check(after(pair(), ['setMetal', { metal }])), 'note').filter((f) => f.property === 'metal').map((f) => `${f.code} ${f.ring}`);
+  assert.deepEqual(noteFor('silver-925'), ['silver-soft 0', 'silver-soft 1']);
+  assert.deepEqual(noteFor('gold-white-14k'), ['plating-wears 0', 'plating-wears 1']);
+  assert.deepEqual(noteFor('gold-white-18k'), ['plating-wears 0', 'plating-wears 1']);
+  for (const metal of ['gold-yellow-14k', 'gold-yellow-18k', 'gold-rose-14k', 'gold-rose-18k', 'platinum-950']) assert.deepEqual(noteFor(metal), []);
+});
+
+test('block: what cannot be made, should it ever reach a design', () => {
+  // The operations and the cleaner never store such a value (D91); the rule is the net under them.
+  const impossible = copyOf(after(pair(), ['overrideRing', { ring: 1, property: 'width', value: 5 }]));
+  impossible.base.width = 1.4;
+  impossible.base.thickness = 3.1;
+  impossible.base.profile.dome = 0.6; // court: 0.20–0.55
+  impossible.rings[0].size.diameter = 13.9;
+  impossible.rings[0].name = 'x'.repeat(25);
+  impossible.rings[1].own.width = 10.1;
+  impossible.rings[1].size.diameter = 24.1;
+  assert.deepEqual(lines(at(check(impossible), 'block')), [
+    'block width-min ring 0 width', 'block thickness-max ring 0 thickness', 'block tuning-max ring 0 dome',
+    'block size-min ring 0 size', 'block name-long ring 0 name',
+    'block width-max ring 1 width', 'block thickness-max ring 1 thickness', 'block tuning-max ring 1 dome',
+    'block size-max ring 1 size',
+  ]);
+  const thin = copyOf(pair());
+  thin.base.thickness = 0.7;
+  thin.base.profile.inside = 0.05; // court: 0.10–0.35
+  assert.deepEqual(lines(at(check(thin), 'block')), [
+    'block thickness-min ring 0 thickness', 'block tuning-min ring 0 inside',
+    'block thickness-min ring 1 thickness', 'block tuning-min ring 1 inside',
+  ]);
+});
+
+test('the ends of every range are allowed', () => {
+  const design = after(pair(), ['setWidth', { width: 1.5 }], ['setThickness', { thickness: 3 }], ['tuneProfile', { dome: 0.55, inside: 0.1, edge: 1 }],
+    ['setSize', { ring: 0, diameter: 14, method: 'known' }], ['setSize', { ring: 1, diameter: 24, method: 'known' }], ['setName', { ring: 0, name: 'x'.repeat(24) }]);
+  assert.deepEqual(at(check(design), 'block'), []);
+});
+
+test('the thresholds are the library\'s', () => {
+  const tuned = copyOf(library);
+  tuned.rules.thickness.warnBelow = 1.8;
+  tuned.rules.wideRingFrom = 4;
+  const codes = checkDesign(pair(), tuned).map((f) => f.code);
+  assert.ok(codes.includes('thin') && codes.includes('wide-ring'));
+});
+
+test('findings come by ring, and within a ring block before warning before note', () => {
+  const design = after(pair(), ['setThickness', { thickness: 1 }], ['setWidth', { width: 8 }], ['setMetal', { metal: 'silver-925' }]);
+  assert.deepEqual(lines(check(design)), [
+    'warning thin ring 0 thickness', 'note wide-ring ring 0 width', 'note silver-soft ring 0 metal', 'note size-not-measured ring 0 size',
+    'warning thin ring 1 thickness', 'note wide-ring ring 1 width', 'note silver-soft ring 1 metal', 'note size-not-measured ring 1 size',
+  ]);
+});
