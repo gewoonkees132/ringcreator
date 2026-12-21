@@ -1,0 +1,27 @@
+// The settings of the one Cloudflare Worker (design document, section 19). Cloudflare runs
+// `npx wrangler@4 deploy` in this folder on every push to main (D82).
+// The keys were checked against Cloudflare's documentation on 21 December 2026.
+// Keep every comment on a line of its own: test/server.test.js reads this file that way.
+{
+  // The same name as the Worker in Cloudflare's dashboard, or the deploy fails.
+  "name": "ringcreator",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    // The app is the repository root, less what .assetsignore there leaves out. Cloudflare
+    // serves those files without running the Worker, with the headers of _headers.
+    "directory": "..",
+    "binding": "ASSETS",
+    // Under /api/ the Worker answers, whatever files there are.
+    "run_worker_first": ["/api/*"]
+  },
+  // No request is logged or traced, whatever the dashboard's default is (D78).
+  // `enabled` is short for logs.enabled only, so the traces are turned off by name.
+  "observability": {
+    "enabled": false,
+    "logs": { "enabled": false, "invocation_logs": false },
+    "traces": { "enabled": false }
+  }
+  // Build step 7a adds the price store (the KV binding PRICES, without an id) and the two
+  // times a day at which the prices are fetched (D104).
+}
