@@ -38,6 +38,17 @@ const PROP = (ring, property) => `
   const chips = document.querySelectorAll('.each > .panel-body > .picks .pick');
   if (chips.length && chips[0].offsetParent) chips[at].click(); else document.querySelectorAll('.each .prop-head')[at - 1]?.click();
 `;
+// Find my size: opens the list for a ring, and with a way the page of it, by presses.
+const FIND = (ring, way) => `
+  app.model.setFront(${ring});
+  document.querySelector('.size-block .find').click();
+  ${way ? `document.querySelectorAll('.way-item')[${['known', 'screen', 'ruler', 'print'].indexOf(way)}].click();` : ''}
+`;
+const TYPE = (selector, ...values) => values.map((value, at) => `
+  { const field = document.querySelectorAll('${selector}')[${at}]; field.value = '${value}'; field.dispatchEvent(new Event('input', { bubbles: true })); }
+`).join('');
+// The screen set up at so many pixels to the millimetre: the review phone has 6.18, a laptop about 4.5.
+const SCREEN = (pixels) => `app.model.setScreen(${pixels});`;
 // The pair of the design document's example with names; and a ring B that differs in all but its sizes.
 const NAMES = change(['overrideRing', { ring: 1, property: 'width', value: 5 }], ['setName', { ring: 0, name: 'Sam' }], ['setName', { ring: 1, name: 'Robin' }]);
 const FLAT_B = change(
@@ -109,6 +120,29 @@ export const SHOTS = [
   { name: 'only-metal-nl', language: 'nl', prepare: `${FLAT_B} ${GO(3)}` },
   { name: 'small-ring-nl', language: 'nl', layouts: SMALL, prepare: `${NAMES} ${GO(4)} ${PROP(1, 'width')}` },
   { name: 'small-ring-shape', layouts: SMALL, prepare: `${FLAT_B} ${GO(4)} ${PROP(0, 'shape')}` },
+  // Ring size (build step 6b).
+  { name: 'size-list', prepare: `${GO(4)} ${FIND(0)}` },
+  { name: 'size-list-nl', language: 'nl', prepare: `${NAMES} ${GO(4)} ${FIND(1)}` },
+  { name: 'size-known', prepare: `${GO(4)} ${FIND(0, 'known')}` },
+  { name: 'size-known-over-nl', language: 'nl', prepare: `${GO(4)} app.model.setSystem('uk'); ${FIND(1, 'known')} document.querySelectorAll('.way .segment')[0].click(); ${TYPE('.way .number', '26')}` },
+  { name: 'size-setup', prepare: `${GO(4)} ${FIND(0, 'screen')}` },
+  { name: 'size-setup-nl', language: 'nl', prepare: `${GO(4)} ${FIND(0, 'screen')}` },
+  { name: 'size-ring', prepare: `${GO(4)} ${SCREEN(6.18)} ${FIND(0, 'screen')}` },
+  { name: 'size-ring-nl', language: 'nl', prepare: `${GO(4)} ${SCREEN(6.18)} ${FIND(1, 'screen')}` },
+  { name: 'size-ruler', prepare: `${GO(4)} ${FIND(0, 'ruler')} ${TYPE('.reading', '17.4', '17.8')}` },
+  { name: 'size-ruler-differ-nl', language: 'nl', prepare: `${GO(4)} ${FIND(0, 'ruler')} ${TYPE('.reading', '17', '18,5')}` },
+  { name: 'size-print', prepare: `${GO(4)} ${FIND(0, 'print')}` },
+  { name: 'size-print-nl', language: 'nl', prepare: `${GO(4)} ${FIND(0, 'print')}` },
+  { name: 'size-measured-nl', language: 'nl', prepare: `${GO(4)} ${change(['setSize', { ring: 0, diameter: 17.25, method: 'screen' }])}` },
+  { name: 'real-pair', prepare: `${SCREEN(4.5)} app.model.toggleReal();` },
+  { name: 'real-phone-nl', language: 'nl', prepare: `${SCREEN(6.18)} ${WIDE_B} ${GO(4)} app.model.toggleReal();` },
+  { name: 'real-one', prepare: `${SCREEN(6.18)} ${change(['setRingCount', { count: 1 }])} app.model.toggleReal();` },
+  { name: 'small-size-block', layouts: SMALL, prepare: `app.model.setSystem('us'); ${GO(4)}` },
+  { name: 'small-size-list-nl', language: 'nl', layouts: SMALL, prepare: `${GO(4)} ${FIND(0)}` },
+  { name: 'small-size-known-nl', language: 'nl', layouts: SMALL, prepare: `${GO(4)} ${FIND(0, 'known')}` },
+  { name: 'small-size-setup-nl', language: 'nl', layouts: SMALL, prepare: `${GO(4)} ${FIND(0, 'screen')}` },
+  { name: 'small-size-ring-nl', language: 'nl', layouts: SMALL, prepare: `${GO(4)} ${SCREEN(6)} ${FIND(0, 'screen')}` },
+  { name: 'small-real-nl', language: 'nl', layouts: SMALL, prepare: `${SCREEN(6)} app.model.toggleReal();` },
   { name: 'step-done-nl', language: 'nl', prepare: `${WIDE_B} for (let step = 0; step < 5; step += 1) app.model.next();` },
   { name: 'start-cut-open', prepare: 'app.model.toggleCut();' },
   { name: 'small-start-nl', language: 'nl', layouts: SMALL, prepare: '' },
