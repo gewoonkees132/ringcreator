@@ -13,7 +13,7 @@ import { standardProfile } from '../core/library.js';
 import {
   fill, formatNumber, formatMm, formatShort, formatDiameter, formatRounding, formatGrams, formatEuro, formatDate,
   ringName, metalName, railLines, designCardLine, designCardLines, doneLines, otherRingLine, readerSentence,
-  linkCardLines, alsoLine, undoLine, redoLine, feelSentence,
+  linkCardLines, alsoLine, undoLine, redoLine, feelSentence, onlyLine,
 } from '../core/describe.js';
 
 const words = (language) => JSON.parse(readFileSync(new URL(`../i18n/${language}.json`, import.meta.url), 'utf8'));
@@ -275,6 +275,48 @@ test('with names: "Sam\'s ring: 4.0 mm wide", "De ring van Sam: 4,0 mm breed" (s
   const sam = named(pair, 0, 'Sam');
   assert.equal(otherRingLine(sam, 0, 'width', library, en), "Sam's ring: 4.0 mm wide");
   assert.equal(otherRingLine(sam, 0, 'width', library, nl), 'De ring van Sam: 4,0 mm breed');
+});
+
+test('a shape that differs in its fine-tuning only says so, not the name both rings have (section 13)', () => {
+  assert.equal(otherRingLine(tunedB, 0, 'profile', library, en), 'Ring A: shape fine-tuned differently');
+  assert.equal(otherRingLine(tunedB, 1, 'profile', library, nl), 'Ring B: vorm anders verfijnd');
+});
+
+// ── A shared control that changes ring A only (sections 3.5 and 13) ─────────
+
+const line = (design, property, control, language = en) => {
+  const { text, action } = onlyLine(design, property, control, library, language);
+  return `${text} ${action}`;
+};
+
+test('ring B has its own value: the line says it, and which ring the control changes', () => {
+  assert.equal(line(everything, 'width', 'slider'), 'Ring B has its own width: 5.0 mm. This slider changes ring A. Make them the same');
+  assert.equal(line(everything, 'width', 'slider', nl), 'Ring B heeft een eigen breedte: 5,0 mm. Deze schuifregelaar verandert ring A. Maak ze gelijk');
+  assert.equal(line(everything, 'thickness', 'slider'), 'Ring B has its own thickness: 2.0 mm. This slider changes ring A. Make them the same');
+  assert.equal(line(everything, 'profile', 'cards'), 'Ring B has its own shape: Flat. These cards change ring A. Make them the same');
+  assert.equal(line(everything, 'profile', 'sliders'), 'Ring B has its own shape: Flat. These sliders change ring A. Make them the same');
+  assert.equal(line(tunedB, 'profile', 'cards'), 'Ring B has its own fine-tuning of this shape. These cards change ring A. Make them the same');
+  assert.equal(line(everything, 'metal', 'rows'), 'Ring B has its own metal: platinum. These rows change ring A. Make them the same');
+  assert.equal(line(everything, 'finish', 'switch', nl), 'Ring B heeft een eigen afwerking: mat. Deze schakelaar verandert ring A. Maak ze gelijk');
+  assert.equal(onlyLine(everything, 'width', 'slider', library, en).differs, true);
+});
+
+test('ring A has come to ring B\'s value: the control still changes ring A only', () => {
+  // Ring A is brought to 5.0 mm by hand, so the rings are the same (D84).
+  const met = apply(pair, 'overrideRing', { ring: 0, property: 'width', value: 5 });
+  assert.equal(line(met, 'width', 'slider'), 'Both rings are 5.0 mm wide now. This slider still changes ring A only. Change both');
+  assert.equal(line(met, 'width', 'slider', nl), 'Beide ringen zijn nu 5,0 mm breed. Deze schuifregelaar verandert nog steeds alleen ring A. Beide veranderen');
+  assert.equal(onlyLine(met, 'width', 'slider', library, en).differs, false);
+  assert.equal(line(classic, 'thickness', 'slider'), 'Both rings are 1.7 mm thick now. This slider still changes ring A only. Change both');
+  assert.equal(line(classic, 'profile', 'cards'), 'Both rings have the same shape now. These cards still change ring A only. Change both');
+  assert.equal(line(classic, 'metal', 'rows'), 'Both rings are the same metal now. These rows still change ring A only. Change both');
+  assert.equal(line(classic, 'finish', 'switch'), 'Both rings have the same finish now. This switch still changes ring A only. Change both');
+});
+
+test('with names: "Robin\'s ring has its own width: 5.0 mm. This slider changes Sam\'s ring."', () => {
+  const both = named(named(pair, 0, 'Sam'), 1, 'Robin');
+  assert.equal(onlyLine(both, 'width', 'slider', library, en).text, "Robin's ring has its own width: 5.0 mm. This slider changes Sam's ring.");
+  assert.equal(onlyLine(both, 'width', 'slider', library, nl).text, 'De ring van Robin heeft een eigen breedte: 5,0 mm. Deze schuifregelaar verandert de ring van Sam.');
 });
 
 // ── The screen-reader sentence (sections 11 and 13) ─────────────────────────

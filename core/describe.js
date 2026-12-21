@@ -296,10 +296,45 @@ export function otherRingLine(design, index, property, library, words) {
   const name = ringName(design, index, words, 'start');
   if (property === 'width') return say(words, 'each.other.width', { ring: name, width: formatMm(ring.width, words) });
   if (property === 'thickness') return say(words, 'each.other.thickness', { ring: name, thickness: formatMm(ring.thickness, words) });
-  if (property === 'profile') return say(words, 'each.other.shape', { ring: name, shape: shapeName(ring.profile, words) });
+  // With the same shape in both, its name would say nothing about what differs.
+  if (property === 'profile') {
+    const shape = fineTuningOnly(design) ? word(words, 'line.tuning-differs') : shapeName(ring.profile, words);
+    return say(words, 'each.other.shape', { ring: name, shape });
+  }
   if (property === 'metal') return say(words, 'each.other.metal', { ring: name, metal: metalName(ring.metal, library, words) });
   if (property === 'finish') return say(words, 'each.other.finish', { ring: name, finish: finishName(ring.finish, words) });
   throw new RangeError(`Unknown property: ${property}`);
+}
+
+// ── A shared control that changes ring A only (section 3.5) ──────────────────
+
+/**
+ * What Shape, Width or Metal says above a control that opened on a value of ring B's own:
+ * "Ring B has its own width: 5.0 mm. This slider changes ring A.", and once ring A has come
+ * to that value "Both rings are 5.0 mm wide now. This slider still changes ring A only."
+ * @param {'width'|'thickness'|'profile'|'metal'|'finish'} property
+ * @param {'slider'|'cards'|'sliders'|'rows'|'switch'} control
+ * @returns {{differs: boolean, text: string, action: string}} `action` is the button's text:
+ *   "Make them the same" or "Change both"
+ */
+export function onlyLine(design, property, control, library, words) {
+  const ring = ringDesign(design, 1);
+  const differs = ownProperties(design).includes(property);
+  const key = property !== 'profile' ? property : differs && fineTuningOnly(design) ? 'tuning' : 'shape';
+  const values = {
+    ring: ringName(design, 1, words, 'start'),
+    width: formatMm(ring.width, words),
+    thickness: formatMm(ring.thickness, words),
+    shape: shapeName(ring.profile, words),
+    metal: metalName(ring.metal, library, words),
+    finish: finishName(ring.finish, words),
+  };
+  const other = { other: ringName(design, 0, words, 'inline') };
+  return {
+    differs,
+    text: `${say(words, `each.${differs ? 'own' : 'now'}.${key}`, values)} ${say(words, `each.${differs ? 'changes' : 'still'}.${control}`, other)}`,
+    action: word(words, differs ? 'each.own.action' : 'each.now.action'),
+  };
 }
 
 // ── Screen readers (section 11) ─────────────────────────────────────────────

@@ -11,6 +11,7 @@ import {
   recommendedWidth,
   recommendedWidthForSize,
   sameLookWidth,
+  sameLookOffer,
   recommendedTuning,
   tuningCap,
   widthClass,
@@ -217,4 +218,18 @@ test('tuningCap: null where the whole slider can be used', () => {
   // Edges is no curve, and a value the shape does not use has no slider.
   assert.equal(tuningCap('court', 'edge', 1.5, 3, library), null);
   assert.equal(tuningCap('flat', 'dome', 1.5, 3, library), null);
+});
+
+test('sameLookOffer: the examples of section 3.5', () => {
+  // On the larger ring: 4.0 mm on 17.5 mm; on 20.0 mm that is 4.0 × 20 / 17.5 = 4.57, so 4.5.
+  assert.deepEqual(sameLookOffer({ width: 5, diameter: 20 }, { width: 4, diameter: 17.5 }, library), { width: 4.5, hand: 'larger' });
+  // On the smaller ring: 5.0 mm on 20.0 mm; on 17.5 mm that is 5.0 × 17.5 / 20 = 4.375, so 4.5.
+  assert.deepEqual(sameLookOffer({ width: 4, diameter: 17.5 }, { width: 5, diameter: 20 }, library), { width: 4.5, hand: 'smaller' });
+});
+
+test('sameLookOffer: nothing to offer where the sizes are the same, or the ring has that width', () => {
+  assert.equal(sameLookOffer({ width: 5, diameter: 20 }, { width: 4, diameter: 20 }, library), null);
+  assert.equal(sameLookOffer({ width: 4.5, diameter: 20 }, { width: 4, diameter: 17.5 }, library), null);
+  // 10.0 × 20 / 17.5 = 11.4, kept at the widest that can be made: the width it has already.
+  assert.equal(sameLookOffer({ width: 10, diameter: 20 }, { width: 10, diameter: 17.5 }, library), null);
 });

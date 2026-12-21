@@ -114,6 +114,19 @@ export function sameLookWidth(width, diameterFrom, diameterTo, library) {
 }
 
 /**
+ * The width to offer a ring for the same look as the other one (section 3.5, D79).
+ * @param {{width: number, diameter: number}} ring the ring in hand
+ * @param {{width: number, diameter: number}} other
+ * @returns {{width: number, hand: 'larger'|'smaller'} | null} null where the sizes are the
+ *   same or the ring has that width already
+ */
+export function sameLookOffer(ring, other, library) {
+  if (ring.diameter === other.diameter) return null;
+  const width = sameLookWidth(other.width, other.diameter, ring.diameter, library);
+  return width === ring.width ? null : { width, hand: ring.diameter > other.diameter ? 'larger' : 'smaller' };
+}
+
+/**
  * The recommended band on a fine-tuning slider.
  * @param {'dome'|'inside'|'edge'} part
  * @returns {{min: number, max: number} | null} null when the shape does not use the slider
