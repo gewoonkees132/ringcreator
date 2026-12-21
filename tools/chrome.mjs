@@ -18,8 +18,10 @@ const TIMEOUT = 30_000;
 
 // --use-angle picks the driver of the real GPU, which headless Chrome does not always
 // do by itself. A blocked GPU is used anyway, and where there is none WebGL falls back
-// to software.
+// to software. Without --no-proxy-server, Chrome on Windows looks for a proxy for a
+// second on every fresh page; these tools only open pages of this machine.
 const FLAGS = [
+  '--no-proxy-server',
   '--no-first-run',
   '--no-default-browser-check',
   '--disable-background-networking',

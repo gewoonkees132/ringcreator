@@ -1,0 +1,117 @@
+/* Ringcreator: the styles of the app (design document, sections 2 and 10).
+   Build step 4a holds the tokens, the type and the place of the stage; the frame and
+   the controls follow in step 5. */
+
+/* Inter, served from the site itself (vendor/inter-4.1, SIL Open Font Licence): one
+   variable file for every weight, a second for the wider Latin letters, and the same
+   pair in italic for the jeweller's terms. A file is fetched when a letter of it shows. */
+@font-face {
+  font-family: 'Inter'; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url('vendor/inter-4.1/inter-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Inter'; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url('vendor/inter-4.1/inter-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Inter'; font-style: italic; font-weight: 100 900; font-display: swap;
+  src: url('vendor/inter-4.1/inter-italic-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Inter'; font-style: italic; font-weight: 100 900; font-display: swap;
+  src: url('vendor/inter-4.1/inter-italic-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* The colours of section 10. Drafting blue is the only accent. */
+:root {
+  --tent: #FDFCFA;
+  --paper: #F2F0EC;
+  --paper-2: #E8E5DF;
+  --line: #DAD6CF;
+  --ink: #22201D;
+  --ink-2: #5C5853;
+  --ink-3: #8D8881;
+  --blue: #2F4A78;
+  --blue-wash: #E7ECF4;
+  --amber: #8A5800;
+  --amber-wash: #F6ECD6;
+  --red: #A3271F;
+  --red-wash: #F5E1DE;
+  --cut: #F6F4EF;
+
+  /* The two layouts of section 2. Stacked, the showroom: the rings on top, the controls
+     under the thumb. main.js reads --layout, so the rule stands here only. */
+  --layout: phone;
+  --top-bar: 48px;
+  --stage-left: 0px;
+  --stage-bottom: 64px;
+}
+
+/* Side by side, the guide: the window is 900 px wide or more; or lower than 500 px,
+   wider than it is high and at least 560 px wide (a phone held sideways). */
+@media (min-width: 900px), (max-height: 499.98px) and (orientation: landscape) and (min-width: 560px) {
+  :root {
+    --layout: laptop;
+    --top-bar: 56px;
+    --stage-left: 540px; /* rail 140 px, panel 400 px */
+    --stage-bottom: 0px;
+  }
+}
+/* The same, compact: rail 56 px, panel 300 px. */
+@media (max-height: 499.98px) and (orientation: landscape) and (min-width: 560px) {
+  :root {
+    --top-bar: 48px;
+    --stage-left: 356px;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body { height: 100%; margin: 0; }
+
+body {
+  color: var(--ink);
+  font: 400 13px/1.45 'Inter', system-ui, sans-serif;
+  font-feature-settings: 'tnum' 1;
+  -webkit-font-smoothing: antialiased;
+  /* The backdrop: a soft gradient from the tent in the middle to paper at the edges. */
+  background: var(--paper) radial-gradient(85% 75% at 50% 44%, var(--tent) 0%, #F8F6F3 52%, var(--paper) 100%) fixed;
+  overflow: hidden;
+}
+
+.top {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: var(--top-bar);
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: -0.012em;
+}
+.brand img { width: 26px; height: 26px; }
+
+/* The stage: the canvas is transparent, so the backdrop shows round the rings. */
+.stage {
+  position: fixed;
+  inset: var(--top-bar) 0 var(--stage-bottom) var(--stage-left);
+}
+.stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+@media (min-width: 900px) {
+  .top { padding: 0 24px; }
+}

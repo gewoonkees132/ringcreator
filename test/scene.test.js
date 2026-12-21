@@ -78,7 +78,7 @@ test('shadows, the cut face, motion, quality and slots can be used', () => {
   assert.ok(shadows.falloff > 0 && cut.hatch.every > 0 && cut.hatch.opacity > 0 && cut.hatch.opacity <= 1);
   assert.ok(motion.elevation.min < motion.elevation.max && motion.zoom.min < 1 && motion.zoom.max > 1);
   assert.ok(quality.pixelRatio.least <= quality.pixelRatio.moving && quality.pixelRatio.moving <= quality.pixelRatio.rest);
-  assert.ok(quality.slow.drop > 0 && quality.slow.drop < 1 && Number.isInteger(quality.slow.frames) && Number.isInteger(quality.blend));
+  assert.ok(quality.slow.pause > quality.slow.over && quality.slow.drop > 0 && quality.slow.drop < 1 && Number.isInteger(quality.slow.frames) && Number.isInteger(quality.blend));
   for (const key of ['card', 'stripDesign', 'stripShape', 'metalRow', 'metalCard']) {
     assert.ok(slots[key].length === 2 && slots[key].every((side) => Number.isInteger(side) && side > 0), key);
   }
@@ -173,9 +173,10 @@ test('section 9: moving between views, turning, zoom and the idle sway', () => {
 test('section 17: the quality ramp and the picture slots', () => {
   // "The pixel ratio is the device's, at most 2. While moving it is at most 1.5 …; when the last
   // ten frames took more than 20 ms each on average, it drops by a quarter, to 1 at the least.
-  // … then 8 slightly shifted frames blended." Section 9: "back within 0.3 s of letting go".
+  // … then 8 slightly shifted frames blended." The document gives no `pause`: a frame that comes
+  // more than 250 ms after the one before it was waiting for a hand, not for the graphics card.
   assert.deepEqual(scene.quality, {
-    pixelRatio: { rest: 2, moving: 1.5, least: 1 }, slow: { frames: 10, over: 20, drop: 0.25 }, restWithin: 0.3, blend: 8,
+    pixelRatio: { rest: 2, moving: 1.5, least: 1 }, slow: { frames: 10, over: 20, drop: 0.25, pause: 250 }, blend: 8,
   });
   // "Cards in the panel: about 173 × 72 px. Film-strip cards on a phone: 128 × 70 px for starting
   // designs and 104 × 66 px for shapes. Metal rows: 78 × 70 px. The five metal cards on a phone:

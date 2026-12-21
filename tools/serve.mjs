@@ -56,7 +56,7 @@ const covers = (pattern, path) => (pattern.endsWith('*') ? path.startsWith(patte
  */
 export function serve({ port = 8030 } = {}) {
   const rules = readHeaderRules(readFileSync(join(root, '_headers'), 'utf8'));
-  const server = createServer(async (req, res) => {
+  const answer = async (req, res) => {
     try {
       const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
       let file = normalize(join(root, path));
@@ -73,17 +73,24 @@ export function serve({ port = 8030 } = {}) {
       res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
       res.end('Not found');
     }
-  });
-  return new Promise((done, failed) => {
+  };
+  // This machine only. "localhost" is both 127.0.0.1 and ::1, and a browser that finds
+  // one of them closed waits up to a second before it tries the other: so both are open.
+  const listen = (host, onPort) => new Promise((done, failed) => {
+    const server = createServer(answer);
     server.once('error', failed);
-    server.listen(port, '127.0.0.1', () => {
-      const actual = server.address().port;
-      done({
-        url: `http://localhost:${actual}/`,
-        port: actual,
-        close: () => new Promise((closed) => { server.closeAllConnections(); server.close(() => closed()); }),
-      });
-    });
+    server.listen(onPort, host, () => done(server));
+  });
+  const close = (server) => new Promise((closed) => { server.closeAllConnections(); server.close(() => closed()); });
+  return listen('127.0.0.1', port).then(async (first) => {
+    const actual = first.address().port;
+    // Where there is no ::1, or its port is taken, 127.0.0.1 alone will do.
+    const servers = [first, await listen('::1', actual).catch(() => null)].filter(Boolean);
+    return {
+      url: `http://localhost:${actual}/`,
+      port: actual,
+      close: () => Promise.all(servers.map(close)).then(() => undefined),
+    };
   });
 }
 

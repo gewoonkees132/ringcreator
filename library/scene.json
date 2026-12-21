@@ -49,8 +49,7 @@
   },
   "quality": {
     "pixelRatio": { "rest": 2, "moving": 1.5, "least": 1 },
-    "slow": { "frames": 10, "over": 20, "drop": 0.25 },
-    "restWithin": 0.3,
+    "slow": { "frames": 10, "over": 20, "drop": 0.25, "pause": 250 },
     "blend": 8
   },
   "slots": {
