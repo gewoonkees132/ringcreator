@@ -38,10 +38,12 @@ const wrap = (turn) => turn - 2 * Math.PI * Math.round(turn / (2 * Math.PI));
  *   library: object,
  *   scene: object,
  *   meshes: {mesh: (slot: string, ring: object, detail: 'rest'|'drag', cut?: object) => Promise<object | null>},
- * }} options `scene` is library/scene.json; `meshes` is the worker's client
+ *   light?: string | null,
+ * }} options `scene` is library/scene.json; `meshes` is the worker's client; `light` is
+ *   'one-tent' for the experiment of section 17 (render/occlusion.js), and otherwise the two tents
  * @throws when the browser cannot start WebGL 2
  */
-export function createStage({ canvas, library, scene, meshes }) {
+export function createStage({ canvas, library, scene, meshes, light = null }) {
   const listeners = new Map();
   const emit = (name, detail) => { for (const listener of listeners.get(name) ?? []) listener(detail); };
 
@@ -55,7 +57,9 @@ export function createStage({ canvas, library, scene, meshes }) {
   const keep = scene.views.cut.keep;
   const cutArc = { from: keep[0], to: keep[1] };
   const quality = createQuality(scene.quality, 1);
-  const materials = createMaterials(library, scene);
+  const oneTent = light === 'one-tent';
+  const occlusion = oneTent ? scene.experiment.oneTent.occlusion : null;
+  const materials = createMaterials(library, scene, { oneTent });
   const shadows = createShadows(scene.shadows);
   const cutFaces = createCutFaces(scene.cut);
   let tents = bakeTents(renderer, scene);
@@ -65,8 +69,8 @@ export function createStage({ canvas, library, scene, meshes }) {
 
   const world = new Scene();
   // The live picture, and the rings of the small pictures, which show only while one is made.
-  const rig = createRig({ name: 'stage', materials, shadows, cutFaces, keep });
-  const pictureRig = createRig({ name: 'picture', materials, shadows, cutFaces, keep });
+  const rig = createRig({ name: 'stage', materials, shadows, cutFaces, keep, occlusion });
+  const pictureRig = createRig({ name: 'picture', materials, shadows, cutFaces, keep, occlusion });
   pictureRig.group.visible = false;
   world.add(rig.group, pictureRig.group);
   const cameras = { perspective: new PerspectiveCamera(), parallel: new OrthographicCamera() };

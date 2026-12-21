@@ -30,7 +30,9 @@ async function start() {
   const { scene, library } = await loadData();
   const canvas = document.getElementById('stage');
   const meshes = createMeshClient({ library });
-  const stage = createStage({ canvas, library, scene, meshes });
+  // ?light=one-tent shows the experiment of section 17, for the review pictures only.
+  const light = new URLSearchParams(location.search).get('light');
+  const stage = createStage({ canvas, library, scene, meshes, light });
 
   const fit = () => {
     const { width, height } = canvas.parentElement.getBoundingClientRect();

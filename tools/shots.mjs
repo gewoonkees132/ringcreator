@@ -18,6 +18,7 @@ const change = (...operations) => `
   app.show(design);
 `;
 
+const ONE_TENT = '?light=one-tent';
 const WIDE_B = change(['overrideRing', { ring: 1, property: 'width', value: 5 }]);
 
 const METALS = ['gold-yellow-14k', 'gold-yellow-18k', 'gold-white-14k', 'gold-white-18k', 'gold-rose-14k', 'gold-rose-18k', 'platinum-950', 'silver-925'];
@@ -27,6 +28,7 @@ const DESIGNS = ['classic', 'slim', 'flat', 'soft', 'bold', 'ridge'];
 /**
  * One entry per picture. `prepare` is the body of an async function that runs in the
  * page once the app is ready, with `app` in scope; empty means the page as it opens.
+ * `query` is added to the page's address.
  */
 export const SHOTS = [
   // The page as it opens: the Classic pair.
@@ -54,4 +56,14 @@ export const SHOTS = [
   // Real size, on a screen of 6 pixels to the millimetre.
   { name: 'view-real', prepare: `${WIDE_B} app.stage.setView('real', { pixelsPerMm: 6 });` },
   { name: 'view-real-one', prepare: `${change(['setRingCount', { count: 1 }])} app.stage.setView('real', { pixelsPerMm: 6 });` },
+  // The one-tent experiment of section 17: the pair in every metal, polished and matte, in
+  // one neutral tent with the reflections darkened where the ring faces itself. To be laid
+  // next to the metal- shots, which have the two tents.
+  ...METALS.flatMap((metal) => FINISHES.map((finish) => ({
+    name: `onetent-${metal}-${finish}`,
+    query: ONE_TENT,
+    prepare: change(['setMetal', { metal }], ['setFinish', { finish }]),
+  }))),
+  { name: 'onetent-view-cut', query: ONE_TENT, prepare: "app.stage.setView('cut');" },
+  { name: 'onetent-view-each', query: ONE_TENT, prepare: `${WIDE_B} app.stage.setView('each', { front: 1 });` },
 ];

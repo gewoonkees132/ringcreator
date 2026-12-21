@@ -53,7 +53,7 @@ async function take(browser, url, shot, layout) {
   let failed = false;
   try {
     page = await browser.newPage(LAYOUTS[layout]);
-    await page.goto(url);
+    await page.goto(url + (shot.query ?? ''));
     await page.evaluate(script(shot.prepare));
     await page.screenshot(join(out, `${name}.png`));
     console.log(`${name}.png  ${Date.now() - began} ms`);
