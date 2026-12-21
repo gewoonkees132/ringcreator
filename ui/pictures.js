@@ -65,10 +65,12 @@ export function createPictures({ model, persist, stamp, layout }) {
   return {
     /**
      * What stands in the stage until the live picture is there: the still of the last visit,
-     * or a line drawing of the rings from the front.
+     * the one that ships with the app while the rings are the Classic pair, or a line drawing
+     * of the rings from the front.
+     * @param {HTMLElement | null} shipped the still index.html carries, in the picture for this layout
      * @returns {HTMLElement | SVGElement}
      */
-    standIn() {
+    standIn(shipped) {
       if (kept.still?.key === stillKey()) {
         const image = el('img.stand-in', { src: kept.still.data, alt: '' });
         // The camera fits the frame to the stage in both directions; so does the still.
@@ -77,6 +79,7 @@ export function createPictures({ model, persist, stamp, layout }) {
         image.style.height = share;
         return image;
       }
+      if (shipped && model.restingView() === 'pair' && writeDesign(model.design()) === writeDesign(firstDesign(library))) return shipped;
       return lineDrawing(model.design());
     },
 

@@ -17,11 +17,11 @@ const railText = (line) => (line ?? '').replace(/ (?=[·×]|mm)|(?<=×) /g, '\u0
 /**
  * @param {{
  *   model: object, canvas: HTMLCanvasElement, steps: object[], ways: object, say: (text: string) => void,
- *   share: object, noticeTime: number,
+ *   share: object, no3d: object, noticeTime: number,
  * }} options `steps` are the modules of ui/steps/, in the order of the rail;
- *   `ways` is ui/size/ways.js and `share` is ui/share.js
+ *   `ways` is ui/size/ways.js, `share` is ui/share.js and `no3d` is ui/no3d.js
  */
-export function createFrame({ model, canvas, steps, ways, share, say, noticeTime }) {
+export function createFrame({ model, canvas, steps, ways, share, no3d, say, noticeTime }) {
   const { words } = model;
 
   // ── The top bar ───────────────────────────────────────────────────────────
@@ -75,19 +75,26 @@ export function createFrame({ model, canvas, steps, ways, share, say, noticeTime
   const tools = el('div.tools', {}, cut, real);
   const caption = el('p.caption');
   const heading = el('div.stage-heading');
-  const notice = el('p.notice', { role: 'status' });
+  // The words are a part of their own, so that the button is not read out with them.
+  const noticeText = el('span', { role: 'status' });
+  const noticeClose = el('button.icon-button', { on: { click: () => { standing = null; showNotice(null); } } }, icon('close'));
+  const notice = el('div.notice', {}, noticeText, noticeClose);
   const picture = el('div.picture', {}, canvas);
   const stage = el('section.stage', {}, picture, heading, tools, caption, notice);
   let noticeTimer = 0;
+  let standing = null; // the line that stays until it is closed
 
-  model.onNotice((text) => {
+  function showNotice(text) {
     clearTimeout(noticeTimer);
-    setText(notice, text);
-    notice.classList.add('on');
-    noticeTimer = setTimeout(() => {
-      notice.classList.remove('on');
-      setText(notice, '');
-    }, noticeTime);
+    setText(noticeText, text ?? '');
+    notice.classList.toggle('on', text !== null);
+    noticeClose.hidden = text === null || text !== standing;
+    if (text !== null && text !== standing) noticeTimer = setTimeout(() => showNotice(standing), noticeTime);
+  }
+  noticeClose.hidden = true;
+  model.onNotice((text, { stays = false } = {}) => {
+    if (stays || text === null) standing = text;
+    showNotice(text);
   });
 
   // ── Keys ──────────────────────────────────────────────────────────────────
@@ -104,7 +111,7 @@ export function createFrame({ model, canvas, steps, ways, share, say, noticeTime
     event.preventDefault();
   });
 
-  const elements = [top, rail, panel, stage, about.element, price.details];
+  const elements = [top, no3d.element, rail, panel, stage, about.element, price.details];
   let pill = false;
 
   const frame = {
@@ -122,7 +129,7 @@ export function createFrame({ model, canvas, steps, ways, share, say, noticeTime
       const phone = layout === 'phone';
       // Read and tabbed through in the order it shows: stacked, the rings come before the
       // controls and the steps come last.
-      const order = phone ? [top, stage, panel, rail] : [top, rail, panel, stage];
+      const order = phone ? [top, no3d.element, stage, panel, rail] : [top, no3d.element, rail, panel, stage];
       const parent = top.parentNode;
       if (order.some((element, index) => parent.children[index] !== element)) parent.prepend(...order);
       setAttribute(rail, 'aria-orientation', phone ? 'horizontal' : 'vertical');
@@ -171,7 +178,9 @@ export function createFrame({ model, canvas, steps, ways, share, say, noticeTime
       setText(shareItem, words.t('frame.share'));
       setText(restartItem, words.t('done.restart'));
       setText(aboutItem, words.t('about.title'));
+      setAttribute(noticeClose, 'aria-label', words.t('frame.close'));
       about.update();
+      no3d.update();
       price.update(pill);
 
       for (const [button, key, on] of [[cut, 'frame.cut-open', model.cutOpen()], [real, 'frame.real-size', model.realSize()]]) {
@@ -199,6 +208,23 @@ export function createFrame({ model, canvas, steps, ways, share, say, noticeTime
       for (const { step, line } of tabs) if (model.isReached(step)) setText(line, railText(lines[step]));
       price.update(pill);
       steps.find((step) => step.id === model.step()).update();
+    },
+
+    /**
+     * The browser cannot show the rings, or can again: the message stands in the place of the
+     * steps and the stage. Lines for a moment show there as well.
+     * @param {boolean} on
+     * @param {(() => void) | null} [retry] what "Try again" does, where there is anything to try
+     */
+    setNo3d(on, retry = null) {
+      const was = no3d.isOn();
+      if (on) no3d.show(retry);
+      else no3d.hide();
+      document.body.classList.toggle('no-3d', on);
+      (on ? no3d.element : stage).append(notice);
+      if (document.querySelector('dialog[open]') || on === was) return;
+      if (on) no3d.element.focus({ preventScroll: true });
+      else frame.focusPanel();
     },
 
     /** The step that opened gets the focus, so a keyboard and a screen reader go on there. */

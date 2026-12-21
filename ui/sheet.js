@@ -340,14 +340,16 @@ export function createSheet({ model, share }) {
     while (!isReady()) {
       const design = model.design();
       const [look, text] = [lookOf(design), writeDesign(design)];
-      if (made.of !== look || !made.pictures) {
-        const pictures = await model.stage.printPictures(design, { pixelsPerMm: DOTS, pair: HEAD });
-        Object.assign(made, { pictures, of: look });
-      }
+      // The code first: a browser without 3D has no pictures, and its sheet still gets the code.
       if (made.link !== text || !made.code) {
         const link = await share.link();
         // The design may have moved on while the link was made.
         if (writeDesign(model.design()) === text) Object.assign(made, { code: drawCode(link), link: text });
+        update();
+      }
+      if (made.of !== look || !made.pictures) {
+        const pictures = await model.stage.printPictures(design, { pixelsPerMm: DOTS, pair: HEAD });
+        Object.assign(made, { pictures, of: look });
       }
       update();
     }

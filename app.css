@@ -96,6 +96,14 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
 .icon { display: block; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; width: 20px; height: 20px; }
 .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
+/* In a browser that cannot run the app this is all there is (boot.js, index.html). Plain rules:
+   such a browser may not know the newer ones. */
+.old-browser { display: none; }
+.old body { display: block; }
+.old .old-browser { display: block; max-width: 480px; margin: 48px auto; padding: 0 24px; font-size: 16px; line-height: 1.5; color: #22201D; }
+.old .old-browser p { margin: 0 0 16px; }
+.old .first { display: none; }
+
 /* ── Buttons ──────────────────────────────────────────────────────────────── */
 
 .button {
@@ -177,6 +185,13 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
 .picture canvas.on { visibility: visible; }
 .picture canvas:focus-visible { outline-offset: -3px; border-radius: 12px; }
 .stand-in { grid-area: 1 / 1; object-fit: contain; }
+/* The first still is cut to the frame the camera fits to the stage, so it fills the stage as
+   far as its shape lets it: as the camera does. */
+.first-still { display: contents; }
+.first-still source { display: none; }
+.first-still .stand-in { width: 100%; height: 100%; min-width: 0; min-height: 0; }
+.first { pointer-events: none; }
+.own .first .stand-in { display: none; }
 .stand-in.lines { width: 78%; height: 62%; fill: none; stroke: var(--ink-3); stroke-width: .12; }
 
 /* The sizes on the cut, in drafting blue. */
@@ -267,6 +282,9 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   background: var(--ink);
   color: var(--on-ink);
   font-size: 12.5px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   transform: translateX(-50%);
   width: max-content;
   opacity: 0;
@@ -274,6 +292,26 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   z-index: 2;
 }
 .notice.on { opacity: 1; }
+.notice .icon-button { width: 28px; height: 28px; margin: -5px -8px -5px 0; color: inherit; }
+.notice .icon-button:hover { background: none; }
+.notice.on .icon-button { pointer-events: auto; }
+
+/* No 3D: one message in the place of the steps and the stage. */
+.no3d { grid-area: 2 / 1 / -1 / -1; position: relative; min-height: 0; overflow: auto; padding: 32px 16px; }
+.no3d:focus-visible { outline: none; }
+.no-3d > :is(.rail, .panel, .stage) { display: none; }
+.no3d-card { max-width: 540px; margin: 0 auto; padding: 20px 22px 22px; border: 1px solid var(--line); border-radius: 14px; background: var(--tent); display: grid; gap: 12px; justify-items: start; font-size: 14px; color: var(--ink-2); }
+.no3d h1 { font-size: 18px; line-height: 1.3; color: var(--ink); }
+.no3d-link { width: 100%; display: flex; flex-wrap: wrap; gap: 10px; }
+.no3d-link .link-field { flex: 1 1 200px; width: auto; min-width: 0; }
+.no3d-link .button { flex: none; height: 44px; border-radius: 12px; color: var(--ink); }
+
+/* The readout of ?speed. */
+.speed { position: fixed; left: 8px; top: 56px; z-index: 4; padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; background: rgb(253 252 250 / .88); font-size: 11px; line-height: 1.35; text-align: left; pointer-events: none; }
+@media (min-width: 900px) {
+  .speed { left: auto; top: auto; right: 8px; bottom: 8px; }
+}
+.speed th { padding-right: 8px; font-weight: 400; color: var(--ink-2); }
 
 /* ── Controls ─────────────────────────────────────────────────────────────── */
 
@@ -585,7 +623,8 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
 .scale-bar::before { content: ''; display: block; height: 7px; margin-bottom: 3px; border: solid var(--ink); border-width: 0 1px; background: linear-gradient(var(--ink), var(--ink)) center / 100% 1px no-repeat; }
 .stage.waits .picture { visibility: hidden; }
 .stage.waits .picture canvas.on { visibility: hidden; }
-.stage.real .stage-heading { display: none; }
+/* Out of sight, but a screen reader keeps the heading of the step. */
+.stage.real .stage-heading { clip-path: inset(50%); }
 
 /* Done: three blocks, the names on the sheet, and a size that is not measured. */
 .done-block { padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--veil); display: flex; align-items: center; gap: 12px; }

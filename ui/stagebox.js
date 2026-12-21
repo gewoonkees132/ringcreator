@@ -3,11 +3,13 @@
 // there: this box takes every call, remembers what was last asked, and hands it over when
 // main.js brings the stage. The interface talks to the box only and never waits for 3D.
 
-/** @returns a box with the calls of render/stage.js, and `attach` for main.js */
+/** @returns a box with the calls of render/stage.js, and `attach` and `fail` for main.js */
 export function createStageBox() {
   let stage = null;
   let bring;
-  const arrived = new Promise((done) => { bring = done; });
+  let refuse;
+  const arrived = new Promise((done, failed) => { [bring, refuse] = [done, failed]; });
+  arrived.catch(() => {}); // told to whoever asked for a picture
   // The last of each call that sets something, in the order they have to be made.
   const asked = { resize: null, setIdle: null, setView: null, setMoving: null, show: null };
   const listeners = [];
@@ -44,5 +46,8 @@ export function createStageBox() {
       for (const [name, values] of Object.entries(asked)) if (values) stage[name](...values);
       bring(real);
     },
+
+    /** There will be no stage: whoever waits for a picture goes on without. */
+    fail: (error) => refuse(error),
   };
 }

@@ -10,6 +10,7 @@ import { createFrame } from './frame.js';
 import { createLabels } from './labels.js';
 import { createLinks } from './links.js';
 import { createModel } from './model.js';
+import { createNo3d } from './no3d.js';
 import { createPictures } from './pictures.js';
 import { createShare } from './share.js';
 import { createSheet } from './sheet.js';
@@ -66,10 +67,12 @@ export function createApp({ canvas, library, words, store, persist, stage, price
     createDone({ model, share, sheet, files: createFiles({ model, stl }), openSize }),
   ];
   const frame = createFrame({
-    model, canvas, steps, ways, share, say: announcer.say, noticeTime: library.rules.interface.noticeTime * 1000,
+    model, canvas, steps, ways, share, no3d: createNo3d({ model, share }), say: announcer.say, noticeTime: library.rules.interface.noticeTime * 1000,
   });
   frame.picture.append(createDrawing({ model, tools: frame.tools }).element, createLabels({ model }).element);
   frame.stage.append(createRealSize({ model, ways }).element);
+  const shipped = document.querySelector('.first-still');
+  for (const element of document.querySelectorAll('body > .first')) element.remove();
   document.body.prepend(...frame.elements, ways.element, linkDialog.element, byHand.element, createSizeSheet({ model }).element, sheet.element, ...announcer.elements);
 
   const present = () => steps.find((step) => step.id === model.step());
@@ -97,6 +100,8 @@ export function createApp({ canvas, library, words, store, persist, stage, price
     standIn = null;
     canvas.classList.add('on');
   });
+  stage.on('failed', () => frame.setNo3d(true, stage.retry));
+  stage.on('back', () => frame.setNo3d(false));
 
   model.on((kind) => {
     if (kind === 'change') {
@@ -118,7 +123,7 @@ export function createApp({ canvas, library, words, store, persist, stage, price
   if (greeting) model.notice(greeting);
   // Before the stand-in, which has to show the design of the link.
   if (link) links.receive(link, greeting);
-  standIn = pictures.standIn();
+  standIn = pictures.standIn(shipped);
   frame.picture.append(standIn);
   // Both: the stage changes with the dock's height, the pixel ratio without any size changing.
   new ResizeObserver(fit).observe(frame.picture);
@@ -138,5 +143,5 @@ export function createApp({ canvas, library, words, store, persist, stage, price
     model.refresh();
   });
 
-  return { model, share, receive: links.receive };
+  return { model, share, receive: links.receive, setNo3d: frame.setNo3d };
 }

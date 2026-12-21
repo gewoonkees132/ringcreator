@@ -539,5 +539,19 @@
   "line.redo.name": "Opnieuw gedaan: de naam van {ring}",
   "line.redo.one": "Opnieuw gedaan: één ring",
   "line.redo.pair": "Opnieuw gedaan: een paar",
-  "line.redo.design": "Opnieuw gedaan: het nieuwe ontwerp"
+  "line.redo.design": "Opnieuw gedaan: het nieuwe ontwerp",
+  "speed.picture": "Eerste beeld",
+  "speed.picture.value": "{time} s",
+  "speed.controls": "Bediening",
+  "speed.controls.value": "{time} s",
+  "speed.live": "3D neemt het over",
+  "speed.live.value": "{time} s",
+  "speed.drag": "Laatste sleep",
+  "speed.drag.value": "{frames} beelden per seconde, langste pauze {gap} ms",
+  "speed.follow": "Beeld volgt",
+  "speed.follow.value": "binnen {time} ms",
+  "speed.task": "Langste taak",
+  "speed.task.value": "{start} ms bij het laden, {after} ms daarna",
+  "speed.file": "3D-bestand",
+  "speed.file.value": "{time} s"
 }

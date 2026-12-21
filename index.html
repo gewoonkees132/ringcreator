@@ -7,8 +7,120 @@
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="app.css">
   <link rel="stylesheet" href="print.css" media="print">
+  <script src="boot.js"></script>
+  <!-- modules: written by npm run preload -->
+  <link rel="modulepreload" href="main.js">
+  <link rel="modulepreload" href="core/library.js">
+  <link rel="modulepreload" href="core/sizes.js">
+  <link rel="modulepreload" href="store/link.js">
+  <link rel="modulepreload" href="store/persist.js">
+  <link rel="modulepreload" href="store/prices.js">
+  <link rel="modulepreload" href="store/store.js">
+  <link rel="modulepreload" href="ui/app.js">
+  <link rel="modulepreload" href="ui/i18n.js">
+  <link rel="modulepreload" href="ui/stagebox.js">
+  <link rel="modulepreload" href="worker/client.js">
+  <link rel="modulepreload" href="core/math.js">
+  <link rel="modulepreload" href="core/design.js">
+  <link rel="modulepreload" href="core/diff.js">
+  <link rel="modulepreload" href="core/describe.js">
+  <link rel="modulepreload" href="core/ops.js">
+  <link rel="modulepreload" href="core/price.js">
+  <link rel="modulepreload" href="store/interface.js">
+  <link rel="modulepreload" href="store/history.js">
+  <link rel="modulepreload" href="ui/a11y.js">
+  <link rel="modulepreload" href="ui/dialogs.js">
+  <link rel="modulepreload" href="ui/draw.js">
+  <link rel="modulepreload" href="ui/dom.js">
+  <link rel="modulepreload" href="ui/files.js">
+  <link rel="modulepreload" href="ui/frame.js">
+  <link rel="modulepreload" href="ui/labels.js">
+  <link rel="modulepreload" href="ui/links.js">
+  <link rel="modulepreload" href="ui/model.js">
+  <link rel="modulepreload" href="ui/no3d.js">
+  <link rel="modulepreload" href="ui/pictures.js">
+  <link rel="modulepreload" href="ui/share.js">
+  <link rel="modulepreload" href="ui/sheet.js">
+  <link rel="modulepreload" href="ui/sizesheet.js">
+  <link rel="modulepreload" href="ui/size/device.js">
+  <link rel="modulepreload" href="ui/size/real.js">
+  <link rel="modulepreload" href="ui/size/ways.js">
+  <link rel="modulepreload" href="ui/steps/done.js">
+  <link rel="modulepreload" href="ui/steps/each.js">
+  <link rel="modulepreload" href="ui/steps/metal.js">
+  <link rel="modulepreload" href="ui/steps/shape.js">
+  <link rel="modulepreload" href="ui/steps/start.js">
+  <link rel="modulepreload" href="ui/steps/width.js">
+  <link rel="modulepreload" href="core/fields.js">
+  <link rel="modulepreload" href="core/migrate.js">
+  <link rel="modulepreload" href="core/suggest.js">
+  <link rel="modulepreload" href="core/measure.js">
+  <link rel="modulepreload" href="core/profile.js">
+  <link rel="modulepreload" href="core/sheet.js">
+  <link rel="modulepreload" href="core/stl.js">
+  <link rel="modulepreload" href="ui/controls/menu.js">
+  <link rel="modulepreload" href="ui/controls/switch.js">
+  <link rel="modulepreload" href="ui/price.js">
+  <link rel="modulepreload" href="ui/hand.js">
+  <link rel="modulepreload" href="core/qr.js">
+  <link rel="modulepreload" href="ui/size/known.js">
+  <link rel="modulepreload" href="ui/size/print.js">
+  <link rel="modulepreload" href="ui/size/ruler.js">
+  <link rel="modulepreload" href="ui/size/screen.js">
+  <link rel="modulepreload" href="ui/controls/note.js">
+  <link rel="modulepreload" href="ui/names.js">
+  <link rel="modulepreload" href="ui/steps/parts.js">
+  <link rel="modulepreload" href="ui/controls/picks.js">
+  <link rel="modulepreload" href="ui/size/block.js">
+  <link rel="modulepreload" href="ui/values/measure.js">
+  <link rel="modulepreload" href="ui/values/metal.js">
+  <link rel="modulepreload" href="ui/values/shape.js">
+  <link rel="modulepreload" href="ui/values/only.js">
+  <link rel="modulepreload" href="ui/controls/chips.js">
+  <link rel="modulepreload" href="core/tags.js">
+  <link rel="modulepreload" href="ui/controls/cards.js">
+  <link rel="modulepreload" href="core/band.js">
+  <link rel="modulepreload" href="ui/size/fields.js">
+  <link rel="modulepreload" href="ui/controls/marks.js">
+  <link rel="modulepreload" href="core/rules.js">
+  <link rel="modulepreload" href="ui/controls/ruler.js">
+  <link rel="modulepreload" href="ui/controls/slider.js">
+  <link rel="modulepreload" href="ui/controls/rows.js">
+  <link rel="modulepreload" href="core/earclip.js">
+  <link rel="modulepreload" href="ui/controls/number.js">
+  <link rel="modulepreload" href="render/stage.js" fetchpriority="low">
+  <link rel="modulepreload" href="vendor/three-r188/three.module.js" fetchpriority="low">
+  <link rel="modulepreload" href="render/blend.js" fetchpriority="low">
+  <link rel="modulepreload" href="render/cutface.js" fetchpriority="low">
+  <link rel="modulepreload" href="render/gestures.js" fetchpriority="low">
+  <link rel="modulepreload" href="render/materials.js" fetchpriority="low">
+  <link rel="modulepreload" href="render/print.js" fetchpriority="low">
+  <link rel="modulepreload" href="render/quality.js" fetchpriority="low">
+  <link rel="modulepreload" href="render/rig.js" fetchpriority="low">
+  <link rel="modulepreload" href="render/shadows.js" fetchpriority="low">
+  <link rel="modulepreload" href="render/tent.js" fetchpriority="low">
+  <link rel="modulepreload" href="render/thumbs.js" fetchpriority="low">
+  <link rel="modulepreload" href="render/views.js" fetchpriority="low">
+  <link rel="modulepreload" href="vendor/three-r188/three.core.js" fetchpriority="low">
+  <link rel="modulepreload" href="render/occlusion.js" fetchpriority="low">
+  <!-- /modules -->
   <script type="module" src="main.js"></script>
 </head>
 <body>
+  <!-- Shown by boot.js in a browser that cannot run the app. -->
+  <div class="old-browser">
+    <p lang="en">This browser is too old for Ringcreator. Please use a current version of Chrome, Edge, Firefox or Safari.</p>
+    <p lang="nl">Deze browser is te oud voor Ringcreator. Gebruik een recente versie van Chrome, Edge, Firefox of Safari.</p>
+  </div>
+  <!-- The Classic pair, until the app takes the picture over: made by tools/stills.mjs. -->
+  <div class="stage first">
+    <div class="picture">
+      <picture class="first-still">
+        <source media="(min-width: 900px), (max-height: 499.98px) and (orientation: landscape) and (min-width: 560px)" srcset="ui/stills/laptop.webp">
+        <img src="ui/stills/phone.webp" class="stand-in" alt="" fetchpriority="high">
+      </picture>
+    </div>
+  </div>
+  <div class="panel first"></div>
 </body>
 </html>

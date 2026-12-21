@@ -30,7 +30,7 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
   const listeners = new Set();
   const noticeListeners = new Set();
   const emit = (kind) => { for (const listener of listeners) listener(kind); };
-  const notice = (text) => { for (const listener of noticeListeners) listener(text); };
+  const notice = (text, options) => { for (const listener of noticeListeners) listener(text, options); };
 
   let ui = screenFor(saved, device());
   // On a first visit a step opens once Next has reached it (D6).
@@ -376,7 +376,11 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
       emit('language');
     },
 
-    /** Shows one line for a moment. */
+    /**
+     * Shows one line for a moment. With `stays` it stands until the visitor closes it, also
+     * after another line has been shown over it; null takes such a line away.
+     * @type {(text: string | null, options?: {stays?: boolean}) => void}
+     */
     notice,
     /** Something on show changed that is not in the design: a refusal, the size on the ruler. */
     refresh: () => emit('view'),

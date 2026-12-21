@@ -539,5 +539,19 @@
   "line.redo.name": "Redone: the name of {ring}",
   "line.redo.one": "Redone: one ring",
   "line.redo.pair": "Redone: a pair",
-  "line.redo.design": "Redone: the new design"
+  "line.redo.design": "Redone: the new design",
+  "speed.picture": "First picture",
+  "speed.picture.value": "{time} s",
+  "speed.controls": "Controls",
+  "speed.controls.value": "{time} s",
+  "speed.live": "3D takes over",
+  "speed.live.value": "{time} s",
+  "speed.drag": "Last drag",
+  "speed.drag.value": "{frames} frames a second, longest gap {gap} ms",
+  "speed.follow": "Picture follows",
+  "speed.follow.value": "within {time} ms",
+  "speed.task": "Longest task",
+  "speed.task.value": "{start} ms while loading, {after} ms since",
+  "speed.file": "3D file",
+  "speed.file.value": "{time} s"
 }

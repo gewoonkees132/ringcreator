@@ -9,6 +9,7 @@
   },
   "scripts": {
     "test": "node --test \"test/*.test.js\"",
-    "schema": "node tools/build-schema.mjs"
+    "schema": "node tools/build-schema.mjs",
+    "preload": "node tools/build-preload.mjs"
   }
 }
