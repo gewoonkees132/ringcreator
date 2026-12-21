@@ -179,6 +179,21 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
 .stand-in { grid-area: 1 / 1; object-fit: contain; }
 .stand-in.lines { width: 78%; height: 62%; fill: none; stroke: var(--ink-3); stroke-width: .12; }
 
+/* The sizes on the cut, in drafting blue. */
+.picture .drawing { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; pointer-events: none; }
+.drawing line { stroke: var(--blue); stroke-width: 1.4; }
+.drawing line.help { stroke-width: 1; opacity: .6; }
+.drawing line.quiet { stroke: var(--ink-3); stroke-width: 1.2; }
+.drawing :is(.arrow, .dot, .pill) { fill: var(--blue); }
+.drawing .dot.quiet { fill: var(--ink-3); }
+.drawing .patch { fill: var(--cut); }
+.drawing text { fill: var(--blue); font-size: 12px; font-weight: 600; }
+.drawing .value { font-size: 14px; }
+.drawing .word { font-weight: 400; }
+.drawing .word.quiet { fill: var(--ink-2); }
+.drawing .on-pill { fill: #fff; font-size: 13.5px; }
+.caption { position: absolute; font-size: 12px; line-height: 17px; color: var(--ink-2); max-width: 200px; }
+
 .tools { position: absolute; display: flex; gap: 8px; z-index: 1; }
 .tool {
   height: 34px;
@@ -279,14 +294,54 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
 .card.dim .card-picture { opacity: .45; }
 .card.dim .card-title, .card.dim .card-line { color: #726D67; }
 
-/* A slider, and what stands round it. */
+/* The five metals. */
+.row { width: 100%; border: 1px solid var(--line); border-radius: 12px; background: var(--veil); text-align: left; display: flex; }
+.row-picture { flex: none; background: var(--tent); overflow: hidden; }
+.row-picture > * { display: block; width: 100%; height: 100%; }
+.row-title { display: block; font-size: 13px; }
+.row-text { display: block; font-size: 12px; line-height: 1.35; color: var(--ink-2); }
+.row-figures { flex: none; text-align: right; white-space: nowrap; }
+.row-value { display: block; }
+.row-weight { font-size: 12px; color: var(--ink-2); }
+.row-check { display: none; position: absolute; right: 5px; top: 5px; width: 16px; height: 16px; border-radius: 50%; background: var(--blue); color: #fff; }
+.row-check .icon { width: 16px; height: 16px; stroke-width: 1.8; }
+.row[aria-checked='true'] { border-color: var(--blue); background: var(--blue-wash); }
+.row[aria-checked='true']::after { content: ''; position: absolute; inset: -1px; border: 2px solid var(--blue); border-radius: 12px; pointer-events: none; }
+.explain { font-size: 12px; line-height: 1.4; color: var(--ink-2); }
+.finish { display: flex; align-items: center; gap: 12px; }
+.finish .switch { align-self: center; }
+
+/* The chips that choose what stands under the thumb. */
+.picks { display: flex; gap: 6px; }
+.pick { flex: none; height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--veil); font-size: 12px; line-height: 1.3; text-align: left; white-space: nowrap; }
+.pick-name, .pick-value { display: block; }
+.pick-name { color: var(--ink-2); }
+.pick-value { font-size: 13.5px; }
+.pick[aria-checked='true'] { border-color: var(--ink); background: var(--ink); color: var(--on-ink); }
+.pick[aria-checked='true'] .pick-name { color: inherit; }
+
+.tune { white-space: nowrap; }
+.all { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.all .icon { width: 14px; height: 14px; }
+.back[aria-disabled] { color: var(--ink-3); text-decoration: none; }
+.card-line i { white-space: nowrap; }
+.term { margin-left: 4px; font-size: 14px; font-weight: 400; letter-spacing: 0; color: var(--ink-2); }
+
+/* A slider, and what stands round it. The one in use lies on a sheet of its own. */
+.box { padding: 9px 12px 10px; border: 1px solid transparent; border-radius: 12px; }
+.box.on { border-color: var(--line); background: var(--tent); }
+.box .note { margin-top: 8px; }
+.stops { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.stop b { font-weight: 600; }
+.stop span { color: var(--ink-2); }
 .field-head { display: flex; align-items: baseline; gap: 8px; }
 .field-name { font-weight: 600; }
 .tag { padding: 1px 8px; border-radius: 9px; background: var(--blue-wash); color: var(--blue); font-size: 11.5px; line-height: 17px; }
 .number-box, .number-plain { margin-left: auto; white-space: nowrap; }
 .number-box small, .number-plain small { font-size: 12px; color: var(--ink-2); }
 .number { width: auto; min-width: 0; padding: 0 2px; border: 0; border-bottom: 1px solid transparent; border-radius: 0; background: none; font-size: 22px; font-weight: 500; line-height: 28px; letter-spacing: -.02em; text-align: right; field-sizing: content; }
-.number-plain { font-size: 15px; font-weight: 500; }
+.number-plain { font-size: 22px; font-weight: 500; line-height: 28px; letter-spacing: -.02em; }
+.number-box small, .number-plain small { margin-left: 3px; letter-spacing: 0; }
 .number:hover { border-bottom-color: var(--ink-3); }
 .number:focus { border-bottom-color: var(--blue); outline: none; }
 .number[aria-invalid] { color: var(--red); border-bottom-color: var(--red); }
@@ -300,6 +355,9 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
 /* The thumb's middle runs from one end of the track to the other. */
 .range { position: absolute; left: -12px; top: 0; width: calc(100% + 24px); height: 28px; margin: 0; background: none; cursor: pointer; -webkit-appearance: none; appearance: none; }
 .range:focus-visible { outline: none; }
+.range:disabled { cursor: default; }
+.range:disabled::-webkit-slider-thumb { border-color: var(--ink-3); background: var(--paper); }
+.range:disabled::-moz-range-thumb { border-color: var(--ink-3); background: var(--paper); }
 .range::-webkit-slider-runnable-track { height: 28px; background: none; }
 .range::-moz-range-track { height: 28px; background: none; }
 .range::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: 2px; border: 1.5px solid var(--ink); border-radius: 50%; background: #fff; }
@@ -369,7 +427,7 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
 
   .panel { padding: 26px 0 12px; }
   /* The scroll bar stands in the space beside the panel; the focus rings get room. */
-  .panel-body { flex: 1; min-height: 0; overflow: hidden auto; scrollbar-width: thin; margin: 0 -16px 0 -4px; padding: 2px 16px 4px 4px; }
+  .panel-body { flex: 1; min-height: 0; overflow: hidden auto; scrollbar-width: thin; margin: 0 -16px 0 -13px; padding: 2px 16px 4px 13px; }
   .panel-foot { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 8px; }
   .panel-foot > :only-child, .panel-foot > .next { margin-left: auto; }
   .lede { margin: 2px 0 11px; }
@@ -377,12 +435,27 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .chips { margin: 12px 0; display: grid; gap: 7px; }
   .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .card-picture { height: 76px; }
+  .box { margin: 0 -12px; }
+  .all { padding: 0; line-height: 18px; margin-bottom: 4px; }
+  .standard { margin-top: 10px; }
+  .feel { margin-top: 14px; font-size: 14.5px; line-height: 1.4; }
+  .pointer { margin-top: 12px; font-size: 12px; color: var(--ink-2); }
+  .explain { margin: 6px 0 10px; }
+  .rows { display: grid; gap: 7px; }
+  .row { min-height: 70px; align-items: stretch; }
+  .row-picture { width: 78px; border-radius: 11px 0 0 11px; border-right: 1px solid var(--line); display: grid; align-items: center; }
+  .row-picture > * { height: 70px; }
+  .row-words { flex: 1; align-self: center; padding: 6px 10px 7px 12px; }
+  .row-figures { align-self: center; padding-right: 12px; }
+  .row-short { display: none; }
+  .finish { margin-top: 12px; }
   .cards-divider, .cards-none { grid-column: 1 / -1; font-size: 12px; color: var(--ink-2); }
   .cards-divider { display: flex; align-items: center; gap: 10px; margin: 2px 0 -2px; }
   .cards-divider::after { content: ''; flex: 1; height: 1px; background: var(--line); }
 
   .stage { margin-left: 28px; }
   .tools { left: 22px; top: 12px; }
+  .caption { left: 22px; top: 58px; }
 }
 @media (min-width: 900px) and (max-width: 1099.98px) {
   body { grid-template-columns: 164px 400px minmax(0, 1fr); }
@@ -390,6 +463,8 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .rail { padding-left: 12px; padding-right: 12px; }
   .stage { margin-left: 16px; }
   .tools { left: 0; }
+  /* The figure needs the room beside the buttons. */
+  .caption { display: none; }
   .stage .price { right: 16px; }
 }
 
@@ -408,6 +483,7 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .panel { padding: 8px 0 10px 8px; }
   .stage { margin-left: 16px; }
   .tools { left: 0; top: 4px; }
+  .caption { display: none; }
   .stage .price { display: none; }
   .brand { margin-right: 8px; }
   h1 { font-size: 18px; }
@@ -469,6 +545,36 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .chips-group { flex: none; flex-wrap: nowrap; }
   .chips-name { display: none; }
 
+  /* Shape: the names of the shapes take two lines. */
+  .shape .sentence { min-height: 0; font-size: 14px; line-height: 1.3; }
+  .shape .cards .card { flex-basis: 106px; }
+  .shape .card-picture { height: 66px; }
+  .shape .card-title { white-space: normal; line-height: 1.25; min-height: 30px; }
+  .shape .chips { padding: 6px 14px 4px; }
+  .tune-row { display: flex; align-items: center; gap: 12px; padding: 10px 14px 4px; overflow: auto hidden; scrollbar-width: none; }
+  .tune-row .all { display: inline-flex; min-height: 36px; }
+  .tune-row .pick { height: 36px; border-radius: 18px; }
+  .tune-row .pick[aria-checked='true'] .pick-name { font-weight: 500; }
+  .panel-foot .back:is(.tune, .standard) { display: block; white-space: normal; text-align: left; min-height: 44px; line-height: 1.3; }
+
+  /* Width: what there is to say, the ruler, and which size it changes. */
+  .message { flex: 1; display: grid; align-content: center; padding: 0 14px 4px; }
+  .message .feel { padding: 0 6px; font-size: 14.5px; line-height: 1.35; letter-spacing: -.01em; text-align: center; }
+  .message .note { padding: 6px 10px; line-height: 1.35; }
+
+  /* Metal: five cards in one row, without swiping. */
+  .metal .sentence { min-height: 0; padding: 0 14px 4px; font-size: 13.5px; line-height: 1.3; display: grid; align-content: center; }
+  .rows { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; padding: 2px 14px 6px; }
+  .row { flex-direction: column; border-radius: 10px; }
+  .row[aria-checked='true']::after { border-radius: 10px; }
+  .row-picture { height: 46px; border-radius: 9px 9px 0 0; border-bottom: 1px solid var(--line); }
+  .row-short { padding: 4px 0 5px; font-size: 11.5px; line-height: 1.3; text-align: center; }
+  .row-words, .row-figures { display: none; }
+  .row[aria-checked='true'] .row-check { display: block; }
+  .switches { display: flex; justify-content: space-between; gap: 8px; padding: 0 14px; }
+  .metal .panel-foot > .next { flex: 1; }
+
+  .caption { display: none; }
   .stage-heading { position: absolute; left: 0; right: 0; top: 8px; padding: 0 14px; text-align: center; z-index: 1; pointer-events: none; }
   .stage-heading h1 { font-size: 19px; }
   .tools { right: 12px; bottom: 6px; }
@@ -483,11 +589,13 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
 @media (max-width: 349.98px) {
   .price.pill .price-line { display: none; }
   .brand { margin-right: 6px; }
+  .next .icon { display: none; }
+  .pick { padding: 0 9px; }
 }
 
 /* A finger needs 44 px in both directions (section 11): what is drawn smaller reaches further. */
 @media (pointer: coarse) {
-  .chip::after, .segment::after, .tool::after, .icon-button::after, .back::after {
+  .chip::after, .segment::after, .tool::after, .icon-button::after, .back::after, .pick::after {
     content: '';
     position: absolute;
     left: 50%;

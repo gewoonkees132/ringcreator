@@ -59,10 +59,11 @@ export function createFrame({ model, canvas, steps, say, noticeTime }) {
 
   const cut = el('button.tool', { on: { click: () => model.toggleCut() } }, icon('cut'), el('span'));
   const tools = el('div.tools', {}, cut);
+  const caption = el('p.caption');
   const heading = el('div.stage-heading');
   const notice = el('p.notice', { role: 'status' });
   const picture = el('div.picture', {}, canvas);
-  const stage = el('section.stage', {}, picture, heading, tools, notice);
+  const stage = el('section.stage', {}, picture, heading, tools, caption, notice);
   let noticeTimer = 0;
 
   model.onNotice((text) => {
@@ -156,6 +157,7 @@ export function createFrame({ model, canvas, steps, say, noticeTime }) {
       setText(cut.lastChild, words.t('frame.cut-open'));
       setAttribute(cut, 'aria-label', words.t('frame.cut-open'));
       setAttribute(cut, 'aria-pressed', String(model.cutOpen()));
+      setText(caption, model.view() === 'cut' ? words.t('shape.drawing.caption') : '');
       setAttribute(canvas, 'aria-label', readerSentence(design, model.library, words.all));
       setAttribute(document.documentElement, 'lang', words.language);
 

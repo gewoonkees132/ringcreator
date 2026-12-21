@@ -25,7 +25,8 @@ export function createRuler({ onHold, onInput, onCommit, typed = true }) {
     onInput: (value) => hold.input(value),
     onEnd: (value) => hold.end(value !== null),
   }) : null;
-  const plain = el('span.number-plain');
+  const [plainText, plainUnit] = [el('span'), el('small')];
+  const plain = el('span.number-plain', {}, plainText, plainUnit);
   const tag = el('span.tag');
   const strip = el('div.ruler-strip');
   const window_ = el('div.ruler', { role: 'slider', tabindex: 0 }, strip, el('span.ruler-mark'));
@@ -44,7 +45,7 @@ export function createRuler({ onHold, onInput, onCommit, typed = true }) {
   const slide = (value) => { strip.style.transform = `translateX(${(state.min - value) * state.pixels}px)`; };
 
   window_.addEventListener('pointerdown', (event) => {
-    if (event.button !== 0) return;
+    if (event.button !== 0 || state.disabled) return;
     pull = { x: event.clientX, from: state.value };
     window_.setPointerCapture(event.pointerId);
     window_.classList.add('pulled');
@@ -118,13 +119,17 @@ export function createRuler({ onHold, onInput, onCommit, typed = true }) {
       state = next;
       if (!pull) slide(next.value);
       if (field) field.update({ name: next.name, text: next.text, unit: next.unit, wrong: next.wrong });
-      else setText(plain, next.unit ? `${next.text} ${next.unit}` : next.text);
+      else {
+        setText(plainText, next.text);
+        setText(plainUnit, next.unit);
+      }
       setText(tag, next.tag ?? '');
       tag.hidden = !next.tag;
       setAttribute(less, 'aria-label', next.lessName);
       setAttribute(more, 'aria-label', next.moreName);
       less.disabled = next.value <= next.min;
       more.disabled = next.value >= Math.min(next.max, next.cap ?? next.max);
+      setAttribute(window_, 'aria-disabled', next.disabled ? 'true' : null);
       setAttribute(window_, 'aria-label', next.name);
       setAttribute(window_, 'aria-valuemin', next.min);
       setAttribute(window_, 'aria-valuemax', next.max);

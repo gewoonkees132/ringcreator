@@ -4,10 +4,11 @@
 
 import { ringDesign } from '../core/design.js';
 import { redoLine, undoLine } from '../core/describe.js';
+import { PROFILE_PARTS, findMetal, findProfile } from '../core/library.js';
 import { ringVolume } from '../core/measure.js';
 import { priceRings } from '../core/price.js';
 import { ringOf } from '../core/profile.js';
-import { STEPS, noteRingB, ringBack } from '../store/interface.js';
+import { STEPS, noteKarat, noteRingB, ringBack } from '../store/interface.js';
 
 /** The steps on which the pair may sway after a while of rest (section 9). */
 const IDLE_STEPS = ['start', 'done'];
@@ -32,6 +33,8 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
   let cutOpen = false; // the button
   let realSize = false; // the button
   let inUse = false; // a control that cuts the band open is in use, or was a moment ago
+  let size = null; // the size that control changes, for the drawing
+  let tuning = null; // fine-tuning stands open, with this slider in use
   let front = 0; // the chosen ring on Each ring
   let timer = 0;
   const volumes = new Map(); // a ring, as text → its volume
@@ -60,12 +63,18 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
   function view() {
     // While Real size is on, a control does not cut the band open.
     if (realSize) return 'real';
-    if (cutOpen || inUse) return 'cut';
+    if (cutOpen || inUse || tuning) return 'cut';
     return restingView();
   }
 
+  /** The ring that is cut open: on Each ring the chosen one, otherwise ring A. */
+  const cutRing = () => (ui.step === 'each' ? Math.min(front, store.design().rings.length - 1) : 0);
+
+  /** The sliders a shape has. */
+  const slidersOf = (profileId) => PROFILE_PARTS.filter((part) => findProfile(library, profileId)[part] !== null);
+
   function look() {
-    stage.setView(view(), { front: ui.step === 'each' ? Math.min(front, store.design().rings.length - 1) : 0 });
+    stage.setView(view(), { front: cutRing() });
     stage.setIdle(IDLE_STEPS.includes(ui.step));
   }
 
@@ -81,8 +90,7 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
   store.on(({ kind }) => {
     stage.show(store.design());
     if (kind !== 'change') {
-      const noted = noteRingB(ui, store.design(), { opened: kind === 'open' });
-      setInterface(noted);
+      setInterface(noteKarat(noteRingB(ui, store.design(), { opened: kind === 'open' }), store.design(), library));
       look();
     }
     emit(kind);
@@ -114,17 +122,32 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
     view,
     restingView,
     front: () => front,
+    cutRing,
+    slidersOf,
+    /** The slider in use while fine-tuning stands open, or null. A shape without it gives its first one. */
+    tuning() {
+      if (!tuning) return null;
+      const sliders = slidersOf(store.design().base.profile.type);
+      return sliders.includes(tuning) ? tuning : sliders[0];
+    },
+    /** The size a control is changing: width, thickness, dome, inside or edge; null when none is. */
+    sizeInUse: () => model.tuning() ?? (inUse ? size : null),
+    /** The karat the switch of the Metal step shows. */
+    karat: () => ui.karat,
 
     // ── To do ───────────────────────────────────────────────────────────────
 
     change: (operation, args) => store.change(operation, args),
     commit: (operation, args) => store.commit(operation, args),
+    /** Takes back what a drag showed. */
+    revert: () => store.revert(),
 
     /** Opens a step that has been reached. */
     goTo(step) {
       if (!reached.has(step) || step === ui.step) return;
       clearTimeout(timer);
       inUse = false;
+      tuning = null;
       setInterface({ step });
       look();
       emit('step');
@@ -188,12 +211,15 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
     /**
      * A control that changes the band is taken in hand (true) or let go (false). The band is
      * cut open meanwhile and for a moment after (D41), and the picture is drawn lighter.
+     * @param {string} [part] the size it changes, which the drawing marks
      */
-    hold(on) {
+    hold(on, part = null) {
       clearTimeout(timer);
       stage.setMoving(on);
-      if (on) inUse = true;
-      else {
+      if (on) {
+        inUse = true;
+        size = part;
+      } else {
         timer = setTimeout(() => {
           inUse = false;
           look();
@@ -205,11 +231,34 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
     },
 
     /** Cuts the band open for a moment, as choosing a shape does (section 3.2). */
-    flashCut() {
+    flashCut(part = null) {
       model.hold(false);
       inUse = true;
+      size = part;
       look();
       emit('view');
+    },
+
+    /**
+     * Opens fine-tuning with this slider in use, or closes it with null. The band stays cut
+     * open for as long as it stands open.
+     */
+    tune(part) {
+      if (tuning === part) return;
+      tuning = part;
+      look();
+      emit('view');
+    },
+
+    /** 14 or 18: a gold changes with the switch; with platinum or silver only the rows do (section 3.4). */
+    setKarat(karat) {
+      const { family, karat: now } = findMetal(library, store.design().base.metal);
+      if (now !== null) {
+        store.commit('setMetal', { metal: library.metals.find((metal) => metal.family === family && metal.karat === karat).id });
+        return;
+      }
+      setInterface({ karat });
+      emit('karat');
     },
 
     /** The ring in front on Each ring. */
@@ -228,8 +277,10 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
 
     /** Shows one line for a moment. */
     notice,
+    /** Something on show changed that is not in the design: a refusal, the size on the ruler. */
+    refresh: () => emit('view'),
 
-    /** Listens to every change, with its kind: those of the store, `step`, `tags`, `view`, `front`, `language`. */
+    /** Listens to every change, with its kind: those of the store, `step`, `tags`, `view`, `karat`, `front`, `language`. */
     on: (listener) => { listeners.add(listener); },
     onNotice: (listener) => { noticeListeners.add(listener); },
   };

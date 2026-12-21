@@ -2,11 +2,15 @@
 // that main.js hands over. It works from the first moment; the stage arrives later.
 
 import { createAnnouncer } from './a11y.js';
+import { createDrawing } from './draw.js';
 import { createFrame } from './frame.js';
 import { createModel } from './model.js';
 import { createPictures } from './pictures.js';
+import { createMetal } from './steps/metal.js';
 import { createPlain } from './steps/plain.js';
+import { createShape } from './steps/shape.js';
 import { createStart } from './steps/start.js';
+import { createWidth } from './steps/width.js';
 
 /**
  * @param {{
@@ -22,11 +26,15 @@ export function createApp({ canvas, library, words, store, persist, stage, price
   const pictures = createPictures({ model, persist, stamp, layout: () => layout().layout });
   const steps = [
     createStart({ model, pictures }),
-    ...['shape', 'width', 'metal', 'each', 'done'].map((id) => createPlain(id, { model })),
+    createShape({ model }),
+    createWidth({ model }),
+    createMetal({ model }),
+    ...['each', 'done'].map((id) => createPlain(id, { model })),
   ];
   const frame = createFrame({
     model, canvas, steps, say: announcer.say, noticeTime: library.rules.interface.noticeTime * 1000,
   });
+  frame.picture.append(createDrawing({ model }).element);
   document.body.prepend(...frame.elements, ...announcer.elements);
 
   const present = () => steps.find((step) => step.id === model.step());

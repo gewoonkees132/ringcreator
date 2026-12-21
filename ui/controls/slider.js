@@ -67,10 +67,11 @@ function drawBands(box, { bands = [], cap, ...scale }) {
  *   min: number, max: number, step: number, mark: number, cap?: number,
  *   bands?: {kind: 'recommended'|'warning', from: number, to: number}[],
  *   ticks?: {at: number, text: string}[], ends?: [string, string],
- *   tag?: string | null, hint?: string | null, wrong?: boolean,
+ *   tag?: string | null, hint?: string | null, wrong?: boolean, disabled?: boolean,
  * }} ScaleState what both the slider and the ruler show. `text` is the value as written,
  *   which may be in another unit than `value` (fine-tuning: a share, shown in millimetres;
- *   then the control gets `typed: false`); `spoken` is the value for a screen reader
+ *   then the control gets `typed: false`); `spoken` is the value for a screen reader;
+ *   `disabled` is a slider that has nowhere to go
  */
 
 /**
@@ -89,7 +90,8 @@ export function createSlider({ onHold, onInput, onCommit, typed = true }) {
     onInput: (value) => hold.input(value),
     onEnd: (value) => hold.end(value !== null),
   }) : null;
-  const plain = el('span.number-plain');
+  const [plainText, plainUnit] = [el('span'), el('small')];
+  const plain = el('span.number-plain', {}, plainText, plainUnit);
   const range = el('input.range', { type: 'range' });
   const bands = el('span.bands');
   const ticks = el('div.ticks', { 'aria-hidden': 'true' });
@@ -128,11 +130,15 @@ export function createSlider({ onHold, onInput, onCommit, typed = true }) {
       setText(tag, next.tag ?? '');
       tag.hidden = !next.tag;
       if (field) field.update({ name: next.name, text: next.text, unit: next.unit, wrong: next.wrong });
-      else setText(plain, next.unit ? `${next.text} ${next.unit}` : next.text);
+      else {
+        setText(plainText, next.text);
+        setText(plainUnit, next.unit);
+      }
       setAttribute(range, 'min', next.min);
       setAttribute(range, 'max', next.max);
       setAttribute(range, 'step', next.step);
       if (Number(range.value) !== next.value) range.value = next.value;
+      range.disabled = Boolean(next.disabled);
       setAttribute(range, 'aria-label', next.name);
       setAttribute(range, 'aria-valuetext', next.spoken ?? `${next.text} ${next.unit}`);
       drawBands(bands, next);

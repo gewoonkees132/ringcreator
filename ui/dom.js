@@ -60,6 +60,7 @@ const ICONS = {
   share: { box: 24, parts: [path('M12 14.5V4'), path('M8 8l4-4 4 4'), path('M5 12.5v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5')] },
   more: { box: 24, parts: [circle(5.5, 12, 1.3, DOT), circle(12, 12, 1.3, DOT), circle(18.5, 12, 1.3, DOT)] },
   arrow: { box: 16, parts: [path('M3 8h10M9 4l4 4-4 4')] },
+  back: { box: 16, parts: [path('M10 3.5 5.5 8l4.5 4.5')] },
   close: { box: 24, parts: [path('M6.5 6.5l11 11M17.5 6.5l-11 11')] },
   check: { box: 18, parts: [path('M5 9.2l2.6 2.6L13 6.5')] },
   minus: { box: 24, parts: [path('M7 12h10')] },

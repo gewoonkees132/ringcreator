@@ -21,6 +21,16 @@ const change = (...operations) => `
 const ONE_TENT = '?light=one-tent';
 const WIDE_B = change(['overrideRing', { ring: 1, property: 'width', value: 5 }]);
 
+// So many times Next.
+const GO = (steps) => `for (let step = 0; step < ${steps}; step += 1) app.model.next();`;
+// A size in the hand: the band cut open with that size marked, on a phone with its ruler. The
+// picture is drawn at rest, as it is for the moment after the hand lets go.
+const USE = (part) => `
+  [...document.querySelectorAll('.step-panel.width .pick')][${part === 'width' ? 0 : 1}]?.click();
+  app.model.hold(true, '${part}');
+  app.stage.setMoving(false);
+`;
+
 const METALS = ['gold-yellow-14k', 'gold-yellow-18k', 'gold-white-14k', 'gold-white-18k', 'gold-rose-14k', 'gold-rose-18k', 'platinum-950', 'silver-925'];
 const FINISHES = ['polished', 'matte'];
 const DESIGNS = ['classic', 'slim', 'flat', 'soft', 'bold', 'ridge'];
@@ -42,7 +52,30 @@ export const SHOTS = [
   { name: 'start-undone', prepare: `${change(['startFrom', { design: 'bold' }])} app.model.undo();` },
   { name: 'start-menu', prepare: "document.querySelector('.menu > button').click();" },
   { name: 'about-nl', language: 'nl', prepare: "document.querySelector('.menu > button').click(); document.querySelectorAll('.menu-item')[1].click();" },
-  { name: 'step-shape', prepare: `${WIDE_B} app.model.next();` },
+  // Shape, Width and Metal (build step 5b).
+  { name: 'step-shape', prepare: `app.model.toggleTag('classic'); app.model.toggleTag('comfortable'); ${GO(1)}` },
+  { name: 'step-shape-nl', language: 'nl', prepare: GO(1) },
+  { name: 'step-shape-none', prepare: `app.model.toggleTag('minimal'); app.model.toggleTag('substantial'); ${GO(1)}` },
+  { name: 'step-shape-platinum', prepare: `${change(['startFrom', { design: 'flat' }], ['setFinish', { finish: 'matte' }])} ${GO(1)}` },
+  { name: 'tune-court', prepare: `${GO(1)} app.model.tune('dome');` },
+  { name: 'tune-court-nl', language: 'nl', prepare: `${GO(1)} app.model.tune('inside');` },
+  { name: 'tune-ridge-nl', language: 'nl', prepare: `${change(['startFrom', { design: 'ridge' }])} ${GO(1)} app.model.tune('edge');` },
+  { name: 'tune-flat', prepare: `${change(['startFrom', { design: 'flat' }], ['tuneProfile', { edge: 0 }])} ${GO(1)} app.model.tune('edge');` },
+  { name: 'tune-capped', prepare: `${change(['setProfile', { profile: 'half-round' }], ['setWidth', { width: 2 }], ['setThickness', { thickness: 1.5 }])} ${GO(1)} app.model.tune('dome');` },
+  { name: 'tune-wide', prepare: `${change(['setWidth', { width: 10 }], ['setThickness', { thickness: 0.8 }])} ${GO(1)} app.model.tune('inside');` },
+  { name: 'step-width', prepare: `${GO(2)} ${USE('thickness')}` },
+  { name: 'step-width-nl', language: 'nl', prepare: `${GO(2)} ${USE('width')}` },
+  { name: 'step-width-rest', prepare: GO(2) },
+  { name: 'step-width-thin', prepare: `${change(['setThickness', { thickness: 1.2 }])} ${GO(2)} ${USE('thickness')}` },
+  { name: 'step-width-own-nl', language: 'nl', prepare: `${change(['setThickness', { thickness: 2.4 }])} ${GO(2)} ${USE('thickness')}` },
+  { name: 'step-width-narrow', prepare: `${change(['setWidth', { width: 1.5 }], ['setThickness', { thickness: 3 }])} ${GO(2)} ${USE('thickness')}` },
+  { name: 'step-metal', prepare: `${change(['setMetal', { metal: 'gold-white-14k' }])} ${GO(3)}` },
+  { name: 'step-metal-nl', language: 'nl', prepare: `${change(['setMetal', { metal: 'gold-white-18k' }], ['setFinish', { finish: 'matte' }])} ${GO(3)}` },
+  { name: 'step-metal-one', prepare: `${change(['setRingCount', { count: 1 }], ['setMetal', { metal: 'platinum-950' }])} ${GO(3)}` },
+  { name: 'small-shape-nl', language: 'nl', layouts: SMALL, prepare: GO(1) },
+  { name: 'small-tune-nl', language: 'nl', layouts: SMALL, prepare: `${GO(1)} app.model.tune('inside');` },
+  { name: 'small-width-nl', language: 'nl', layouts: SMALL, prepare: `${change(['setThickness', { thickness: 1.2 }])} ${GO(2)} ${USE('thickness')}` },
+  { name: 'small-metal-nl', language: 'nl', layouts: SMALL, prepare: `${change(['setMetal', { metal: 'gold-white-14k' }])} ${GO(3)}` },
   { name: 'step-done-nl', language: 'nl', prepare: `${WIDE_B} for (let step = 0; step < 5; step += 1) app.model.next();` },
   { name: 'start-cut-open', prepare: 'app.model.toggleCut();' },
   { name: 'small-start-nl', language: 'nl', layouts: SMALL, prepare: '' },

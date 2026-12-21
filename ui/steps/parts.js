@@ -7,6 +7,9 @@
 
 import { el, icon, setText } from '../dom.js';
 
+/** Ring A alone, for a picture that shows only that ring: what ring B does makes no new picture. */
+export const ringAOnly = (design) => ({ ...design, rings: [{ size: design.rings[0].size }] });
+
 /** "Next: Shape", the main action of a step. */
 export function createNext(model) {
   const label = el('span');

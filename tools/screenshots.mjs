@@ -45,7 +45,7 @@ ${prepare}
   })();
   await document.fonts.ready;
   // The small pictures on the cards come one per frame.
-  const bare = () => [...document.querySelectorAll('.card-picture:empty')].some((slot) => slot.offsetParent);
+  const bare = () => [...document.querySelectorAll('.card-picture:empty, .row-picture:empty')].some((slot) => slot.offsetParent);
   while (bare()) await new Promise((done) => { setTimeout(done, 20); });
   await app.stage.whenStill();
 })()`;
