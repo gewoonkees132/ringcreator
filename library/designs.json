@@ -1,0 +1,11 @@
+{
+  "default": "classic",
+  "designs": [
+    { "id": "classic", "tags": ["classic", "comfortable"], "profile": "court", "width": 4, "thickness": 1.7, "metal": "gold-yellow-14k", "finish": "polished" },
+    { "id": "slim", "tags": ["minimal", "classic", "slim"], "profile": "court", "width": 2.5, "thickness": 1.5, "metal": "gold-rose-14k", "finish": "polished" },
+    { "id": "flat", "tags": ["modern", "minimal", "comfortable"], "profile": "flat", "width": 5, "thickness": 1.6, "metal": "platinum-950", "finish": "polished" },
+    { "id": "soft", "tags": ["classic", "vintage", "comfortable"], "profile": "d-shape", "width": 3, "thickness": 1.7, "metal": "gold-yellow-14k", "finish": "polished", "own": { "width": 5 } },
+    { "id": "bold", "tags": ["vintage", "substantial"], "profile": "half-round", "width": 6, "thickness": 2.3, "metal": "gold-yellow-14k", "finish": "polished" },
+    { "id": "ridge", "tags": ["modern", "substantial"], "profile": "knife-edge", "width": 4, "thickness": 2, "metal": "gold-white-14k", "finish": "polished" }
+  ]
+}

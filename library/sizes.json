@@ -1,0 +1,13 @@
+{
+  "diameter": { "min": 14, "max": 24, "step": 0.01, "grid": 0.25 },
+  "average": [17.5, 20],
+  "methods": ["known", "screen", "ruler", "print", "average"],
+  "systems": [
+    { "id": "nl", "kind": "diameter", "step": 0.25 },
+    { "id": "eu", "kind": "circumference", "step": 1 },
+    { "id": "us", "kind": "scale", "inch": 25.4, "zero": 0.458, "perSize": 0.032, "step": 0.25, "approximate": true },
+    { "id": "uk", "kind": "letters", "inch": 25.4, "zero": 0.474, "perStep": 0.008, "letters": "ABCDEFGHIJKLMNOPQRSTUVWXYZ", "noHalf": ["I", "Y"], "approximate": true }
+  ],
+  "defaultSystem": "nl",
+  "systemByLanguage": { "en-US": "us", "en-CA": "us", "en-GB": "uk", "en-IE": "uk", "en-AU": "uk", "en-NZ": "uk", "en-ZA": "uk" }
+}

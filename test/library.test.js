@@ -1,0 +1,300 @@
+// The library files: each is valid, and each holds the starting values of the design
+// document (docs/design/ux-and-architecture.md). The second half is the document's own
+// tables written out. When the owner tunes a number, the test that fails names it: change
+// the expected value here with the document, and list it in docs/build-plan.md under
+// "Starting values changed".
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readdirSync } from 'node:fs';
+import { loadLibrary } from './helpers/library.js';
+import {
+  LIBRARY_FILES, PROFILE_PARTS, defaultDesign, findDesign, findFinish, findMetal, findProfile,
+  standardProfile, tuningRange,
+} from '../core/library.js';
+
+const library = loadLibrary();
+const { profiles, metals, finishes, designs, tags, rules, sizes, priceConfig, prices } = library;
+
+const isNumber = (v) => typeof v === 'number' && Number.isFinite(v);
+const unique = (list) => new Set(list).size === list.length;
+// A whole number of steps, within the noise of a division.
+const onStep = (value, step) => Math.abs(value / step - Math.round(value / step)) < 1e-9;
+
+// ── Valid ───────────────────────────────────────────────────────────────────
+
+test('every file of library/ is loaded, except the generated schema and the scene', () => {
+  const onDisk = readdirSync(new URL('../library/', import.meta.url)).filter((name) => name.endsWith('.json'));
+  const known = [...Object.values(LIBRARY_FILES), 'design.schema.json', 'scene.json'];
+  assert.deepEqual(onDisk.filter((name) => !known.includes(name)), []);
+  for (const file of Object.values(LIBRARY_FILES)) assert.ok(onDisk.includes(file), `${file} is missing`);
+});
+
+test('ids are unique, lower case and hyphenated', () => {
+  const lists = { profiles, metals, finishes, designs: designs.designs, tagGroups: tags, systems: sizes.systems };
+  for (const [name, list] of Object.entries(lists)) {
+    const ids = list.map((item) => item.id);
+    assert.ok(unique(ids), `${name}: an id occurs twice`);
+    for (const id of ids) assert.match(id, /^[a-z0-9]+(-[a-z0-9]+)*$/, `${name}: ${id}`);
+  }
+  assert.ok(unique(tags.flatMap((group) => group.tags)), 'a tag occurs in two groups');
+  assert.ok(unique(sizes.methods));
+});
+
+test('every shape has ranges that can be built', () => {
+  const tuningStep = rules.tuning.step;
+  for (const profile of profiles) {
+    assert.ok(isNumber(profile.thickness.base) && isNumber(profile.thickness.perWidth), profile.id);
+    // The thickness formula is worked out in thousandths of a millimetre (section 15).
+    assert.ok(onStep(profile.thickness.base, 0.001) && onStep(profile.thickness.perWidth, 0.001), profile.id);
+    for (const part of PROFILE_PARTS) {
+      const slider = profile[part];
+      if (slider === null) continue;
+      assert.ok(0 <= slider.min && slider.min <= slider.standard && slider.standard <= slider.max && slider.max <= 1,
+        `${profile.id}.${part}: lowest ≤ standard ≤ highest, within 0 to 1`);
+      for (const key of ['min', 'standard', 'max']) assert.ok(onStep(slider[key], tuningStep), `${profile.id}.${part}.${key} is off its step`);
+    }
+    assert.notEqual(profile.edge, null, `${profile.id}: every shape rounds its edges`);
+    // Section 14: dome and inside together take at most nine tenths of the thickness (D99).
+    const together = (profile.dome?.max ?? 0) + (profile.inside?.max ?? 0);
+    assert.ok(together <= 0.9 + 1e-9, `${profile.id}: dome and inside together reach ${together}`);
+  }
+});
+
+test('every tag on a shape or a design is a chip, and every chip matches a design and a shape', () => {
+  const chips = tags.flatMap((group) => group.tags);
+  for (const item of [...profiles, ...designs.designs]) {
+    assert.ok(unique(item.tags), item.id);
+    for (const tag of item.tags) assert.ok(chips.includes(tag), `${item.id}: unknown tag ${tag}`);
+  }
+  // Section 3.1: "With M1's tags every chip matches at least one card".
+  for (const chip of chips) {
+    assert.ok(designs.designs.some((design) => design.tags.includes(chip)), `no design is ${chip}`);
+    assert.ok(profiles.some((profile) => profile.tags.includes(chip)), `no shape is ${chip}`);
+  }
+});
+
+test('every metal can be weighed, priced and shown', () => {
+  for (const metal of metals) {
+    assert.ok(metal.density > 0, metal.id);
+    assert.ok(Number.isInteger(metal.fineness) && metal.fineness > 0 && metal.fineness <= 1000, metal.id);
+    assert.ok(metal.karat === null || Number.isInteger(metal.karat), metal.id);
+    const shares = Object.entries(metal.shares);
+    assert.ok(shares.length > 0, `${metal.id}: nothing is counted`);
+    for (const [symbol, share] of shares) {
+      assert.ok(symbol in prices.perGram, `${metal.id}: no price for ${symbol}`);
+      assert.ok(share > 0 && share <= 1, `${metal.id}.${symbol}`);
+    }
+    assert.ok(shares.reduce((sum, [, share]) => sum + share, 0) <= 1 + 1e-9, metal.id);
+    assert.equal(metal.colour.length, 3, metal.id);
+    for (const channel of metal.colour) assert.ok(channel >= 0 && channel <= 1, metal.id);
+    assert.ok(['warm', 'neutral'].includes(metal.tent), metal.id);
+    assert.ok(Array.isArray(metal.notes), metal.id);
+  }
+  // Each gold comes in the same karats, so the karat switch of section 3.4 always has a row to go to.
+  const golds = metals.filter((metal) => metal.karat !== null);
+  const karatsOf = (family) => golds.filter((metal) => metal.family === family).map((metal) => metal.karat).join();
+  for (const metal of golds) assert.equal(karatsOf(metal.family), karatsOf(golds[0].family), metal.family);
+});
+
+test('every finish has a roughness', () => {
+  for (const finish of finishes) assert.ok(finish.roughness >= 0 && finish.roughness <= 1, finish.id);
+});
+
+test('every starting design can be made', () => {
+  assert.ok(designs.designs.some((design) => design.id === designs.default), 'the default design does not exist');
+  for (const design of designs.designs) {
+    assert.ok(profiles.some((profile) => profile.id === design.profile), `${design.id}: shape`);
+    assert.ok(metals.some((metal) => metal.id === design.metal), `${design.id}: metal`);
+    assert.ok(finishes.some((finish) => finish.id === design.finish), `${design.id}: finish`);
+    for (const width of [design.width, design.own?.width].filter((v) => v !== undefined)) {
+      assert.ok(width >= rules.width.min && width <= rules.width.max && onStep(width, rules.width.step), `${design.id}: width`);
+    }
+    assert.ok(design.thickness >= rules.thickness.min && design.thickness <= rules.thickness.max
+      && onStep(design.thickness, rules.thickness.step), `${design.id}: thickness`);
+    for (const key of Object.keys(design.own ?? {})) assert.ok(['profile', 'width', 'thickness', 'metal', 'finish'].includes(key), `${design.id}: own ${key}`);
+  }
+});
+
+test('the rules are in order', () => {
+  for (const key of ['width', 'thickness']) {
+    assert.ok(rules[key].min < rules[key].max, key);
+    assert.ok(onStep(rules[key].min, rules[key].step) && onStep(rules[key].max, rules[key].step), `${key}: an end is off its step`);
+  }
+  assert.ok(onStep(rules.width.sliderStep, rules.width.step));
+  assert.ok(rules.width.min <= rules.width.recommended.min && rules.width.recommended.min < rules.width.recommended.max
+    && rules.width.recommended.max <= rules.width.max);
+  assert.ok(rules.thickness.min < rules.thickness.warnBelow && rules.thickness.warnBelow <= rules.suggestion.min);
+  assert.ok(rules.suggestion.min <= rules.suggestion.max && rules.suggestion.max <= rules.thickness.max);
+  assert.ok(rules.suggestion.rangeAbove >= 0);
+  assert.ok(rules.tuning.recommendedShare > 0 && rules.tuning.recommendedShare < 1);
+  assert.ok(0 < rules.widthForSize.min && rules.widthForSize.min < rules.widthForSize.max);
+  assert.ok(Number.isInteger(rules.nameLength) && rules.nameLength > 0);
+  assert.ok(rules.widthClasses.mediumFrom < rules.widthClasses.wideFrom);
+  // Value rounding: from the highest amount down, ending at 0, so every value has a step.
+  const froms = rules.value.rounding.map((row) => row.from);
+  assert.deepEqual(froms, [...froms].sort((a, b) => b - a));
+  assert.equal(froms.at(-1), 0);
+  for (const row of rules.value.rounding) assert.ok(row.to > 0);
+});
+
+test('the size systems are in order', () => {
+  const { diameter } = sizes;
+  assert.ok(diameter.min < diameter.max && onStep(diameter.grid, diameter.step));
+  assert.equal(sizes.average.length, 2);
+  for (const d of sizes.average) assert.ok(d >= diameter.min && d <= diameter.max && onStep(d, diameter.grid));
+  assert.ok(sizes.average[0] < sizes.average[1], 'the smaller average comes first');
+  assert.ok(sizes.methods.includes('average'), 'a size that is not measured needs the method "average"');
+  const ids = sizes.systems.map((system) => system.id);
+  assert.ok(ids.includes(sizes.defaultSystem));
+  for (const [language, system] of Object.entries(sizes.systemByLanguage)) assert.ok(ids.includes(system), language);
+  for (const system of sizes.systems) assert.ok(['diameter', 'circumference', 'scale', 'letters'].includes(system.kind), system.id);
+});
+
+test('margin, VAT and the bundled prices are numbers that make sense', () => {
+  assert.ok(isNumber(priceConfig.margin) && priceConfig.margin >= 0);
+  assert.ok(isNumber(priceConfig.vat) && priceConfig.vat >= 0 && priceConfig.vat < 1);
+  assert.equal(priceConfig.currency, 'EUR');
+  assert.equal(prices.version, 1);
+  assert.equal(prices.currency, 'EUR');
+  assert.ok(!Number.isNaN(Date.parse(prices.date)), 'the bundled prices carry a date');
+  assert.deepEqual(Object.keys(prices.perGram).sort(), ['ag', 'au', 'pd', 'pt']);
+  for (const [symbol, price] of Object.entries(prices.perGram)) assert.ok(isNumber(price) && price > 0, symbol);
+});
+
+// ── The finders of core/library.js ──────────────────────────────────────────
+
+test('a finder gives the entry with that id, or nothing', () => {
+  assert.equal(findProfile(library, 'court'), profiles.find((profile) => profile.id === 'court'));
+  assert.equal(findMetal(library, 'platinum-950').density, 20.7);
+  assert.equal(findFinish(library, 'matte').id, 'matte');
+  assert.equal(findDesign(library, 'soft').own.width, 5);
+  for (const find of [findProfile, findMetal, findFinish, findDesign]) {
+    assert.equal(find(library, 'nothing-of-the-kind'), undefined);
+    assert.equal(find(library, undefined), undefined);
+    assert.equal(find(library, 7), undefined);
+  }
+  assert.equal(defaultDesign(library).id, 'classic');
+});
+
+test('the standard shape: its standard proportions, and 0 for a value the shape does not use', () => {
+  // Section 14, the table of standard proportions.
+  assert.deepEqual(standardProfile(library, 'court'), { type: 'court', dome: 0.36, inside: 0.22, edge: 0.6 });
+  assert.deepEqual(standardProfile(library, 'flat'), { type: 'flat', dome: 0, inside: 0, edge: 0.2 });
+  assert.deepEqual(standardProfile(library, 'd-shape'), { type: 'd-shape', dome: 0.55, inside: 0, edge: 0.45 });
+  assert.deepEqual(Object.keys(standardProfile(library, 'flat')), ['type', 'dome', 'inside', 'edge']);
+  assert.equal(standardProfile(library, 'nothing-of-the-kind'), undefined);
+});
+
+test('the range of a fine-tuning value: the slider\'s, and 0 to 0 for a value the shape does not use', () => {
+  assert.deepEqual(tuningRange(library, 'court', 'dome'), { min: 0.2, max: 0.55 });
+  assert.deepEqual(tuningRange(library, 'knife-edge', 'inside'), { min: 0, max: 0.2 });
+  assert.deepEqual(tuningRange(library, 'flat', 'dome'), { min: 0, max: 0 });
+  assert.deepEqual(tuningRange(library, 'half-round', 'inside'), { min: 0, max: 0 });
+});
+
+// ── The starting values of the design document ──────────────────────────────
+
+test('section 3.2 and 14: the six shapes, their tags, sliders and ranges', () => {
+  const row = (id) => {
+    const p = findProfile(library, id);
+    const slider = (s) => (s === null ? null : [s.standard, s.min, s.max]);
+    return { tags: p.tags, dome: slider(p.dome), inside: slider(p.inside), edge: slider(p.edge) };
+  };
+  // The order of the cards (3.2).
+  assert.deepEqual(profiles.map((p) => p.id), ['court', 'd-shape', 'flat-court', 'flat', 'half-round', 'knife-edge']);
+  assert.deepEqual(row('flat'), { tags: ['modern', 'minimal', 'slim'], dome: null, inside: null, edge: [0.2, 0, 1] });
+  assert.deepEqual(row('court'), { tags: ['classic', 'comfortable'], dome: [0.36, 0.2, 0.55], inside: [0.22, 0.1, 0.35], edge: [0.6, 0, 1] });
+  assert.deepEqual(row('d-shape'), { tags: ['classic', 'vintage', 'slim'], dome: [0.55, 0.3, 0.65], inside: null, edge: [0.45, 0, 1] });
+  assert.deepEqual(row('flat-court'), { tags: ['modern', 'comfortable'], dome: null, inside: [0.26, 0.1, 0.4], edge: [0.3, 0, 1] });
+  assert.deepEqual(row('half-round'), { tags: ['vintage', 'substantial'], dome: [0.9, 0.75, 0.9], inside: null, edge: [0.6, 0, 1] });
+  assert.deepEqual(row('knife-edge'), { tags: ['modern', 'substantial'], dome: [0.62, 0.4, 0.7], inside: [0.14, 0, 0.2], edge: [0.7, 0, 1] });
+});
+
+test('section 3.3: the thickness formulas', () => {
+  const formula = (id) => [findProfile(library, id).thickness.base, findProfile(library, id).thickness.perWidth];
+  assert.deepEqual(formula('flat'), [1.4, 0.05]);
+  assert.deepEqual(formula('court'), [1.3, 0.1]);
+  assert.deepEqual(formula('d-shape'), [1.2, 0.1]);
+  assert.deepEqual(formula('flat-court'), [1.4, 0.05]);
+  assert.deepEqual(formula('half-round'), [0.9, 0.25]);
+  assert.deepEqual(formula('knife-edge'), [1.2, 0.2]);
+});
+
+test('section 3.1: the six starting designs', () => {
+  const row = ({ profile, width, thickness, metal, finish, tags: t, own }) => [profile, width, thickness, metal, finish, t, own];
+  const table = Object.fromEntries(designs.designs.map((design) => [design.id, row(design)]));
+  assert.deepEqual(Object.keys(table), ['classic', 'slim', 'flat', 'soft', 'bold', 'ridge']);
+  assert.equal(designs.default, 'classic');
+  assert.deepEqual(table.classic, ['court', 4, 1.7, 'gold-yellow-14k', 'polished', ['classic', 'comfortable'], undefined]);
+  assert.deepEqual(table.slim, ['court', 2.5, 1.5, 'gold-rose-14k', 'polished', ['minimal', 'classic', 'slim'], undefined]);
+  assert.deepEqual(table.flat, ['flat', 5, 1.6, 'platinum-950', 'polished', ['modern', 'minimal', 'comfortable'], undefined]);
+  assert.deepEqual(table.soft, ['d-shape', 3, 1.7, 'gold-yellow-14k', 'polished', ['classic', 'vintage', 'comfortable'], { width: 5 }]);
+  assert.deepEqual(table.bold, ['half-round', 6, 2.3, 'gold-yellow-14k', 'polished', ['vintage', 'substantial'], undefined]);
+  assert.deepEqual(table.ridge, ['knife-edge', 4, 2, 'gold-white-14k', 'polished', ['modern', 'substantial'], undefined]);
+});
+
+test('section 13: the chips, in order', () => {
+  assert.deepEqual(tags, [
+    { id: 'look', tags: ['classic', 'vintage', 'modern', 'minimal'] },
+    { id: 'feel', tags: ['slim', 'comfortable', 'substantial'] },
+  ]);
+});
+
+test('sections 9, 14 and 19: the eight metals', () => {
+  const row = (id) => {
+    const m = findMetal(library, id);
+    return [m.family, m.karat, m.fineness, m.density, m.shares, m.colour, m.tent];
+  };
+  assert.deepEqual(metals.map((m) => m.id), ['gold-yellow-14k', 'gold-yellow-18k', 'gold-white-14k', 'gold-white-18k',
+    'gold-rose-14k', 'gold-rose-18k', 'platinum-950', 'silver-925']);
+  assert.deepEqual(row('gold-yellow-14k'), ['gold-yellow', 14, 585, 13.7, { au: 0.585 }, [0.971, 0.777, 0.512], 'warm']);
+  assert.deepEqual(row('gold-yellow-18k'), ['gold-yellow', 18, 750, 15.5, { au: 0.75 }, [0.968, 0.706, 0.459], 'warm']);
+  assert.deepEqual(row('gold-white-14k'), ['gold-white', 14, 585, 14.4, { au: 0.585, pd: 0.14 }, [0.797, 0.762, 0.737], 'neutral']);
+  assert.deepEqual(row('gold-white-18k'), ['gold-white', 18, 750, 16, { au: 0.75, pd: 0.13 }, [0.797, 0.762, 0.737], 'neutral']);
+  assert.deepEqual(row('gold-rose-14k'), ['gold-rose', 14, 585, 13.3, { au: 0.585 }, [0.945, 0.648, 0.48], 'warm']);
+  assert.deepEqual(row('gold-rose-18k'), ['gold-rose', 18, 750, 15.2, { au: 0.75 }, [0.962, 0.679, 0.47], 'warm']);
+  assert.deepEqual(row('platinum-950'), ['platinum', null, 950, 20.7, { pt: 0.95 }, [0.759, 0.718, 0.668], 'neutral']);
+  assert.deepEqual(row('silver-925'), ['silver', null, 925, 10.4, { ag: 0.925 }, [0.965, 0.955, 0.925], 'neutral']);
+  // Section 15, the notes: white gold's plating wears, silver is soft and darkens.
+  assert.deepEqual(metals.filter((m) => m.notes.length).map((m) => [m.id, m.notes]), [
+    ['gold-white-14k', ['plating-wears']], ['gold-white-18k', ['plating-wears']], ['silver-925', ['silver-soft']],
+  ]);
+});
+
+test('section 9: polished and matte', () => {
+  assert.deepEqual(finishes, [{ id: 'polished', roughness: 0.07 }, { id: 'matte', roughness: 0.34 }]);
+});
+
+test('sections 3.3, 3.5, 5, 7 and 15: limits, bands, thresholds and rounding', () => {
+  assert.deepEqual(rules.width, { min: 1.5, max: 10, step: 0.1, sliderStep: 0.5, recommended: { min: 3, max: 6 } });
+  assert.deepEqual(rules.thickness, { min: 0.8, max: 3, step: 0.1, warnBelow: 1.5 });
+  assert.deepEqual(rules.suggestion, { min: 1.5, max: 3, rangeAbove: 0.3 });
+  assert.deepEqual(rules.tuning, { step: 0.01, recommendedShare: 0.2 });
+  assert.deepEqual(rules.widthForSize, { min: 0.16, max: 0.32, step: 0.5 });
+  assert.deepEqual(rules.sameLook, { step: 0.5 });
+  assert.equal(rules.wideRingFrom, 6);
+  assert.equal(rules.nameLength, 24);
+  assert.deepEqual(rules.widthClasses, { mediumFrom: 3, wideFrom: 6 });
+  assert.deepEqual(rules.thicknessClasses, { lightUnder: 0.2, solidOver: 0.2 });
+  assert.deepEqual(rules.value, { rounding: [{ from: 100, to: 10 }, { from: 20, to: 5 }, { from: 0, to: 1 }], least: 1 });
+  assert.deepEqual(rules.weight, { step: 0.1 });
+});
+
+test('section 5: sizes', () => {
+  assert.deepEqual(sizes.diameter, { min: 14, max: 24, step: 0.01, grid: 0.25 });
+  assert.deepEqual(sizes.average, [17.5, 20]);
+  // The ways of "Find my size", in the order of the list.
+  assert.deepEqual(sizes.methods, ['known', 'screen', 'ruler', 'print', 'average']);
+  assert.deepEqual(sizes.systems.map((s) => s.id), ['nl', 'eu', 'us', 'uk']);
+  const us = sizes.systems[2];
+  assert.deepEqual([us.inch, us.zero, us.perSize, us.step], [25.4, 0.458, 0.032, 0.25]);
+  const uk = sizes.systems[3];
+  assert.deepEqual([uk.inch, uk.zero, uk.perStep, uk.letters, uk.noHalf], [25.4, 0.474, 0.008, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', ['I', 'Y']]);
+  assert.equal(sizes.defaultSystem, 'nl');
+  assert.deepEqual(sizes.systemByLanguage, { 'en-US': 'us', 'en-CA': 'us', 'en-GB': 'uk', 'en-IE': 'uk', 'en-AU': 'uk', 'en-NZ': 'uk', 'en-ZA': 'uk' });
+});
+
+test('sections 7 and 19: margin 0, VAT 21 %', () => {
+  assert.deepEqual(priceConfig, { margin: 0, vat: 0.21, currency: 'EUR' });
+});
