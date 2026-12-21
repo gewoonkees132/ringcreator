@@ -403,14 +403,55 @@ export function createStage({ canvas, library, scene, meshes, light = null }) {
     invalidate();
   }
 
-  function stopSway() {
+  /** The sway is over; what it added to the pose is gone with it. */
+  function dropSway() {
     clearTimeout(idle.timer);
-    if (idle.began === null) return;
-    // The picture stays where the sway had brought it.
-    poses[view].turn += idle.turn;
     idle.began = null;
     idle.turn = 0;
   }
+
+  /** A hand takes the picture: it stays where the sway had brought it. */
+  function stopSway() {
+    poses[view].turn += idle.turn;
+    dropSway();
+  }
+
+  /** Anything else ends the sway: the picture goes back to the pose it swayed about. */
+  function endSway() {
+    if (idle.began !== null) {
+      startMove(false);
+      invalidate();
+    }
+    dropSway();
+  }
+
+  // A touch anywhere on the page ends the sway, and its wait starts again (section 9). A finger
+  // on the picture holds it where it is; if it then turns nothing, the picture goes back.
+  let swayed = 0; // what the sway had added when the finger came down
+
+  function onTouch(event) {
+    if (!idle.allowed) return;
+    if (event.target === canvas && event.type === 'pointerdown') {
+      swayed = idle.turn;
+      stopSway();
+      invalidate();
+      return;
+    }
+    endSway();
+    armSway();
+  }
+
+  function onRelease() {
+    if (swayed !== 0) {
+      startMove(false);
+      poses.pair.turn -= swayed;
+      swayed = 0;
+      invalidate();
+    }
+    armSway();
+  }
+  const touches = [['pointerdown', onTouch], ['keydown', onTouch], ['wheel', onTouch], ['pointerup', onRelease], ['pointercancel', onRelease]];
+  for (const [name, listener] of touches) document.addEventListener(name, listener, { passive: true });
 
   /** After a while of rest the pair sways, where the interface allows it. */
   function armSway() {
@@ -442,6 +483,7 @@ export function createStage({ canvas, library, scene, meshes, light = null }) {
     start() {
       clearTimeout(restTimer);
       stopSway();
+      swayed = 0;
       byHand = true;
       setQuality();
     },
@@ -475,8 +517,10 @@ export function createStage({ canvas, library, scene, meshes, light = null }) {
   });
 
   const onVisibility = () => {
-    if (document.hidden) stopSway();
-    else armSway();
+    if (document.hidden) {
+      dropSway();
+      invalidate();
+    } else armSway();
   };
   document.addEventListener('visibilitychange', onVisibility);
 
@@ -544,7 +588,7 @@ export function createStage({ canvas, library, scene, meshes, light = null }) {
       const nextPixels = options.pixelsPerMm ?? pixelsPerMm;
       if (next === view && nextFront === front && nextPixels === pixelsPerMm) return;
       startMove(next === 'real' || view === 'real');
-      stopSway();
+      dropSway();
       // The cut-open view always starts in the pose the app sets, where its sizes can be drawn.
       if (next === 'cut' && view !== 'cut') poses.cut = ownPose();
       view = next;
@@ -562,7 +606,7 @@ export function createStage({ canvas, library, scene, meshes, light = null }) {
     resetPose() {
       if (isOwnPose(poses[view]) && idle.began === null) return;
       startMove(false);
-      stopSway();
+      dropSway();
       poses[view] = ownPose();
       invalidate();
       armSway();
@@ -601,10 +645,7 @@ export function createStage({ canvas, library, scene, meshes, light = null }) {
     setIdle(on) {
       idle.allowed = on;
       if (on) armSway();
-      else {
-        stopSway();
-        invalidate();
-      }
+      else endSway();
     },
 
     /** Resolves once the picture at rest of what was last asked for is on the canvas. */
@@ -704,6 +745,7 @@ export function createStage({ canvas, library, scene, meshes, light = null }) {
       clearTimeout(idle.timer);
       stopListening();
       document.removeEventListener('visibilitychange', onVisibility);
+      for (const [name, listener] of touches) document.removeEventListener(name, listener);
       canvas.removeEventListener('webglcontextlost', onLost);
       canvas.removeEventListener('webglcontextrestored', onRestored);
       rig.dispose();

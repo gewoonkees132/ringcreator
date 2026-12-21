@@ -27,7 +27,7 @@ export function createNo3d({ model, share }) {
 
   function update() {
     if (element.hidden) return;
-    setText(title, words.t('message.no3d.title'));
+    setText(title, words.tn('message.no3d.title', model.ringCount()));
     setText(text, words.t('message.no3d.text'));
     setText(copyText, words.t('message.no3d.copy'));
     setText(hint, words.t('message.no3d.hint'));

@@ -206,7 +206,8 @@ test('section 17: the quality ramp and the picture slots', () => {
   // "Cards in the panel: about 173 × 72 px. Film-strip cards on a phone: 128 × 70 px for starting
   // designs and 104 × 66 px for shapes. Metal rows: 78 × 70 px. The five metal cards on a phone:
   // about 61 × 46 px"; "times the pixel ratio (at most 2)"; section 18: "the still at most 800 px wide".
+  // The document gives no number for how many pictures are "kept by content": `kept` is a starting value.
   assert.deepEqual(scene.slots, {
-    pixelRatio: 2, card: [173, 72], stripDesign: [128, 70], stripShape: [104, 66], metalRow: [78, 70], metalCard: [61, 46], still: 800,
+    pixelRatio: 2, card: [173, 72], stripDesign: [128, 70], stripShape: [104, 66], metalRow: [78, 70], metalCard: [61, 46], still: 800, kept: 80,
   });
 });

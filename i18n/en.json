@@ -492,6 +492,7 @@
   "message.copy-failed": "The link could not be copied. Copy it here.",
   "message.saved-unreadable": "The design saved in this browser could not be read. You are starting with a new one.",
   "message.no3d.title": "This browser can't show the rings in 3D",
+  "message.no3d.title.one": "This browser can't show the ring in 3D",
   "message.no3d.text": "Your design is safe. Open it in another browser, or on your phone, with this link.",
   "message.no3d.copy": "Copy link",
   "message.no3d.retry": "Try again",

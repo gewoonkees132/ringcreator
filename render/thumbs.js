@@ -10,8 +10,6 @@ import { ringOf } from '../core/profile.js';
 import { suggestThickness } from '../core/suggest.js';
 import { composeView } from './views.js';
 
-const KEPT = 80; // pictures kept at the most
-
 /**
  * @param {{
  *   library: object, scene: object,
@@ -112,7 +110,7 @@ export function createThumbs({ library, scene, meshes, rig, draw, paint, ratio }
       if (request.keep !== false) {
         kept.set(key, result);
         result.catch(() => kept.delete(key));
-        if (kept.size > KEPT) kept.delete(kept.keys().next().value);
+        if (kept.size > scene.slots.kept) kept.delete(kept.keys().next().value);
       }
       return result;
     },

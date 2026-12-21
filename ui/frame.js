@@ -227,8 +227,13 @@ export function createFrame({ model, canvas, steps, ways, share, no3d, say, noti
       else frame.focusPanel();
     },
 
-    /** The step that opened gets the focus, so a keyboard and a screen reader go on there. */
-    focusPanel: () => panel.focus({ preventScroll: true }),
+    /**
+     * The step that opened gets the focus, so a keyboard and a screen reader go on there. A page
+     * that nobody has touched yet, as when a link opens on Done, leaves the focus where it is.
+     */
+    focusPanel() {
+      if (navigator.userActivation?.hasBeenActive !== false) panel.focus({ preventScroll: true });
+    },
   };
   return frame;
 }

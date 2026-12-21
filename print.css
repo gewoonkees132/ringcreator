@@ -38,6 +38,7 @@ body[data-print='jeweller'] > .jeweller { display: flex !important; }
 .sheet-steps b { font-size: 3.3mm; font-weight: 600; color: #22201D; }
 .sheet-steps p { margin: .4mm 0 0 4.6mm; }
 .sheet-line { left: 124mm; top: 97.8mm; color: #2F4A78; }
+.sheet-two { left: 20mm; top: 105mm; color: #5C5853; }
 .sheet-strip { left: 20mm; top: 238mm; width: 170mm; color: #5C5853; }
 .sheet-promise { left: 20mm; top: 262mm; width: 170mm; padding-top: 3.6mm; border-top: .3mm solid #22201D; }
 

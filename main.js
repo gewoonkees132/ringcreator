@@ -18,7 +18,6 @@ const stageModule = import('./render/stage.js');
 stageModule.catch(() => {}); // told where it is awaited
 
 const asked = new URLSearchParams(location.search); // ?speed and ?light
-const PATIENCE = 20_000; // milliseconds for today's prices
 
 async function loadJson(path, options) {
   const answer = await fetch(path, options);
@@ -79,7 +78,7 @@ async function start() {
   const words = createWords({ language: guess, words: guessed, load: loadWords });
   if (ui.language) await words.use(ui.language);
 
-  const prices = createPrices({ library, persist, ask: () => loadJson('api/prices', { signal: AbortSignal.timeout(PATIENCE) }) });
+  const prices = createPrices({ library, persist, ask: () => loadJson('api/prices', { signal: AbortSignal.timeout(library.rules.prices.patience * 1000) }) });
   const link = await takeLink(library);
 
   const speed = asked.has('speed') ? (await import('./ui/speed.js')).createSpeed({ words }) : null;

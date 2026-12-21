@@ -67,6 +67,7 @@
     "stripShape": [104, 66],
     "metalRow": [78, 70],
     "metalCard": [61, 46],
-    "still": 800
+    "still": 800,
+    "kept": 80
   }
 }

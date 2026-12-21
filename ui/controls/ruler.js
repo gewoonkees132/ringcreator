@@ -137,6 +137,7 @@ export function createRuler({ onHold, onInput, onCommit, typed = true }) {
       setAttribute(window_, 'aria-valuetext', next.spoken ?? `${next.text} ${next.unit}`);
       setText(hint, next.hint ?? '');
       hint.hidden = !next.hint;
+      hint.classList.toggle('why', next.cap !== undefined);
     },
   };
 }

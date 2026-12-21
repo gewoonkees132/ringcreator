@@ -77,6 +77,7 @@ export function createSizeSheet({ model }) {
     el('div.sheet-card', {}, worded('b', 'sizesheet.card'), worded('span', 'sizesheet.card.text')),
     el('div.sheet-steps', {}, ...[1, 2, 3].map((step) => el('div', {}, worded('b', `sizesheet.step${step}.title`), worded('p', `sizesheet.step${step}.text`)))),
     worded('p.sheet-line', 'sizesheet.line'),
+    worded('p.sheet-two', 'size.larger'),
     worded('p.sheet-strip', 'sizesheet.strip'),
     worded('p.sheet-promise', 'size.promise'));
 

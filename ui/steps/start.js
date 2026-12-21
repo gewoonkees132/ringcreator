@@ -20,11 +20,11 @@ export function createStart({ model, pictures }) {
   const title = el('h1');
   const lede = el('p.lede');
   const count = createSwitch({ options: COUNTS, onChoose: (option) => model.setRingCount(Number(option)) });
-  const chips = createChips({ library, onToggle: (tag) => { overlooked = false; model.toggleTag(tag); } });
+  const chips = createChips({ library, onToggle: (tag) => { overlooked = null; model.toggleTag(tag); } });
   const cards = createCards({
     ids: designs.map((design) => design.id),
     onChoose(design) {
-      overlooked = true;
+      overlooked = String(model.tags());
       model.commit('startFrom', { design });
     },
   });
@@ -39,7 +39,7 @@ export function createStart({ model, pictures }) {
   const element = el('div.step-panel.start', {}, body, foot);
 
   let phone = false;
-  let overlooked = false; // a card was tapped after the chips matched nothing: its sentence is back
+  let overlooked = null; // the chips that matched nothing when a card was tapped: its sentence is back
   let drawn = ''; // the pictures on the cards: the number of rings and the size of the slot
 
   /** Puts the pictures on the cards, once per number of rings and size of the slot. */
@@ -91,7 +91,7 @@ export function createStart({ model, pictures }) {
         none: words.t('start.none'),
         chosen,
       });
-      const nothing = sorted.none && !overlooked;
+      const nothing = sorted.none && overlooked !== String(model.tags());
       setText(name, !nothing && chosen ? `${words.t(`design.${chosen}.name`)}. ` : '');
       setText(look, nothing ? words.t('start.none') : chosen ? designCardLine(chosen, rings, library, words.all) : '');
       setText(promise, words.tn('start.promise', rings));

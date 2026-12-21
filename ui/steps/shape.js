@@ -16,8 +16,8 @@ export function createShape({ model }) {
   const lede = el('p.lede');
   // The cards and the sliders share one state: both change the shape (section 3.5).
   const only = createOnly({ model, property: 'profile', control: () => (model.tuning() === null ? 'cards' : 'sliders') });
-  const chips = createChips({ library, onToggle: (tag) => { overlooked = false; model.toggleTag(tag); } });
-  const cards = createShapeCards({ model, tags: () => model.tags(), onChoose: () => { overlooked = true; } });
+  const chips = createChips({ library, onToggle: (tag) => { overlooked = null; model.toggleTag(tag); } });
+  const cards = createShapeCards({ model, tags: () => model.tags(), onChoose: () => { overlooked = String(model.tags()); } });
   const sentence = el('p.sentence', { 'aria-live': 'polite' });
   const tuning = createTuning({ model });
   const back = createBack(model);
@@ -32,7 +32,7 @@ export function createShape({ model }) {
   const pickRow = el('div.tune-row');
 
   let phone = false;
-  let overlooked = false; // a card was tapped after the chips matched nothing: its sentence is back
+  let overlooked = null; // the chips that matched nothing when a card was tapped: its sentence is back
 
   return {
     id: 'shape',
@@ -70,7 +70,7 @@ export function createShape({ model }) {
         const sorted = cards.update();
         if (phone) {
           sentence.hidden = alone;
-          const says = sorted.none && !overlooked ? el('span', {}, words.t('shape.none')) : cards.line(chosen);
+          const says = sorted.none && overlooked !== String(model.tags()) ? el('span', {}, words.t('shape.none')) : cards.line(chosen);
           if (sentence.textContent !== says.textContent) sentence.replaceChildren(says);
         }
       }

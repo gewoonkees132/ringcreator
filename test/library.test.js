@@ -278,7 +278,8 @@ test('sections 3.3, 3.5, 5, 7 and 15: limits, bands, thresholds and rounding', (
   assert.deepEqual(rules.interface, { noticeTime: 5 });
   assert.deepEqual(rules.store, { undoSteps: 50, saveDelay: 300 }); // sections 8 and 18
   assert.deepEqual(rules.link, { characters: 4096, bytes: 65536 }); // section 18
-  assert.deepEqual(rules.prices, { oldAfter: 2, retryAfter: 60 }); // sections 7 and 19: two days, a minute
+  // Sections 7 and 19: two days, a minute. The 20 s of patience with the Worker are a starting value of the build.
+  assert.deepEqual(rules.prices, { oldAfter: 2, retryAfter: 60, patience: 20 });
   assert.deepEqual(rules.widthClasses, { mediumFrom: 3, wideFrom: 6 });
   assert.deepEqual(rules.thicknessClasses, { lightUnder: 0.2, solidOver: 0.2 });
   assert.deepEqual(rules.value, { rounding: [{ from: 100, to: 10 }, { from: 20, to: 5 }, { from: 0, to: 1 }], least: 1 });

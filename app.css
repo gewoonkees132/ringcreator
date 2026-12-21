@@ -163,7 +163,7 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
 /* ── The panel, or the dock ───────────────────────────────────────────────── */
 
 .panel { grid-area: panel; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
-.panel:focus-visible { outline: none; }
+.panel:focus-visible { outline-offset: -2px; border-radius: 12px; }
 .step-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .lede { color: var(--ink-2); }
 
@@ -298,6 +298,7 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
 
 /* No 3D: one message in the place of the steps and the stage. */
 .no3d { grid-area: 2 / 1 / -1 / -1; position: relative; min-height: 0; overflow: auto; padding: 32px 16px; }
+/* It takes the focus by itself, for a screen reader: no frame round a whole page nobody chose. */
 .no3d:focus-visible { outline: none; }
 .no-3d > :is(.rail, .panel, .stage) { display: none; }
 .no3d-card { max-width: 540px; margin: 0 auto; padding: 20px 22px 22px; border: 1px solid var(--line); border-radius: 14px; background: var(--tent); display: grid; gap: 12px; justify-items: start; font-size: 14px; color: var(--ink-2); }
@@ -435,7 +436,8 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
 .number-plain { font-size: 22px; font-weight: 500; line-height: 28px; letter-spacing: -.02em; }
 .number-box small, .number-plain small { margin-left: 3px; letter-spacing: 0; }
 .number:hover { border-bottom-color: var(--ink-3); }
-.number:focus { border-bottom-color: var(--blue); outline: none; }
+.number:focus { border-bottom-color: var(--blue); }
+.number:focus-visible { border-radius: 4px; outline-offset: 1px; }
 .number[aria-invalid] { color: var(--red); border-bottom-color: var(--red); }
 .track { position: relative; height: 28px; margin-top: 4px; }
 .track::before { content: ''; position: absolute; inset: 12px 0 auto; height: 4px; border-radius: 2px; background: var(--paper-2); }
@@ -776,7 +778,8 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .step[aria-selected='true'] .icon { color: #fff; }
   .step[aria-disabled] .icon { color: var(--ink-3); }
   .panel { padding: 8px 0 10px 8px; }
-  .stage { margin-left: 16px; }
+  /* The stage keeps at least 204 px. */
+  .stage { margin-left: clamp(0px, 100vw - 560px, 16px); }
   .tools { left: 0; top: 4px; }
   .caption { display: none; }
   .stage .price { display: none; }
@@ -894,7 +897,7 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .size-block { padding: 0 14px; }
   .size-block .switch { max-width: 100%; }
   /* Drawn 36 px high, and 44 px for a finger: a select has no larger touch area to give it. */
-  .system { margin-top: -4px; margin-bottom: -4px; }
+  .size-head .system { margin-top: -4px; margin-bottom: -4px; }
   .system select { position: relative; height: 44px; min-width: 60px; font-size: 13px; border-color: transparent; background: none; }
   .system::before { content: ''; position: absolute; inset: 4px 0; border: 1px solid var(--line); border-radius: 8px; background: var(--veil); }
   .add-names { align-self: flex-start; min-height: 42px; margin: 0 14px; }
@@ -906,7 +909,8 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .step-panel > .panel-body > .note { margin: 4px 14px; padding: 6px 10px; line-height: 1.35; }
   .prop-body .note { margin: 4px 14px 0; padding: 4px 10px; line-height: 1.35; }
   .each .tune-row ~ .other { min-height: 24px; }
-  .each .dial .hint { display: none; }
+  .each .dial .hint:not(.why) { display: none; }
+  .each .dial .hint.why { margin-top: 0; line-height: 15px; }
   .prop-body .other { justify-content: center; padding: 2px 14px 0; min-height: 24px; }
   .prop-body.shape .other { flex-wrap: nowrap; justify-content: space-between; min-height: 30px; }
   .prop-body .other .back:is(.tune, .standard) { display: block; min-height: 30px; margin-left: auto; line-height: 1.3; }
@@ -954,7 +958,7 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
 
 /* A finger needs 44 px in both directions (section 11): what is drawn smaller reaches further. */
 @media (pointer: coarse) {
-  .chip::after, .segment::after, .tool::after, .icon-button::after, .back::after, .pick::after, .add-names::after, .note .link::after, .find::after, .price::after, .share::after, .way > .link::after, .other .link::after, .dial .number-box::after {
+  .chip::after, .segment::after, .tool::after, .icon-button::after, .back::after, .pick::after, .add-names::after, .button::after, .link::after, .find::after, .price::after, .share::after, .real-again::after, .number-box::after {
     content: '';
     position: absolute;
     left: 50%;
@@ -965,6 +969,14 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   }
   .stepper .range { top: -8px; height: 44px; }
   .way > .button { min-height: 44px; }
+  a.link { position: relative; }
+  .menu-item, .step, .prop-head, .name { min-height: 44px; }
+  .done-buttons { gap: 8px; }
+  .system { margin-top: -8px; margin-bottom: -8px; }
+  .system select { height: 44px; }
+  /* The larger slider and the larger number over it keep clear of each other. */
+  .track { margin-top: 16px; }
+  .range { top: -8px; height: 44px; }
 }
 @media (pointer: coarse) and (min-width: 900px) {
   .chips { gap: 16px; }

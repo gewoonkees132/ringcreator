@@ -492,6 +492,7 @@
   "message.copy-failed": "De link kon niet worden gekopieerd. Kopieer hem hier.",
   "message.saved-unreadable": "Het ontwerp dat in deze browser was bewaard, kon niet worden gelezen. Je begint met een nieuw ontwerp.",
   "message.no3d.title": "Deze browser kan de ringen niet in 3D tonen",
+  "message.no3d.title.one": "Deze browser kan de ring niet in 3D tonen",
   "message.no3d.text": "Je ontwerp is veilig. Open het in een andere browser, of op je telefoon, met deze link.",
   "message.no3d.copy": "Link kopiëren",
   "message.no3d.retry": "Opnieuw proberen",
