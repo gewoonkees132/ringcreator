@@ -1,0 +1,17 @@
+{
+  "about": "SHA-256 of the 3D file of each ring of the six starting pairs: ring A at 17.5 mm, ring B at 20.0 mm. Pinned on 21 December 2026, after the solid tests and the reference volumes of section 20 passed. Change a hash only when the owner asked for a change to the shape or the file.",
+  "hashes": {
+    "classic-a": "ea2ca081fdfbb1d09bb537d510ff826c6aebc2cd92975b2e2b8e66354f589861",
+    "classic-b": "373f99aa224a0906f75c9555aa9619cf246aedfb609cd06b27e224978e8a34b0",
+    "slim-a": "7e839595ef9b5e4a134933798a4f4e6fc20ea6cef28c8c727c6476dd6c4c499e",
+    "slim-b": "fc47c263b051ba44b1a78a0e59c653440f36adae3992ef0e0fa07ce4ed0f3232",
+    "flat-a": "103ad7c6fc380181eb14eb71a1c8855e7aa3874344f23970f92040674c3735bc",
+    "flat-b": "0caffc6f5fc5117cc1f35bd86f43943823440b8fbcf2400cd25c47bbbbdc4d07",
+    "soft-a": "ded89cd226ff731aa1bae42122c8e12d00a76767a5e8ae49004118e3ccb76d85",
+    "soft-b": "18ce5035d514ffee1209a623c1633d8692c5e48008f7d46e842e41df03033190",
+    "bold-a": "c4f73506f6255cf1607096d00419ece8e2650e9c3790eca1f4746f625e97153e",
+    "bold-b": "123950762bd51c211a4f54e3275c92618378fc2b7e123a1543be231b7b22837e",
+    "ridge-a": "10054dfa414aa8e63e0c663fed49eecb573d872be18bee48cb5d9fcdd6585ac2",
+    "ridge-b": "447cfd9a4ec99343e64a7aa5f4028ef02d016ca36524b9e253e39fce656053bf"
+  }
+}
