@@ -3,7 +3,7 @@
 // Stacked it scrolls as one page under the rings, with the design written out at its top.
 
 import { doneLines, ringName } from '../../core/describe.js';
-import { el, icon, setText, svg } from '../dom.js';
+import { el, icon, setAttribute, setText, svg } from '../dom.js';
 import { createNote } from '../controls/note.js';
 import { createNames } from '../names.js';
 import { createBack } from './parts.js';
@@ -131,7 +131,10 @@ export function createDone({ model, share, sheet, files, openSize }) {
       setText(fileBlock.text, words.t('done.files.text'));
       fileButtons.forEach(({ button, text }, index) => {
         button.hidden = index >= rings;
-        if (index < rings) setText(text, ringName(design, index, words.all, rings > 1 || design.rings[0].name ? 'label' : 'start'));
+        if (index >= rings) return;
+        setText(text, ringName(design, index, words.all, rings > 1 || design.rings[0].name ? 'label' : 'start'));
+        // "Ring A" alone says nothing to whoever hears the button without the words beside it.
+        setAttribute(button, 'aria-label', `${words.tn('done.files.title', rings)}: ${text.textContent}`);
       });
       setText(namesText, words.tn('done.names', rings));
       setText(optional, `${words.t('format.separator')}${words.t('done.optional')}`);

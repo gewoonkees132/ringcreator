@@ -62,6 +62,8 @@ export function createCards({ ids, onChoose }) {
           text.replaceChildren(...lines.map((line) => el('span.card-line', {}, line)));
           text.dataset.lines = lines.map((line) => line.textContent ?? line).join('\n');
         }
+        // Stacked the lines are not on show; the name still says all of it.
+        setAttribute(button, 'aria-label', [heading, ...lines.map((line) => line.textContent ?? line)].join('. '));
         setAttribute(button, 'aria-checked', String(id === chosen));
         button.classList.toggle('dim', id !== chosen && sorted.others.some((card) => card.id === id));
       }

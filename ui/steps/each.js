@@ -186,7 +186,7 @@ export function createEach({ model, ways }) {
       });
       const size = words.t('format.mm', { value: formatDiameter(design.rings[index].size.diameter, words.all) });
       chips.update({
-        name: words.t('step.each'), chosen: picked,
+        name: words.t('each.intro'), chosen: picked,
         items: { size: { name: words.t('each.chip.size'), value: size }, ...Object.fromEntries(ROW_ORDER.map((property) => [property, chip(property)])) },
       });
     } else if (picked === 'width') updateSameLook();
