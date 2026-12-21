@@ -10,7 +10,9 @@ import { firstDesign } from '../core/design.js';
 import { applyOperation } from '../core/ops.js';
 import { ringOf } from '../core/profile.js';
 import { buildBand } from '../core/band.js';
-import { fitCamera, pairLayout, reachOf } from '../render/views.js';
+import {
+  cameraOf, composeView, ease, fitCamera, isOwnPose, limitPose, mixAims, mixFigures, mixPoses, ownPose, pairLayout, reachOf, swayAt,
+} from '../render/views.js';
 
 const library = loadLibrary();
 const scene = loadScene();
@@ -191,4 +193,291 @@ test('the camera: turned round and raised, it still looks at the middle', () => 
   near(Math.atan2(away[0], away[2]) / RAD, 74, 1e-9, 'round to the side');
   const reach = cornersOf(box).map((corner) => project(corner, camera, 1));
   near(Math.max(...reach.flatMap((p) => [Math.abs(p[0]), Math.abs(p[1])])), 1, 1e-9);
+});
+
+// ── The other views (build step 4b) ─────────────────────────────────────────
+
+const classicPair = pairOf('classic'); // 4.0 × 1.7 at 17.5 and at 20.0 mm
+const softPair = pairOf('soft'); // 3.0 and 5.0 mm wide
+const outerOf = (ring) => ring.diameter / 2 + ring.thickness;
+
+/** Where a point lands in a picture of an aim: from −1 to 1 both ways, and how deep. */
+function seen(point, aim, aspect, pose) {
+  const camera = cameraOf(aim, pose);
+  if (camera.kind === 'perspective') return project(point, camera, aspect);
+  // A parallel camera that looks level and straight: x across, y up.
+  return [(point[0] - camera.target[0]) / (camera.halfHeight * aspect), (point[1] - camera.target[1]) / camera.halfHeight, camera.distance];
+}
+
+test('the pair as a shot: the figures of pairLayout and the camera of fitCamera', () => {
+  for (const layout of ['laptop', 'phone']) {
+    const placed = pairLayout(classicPair, layout, scene, library);
+    const fitted = fitCamera(placed.box, { fieldOfView: 20, elevation: 13, margin: layout === 'laptop' ? 1.2 : 1.1, aspect: 1.3 });
+    const shot = composeView('pair', { rings: classicPair, layout, aspect: 1.3 }, scene, library);
+    assert.deepEqual(shot.figures.map((figure) => [figure.ring, figure.twin, figure.cut]), [[0, false, false], [1, false, false]]);
+    shot.figures.forEach((figure, index) => {
+      assert.deepEqual(figure.position, placed.rings[index].position);
+      assert.equal(figure.turn, placed.rings[index].turn);
+      assert.deepEqual(figure.patches, placed.rings[index].patches);
+    });
+    const camera = cameraOf(shot.aim);
+    camera.position.forEach((value, k) => near(value, fitted.position[k], 1e-9, `${layout}: the camera stands where fitCamera puts it`));
+    assert.deepEqual(camera.target, fitted.target);
+    near(camera.near, fitted.near, 1e-9);
+    near(camera.far, fitted.far, 1e-9);
+  }
+});
+
+test('the frame of a fitted camera is what the box times the margin takes of the picture', () => {
+  const { box } = pairLayout(classicPair, 'laptop', scene, library);
+  for (const aspect of [2.5, 1, 0.45]) {
+    const camera = fitCamera(box, { fieldOfView: 20, elevation: 13, margin: 1.2, aspect });
+    const corners = cornersOf(box, 1.2).map((corner) => project(corner, camera, aspect));
+    near(camera.frame[0], Math.max(...corners.map((p) => Math.abs(p[0]))), 1e-9, `aspect ${aspect}, across:`);
+    near(camera.frame[1], Math.max(...corners.map((p) => Math.abs(p[1]))), 1e-9, `aspect ${aspect}, down:`);
+    near(Math.max(...camera.frame), 1, 1e-9);
+  }
+});
+
+test('each ring: the chosen ring turned 34° in the middle, the other 80 mm behind it and 30 mm to the left', () => {
+  for (const front of [0, 1]) {
+    const shot = composeView('each', { rings: softPair, front, layout: 'laptop', aspect: 1 }, scene, library);
+    const chosen = shot.figures.find((figure) => figure.ring === front);
+    const other = shot.figures.find((figure) => figure.ring !== front);
+    assert.deepEqual(chosen.position, [0, outerOf(softPair[front]), 0]);
+    assert.deepEqual(other.position, [-30, outerOf(softPair[1 - front]), -80]);
+    near(chosen.turn, 34 * RAD, 1e-12);
+    near(other.turn, 34 * RAD, 1e-12);
+    assert.ok(chosen.patches && other.patches, 'both stand on their shadows');
+    // "As the pair, aimed at the chosen ring": 20°, 13° up, straight in front.
+    assert.equal(shot.aim.fieldOfView, 20);
+    assert.equal(shot.aim.up, 13);
+    assert.equal(shot.aim.round, 0);
+    near(shot.aim.target[0], 0, 1e-9, 'aimed at the chosen ring');
+    near(shot.aim.target[1], outerOf(softPair[front]), 1e-9);
+    // The camera is that of the chosen ring alone.
+    const alone = composeView('pair', { rings: [softPair[front]], layout: 'laptop', aspect: 1 }, scene, library);
+    near(shot.aim.reach, alone.aim.reach, 1e-9);
+  }
+});
+
+test('each ring: the other ring shows at about half the size, and lies between near and far', () => {
+  for (const [layout, aspect] of [['laptop', 1], ['phone', 0.9]]) {
+    const shot = composeView('each', { rings: classicPair, front: 1, layout, aspect }, scene, library);
+    const camera = cameraOf(shot.aim);
+    const depth = (figure) => seen(figure.position, shot.aim, aspect)[2];
+    const [other, chosen] = shot.figures;
+    const share = depth(chosen) / depth(other);
+    assert.ok(share > 0.4 && share < 0.6, `${layout}: the other ring shows at ${share} of the size`);
+    assert.ok(depth(other) + outerOf(classicPair[0]) < camera.far && depth(chosen) - outerOf(classicPair[1]) > camera.near);
+  }
+});
+
+test('each ring with one ring is the ring alone', () => {
+  const [ring] = classicPair;
+  assert.deepEqual(
+    composeView('each', { rings: [ring], layout: 'phone', aspect: 1 }, scene, library),
+    composeView('pair', { rings: [ring], layout: 'phone', aspect: 1 }, scene, library),
+  );
+});
+
+test('cut open: one ring cut, 2° wide, 78° round and 8° up, aimed at the cut face at the top', () => {
+  const shot = composeView('cut', { rings: softPair, front: 1, layout: 'laptop', aspect: 1.2 }, scene, library);
+  const ring = softPair[1];
+  assert.equal(shot.figures.length, 1, 'the other ring is not shown');
+  assert.deepEqual(shot.figures[0], { ring: 1, twin: false, position: [0, outerOf(ring), 0], turn: 0, outer: outerOf(ring), cut: true, patches: null });
+  assert.equal(shot.aim.fieldOfView, 2);
+  assert.equal(shot.aim.round, 78);
+  assert.equal(shot.aim.up, 8);
+  // The cut face at the top reaches from the inside radius to the outside radius above the
+  // ring's middle, which stands its outside radius above the floor: 11.7 + 10 + 0.85.
+  near(shot.aim.target[0], 0, 1e-12);
+  near(shot.aim.target[1], 11.7 + 10 + 0.85, 1e-9);
+  near(shot.aim.target[2], 0, 1e-12);
+  // Without a chosen ring it is ring A.
+  assert.equal(composeView('cut', { rings: softPair, layout: 'laptop', aspect: 1 }, scene, library).figures[0].ring, 0);
+});
+
+test('cut open: the band\'s width takes 36 % of the picture\'s width, 44 % on a phone', () => {
+  for (const [layout, share, aspect] of [['laptop', 0.36, 1], ['laptop', 0.36, 1.6], ['phone', 0.44, 0.9]]) {
+    for (const ring of softPair) {
+      const shot = composeView('cut', { rings: [ring], layout, aspect }, scene, library);
+      // The two ends of the band's width, on the cut face: half the width to either side
+      // along the ring's axis, which points at the viewer before the camera goes round.
+      const [, y] = shot.aim.target;
+      const left = seen([0, y, ring.width / 2], shot.aim, aspect);
+      const right = seen([0, y, -ring.width / 2], shot.aim, aspect);
+      // The picture is 2 wide in these numbers.
+      near(Math.abs(right[0] - left[0]) / 2, share, 2e-4, `${layout} at ${aspect}, ${ring.width} mm:`);
+      // The middle of the cut face is the middle of the picture.
+      const middle = seen(shot.aim.target, shot.aim, aspect);
+      near(middle[0], 0, 1e-9);
+      near(middle[1], 0, 1e-9);
+    }
+  }
+});
+
+test('the shape card: cut open, 20° wide, 74° round and 14° up, twice the band\'s width across', () => {
+  const ring = { ...classicPair[0], width: 5 };
+  const shot = composeView('shapeCard', { rings: [ring], layout: 'laptop', aspect: 173 / 72 }, scene, library);
+  assert.equal(shot.figures[0].cut, true);
+  assert.deepEqual([shot.aim.fieldOfView, shot.aim.round, shot.aim.up], [20, 74, 14]);
+  const [, y] = shot.aim.target;
+  const left = seen([0, y, 2.5], shot.aim, 173 / 72);
+  const right = seen([0, y, -2.5], shot.aim, 173 / 72);
+  // The camera is close, so the near end of the width shows a little larger than the far end.
+  near(Math.abs(right[0] - left[0]) / 2, 0.5, 0.01);
+});
+
+test('the card of a starting design is the pair with a margin of 1.22; a metal row ring A alone, turned 32°, margin 1.25', () => {
+  const card = composeView('designCard', { rings: softPair, layout: 'phone', aspect: 173 / 72 }, scene, library);
+  const placed = pairLayout(softPair, 'laptop', scene, library);
+  const fitted = fitCamera(placed.box, { fieldOfView: 20, elevation: 13, margin: 1.22, aspect: 173 / 72 });
+  near(card.aim.reach, fitted.reach, 1e-9);
+  assert.equal(card.figures.length, 2);
+
+  const row = composeView('metalRow', { rings: softPair, layout: 'laptop', aspect: 78 / 70 }, scene, library);
+  assert.equal(row.figures.length, 1);
+  assert.equal(row.figures[0].ring, 0);
+  near(row.figures[0].turn, 32 * RAD, 1e-12);
+  // The box of ring A and its shadows, times 1.25, just fits.
+  const reach = reachOf(softPair[0], 32 * RAD, library);
+  const one = { position: [0, reach.outer, 0], turn: 32 * RAD, ...reach, patches: row.figures[0].patches };
+  const corners = [];
+  for (const x of [-1, 1]) for (const z of [-1, 1]) for (const y of [0, 2 * reach.outer]) corners.push([x * reach.side, y, z * reach.front]);
+  const far = corners.map((corner) => seen([corner[0] * 1.25, reach.outer + (corner[1] - reach.outer) * 1.25, corner[2] * 1.25], row.aim, 78 / 70));
+  assert.ok(Math.max(...far.flatMap((p) => [Math.abs(p[0]), Math.abs(p[1])])) <= 1 + 1e-9, 'the ring times its margin fits');
+  assert.ok(one.patches.length === 2);
+});
+
+test('real size: every ring from the front and from the side, a millimetre as many pixels as the screen has', () => {
+  // A stage of 740 × 744 pixels on a screen of 6 pixels to the millimetre.
+  const width = 740;
+  const height = 744;
+  const shot = composeView('real', { rings: classicPair, layout: 'laptop', aspect: width / height, pixelsPerMm: 6, height }, scene, library);
+  assert.equal(shot.aim.kind, 'parallel');
+  assert.deepEqual([shot.aim.round, shot.aim.up], [0, 0], 'level with the rings, straight in front');
+  assert.deepEqual(shot.figures.map((figure) => [figure.ring, figure.twin]), [[0, false], [0, true], [1, false], [1, true]]);
+  const pixel = (point) => {
+    const [x, y] = seen(point, shot.aim, width / height);
+    return [(x + 1) * width / 2, (1 - y) * height / 2];
+  };
+  for (const figure of shot.figures) {
+    const ring = classicPair[figure.ring];
+    assert.equal(figure.patches, null, 'no shadows: the rings lie flat');
+    assert.equal(figure.cut, false);
+    // From the front the ring faces the viewer; from the side it is turned a quarter.
+    near(figure.turn, figure.twin ? Math.PI / 2 : 0, 1e-12);
+    // The outside diameter, measured in the picture from the top to the bottom of the ring.
+    const [, top] = pixel([figure.position[0], figure.position[1] + outerOf(ring), 0]);
+    const [, bottom] = pixel([figure.position[0], figure.position[1] - outerOf(ring), 0]);
+    near(bottom - top, 2 * outerOf(ring) * 6, 1e-9, 'the outside diameter in pixels:');
+  }
+  // One row: the middles on one line, front before side, ring A before ring B, nothing touching.
+  const [aFront, aSide, bFront, bSide] = shot.figures;
+  for (const figure of shot.figures) assert.equal(figure.position[1], 0);
+  near(aSide.position[0] - 2 - (aFront.position[0] + outerOf(classicPair[0])), scene.views.real.gap, 1e-9, 'between front and side:');
+  near(bFront.position[0] - outerOf(classicPair[1]) - (aSide.position[0] + 2), scene.views.real.between, 1e-9, 'between the rings:');
+  // The whole row stands in the middle of the picture.
+  near(aFront.position[0] - outerOf(classicPair[0]), -(bSide.position[0] + 2), 1e-9);
+  near(shot.size[0], 2 * 10.45 + 4 + 4 + 14 + 2 * 11.7 + 4 + 4, 1e-9, 'the row is this wide in millimetres:');
+  near(shot.size[1], 2 * 11.7, 1e-9);
+});
+
+test('real size on a phone: each ring on its own row, ring A on top', () => {
+  const shot = composeView('real', { rings: classicPair, layout: 'phone', aspect: 412 / 500, pixelsPerMm: 6, height: 500 }, scene, library);
+  const [aFront, aSide, bFront, bSide] = shot.figures;
+  assert.equal(aFront.position[1], aSide.position[1]);
+  assert.equal(bFront.position[1], bSide.position[1]);
+  // Between the bottom of ring A and the top of ring B.
+  near((aFront.position[1] - 10.45) - (bFront.position[1] + 11.7), scene.views.real.between, 1e-9);
+  near(aFront.position[1] + 10.45, -(bFront.position[1] - 11.7), 1e-9, 'the two rows stand in the middle');
+  // Each row stands in the middle too.
+  near(aFront.position[0] - 10.45, -(aSide.position[0] + 2), 1e-9);
+  // One ring is one row in either layout.
+  const one = composeView('real', { rings: [classicPair[0]], layout: 'phone', aspect: 1, pixelsPerMm: 6, height: 500 }, scene, library);
+  assert.equal(one.figures.length, 2);
+  assert.equal(one.figures[0].position[1], 0);
+});
+
+test('for the sheet: one ring from the front or from the side, the picture half a millimetre larger all round', () => {
+  const [ring] = classicPair;
+  const front = composeView('front', { rings: classicPair, layout: 'laptop', aspect: 1 }, scene, library);
+  assert.deepEqual(front.size, [2 * 10.45 + 1, 2 * 10.45 + 1]);
+  near(front.aim.reach, 10.45 + 0.5, 1e-12);
+  assert.equal(front.figures[0].turn, 0);
+  const side = composeView('side', { rings: classicPair, front: 1, layout: 'laptop', aspect: 1 }, scene, library);
+  assert.deepEqual(side.size, [5, 2 * 11.7 + 1].map((value, k) => (k === 0 ? ring.width + 1 : value)));
+  assert.equal(side.figures[0].ring, 1);
+  near(side.figures[0].turn, Math.PI / 2, 1e-12);
+  assert.equal(side.aim.kind, 'parallel');
+});
+
+test('an unknown view is refused', () => {
+  assert.throws(() => composeView('above', { rings: classicPair, layout: 'laptop', aspect: 1 }, scene, library), RangeError);
+});
+
+// ── Turning, zooming, moving (section 9) ────────────────────────────────────
+
+test('zooming in twice shows half as much; raising the camera keeps its distance and its aim', () => {
+  const { aim } = composeView('pair', { rings: classicPair, layout: 'laptop', aspect: 1 }, scene, library);
+  const own = cameraOf(aim);
+  const zoomed = cameraOf(aim, { turn: 0, raise: 0, zoom: 2 });
+  near(zoomed.distance, own.distance / 2, 1e-9);
+  assert.deepEqual(zoomed.target, own.target);
+  const raised = cameraOf(aim, { turn: 0, raise: 20, zoom: 1 });
+  near(raised.distance, own.distance, 1e-9);
+  const away = raised.position.map((value, k) => value - raised.target[k]);
+  near(Math.asin(away[1] / raised.distance) / RAD, 13 + 20, 1e-9, 'above the horizon:');
+});
+
+test('the camera stays between 5° and 60° above the floor, the zoom between 0.6 and 2.5', () => {
+  const { aim } = composeView('pair', { rings: classicPair, layout: 'laptop', aspect: 1 }, scene, library);
+  // The pair is seen from 13°: 8° down to the lowest, 47° up to the highest.
+  assert.deepEqual(limitPose({ turn: 1, raise: -30, zoom: 0.1 }, aim, scene.motion), { turn: 1, raise: -8, zoom: 0.6 });
+  assert.deepEqual(limitPose({ turn: -7, raise: 80, zoom: 9 }, aim, scene.motion), { turn: -7, raise: 47, zoom: 2.5 });
+  assert.deepEqual(limitPose({ turn: 0, raise: 10, zoom: 2 }, aim, scene.motion), { turn: 0, raise: 10, zoom: 2 });
+  // Real size is seen level, from 0°: it can be left alone, and raised to 60°.
+  const level = { ...aim, up: 0 };
+  assert.deepEqual(limitPose({ turn: 0, raise: -5, zoom: 1 }, level, scene.motion), { turn: 0, raise: 0, zoom: 1 });
+  assert.deepEqual(limitPose({ turn: 0, raise: 70, zoom: 1 }, level, scene.motion), { turn: 0, raise: 60, zoom: 1 });
+  assert.ok(isOwnPose(ownPose()) && !isOwnPose({ turn: 0, raise: 0, zoom: 1.1 }));
+});
+
+test('a move between two views starts at the one, ends at the other and is slow at both ends', () => {
+  const pair = composeView('pair', { rings: classicPair, layout: 'laptop', aspect: 1 }, scene, library);
+  const cut = composeView('cut', { rings: classicPair, layout: 'laptop', aspect: 1 }, scene, library);
+  const start = mixAims(pair.aim, cut.aim, 0);
+  const end = mixAims(pair.aim, cut.aim, 1);
+  for (const key of ['round', 'up', 'fieldOfView', 'reach']) {
+    near(start[key], pair.aim[key], 1e-9, `${key} at the start:`);
+    near(end[key], cut.aim[key], 1e-9, `${key} at the end:`);
+  }
+  assert.deepEqual(end.target, cut.aim.target);
+  // Halfway the picture shows the mean of the two sizes in the way of a zoom: √(a × b).
+  near(mixAims(pair.aim, cut.aim, 0.5).reach, Math.sqrt(pair.aim.reach * cut.aim.reach), 1e-9);
+  assert.deepEqual([ease(0), ease(0.5), ease(1), ease(-1), ease(2)], [0, 0.5, 1, 0, 1]);
+  assert.ok(ease(0.1) < 0.1 && ease(0.9) > 0.9, 'slow at both ends');
+
+  // Ring A moves from its place in the pair to the middle; ring B is not in the cut view.
+  const figures = mixFigures(pair.figures, cut.figures, 0.5);
+  assert.equal(figures.length, 1);
+  near(figures[0].position[0], pair.figures[0].position[0] / 2, 1e-12);
+  near(figures[0].turn, 17 * RAD, 1e-12);
+  assert.equal(figures[0].cut, true);
+  // Back again, ring B is where it ends from the start.
+  assert.deepEqual(mixFigures(cut.figures, pair.figures, 0.5)[1], pair.figures[1]);
+  assert.deepEqual(mixPoses({ turn: 1, raise: 10, zoom: 2 }, ownPose(), 1), ownPose());
+  near(mixPoses({ turn: 1, raise: 10, zoom: 4 }, ownPose(), 0.5).zoom, 2, 1e-12);
+});
+
+test('the idle sway: 8° each way, once in 12 s, over after 60 s', () => {
+  const { idle } = scene.motion;
+  assert.equal(swayAt(0, idle), 0);
+  near(swayAt(3, idle), 8, 1e-12, 'a quarter of the way, furthest to one side:');
+  near(swayAt(6, idle), 0, 1e-12);
+  near(swayAt(9, idle), -8, 1e-12, 'three quarters of the way, furthest to the other:');
+  near(swayAt(59.9, idle), 8 * Math.sin((2 * Math.PI * 59.9) / 12), 1e-12);
+  assert.equal(swayAt(60, idle), null);
+  assert.equal(swayAt(75, idle), null);
 });

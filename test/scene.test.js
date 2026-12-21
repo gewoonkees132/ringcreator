@@ -136,12 +136,21 @@ test('section 17: camera and views', () => {
   // Each ring: the chosen ring turned 34°; the other about 80 mm behind it and 30 mm to the left.
   assert.deepEqual(views.each, { turn: 34, behind: 80, left: 30 });
   // Cut open: 2°, 78° round to the side and 8° up; the band's width takes 36 % of the stage (44 %).
-  assert.deepEqual(views.cut, { fieldOfView: 2, round: 78, up: 8, bandShare: { laptop: 0.36, phone: 0.44 } });
+  // "Half of the ring kept, the cut faces at the top and the bottom": from a quarter to three quarters of the circle.
+  assert.deepEqual(views.cut, { keep: [0.25, 0.75], fieldOfView: 2, round: 78, up: 8, bandShare: { laptop: 0.36, phone: 0.44 } });
   // Shape card: the standard shape at 5 mm wide; 20°, 74° round and 14° up; twice the band's width across.
   assert.deepEqual(views.shapeCard, { width: 5, fieldOfView: 20, round: 74, up: 14, bandWidthsAcross: 2 });
   // Starting-design card: as the pair, margin 1.22. Metal row: ring A, turned 32°, margin 1.25.
   assert.deepEqual(views.designCard, { margin: 1.22 });
   assert.deepEqual(views.metalRow, { turn: 32, margin: 1.25 });
+});
+
+test('Real size: the numbers the document does not give', () => {
+  // Section 17 says "one ring, from the front and from the side … parallel, level with the
+  // ring", and no more. The room between the two pictures of a ring, between two rings and
+  // round a picture for the sheet are read off the approved picture 13b; the pixels per
+  // millimetre are those of a screen that was not set up: 96 to the inch.
+  assert.deepEqual(scene.views.real, { gap: 4, between: 14, pad: 0.5, pixelsPerMm: 3.7795 });
 });
 
 test('section 17: the shadows and the cut face', () => {
@@ -165,6 +174,14 @@ test('section 9: moving between views, turning, zoom and the idle sway', () => {
     elevation: { min: 5, max: 60 }, // "between 5° and 60° above the floor"
     zoom: { min: 0.6, max: 2.5 }, // "between 0.6 and 2.5 times"
     keyStep: 10, // "in steps of 10°"
+    // The document gives no number for these: how far a drag across the whole picture
+    // turns and raises, how much one notch of the wheel zooms, how long after a wheel or a
+    // key the picture counts as at rest, and what counts as a tap and as a double tap.
+    turnPerWidth: 180,
+    raisePerHeight: 90,
+    zoomPerNotch: 1.1,
+    restAfter: 0.15,
+    tap: { move: 6, time: 0.4, double: 0.35 },
     idle: { after: 6, sway: 8, period: 12, stopAfter: 60 }, // "after 6 s of rest, the pair sways 8° each way, once in 12 s … after 60 s"
     lostWait: 5, // section 8: "if it is not back within 5 s"
   });

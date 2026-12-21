@@ -22,7 +22,8 @@
   "views": {
     "pair": { "turn": 34, "gap": { "laptop": 2.4, "phone": 1.6 }, "fieldOfView": 20, "elevation": 13, "margin": { "laptop": 1.2, "phone": 1.1 } },
     "each": { "turn": 34, "behind": 80, "left": 30 },
-    "cut": { "fieldOfView": 2, "round": 78, "up": 8, "bandShare": { "laptop": 0.36, "phone": 0.44 } },
+    "cut": { "keep": [0.25, 0.75], "fieldOfView": 2, "round": 78, "up": 8, "bandShare": { "laptop": 0.36, "phone": 0.44 } },
+    "real": { "gap": 4, "between": 14, "pad": 0.5, "pixelsPerMm": 3.7795 },
     "shapeCard": { "width": 5, "fieldOfView": 20, "round": 74, "up": 14, "bandWidthsAcross": 2 },
     "designCard": { "margin": 1.22 },
     "metalRow": { "turn": 32, "margin": 1.25 }
@@ -44,6 +45,11 @@
     "elevation": { "min": 5, "max": 60 },
     "zoom": { "min": 0.6, "max": 2.5 },
     "keyStep": 10,
+    "turnPerWidth": 180,
+    "raisePerHeight": 90,
+    "zoomPerNotch": 1.1,
+    "restAfter": 0.15,
+    "tap": { "move": 6, "time": 0.4, "double": 0.35 },
     "idle": { "after": 6, "sway": 8, "period": 12, "stopAfter": 60 },
     "lostWait": 5
   },
