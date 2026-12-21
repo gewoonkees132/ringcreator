@@ -23,6 +23,7 @@ Which shots to take:
 | Changed | Take |
 |---|---|
 | anything a visitor sees | `--only pair-classic` at the least, on both layouts |
+| the frame, the controls, Start, the words | `--only pair-classic`, `--only start-`, `--only step-`, `--only about` and `--only small-` (a phone held sideways, 320 px wide, just wide enough for side by side) |
 | the tents, materials, tone, shadows, `library/scene.json`, `library/metals.json`, `library/finishes.json` | `--only metal-` (the pair in all eight metals, polished and matte) |
 | the outline, the mesh, a starting design, the camera or the placing | `--only design-` and `--only one-ring` |
 | before a push | all of them: `node tools/screenshots.mjs` |
@@ -38,10 +39,13 @@ magick montage .scratch/screenshots/metal-*-laptop.png -tile 4x -geometry 640x40
 Add an entry to `SHOTS` in `tools/shots.mjs`: a `name`, and `prepare`, the body of an async function that runs in the page once the app is ready, with `app` in scope. The page's handle is the export of `main.js`:
 
 - `app.ready`: resolves when the stage has drawn its first picture.
-- `app.library`, `app.design`, `app.show(design)`: the data, the design on show, and showing another.
+- `app.library`, `app.store.design()`, `app.store.commit(name, args)`: the data, the design on show, and changing it as the interface does.
+- `app.model`: what the interface does: `next()`, `goTo(step)`, `toggleTag(tag)`, `toggleCut()`, `undo()`, `startAgain()`, `setLanguage(language)`.
 - `app.stage.whenStill()`: resolves when every mesh is in and the picture at rest is finished. The screenshot script awaits it after `prepare`.
 
-A design changes only through the named operations of `core/ops.js`; the helper `change([name, args], …)` in `tools/shots.mjs` applies them in the page. A path of the page's own modules inside such a script must not stand in a literal `import('…')`: the import rules read the tool's source and would take it for the tool's import. Keep the path in a constant, as both tools do.
+A shot is in English unless it has `language: 'nl'`, and `layouts` gives it windows of its own.
+
+A design changes only through the named operations of `core/ops.js`; the helper `change([name, args], …)` in `tools/shots.mjs` commits them in the page. A path of the page's own modules inside such a script must not stand in a literal `import('…')`: the import rules read the tool's source and would take it for the tool's import. Keep the path in a constant, as both tools do.
 
 ## By hand
 
@@ -49,7 +53,7 @@ A design changes only through the named operations of `core/ops.js`; the helper 
 node tools/serve.mjs          # http://localhost:8030/, the repository root with the headers of _headers
 ```
 
-Start it in the background and stop it by its own task id when done. For a check the shots do not cover (timing, a sequence of actions, reading values from the page), write a short script in `.scratch/` on `tools/chrome.mjs`: `launchChrome()`, `browser.newPage({ width, height, deviceScaleFactor, mobile })`, `page.goto(url)`, `page.evaluate(text)`, `page.screenshot(path)`, and `page.problems` and `page.logs` for what the page reported. Close the browser in a `finally`.
+Start it in the background and stop it by its own task id when done. For a check the shots do not cover (timing, a sequence of actions, reading values from the page), write a short script in `.scratch/` on `tools/chrome.mjs`: `launchChrome()`, `browser.newPage({ width, height, deviceScaleFactor, mobile })`, `page.goto(url)`, `page.evaluate(text)`, `page.screenshot(path)`, `page.send(method, params)` for real keys, mouse and touch (`Input.dispatchKeyEvent` and the like), and `page.problems` and `page.logs` for what the page reported. Close the browser in a `finally`.
 
 ## The site as Cloudflare serves it
 

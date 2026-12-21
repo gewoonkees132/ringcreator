@@ -1,0 +1,48 @@
+// The interface's side of the stage (design document, sections 2 "The first second" and 17
+// "The stage contract"). The 3D library is large, so the page works before the stage is
+// there: this box takes every call, remembers what was last asked, and hands it over when
+// main.js brings the stage. The interface talks to the box only and never waits for 3D.
+
+/** @returns a box with the calls of render/stage.js, and `attach` for main.js */
+export function createStageBox() {
+  let stage = null;
+  let bring;
+  const arrived = new Promise((done) => { bring = done; });
+  // The last of each call that sets something, in the order they have to be made.
+  const asked = { resize: null, setIdle: null, setView: null, setMoving: null, show: null };
+  const listeners = [];
+
+  const setter = (name) => (...values) => {
+    asked[name] = values;
+    stage?.[name](...values);
+  };
+
+  return {
+    show: setter('show'),
+    setView: setter('setView'),
+    setMoving: setter('setMoving'),
+    setIdle: setter('setIdle'),
+    resize: setter('resize'),
+    resetPose: () => stage?.resetPose(),
+    retry: () => stage?.retry(),
+    /** Null for every point until the stage is there. */
+    project: (points) => stage?.project(points) ?? points.map(() => null),
+    picture: (request) => arrived.then((there) => there.picture(request)),
+    still: () => arrived.then((there) => there.still()),
+    printPictures: (...values) => arrived.then((there) => there.printPictures(...values)),
+
+    /** Listens to the stage, also before it is there. */
+    on(name, listener) {
+      listeners.push([name, listener]);
+      stage?.on(name, listener);
+    },
+
+    /** The stage is there: it gets everything that was asked so far. */
+    attach(real) {
+      stage = real;
+      for (const [name, listener] of listeners) stage.on(name, listener);
+      for (const [name, values] of Object.entries(asked)) if (values) stage[name](...values);
+      bring(real);
+    },
+  };
+}

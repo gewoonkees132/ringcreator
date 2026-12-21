@@ -196,6 +196,9 @@ async function openPage(connection, viewport) {
     problems,
     logs,
 
+    /** A call of the DevTools protocol itself, for what has no function here: keys, a mouse, a touch. */
+    send,
+
     /** Sets the size of the viewport; a mobile one also has touch. */
     async setViewport({ width, height, deviceScaleFactor = 1, mobile = false }) {
       await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor, mobile });

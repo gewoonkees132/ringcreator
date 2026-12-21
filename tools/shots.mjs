@@ -6,16 +6,16 @@ export const LAYOUTS = {
   phone: { width: 412, height: 915, deviceScaleFactor: 2.625, mobile: true },
 };
 
-// The page's own module, not one of this tool's: written apart so that the import rules,
-// which read the source, do not take it for one.
-const OPS = '/core/ops.js';
+/** The windows at the edges of the layouts: a phone held sideways, 320 px, and just wide enough for side by side. */
+const SMALL = {
+  sideways: { width: 740, height: 360, deviceScaleFactor: 2, mobile: true },
+  narrow: { width: 320, height: 640, deviceScaleFactor: 2, mobile: true },
+  tight: { width: 900, height: 640, deviceScaleFactor: 1, mobile: false },
+};
 
-// Runs in the page: applies named operations to the design on show, one after the other.
+// Runs in the page: commits named operations, one after the other, as the interface does.
 const change = (...operations) => `
-  const { applyOperation } = await import(${JSON.stringify(OPS)});
-  let design = app.design;
-  for (const [name, args] of ${JSON.stringify(operations)}) design = applyOperation(design, name, args, app.library).design;
-  app.show(design);
+  for (const [name, args] of ${JSON.stringify(operations)}) app.store.commit(name, args);
 `;
 
 const ONE_TENT = '?light=one-tent';
@@ -28,11 +28,25 @@ const DESIGNS = ['classic', 'slim', 'flat', 'soft', 'bold', 'ridge'];
 /**
  * One entry per picture. `prepare` is the body of an async function that runs in the
  * page once the app is ready, with `app` in scope; empty means the page as it opens.
- * `query` is added to the page's address.
+ * `query` is added to the page's address, `language` is English unless it says otherwise,
+ * and `layouts` gives a shot windows of its own instead of the two of LAYOUTS.
  */
 export const SHOTS = [
   // The page as it opens: the Classic pair.
   { name: 'pair-classic', prepare: '' },
+  // Start and the frame (build step 5a).
+  { name: 'start-nl', language: 'nl', prepare: '' },
+  { name: 'start-one-ring-nl', language: 'nl', prepare: change(['setRingCount', { count: 1 }]) },
+  { name: 'start-modern', prepare: `app.model.toggleTag('modern'); ${change(['startFrom', { design: 'flat' }])}` },
+  { name: 'start-no-match', prepare: "app.model.toggleTag('vintage'); app.model.toggleTag('slim');" },
+  { name: 'start-undone', prepare: `${change(['startFrom', { design: 'bold' }])} app.model.undo();` },
+  { name: 'start-menu', prepare: "document.querySelector('.menu > button').click();" },
+  { name: 'about-nl', language: 'nl', prepare: "document.querySelector('.menu > button').click(); document.querySelectorAll('.menu-item')[1].click();" },
+  { name: 'step-shape', prepare: `${WIDE_B} app.model.next();` },
+  { name: 'step-done-nl', language: 'nl', prepare: `${WIDE_B} for (let step = 0; step < 5; step += 1) app.model.next();` },
+  { name: 'start-cut-open', prepare: 'app.model.toggleCut();' },
+  { name: 'small-start-nl', language: 'nl', layouts: SMALL, prepare: '' },
+  { name: 'small-each-nl', language: 'nl', layouts: SMALL, prepare: `${WIDE_B} for (let step = 0; step < 4; step += 1) app.model.next();` },
   // The pair in every metal and both finishes (build step 4a).
   ...METALS.flatMap((metal) => FINISHES.map((finish) => ({
     name: `metal-${metal}-${finish}`,

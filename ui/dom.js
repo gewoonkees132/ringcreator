@@ -1,0 +1,85 @@
+// Making the page: elements and icons. The content security policy forbids markup with
+// inline styles, so everything is built and styled from code or in app.css. Text only ever
+// goes in as text: a name out of a link can never become markup.
+
+const SVG = 'http://www.w3.org/2000/svg';
+
+/**
+ * Makes an element.
+ * @param {string} tag with classes after dots: `button.chip`
+ * @param {Object<string, *>} [attributes] an attribute that is null, undefined or false is left out;
+ *   `on` holds listeners by event
+ * @param {...(Node|string|null)} children
+ * @returns {HTMLElement}
+ */
+export function el(tag, attributes = {}, ...children) {
+  const [name, ...classes] = tag.split('.');
+  const node = document.createElement(name);
+  if (classes.length) node.className = classes.join(' ');
+  if (name === 'button') node.type = 'button';
+  const { on = {}, ...rest } = attributes;
+  for (const [key, value] of Object.entries(rest)) setAttribute(node, key, value);
+  for (const [event, listener] of Object.entries(on)) node.addEventListener(event, listener);
+  node.append(...children.filter((child) => child !== null));
+  return node;
+}
+
+/** Sets an attribute, or takes it away for null, undefined and false. Writes only what changes. */
+export function setAttribute(node, key, value) {
+  if (value === null || value === undefined || value === false) {
+    if (node.hasAttribute(key)) node.removeAttribute(key);
+    return;
+  }
+  const text = value === true ? '' : String(value);
+  if (node.getAttribute(key) !== text) node.setAttribute(key, text);
+}
+
+/** Sets the text of an element, only when it changes. */
+export function setText(node, text) {
+  if (node.textContent !== text) node.textContent = text;
+}
+
+/** Makes an SVG element. */
+export function svg(tag, attributes = {}, ...children) {
+  const node = document.createElementNS(SVG, tag);
+  for (const [key, value] of Object.entries(attributes)) setAttribute(node, key, value);
+  node.append(...children);
+  return node;
+}
+
+// The line icons of the mockups: a stroke of 1.6 px (app.css), no fill but where it says so.
+const path = (d, more = {}) => ['path', { d, ...more }];
+const circle = (cx, cy, r, more = {}) => ['circle', { cx, cy, r, ...more }];
+const FILLED = { fill: 'currentColor' };
+const DOT = { fill: 'currentColor', stroke: 'none' };
+
+const ICONS = {
+  logo: { box: 26, parts: [circle(10, 13, 6.5), circle(16, 13, 6.5)] },
+  undo: { box: 24, parts: [path('M8.5 5.5 4.5 9.5l4 4'), path('M4.5 9.5h9a5.25 5.25 0 0 1 0 10.5h-3')] },
+  redo: { box: 24, parts: [path('M15.5 5.5l4 4-4 4'), path('M19.5 9.5h-9a5.25 5.25 0 0 0 0 10.5h3')] },
+  share: { box: 24, parts: [path('M12 14.5V4'), path('M8 8l4-4 4 4'), path('M5 12.5v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5')] },
+  more: { box: 24, parts: [circle(5.5, 12, 1.3, DOT), circle(12, 12, 1.3, DOT), circle(18.5, 12, 1.3, DOT)] },
+  arrow: { box: 16, parts: [path('M3 8h10M9 4l4 4-4 4')] },
+  close: { box: 24, parts: [path('M6.5 6.5l11 11M17.5 6.5l-11 11')] },
+  check: { box: 18, parts: [path('M5 9.2l2.6 2.6L13 6.5')] },
+  minus: { box: 24, parts: [path('M7 12h10')] },
+  plus: { box: 24, parts: [path('M7 12h10M12 7v10')] },
+  warning: { box: 24, parts: [path('M12 4.5l8.5 15h-17z'), path('M12 10.2v4'), circle(12, 16.7, 0.9, DOT)] },
+  blocked: { box: 24, parts: [circle(12, 12, 7.5), path('M6.8 6.8l10.4 10.4')] },
+  info: { box: 24, parts: [circle(12, 12, 7.5), path('M12 11.2v4.6'), circle(12, 8.4, 0.9, DOT)] },
+  cut: { box: 24, parts: [path('M12 4.5a7.5 7.5 0 1 0 7.5 7.5H12z'), path('M15 4.9A7.5 7.5 0 0 1 19.1 9', { 'stroke-dasharray': '1.5 3' })] },
+  real: { box: 24, parts: [['rect', { x: 3.5, y: 8.5, width: 17, height: 7, rx: 1.5 }], path('M7.5 8.5v3M11.5 8.5v3M15.5 8.5v3')] },
+  start: { box: 24, parts: [circle(9, 13, 5), circle(16.5, 10.5, 4)] },
+  shape: { box: 24, parts: [path('M4 16.5h16'), path('M4 16.5c0-6 3.4-9.5 8-9.5s8 3.5 8 9.5')] },
+  width: { box: 24, parts: [path('M4.5 6.5v11M19.5 6.5v11M8 12h8M10 9.5 7.5 12l2.5 2.5M14 9.5l2.5 2.5-2.5 2.5')] },
+  metal: { box: 24, parts: [circle(12, 12, 7.5), path('M8.6 10.4c.8-1.5 2.1-2.4 3.7-2.6')] },
+  each: { box: 24, parts: [circle(8, 12, 4.5, FILLED), circle(17, 12, 4)] },
+  done: { box: 24, parts: [path('M6.5 4h8l3.5 3.5V20h-11.5z'), path('M9.5 13.5l2 2 3.5-4')] },
+};
+
+/** Makes an icon. It is decoration: the words beside it, or the button's name, say what it means. */
+export function icon(name) {
+  const { box, parts } = ICONS[name];
+  return svg('svg', { class: 'icon', viewBox: `0 0 ${box} ${box}`, 'aria-hidden': 'true', focusable: 'false' },
+    ...parts.map(([tag, attributes]) => svg(tag, attributes)));
+}

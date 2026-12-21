@@ -27,7 +27,8 @@ if (values.layout && !Object.hasOwn(LAYOUTS, values.layout)) {
 }
 const shots = SHOTS.filter((shot) => shot.name.includes(values.only));
 if (!shots.length) throw new Error(`No shot has "${values.only}" in its name`);
-const layouts = values.layout ? [values.layout] : Object.keys(LAYOUTS);
+// A shot with windows of its own is taken in those, unless one layout is asked for.
+const layoutsOf = (shot) => (values.layout ? [[values.layout, LAYOUTS[values.layout]]] : Object.entries(shot.layouts ?? LAYOUTS));
 const out = values.out ? resolve(values.out) : fileURLToPath(new URL('../.scratch/screenshots/', import.meta.url));
 
 // The page's module, not one of this tool's: written apart so that the import rules,
@@ -35,26 +36,31 @@ const out = values.out ? resolve(values.out) : fileURLToPath(new URL('../.scratc
 const APP = '/main.js';
 
 // Runs in the page: wait for the app, set up the shot, wait for the picture at rest.
-const script = (prepare) => `(async () => {
+const script = ({ prepare, language = 'en' }) => `(async () => {
   const { app } = await import(${JSON.stringify(APP)});
   await app.ready;
+  await app.model.setLanguage(${JSON.stringify(language)});
   await (async () => {
 ${prepare}
   })();
+  await document.fonts.ready;
+  // The small pictures on the cards come one per frame.
+  const bare = () => [...document.querySelectorAll('.card-picture:empty')].some((slot) => slot.offsetParent);
+  while (bare()) await new Promise((done) => { setTimeout(done, 20); });
   await app.stage.whenStill();
 })()`;
 
 const failures = [];
 
-async function take(browser, url, shot, layout) {
+async function take(browser, url, shot, layout, size) {
   const name = `${shot.name}-${layout}`;
   const began = Date.now();
   let page;
   let failed = false;
   try {
-    page = await browser.newPage(LAYOUTS[layout]);
+    page = await browser.newPage(size);
     await page.goto(url + (shot.query ?? ''));
-    await page.evaluate(script(shot.prepare));
+    await page.evaluate(script(shot));
     await page.screenshot(join(out, `${name}.png`));
     console.log(`${name}.png  ${Date.now() - began} ms`);
   } catch (error) {
@@ -72,7 +78,7 @@ const server = await serve({ port: 0 });
 try {
   const browser = await launchChrome({ headless: !values.headed });
   try {
-    for (const shot of shots) for (const layout of layouts) await take(browser, server.url, shot, layout);
+    for (const shot of shots) for (const [layout, size] of layoutsOf(shot)) await take(browser, server.url, shot, layout, size);
   } finally {
     await browser.close();
   }

@@ -1,0 +1,77 @@
+// Puts the interface together: the model, the steps, the frame and the pictures, on a page
+// that main.js hands over. It works from the first moment; the stage arrives later.
+
+import { createAnnouncer } from './a11y.js';
+import { createFrame } from './frame.js';
+import { createModel } from './model.js';
+import { createPictures } from './pictures.js';
+import { createPlain } from './steps/plain.js';
+import { createStart } from './steps/start.js';
+
+/**
+ * @param {{
+ *   canvas: HTMLCanvasElement, library: object, words: object, store: object, persist: object,
+ *   stage: object, prices: object, ui: object, returning: boolean, cutReturn: number,
+ *   stamp: string, layout: () => {layout: 'laptop'|'phone', compact: boolean},
+ * }} options `stage` is the box of ui/stagebox.js; `layout` tells which layout app.css has
+ *   chosen for the window
+ */
+export function createApp({ canvas, library, words, store, persist, stage, prices, ui, returning, cutReturn, stamp, layout }) {
+  const model = createModel({ library, words, store, persist, stage, prices, ui, returning, cutReturn });
+  const announcer = createAnnouncer();
+  const pictures = createPictures({ model, persist, stamp, layout: () => layout().layout });
+  const steps = [
+    createStart({ model, pictures }),
+    ...['shape', 'width', 'metal', 'each', 'done'].map((id) => createPlain(id, { model })),
+  ];
+  const frame = createFrame({
+    model, canvas, steps, say: announcer.say, noticeTime: library.rules.interface.noticeTime * 1000,
+  });
+  document.body.prepend(...frame.elements, ...announcer.elements);
+
+  const present = () => steps.find((step) => step.id === model.step());
+  let arranged = '';
+
+  /** The window got another size, or the page another zoom. */
+  function fit() {
+    const { layout: name, compact } = layout();
+    const next = `${name} ${compact}`;
+    if (next !== arranged) {
+      arranged = next;
+      frame.arrange(name, compact);
+    }
+    const { width, height } = frame.picture.getBoundingClientRect();
+    stage.resize(width, height, name, window.devicePixelRatio);
+    present().shown();
+  }
+
+  // The live picture takes over from what stands in for it in one frame, without a jump.
+  let standIn = null;
+  stage.on('ready', () => {
+    standIn?.remove();
+    standIn = null;
+    canvas.classList.add('on');
+  });
+
+  model.on((kind) => {
+    if (kind === 'change') {
+      frame.updateLive();
+      return;
+    }
+    frame.update();
+    if (kind === 'step') {
+      present().shown();
+      // From the rail the focus stays on the rail.
+      if (!document.activeElement?.closest('[role="tablist"]')) frame.focusPanel();
+    }
+  });
+
+  fit();
+  standIn = pictures.standIn();
+  frame.picture.append(standIn);
+  // Both: the stage changes with the dock's height, the pixel ratio without any size changing.
+  new ResizeObserver(fit).observe(frame.picture);
+  window.addEventListener('resize', fit);
+
+  return { model };
+}
