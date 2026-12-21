@@ -1,0 +1,164 @@
+// The two language files (design document, section 13): the same keys in both, the same
+// placeholders, every id of the library with its words, and the sentences that matter
+// copied from the document.
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { loadLibrary } from './helpers/library.js';
+import { PROFILE_PARTS } from '../core/library.js';
+
+const read = (file) => readFileSync(new URL(`../i18n/${file}`, import.meta.url), 'utf8');
+const en = JSON.parse(read('en.json'));
+const nl = JSON.parse(read('nl.json'));
+const library = loadLibrary();
+
+const placeholders = (text) => [...text.matchAll(/\{([A-Za-z0-9_]+)\}/g)].map((match) => match[1]).sort();
+// Joiners are made of spaces and punctuation on purpose.
+const JOINER = /^format\.(separator|list\.)/;
+
+test('both files are flat objects with the same keys in the same order', () => {
+  assert.deepEqual(Object.keys(nl), Object.keys(en));
+  assert.ok(Object.keys(en).length > 400);
+  for (const text of [read('en.json'), read('nl.json')]) {
+    assert.ok(!text.includes('\r'), 'line feeds only');
+    assert.ok(text.endsWith('}\n'));
+    assert.equal(text, JSON.stringify(JSON.parse(text), null, 2) + '\n', 'two-space indent');
+  }
+});
+
+test('every value is a plain, non-empty string', () => {
+  for (const [name, file] of [['en', en], ['nl', nl]]) {
+    for (const [key, value] of Object.entries(file)) {
+      assert.equal(typeof value, 'string', `${name} ${key}`);
+      assert.ok(value.length > 0, `${name} ${key} is empty`);
+      assert.ok(!/[<>]/.test(value), `${name} ${key} holds markup`);
+      assert.ok(!/[*`]/.test(value.replace(/^\* /, '')), `${name} ${key} holds Markdown`);
+      if (!JOINER.test(key)) assert.equal(value, value.trim(), `${name} ${key} has spaces at an end`);
+    }
+  }
+});
+
+test('keys are lower case and dot-separated', () => {
+  for (const key of Object.keys(en)) assert.match(key, /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/, key);
+});
+
+test('both languages have the same placeholders in every string', () => {
+  for (const key of Object.keys(en)) {
+    assert.deepEqual(placeholders(nl[key]), placeholders(en[key]), key);
+  }
+});
+
+function needs(keys) {
+  for (const key of keys) {
+    assert.ok(key in en, `en lacks ${key}`);
+    assert.ok(key in nl, `nl lacks ${key}`);
+  }
+}
+
+test('every id of the library has its words', () => {
+  const keys = [];
+  for (const id of ['start', 'shape', 'width', 'metal', 'each', 'done']) keys.push(`step.${id}`);
+  keys.push('step.each.one');
+
+  for (const group of library.tags) {
+    keys.push(`tag.group.${group.id}`);
+    for (const id of group.tags) keys.push(`tag.${id}`);
+  }
+  for (const design of library.designs.designs) keys.push(`design.${design.id}.name`, `design.${design.id}.look`);
+  for (const profile of library.profiles) {
+    for (const part of ['name', 'sentence', 'term', 'sheet.term', 'sheet.line']) keys.push(`shape.${profile.id}.${part}`);
+  }
+  for (const id of [...PROFILE_PARTS, 'ridge']) {
+    for (const part of ['name', 'sentence', 'low', 'high']) keys.push(`slider.${id}.${part}`);
+  }
+  for (const id of ['width', 'thickness', 'dome', 'ridge', 'side', 'inside', 'r', 'finger']) keys.push(`drawing.${id}`);
+  keys.push('sheet.drawing.r', 'sheet.drawing.finger');
+
+  const families = new Set();
+  for (const metal of library.metals) {
+    families.add(metal.family);
+    keys.push(`metal.${metal.id}.sheet`);
+    for (const symbol of Object.keys(metal.shares)) keys.push(`counted.${symbol}.name`, `counted.${symbol}.inline`);
+  }
+  for (const family of families) keys.push(`metal.${family}.name`, `metal.${family}.inline`, `metal.${family}.sentence`);
+  for (const finish of library.finishes) keys.push(`finish.${finish.id}.name`, `finish.${finish.id}.inline`);
+  for (const system of library.sizes.systems) keys.push(`system.${system.id}.short`, `system.${system.id}.name`);
+  for (const id of library.sizes.methods) keys.push(`method.${id}.found`, `method.${id}.sheet`, `way.${id}.title`, `way.${id}.line`);
+
+  for (const code of ['thin', 'width-min', 'width-max', 'thickness-min', 'thickness-max']) {
+    keys.push(`rule.${code}.title`, `rule.${code}.text`);
+  }
+  keys.push('rule.size-min.text', 'rule.size-max.text', 'rule.wide-ring.text');
+  needs(keys);
+  assert.ok(keys.length > 150);
+});
+
+test('every id the words name is an id of the library', () => {
+  const shapes = new Set(library.profiles.map((profile) => profile.id));
+  const designs = new Set(library.designs.designs.map((design) => design.id));
+  const metals = new Set(library.metals.map((metal) => metal.id));
+  const families = new Set(library.metals.map((metal) => metal.family));
+  for (const key of Object.keys(en)) {
+    let match;
+    if ((match = /^shape\.([a-z-]+)\.(?:name|sentence|term|sheet\.term|sheet\.line)$/.exec(key))) assert.ok(shapes.has(match[1]), key);
+    if ((match = /^design\.([a-z]+)\./.exec(key))) assert.ok(designs.has(match[1]), key);
+    if ((match = /^metal\.([a-z0-9-]+)\.sheet$/.exec(key))) assert.ok(metals.has(match[1]), key);
+    if ((match = /^metal\.([a-z-]+)\.(?:name|inline|sentence)$/.exec(key))) assert.ok(families.has(match[1]), key);
+  }
+});
+
+test('copied from section 13', () => {
+  const same = (key, english, dutch) => {
+    assert.equal(en[key], english, `en ${key}`);
+    assert.equal(nl[key], dutch, `nl ${key}`);
+  };
+  same('step.width', 'Width', 'Breedte');
+  same('step.each', 'Each ring', 'Per ring');
+  same('step.each.one', 'Ring size', 'Ringmaat');
+  same('shape.court.name', 'Rounded all round', 'Rondom bol');
+  same('shape.knife-edge.name', 'Ridge', 'Dakvorm');
+  same('shape.knife-edge.term', 'knife-edge', 'knife-edge');
+  same('design.ridge.name', 'Ridge', 'Scherp');
+  same('design.classic.look', 'Softly rounded', 'Zacht gebold');
+  same('metal.gold-white.sentence',
+    'Bright white from a thin coat of rhodium. The coat wears off with time; a jeweller renews it.',
+    'Helderwit door een dun laagje rhodium. Dat laagje slijt op den duur; een juwelier brengt het opnieuw aan.');
+  same('metal.gold-white-14k.sheet',
+    'White gold, 14 karat (585), palladium alloy, rhodium-plated',
+    'Witgoud, 14 karaat (585), palladiumlegering, gerhodineerd');
+  same('metal.platinum-950.sheet', 'Platinum (950)', 'Platina (950)');
+  same('size.promise',
+    'An estimate, within about half a millimetre. Your jeweller measures your finger before making the ring.',
+    'Een schatting, op ongeveer een halve millimeter nauwkeurig. Je juwelier meet je vinger voordat de ring wordt gemaakt.');
+  same('message.damaged',
+    'This link is damaged, so the design could not be opened. Your own design is untouched.',
+    'Deze link is beschadigd; het ontwerp kon niet worden geopend. Je eigen ontwerp is ongewijzigd.');
+  same('message.copied', 'Link copied. It shows the design as it is now.', 'Link gekopieerd. Hij toont het ontwerp zoals het nu is.');
+  same('rule.thin.title', 'Thin', 'Dun');
+  same('rule.thin.action', 'Make it {limit} mm', 'Maak er {limit} mm van');
+  same('rule.thickness-min.title', '{limit} mm is the thinnest that can be made', '{limit} mm is het dunste dat gemaakt kan worden');
+  same('rule.size-max.text', 'Sizes run from {from} to {to} mm. The ring stays at {limit} mm.',
+    'De maten lopen van {from} tot {to} mm. De ring blijft {limit} mm.');
+  same('width.feel.medium-balanced', 'a balanced band that feels solid without being heavy.',
+    'een ring in balans, stevig zonder zwaar te zijn.');
+  same('format.decimal', '.', ',');
+  same('format.euro', '€{amount}', '€ {amount}');
+  same('month.12', 'December', 'december');
+  same('price.per-gram', '{items} per gram before VAT, {date}.', '{items} per gram zonder btw, {date}.');
+  // "Ring B has its own width: 5.0 mm. This slider changes ring A." is two keys: what the ring
+  // has, and what the control changes, because the second sentence differs per control.
+  same('each.own.width', '{ring} has its own width: {width} mm.', '{ring} heeft een eigen breedte: {width} mm.');
+  same('each.changes.slider', 'This slider changes {other}.', 'Deze schuifregelaar verandert {other}.');
+  same('each.now.shape', 'Both rings have the same shape now.', 'Beide ringen hebben nu dezelfde vorm.');
+  same('each.still.cards', 'These cards still change {other} only.', 'Deze kaarten veranderen nog steeds alleen {other}.');
+  same('ring.named.inline', "{name}'s ring", 'de ring van {name}');
+  same('frame.value.one', '≈ {price} metal value, without the goldsmith\'s work',
+    '≈ {price} metaalwaarde, zonder het werk van de goudsmid');
+});
+
+test('the codes without words of their own have no keys', () => {
+  for (const key of Object.keys(en)) {
+    assert.ok(!/^rule\.(?:silver-soft|plating-wears|size-not-measured|tuning-min|tuning-max|name-long)\./.test(key), key);
+  }
+});
