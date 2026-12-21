@@ -170,6 +170,93 @@ export function fitCamera(box, { fieldOfView, elevation, round = 0, margin, aspe
   };
 }
 
+/** The eight corners of a box, each moved away from a middle by a factor. */
+function cornersOf(box, middle, margin) {
+  const corners = [];
+  for (const x of [box.min[0], box.max[0]]) {
+    for (const y of [box.min[1], box.max[1]]) {
+      for (const z of [box.min[2], box.max[2]]) {
+        corners.push([middle[0] + (x - middle[0]) * margin, middle[1] + (y - middle[1]) * margin, middle[2] + (z - middle[2]) * margin]);
+      }
+    }
+  }
+  return corners;
+}
+
+/**
+ * Where the camera stands to show several boxes that lie at different depths, each with
+ * its own corners: what they take of the picture is brought to its middle, and the
+ * camera stands at the distance at which they, times the margin, just fit. One box round
+ * them all would hold a great deal of empty room, and push the camera far back.
+ * @param {{min: number[], max: number[]}[]} boxes
+ * @param {number[]} focus the point whose depth the aim is taken at: the chosen ring's middle
+ * @param {{fieldOfView: number, elevation: number, margin: number, aspect: number}} view
+ * @returns {{target: number[], reach: number, radius: number, frame: number[]}} the target
+ *   lies in the middle of the picture, as deep as the focus
+ */
+export function fitCameraToBoxes(boxes, focus, { fieldOfView, elevation, margin, aspect }) {
+  const whole = emptyBox();
+  for (const box of boxes) grow(whole, box.min, box.max);
+  const middle = [0, 1, 2].map((k) => (whole.min[k] + whole.max[k]) / 2);
+  const up = elevation * RAD;
+  const away = [0, Math.sin(up), Math.cos(up)];
+  const right = [1, 0, 0];
+  const above = [0, Math.cos(up), -Math.sin(up)];
+  const dot = (p, axis) => p[0] * axis[0] + p[1] * axis[1] + p[2] * axis[2];
+  // Every corner in the camera's own directions: across, up the picture, and towards the camera.
+  const corners = boxes.flatMap((box) => cornersOf(box, middle, margin)).map((p) => [dot(p, right), dot(p, above), dot(p, away)]);
+  const tanUp = Math.tan((fieldOfView / 2) * RAD);
+  const tan = [tanUp * aspect, tanUp];
+  const nearest = Math.max(...corners.map((corner) => corner[2]));
+
+  /** With the camera this far back: where it stands across and up so the corners lie evenly round the middle, and what they take. */
+  const centred = (depth) => {
+    const at = [0, 0];
+    const takes = [0, 0];
+    for (let k = 0; k < 2; k++) {
+      const spread = (shift) => {
+        let low = Infinity;
+        let high = -Infinity;
+        for (const corner of corners) {
+          const value = (corner[k] - shift) / (depth - corner[2]);
+          low = Math.min(low, value);
+          high = Math.max(high, value);
+        }
+        return [low, high];
+      };
+      // Moving the camera one way moves every corner the other way: halve the range until both sides are equal.
+      let from = Math.min(...corners.map((corner) => corner[k]));
+      let to = Math.max(...corners.map((corner) => corner[k]));
+      for (let step = 0; step < 60; step++) {
+        const shift = (from + to) / 2;
+        const [low, high] = spread(shift);
+        if (high + low > 0) from = shift;
+        else to = shift;
+      }
+      at[k] = (from + to) / 2;
+      takes[k] = spread(at[k])[1] / tan[k];
+    }
+    return { at, takes };
+  };
+
+  // Further back everything takes less: halve the range until the larger of the two is the whole picture.
+  const size = Math.max(...[0, 1, 2].map((k) => whole.max[k] - whole.min[k])) * margin;
+  let close = nearest + 1e-6;
+  let far = nearest + (100 * size) / Math.min(tan[0], tan[1]);
+  for (let step = 0; step < 60; step++) {
+    const depth = (close + far) / 2;
+    if (Math.max(...centred(depth).takes) > 1) close = depth;
+    else far = depth;
+  }
+  const depth = (close + far) / 2;
+  const { at, takes } = centred(depth);
+  const distance = depth - dot(focus, away);
+  const camera = [0, 1, 2].map((k) => right[k] * at[0] + above[k] * at[1] + away[k] * depth);
+  const target = camera.map((value, k) => value - away[k] * distance);
+  const radius = Math.max(...boxes.flatMap((box) => cornersOf(box, middle, 1)).map((p) => Math.hypot(p[0] - target[0], p[1] - target[1], p[2] - target[2])));
+  return { target, reach: distance * tanUp, radius, frame: takes };
+}
+
 // ── Views ───────────────────────────────────────────────────────────────────
 // A shot is everything a picture needs: which rings stand where, and where the camera is.
 //
@@ -218,6 +305,20 @@ function eachShot(rings, front, layout, aspect, scene, library) {
     const position = index === front ? [0, reach.outer, 0] : [-view.left, reach.outer, -view.behind];
     return { position, turn, ...reach, patches: patchesOf(reach.outer, ring.width, scene.shadows) };
   });
+  if (view.shows === 'both') {
+    // Both rings in the picture: the camera of the pair, at the distance at which both fit.
+    const boxes = placed.map((ring) => {
+      const own = emptyBox();
+      growByRing(own, ring);
+      return own;
+    });
+    const fitted = fitCameraToBoxes(boxes, placed[front].position, { fieldOfView: pair.fieldOfView, elevation: pair.elevation, margin: pair.margin[layout], aspect });
+    return {
+      figures: placed.map((ring, index) => figureOf(ring, index)),
+      aim: { kind: 'perspective', target: fitted.target, round: 0, up: pair.elevation, fieldOfView: pair.fieldOfView, reach: fitted.reach, radius: fitted.radius },
+      frame: fitted.frame,
+    };
+  }
   const box = emptyBox();
   growByRing(box, placed[front]);
   const fitted = fitCamera(box, { fieldOfView: pair.fieldOfView, elevation: pair.elevation, margin: pair.margin[layout], aspect });

@@ -481,3 +481,46 @@ test('the idle sway: 8° each way, once in 12 s, over after 60 s', () => {
   assert.equal(swayAt(60, idle), null);
   assert.equal(swayAt(75, idle), null);
 });
+
+test('each ring with both rings in the picture: both fit, evenly round the middle, and one side touches', () => {
+  const both = { ...scene, views: { ...scene.views, each: { ...scene.views.each, shows: 'both' } } };
+  for (const [layout, aspect, margin] of [['laptop', 1, 1.2], ['laptop', 1.6, 1.2], ['phone', 0.9, 1.1]]) {
+    for (const front of [0, 1]) {
+      const shot = composeView('each', { rings: softPair, front, layout, aspect }, both, library);
+      // The rings stand where the document puts them.
+      assert.deepEqual(shot.figures[front].position, [0, outerOf(softPair[front]), 0]);
+      assert.deepEqual(shot.figures[1 - front].position, [-30, outerOf(softPair[1 - front]), -80]);
+      assert.deepEqual([shot.aim.fieldOfView, shot.aim.up, shot.aim.round], [20, 13, 0]);
+      // The corners of each ring's own box (the ring on the floor with its shadows), times the margin about the middle of them all.
+      const boxes = shot.figures.map((figure) => {
+        const cos = Math.cos(figure.turn);
+        const sin = Math.sin(figure.turn);
+        const reach = reachOf(softPair[figure.ring], figure.turn, library);
+        let x = reach.side;
+        let z = reach.front;
+        for (const patch of figure.patches) {
+          x = Math.max(x, Math.sqrt((patch.along / 2 * cos) ** 2 + (patch.across / 2 * sin) ** 2));
+          z = Math.max(z, Math.sqrt((patch.along / 2 * sin) ** 2 + (patch.across / 2 * cos) ** 2));
+        }
+        const [px, , pz] = figure.position;
+        return { min: [px - x, 0, pz - z], max: [px + x, 2 * figure.outer, pz + z] };
+      });
+      const middle = [0, 1, 2].map((k) => (Math.min(...boxes.map((b) => b.min[k])) + Math.max(...boxes.map((b) => b.max[k]))) / 2);
+      const seenCorners = boxes.flatMap((box) => cornersOf(box)).map((corner) => seen(corner.map((value, k) => middle[k] + (value - middle[k]) * margin), shot.aim, aspect));
+      const xs = seenCorners.map((p) => p[0]);
+      const ys = seenCorners.map((p) => p[1]);
+      near(Math.max(...xs), -Math.min(...xs), 1e-6, `${layout} ${aspect}: as far to the right as to the left`);
+      near(Math.max(...ys), -Math.min(...ys), 1e-6, `${layout} ${aspect}: as far up as down`);
+      near(Math.max(...xs, ...ys), 1, 1e-6, `${layout} ${aspect}: the rings touch an edge`);
+      near(shot.frame[0], Math.max(...xs), 1e-6);
+      near(shot.frame[1], Math.max(...ys), 1e-6);
+      // The target is as deep as the chosen ring: zooming and turning happen about it.
+      const depth = (point) => seen(point, shot.aim, aspect)[2];
+      near(depth(shot.aim.target), depth(shot.figures[front].position), 1e-6);
+      const share = depth(shot.figures[front].position) / depth(shot.figures[1 - front].position);
+      // The camera stands further back than for the chosen ring alone, so the other ring shows
+      // larger than the half of the document's own camera, and still clearly smaller.
+      assert.ok(share > 0.4 && share < 0.75, `${layout}: the other ring shows at ${share} of the size`);
+    }
+  }
+});
