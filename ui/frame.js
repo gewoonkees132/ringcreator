@@ -16,11 +16,12 @@ const railText = (line) => (line ?? '').replace(/ (?=[·×]|mm)|(?<=×) /g, '\u0
 
 /**
  * @param {{
- *   model: object, canvas: HTMLCanvasElement, steps: object[], say: (text: string) => void,
+ *   model: object, canvas: HTMLCanvasElement, steps: object[], ways: object, say: (text: string) => void,
  *   noticeTime: number,
- * }} options `steps` are the modules of ui/steps/, in the order of the rail
+ * }} options `steps` are the modules of ui/steps/, in the order of the rail;
+ *   `ways` is ui/size/ways.js
  */
-export function createFrame({ model, canvas, steps, say, noticeTime }) {
+export function createFrame({ model, canvas, steps, ways, say, noticeTime }) {
   const { words } = model;
 
   // ── The top bar ───────────────────────────────────────────────────────────
@@ -58,7 +59,16 @@ export function createFrame({ model, canvas, steps, say, noticeTime }) {
   // ── The stage ─────────────────────────────────────────────────────────────
 
   const cut = el('button.tool', { on: { click: () => model.toggleCut() } }, icon('cut'), el('span'));
-  const tools = el('div.tools', {}, cut);
+  // The first time, Real size asks for the screen to be set up, and shows after that.
+  const real = el('button.tool', { on: { click: pressReal } }, icon('real'), el('span'));
+
+  function pressReal() {
+    if (!model.realSize()) model.checkScreen(); // not every change of the screen is announced
+    if (model.realSize() || model.pixelsPerMm()) model.toggleReal();
+    else ways.setUp();
+  }
+
+  const tools = el('div.tools', {}, cut, real);
   const caption = el('p.caption');
   const heading = el('div.stage-heading');
   const notice = el('p.notice', { role: 'status' });
@@ -97,6 +107,7 @@ export function createFrame({ model, canvas, steps, say, noticeTime }) {
     elements,
     stage,
     picture,
+    tools,
 
     /**
      * Puts everything in its place for a layout.
@@ -154,9 +165,13 @@ export function createFrame({ model, canvas, steps, say, noticeTime }) {
       about.update();
       price.update(pill);
 
-      setText(cut.lastChild, words.t('frame.cut-open'));
-      setAttribute(cut, 'aria-label', words.t('frame.cut-open'));
-      setAttribute(cut, 'aria-pressed', String(model.cutOpen()));
+      for (const [button, key, on] of [[cut, 'frame.cut-open', model.cutOpen()], [real, 'frame.real-size', model.realSize()]]) {
+        setText(button.lastChild, words.t(key));
+        setAttribute(button, 'aria-label', words.t(key));
+        setAttribute(button, 'aria-pressed', String(on));
+      }
+      stage.classList.toggle('real', model.realSize());
+      stage.classList.toggle('waits', model.realSize() && model.zoomed());
       setText(caption, model.view() === 'cut' ? words.t('shape.drawing.caption') : '');
       setAttribute(canvas, 'aria-label', readerSentence(design, model.library, words.all));
       setAttribute(document.documentElement, 'lang', words.language);

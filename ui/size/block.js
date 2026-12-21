@@ -1,7 +1,6 @@
 // The size block of Each ring (design document, section 5): the size of the chosen ring in
-// the chosen system with the millimetres beside it, how it was found, and for a size that
-// is not measured the choice between the two average ones. "Find my size", with the ways of
-// measuring, follows in build step 6b.
+// the chosen system with the millimetres beside it, how it was found, for a size that is not
+// measured the choice between the two average ones, and the button to the ways of measuring.
 
 import { formatDiameter } from '../../core/describe.js';
 import { checkDesign } from '../../core/rules.js';
@@ -9,8 +8,8 @@ import { sizeIn } from '../../core/sizes.js';
 import { createSwitch } from '../controls/switch.js';
 import { el, icon, setAttribute, setText } from '../dom.js';
 
-/** @param {{model: object}} options ui/model.js */
-export function createSizeBlock({ model }) {
+/** @param {{model: object, ways: object}} options ui/model.js and ui/size/ways.js */
+export function createSizeBlock({ model, ways }) {
   const { library, words } = model;
   const { systems, average } = library.sizes;
   const name = el('b.field-name');
@@ -23,9 +22,10 @@ export function createSizeBlock({ model }) {
     options: average.map(String),
     onChoose: (diameter) => model.commit('setSize', { ring: model.ringInHand(), diameter: Number(diameter), method: 'average' }),
   });
+  const find = el('button.button.find', { 'aria-haspopup': 'dialog', on: { click: () => ways.open() } });
   const wide = el('p.size-wide');
   const element = el('div.size-block', {},
-    el('div.size-head', {}, name, el('span.system', {}, select, icon('down')), size, about, mm), found, choice.element, wide);
+    el('div.size-head', {}, name, el('span.system', {}, select, icon('down')), size, about, mm), found, el('div.size-actions', {}, choice.element, find), wide);
 
   /** A diameter as a size of the chosen system. The Dutch size is the diameter itself, so it is written as one. */
   function inSystem(diameter, { id, kind }) {
@@ -55,6 +55,7 @@ export function createSizeBlock({ model }) {
         labels: average.map((value, k) => words.t('width.preset', { name: words.t(k === 0 ? 'each.smaller' : 'each.larger'), value: inSystem(value, system) })),
         chosen: String(diameter),
       });
+      setText(find, words.t('size.find'));
       const isWide = checkDesign(model.design(), library).some((finding) => finding.code === 'wide-ring' && finding.ring === index);
       setText(wide, isWide ? words.t('rule.wide-ring.text') : '');
       wide.hidden = !isWide;

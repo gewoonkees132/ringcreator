@@ -1,0 +1,40 @@
+/* Ringcreator on paper. `data-print` on the body names the sheet that prints: "size" is the
+   sizing sheet (ui/sizesheet.js), while its page of "Find my size" stands open. */
+
+@page { size: A4 portrait; margin: 0; }
+
+html:has(body[data-print]), body[data-print] { height: auto; background: none; overflow: visible; }
+body[data-print] { display: block; }
+body[data-print] > * { display: none !important; }
+body[data-print='size'] > .sizesheet { display: block !important; }
+
+/* One A4 page. A hair lower than the paper, so that rounding never makes a second one. */
+.paper { position: relative; width: 210mm; height: 296.8mm; overflow: hidden; color: #22201D; background: #fff; font-size: 3.1mm; line-height: 1.42; }
+
+/* ── The sizing sheet: a unit of the drawing is a millimetre ──────────────── */
+
+.sheet-drawing { position: absolute; left: 0; top: 0; width: 210mm; height: 297mm; font-family: inherit; }
+.sheet-drawing :is(path, circle, line) { fill: none; stroke: #2F4A78; stroke-width: .3; }
+.sheet-drawing .card-box { fill: #F3F6FB; stroke: #2F4A78; stroke-width: .3; }
+.sheet-drawing text { fill: #22201D; text-anchor: middle; font-size: 3.2px; }
+.sheet-drawing .circle-size { font-weight: 600; }
+.sheet-drawing .circle-eu { font-size: 2.5px; fill: #5C5853; }
+.sheet-drawing .cut-line { stroke: #22201D; stroke-dasharray: 1.4 1; }
+.sheet-drawing .slot { stroke: #22201D; stroke-width: .6; }
+.sheet-drawing .mark-line { stroke: #22201D; stroke-width: .2; }
+.sheet-drawing .mark-size { font-size: 2.5px; }
+.sheet-drawing .strip-word { font-size: 2.4px; fill: #5C5853; text-anchor: start; }
+.sheet-drawing .strip-word.before { text-anchor: end; }
+
+.sizesheet > :not(svg) { position: absolute; margin: 0; }
+.sheet-title { left: 20mm; top: 18.4mm; font-size: 6.4mm; line-height: 8mm; }
+.sheet-brand { right: 20mm; top: 21mm; font-weight: 600; color: #5C5853; }
+.sheet-intro { left: 20mm; top: 27.6mm; color: #5C5853; }
+.sheet-card { left: 20mm; top: 38mm; width: 85.6mm; height: 53.98mm; padding: 0 8mm; display: grid; align-content: center; gap: 1mm; text-align: center; color: #2F4A78; font-size: 2.9mm; }
+.sheet-card b { font-size: 3.4mm; font-weight: 600; }
+.sheet-steps { left: 114mm; top: 41mm; width: 76mm; display: grid; gap: 3.4mm; color: #5C5853; }
+.sheet-steps b { font-size: 3.3mm; font-weight: 600; color: #22201D; }
+.sheet-steps p { margin: .4mm 0 0 4.6mm; }
+.sheet-line { left: 124mm; top: 97.8mm; color: #2F4A78; }
+.sheet-strip { left: 20mm; top: 238mm; width: 170mm; color: #5C5853; }
+.sheet-promise { left: 20mm; top: 262mm; width: 170mm; padding-top: 3.6mm; border-top: .3mm solid #22201D; }

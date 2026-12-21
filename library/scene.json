@@ -23,7 +23,7 @@
     "pair": { "turn": 34, "gap": { "laptop": 2.4, "phone": 1.6 }, "fieldOfView": 20, "elevation": 13, "margin": { "laptop": 1.2, "phone": 1.1 } },
     "each": { "turn": 34, "behind": 80, "left": 30, "shows": "chosen" },
     "cut": { "keep": [0.25, 0.75], "fieldOfView": 2, "round": 78, "up": 8, "bandShare": { "laptop": 0.36, "phone": 0.44 } },
-    "real": { "gap": 4, "between": 14, "pad": 0.5, "pixelsPerMm": 3.7795 },
+    "real": { "gap": 4, "between": 14, "rows": 5, "clear": 90, "pad": 0.5, "pixelsPerMm": 3.7795 },
     "shapeCard": { "width": 5, "fieldOfView": 20, "round": 74, "up": 14, "bandWidthsAcross": 2, "lines": 0.6 },
     "designCard": { "margin": 1.22 },
     "metalRow": { "turn": 32, "margin": 1.25 }

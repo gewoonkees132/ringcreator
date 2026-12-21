@@ -158,7 +158,7 @@ test('Real size: the numbers the document does not give', () => {
   // ring", and no more. The room between the two pictures of a ring, between two rings and
   // round a picture for the sheet are read off the approved picture 13b; the pixels per
   // millimetre are those of a screen that was not set up: 96 to the inch.
-  assert.deepEqual(scene.views.real, { gap: 4, between: 14, pad: 0.5, pixelsPerMm: 3.7795 });
+  assert.deepEqual(scene.views.real, { gap: 4, between: 14, rows: 5, clear: 90, pad: 0.5, pixelsPerMm: 3.7795 });
 });
 
 test('section 17: the shadows and the cut face', () => {

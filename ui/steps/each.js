@@ -42,13 +42,13 @@ function createMark(words) {
   };
 }
 
-export function createEach({ model }) {
+export function createEach({ model, ways }) {
   const { library, words } = model;
   const title = el('h1');
   const lede = el('p.lede');
   const rings = createSwitch({ options: ['0', '1'], onChoose: (option) => model.setFront(Number(option)) });
   const names = createNames({ model });
-  const block = createSizeBlock({ model });
+  const block = createSizeBlock({ model, ways });
   const back = createBack(model);
   const next = createNext(model);
 

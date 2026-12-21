@@ -8,10 +8,12 @@ import { readNumber } from './marks.js';
 /**
  * @param {{
  *   onStart: () => void, onInput: (value: number) => void, onEnd: (value: number | null) => void,
+ *   read?: (text: string) => * | null,
  * }} listeners `onInput` gets the number as typed, also beyond an end; `onEnd` the last one
- *   typed, or null when nothing was
+ *   typed, or null when nothing was; `read` makes something else of the text than a number
+ *   (a ring size), and gives null for what it cannot read
  */
-export function createNumberField({ onStart, onInput, onEnd }) {
+export function createNumberField({ onStart, onInput, onEnd, read = readNumber }) {
   const input = el('input.number', { type: 'text', inputmode: 'decimal', autocomplete: 'off', spellcheck: 'false' });
   const unit = el('small');
   let text = ''; // the text of the value as it is
@@ -33,7 +35,7 @@ export function createNumberField({ onStart, onInput, onEnd }) {
       typing = true;
       onStart();
     }
-    const value = readNumber(input.value);
+    const value = read(input.value);
     if (value === null) return;
     last = value;
     onInput(value);
@@ -45,6 +47,7 @@ export function createNumberField({ onStart, onInput, onEnd }) {
       input.select();
     } else if (event.key === 'Escape' && typing) {
       event.stopPropagation();
+      event.preventDefault(); // or a dialog round the field would close as well
       end(false);
       input.select();
     }
@@ -52,8 +55,9 @@ export function createNumberField({ onStart, onInput, onEnd }) {
 
   return {
     element: el('label.number-box', {}, input, unit),
-    /** @param {{name: string, text: string, unit: string, wrong?: boolean, disabled?: boolean}} state */
-    update({ name, text: next, unit: unitText, wrong = false, disabled = false }) {
+    /** @param {{name: string, text: string, unit: string, wrong?: boolean, disabled?: boolean, letters?: boolean}} state
+     *   `letters` gives a phone its whole keyboard instead of the one with numbers */
+    update({ name, text: next, unit: unitText, wrong = false, disabled = false, letters = false }) {
       text = next;
       if (!typing && input.value !== next) input.value = next;
       setAttribute(input, 'aria-label', unitText ? `${name}, ${unitText}` : name);
@@ -61,6 +65,7 @@ export function createNumberField({ onStart, onInput, onEnd }) {
       // The field is as wide as what stands in it, so the unit follows the number.
       setAttribute(input, 'size', Math.max(2, (typing ? input.value : next).length));
       input.disabled = disabled;
+      setAttribute(input, 'inputmode', letters ? 'text' : 'decimal');
       setText(unit, unitText);
     },
   };

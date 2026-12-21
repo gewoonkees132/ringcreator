@@ -73,8 +73,11 @@ const write = (text, x, y, kind, anchor = 'start') => {
   return node;
 };
 
-/** @param {{model: object}} options ui/model.js */
-export function createDrawing({ model }) {
+/**
+ * @param {{model: object, tools: Element}} options ui/model.js, and the buttons that stand on the
+ *   picture, which the quiet words keep clear of
+ */
+export function createDrawing({ model, tools }) {
   const { library, words, stage } = model;
   const element = svg('svg', { class: 'drawing', 'aria-hidden': 'true' });
   const ruler = el('canvas').getContext('2d');
@@ -224,7 +227,11 @@ export function createDrawing({ model }) {
     const text = x + 34;
     // One line per part, as "inside," and "against your finger".
     const lines = words.t('drawing.finger').split(/(?<=,) /);
-    if (y > height - 20 || lines.some((part) => text + widthOf(part, 400, 12) > width - 4)) return [];
+    const end = text + Math.max(...lines.map((part) => widthOf(part, 400, 12)));
+    if (y > height - 20 || end > width - 4) return [];
+    const [own, taken] = [element, tools].map((node) => node.getBoundingClientRect());
+    const under = y + 8 + (lines.length - 1) * 16;
+    if (end > taken.left - own.left && x < taken.right - own.left && under > taken.top - own.top && y - 10 < taken.bottom - own.top) return [];
     return [
       svg('circle', { class: 'dot quiet', cx: x, cy: y, r: 2.5 }), line(x, y, x + 28, y, 'quiet'),
       ...lines.map((part, k) => write(part, text, y + 4 + k * 16, 'word quiet')),

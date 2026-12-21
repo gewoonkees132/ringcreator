@@ -9,7 +9,7 @@ import { ringVolume } from '../core/measure.js';
 import { applyOperation } from '../core/ops.js';
 import { priceRings } from '../core/price.js';
 import { ringOf } from '../core/profile.js';
-import { STEPS, noteKarat, noteRingB, ringBack } from '../store/interface.js';
+import { STEPS, noteKarat, noteRingB, ringBack, screenFor } from '../store/interface.js';
 import { operationFor, ownOnStep, propertyOf } from './hand.js';
 
 /** The steps on which the pair may sway after a while of rest (section 9). */
@@ -19,18 +19,20 @@ const IDLE_STEPS = ['start', 'done'];
  * @param {{
  *   library: object, words: object, store: object, persist: object, stage: object,
  *   prices: object, ui: object, returning: boolean, cutReturn: number, system: string,
+ *   device: () => string, zoomed: () => boolean,
  * }} options `ui` is the interface state of the last visit (store/interface.js); `returning`
  *   says whether there was a saved design, which opens every step; `cutReturn` is how long
  *   the band stays cut open after a control is let go, in milliseconds; `system` is the size
- *   system of a first visit
+ *   system of a first visit; `device` names the screen as it is now (ui/size/device.js), and
+ *   `zoomed` says whether the page is pinched in
  */
-export function createModel({ library, words, store, persist, stage, prices, ui: saved, returning, cutReturn, system }) {
+export function createModel({ library, words, store, persist, stage, prices, ui: saved, returning, cutReturn, system, device, zoomed }) {
   const listeners = new Set();
   const noticeListeners = new Set();
   const emit = (kind) => { for (const listener of listeners) listener(kind); };
   const notice = (text) => { for (const listener of noticeListeners) listener(text); };
 
-  let ui = saved;
+  let ui = screenFor(saved, device());
   // On a first visit a step opens once Next has reached it (D6).
   const reached = new Set(returning ? STEPS : STEPS.slice(0, STEPS.indexOf(ui.step) + 1));
   let cutOpen = false; // the button
@@ -79,7 +81,7 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
   const slidersOf = (profileId) => PROFILE_PARTS.filter((part) => findProfile(library, profileId)[part] !== null);
 
   function look() {
-    stage.setView(view(), { front: ringInHand() });
+    stage.setView(view(), { front: ringInHand(), pixelsPerMm: ui.screen?.pixelsPerMm });
     stage.setIdle(IDLE_STEPS.includes(ui.step));
   }
 
@@ -171,6 +173,11 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
     karat: () => karatOf(ringInHand()) ?? (ringInHand() === 1 ? karatB : null) ?? ui.karat,
     /** The size system on show: the one chosen, or that of the browser's language. */
     system: () => ui.system ?? system,
+
+    /** How many pixels a millimetre takes on this screen, or null until it has been set up. */
+    pixelsPerMm: () => ui.screen?.pixelsPerMm ?? null,
+    /** The page is pinched in, so nothing on it has its true size. */
+    zoomed,
 
     // ── To do ───────────────────────────────────────────────────────────────
 
@@ -265,6 +272,23 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
     toggleReal() {
       realSize = !realSize;
       if (realSize) cutOpen = false;
+      look();
+      emit('view');
+    },
+
+    /** Keeps what the set-up of the screen found (section 5). */
+    setScreen(pixelsPerMm) {
+      setInterface({ screen: { pixelsPerMm, device: device() } });
+      look();
+      emit('view');
+    },
+
+    /** Drops the set-up when this is another screen now: a zoom, a resolution, a turned phone. */
+    checkScreen() {
+      const next = screenFor(ui, device());
+      if (next === ui) return;
+      setInterface({ screen: next.screen });
+      realSize = false;
       look();
       emit('view');
     },

@@ -390,7 +390,7 @@ test('real size on a phone: each ring on its own row, ring A on top', () => {
   assert.equal(aFront.position[1], aSide.position[1]);
   assert.equal(bFront.position[1], bSide.position[1]);
   // Between the bottom of ring A and the top of ring B.
-  near((aFront.position[1] - 10.45) - (bFront.position[1] + 11.7), scene.views.real.between, 1e-9);
+  near((aFront.position[1] - 10.45) - (bFront.position[1] + 11.7), scene.views.real.rows, 1e-9);
   near(aFront.position[1] + 10.45, -(bFront.position[1] - 11.7), 1e-9, 'the two rows stand in the middle');
   // Each row stands in the middle too.
   near(aFront.position[0] - 10.45, -(aSide.position[0] + 2), 1e-9);
@@ -398,6 +398,21 @@ test('real size on a phone: each ring on its own row, ring A on top', () => {
   const one = composeView('real', { rings: [classicPair[0]], layout: 'phone', aspect: 1, pixelsPerMm: 6, height: 500 }, scene, library);
   assert.equal(one.figures.length, 2);
   assert.equal(one.figures[0].position[1], 0);
+});
+
+test('real size never cuts a ring off: a row that is too wide becomes two, and what is too high becomes the chosen ring', () => {
+  // The row is 74.3 mm wide (above): 445.8 pixels at 6 to the millimetre. Two rows are
+  // 20.9 + 5 + 23.4 = 49.3 mm high: 295.8 pixels, and 90 more keep them clear of the words.
+  const real = (width, height, front = 0) => composeView('real', { rings: classicPair, front, layout: 'laptop', aspect: width / height, pixelsPerMm: 6, height }, scene, library);
+  const rowsOf = (shot) => new Set(shot.figures.map((figure) => figure.position[1])).size;
+  assert.equal(rowsOf(real(446, 400)), 1);
+  assert.equal(rowsOf(real(445, 400)), 2);
+  assert.equal(real(445, 386).figures.length, 4);
+  for (const front of [0, 1]) {
+    const one = real(340, 385, front);
+    assert.deepEqual(one.figures.map((figure) => [figure.ring, figure.twin]), [[front, false], [front, true]]);
+    assert.equal(one.figures[0].position[1], 0);
+  }
 });
 
 test('for the sheet: one ring from the front or from the side, the picture half a millimetre larger all round', () => {

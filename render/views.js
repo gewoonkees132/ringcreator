@@ -358,15 +358,21 @@ function cutShot(ring, index, view, share, aspect) {
 
 /**
  * Real size: every ring from the front and from the side, flat. Side by side on a laptop,
- * each ring on its own row on a phone. A parallel camera, level with the rings.
+ * each ring on its own row on a phone. True to size, nothing can be made to fit: a row that is
+ * too wide for the picture becomes two, and where those leave no room for the words above and
+ * below them only the chosen ring shows. A parallel camera, level with the rings.
  */
-function realShot(rings, layout, pixelsPerMm, height, scene) {
+function realShot(rings, chosen, layout, pixelsPerMm, width, height, scene) {
   const view = scene.views.real;
-  const rows = layout === 'phone' ? rings.map((ring, index) => [index]) : [rings.map((ring, index) => index)];
+  const all = rings.map((ring, index) => index);
   const outerOf = (ring) => ring.diameter / 2 + ring.thickness;
   const rowHeight = (row) => 2 * Math.max(...row.map((index) => outerOf(rings[index])));
   const rowWidth = (row) => row.reduce((sum, index) => sum + 2 * outerOf(rings[index]) + view.gap + rings[index].width, 0) + view.between * (row.length - 1);
-  const wholeHeight = rows.reduce((sum, row) => sum + rowHeight(row), 0) + view.between * (rows.length - 1);
+  const heightOf = (list) => list.reduce((sum, row) => sum + rowHeight(row), 0) + view.rows * (list.length - 1);
+  let rows = [all];
+  if (layout === 'phone' || rowWidth(all) * pixelsPerMm > width) rows = all.map((index) => [index]);
+  if (rows.length > 1 && heightOf(rows) * pixelsPerMm > height - view.clear) rows = [[chosen]];
+  const wholeHeight = heightOf(rows);
   const figures = [];
   let top = wholeHeight / 2;
   for (const row of rows) {
@@ -381,7 +387,7 @@ function realShot(rings, layout, pixelsPerMm, height, scene) {
       figures.push({ ring: index, twin: true, position: [x + ring.width / 2, y, 0], turn: Math.PI / 2, outer, cut: false, patches: null });
       x += ring.width + view.between;
     }
-    top -= rowHeight(row) + view.between;
+    top -= rowHeight(row) + view.rows;
   }
   const wholeWidth = Math.max(...rows.map(rowWidth));
   return {
@@ -441,7 +447,7 @@ export function composeView(name, { rings, front = 0, layout, aspect, pixelsPerM
     case 'shapeCard':
       return cutShot(rings[0], 0, views.shapeCard, 1 / views.shapeCard.bandWidthsAcross, aspect);
     case 'real':
-      return realShot(rings, layout, pixelsPerMm, height, scene);
+      return realShot(rings, chosen, layout, pixelsPerMm, height * aspect, height, scene);
     case 'front':
     case 'side':
       return printShot(rings[chosen], chosen, name === 'side', scene);

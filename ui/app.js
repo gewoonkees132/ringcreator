@@ -7,6 +7,10 @@ import { createFrame } from './frame.js';
 import { createLabels } from './labels.js';
 import { createModel } from './model.js';
 import { createPictures } from './pictures.js';
+import { createSizeSheet } from './sizesheet.js';
+import { deviceKey } from './size/device.js';
+import { createRealSize } from './size/real.js';
+import { createWays } from './size/ways.js';
 import { createEach } from './steps/each.js';
 import { createMetal } from './steps/metal.js';
 import { createPlain } from './steps/plain.js';
@@ -23,32 +27,40 @@ import { createWidth } from './steps/width.js';
  *   chosen for the window
  */
 export function createApp({ canvas, library, words, store, persist, stage, prices, ui, returning, cutReturn, system, stamp, layout }) {
-  const model = createModel({ library, words, store, persist, stage, prices, ui, returning, cutReturn, system });
+  const device = () => deviceKey({
+    width: screen.width, height: screen.height, ratio: window.devicePixelRatio, orientation: screen.orientation?.type,
+  });
+  const zoomed = () => (window.visualViewport?.scale ?? 1) > 1.01;
+  const model = createModel({ library, words, store, persist, stage, prices, ui, returning, cutReturn, system, device, zoomed });
   const announcer = createAnnouncer();
   const pictures = createPictures({ model, persist, stamp, layout: () => layout().layout });
+  const ways = createWays({ model });
   const steps = [
     createStart({ model, pictures }),
     createShape({ model }),
     createWidth({ model }),
     createMetal({ model }),
-    createEach({ model }),
+    createEach({ model, ways }),
     createPlain('done', { model }),
   ];
   const frame = createFrame({
-    model, canvas, steps, say: announcer.say, noticeTime: library.rules.interface.noticeTime * 1000,
+    model, canvas, steps, ways, say: announcer.say, noticeTime: library.rules.interface.noticeTime * 1000,
   });
-  frame.picture.append(createDrawing({ model }).element, createLabels({ model }).element);
-  document.body.prepend(...frame.elements, ...announcer.elements);
+  frame.picture.append(createDrawing({ model, tools: frame.tools }).element, createLabels({ model }).element);
+  frame.stage.append(createRealSize({ model, ways }).element);
+  document.body.prepend(...frame.elements, ways.element, createSizeSheet({ model }).element, ...announcer.elements);
 
   const present = () => steps.find((step) => step.id === model.step());
   let arranged = '';
 
   /** The window got another size, or the page another zoom. */
   function fit() {
+    model.checkScreen();
     const { layout: name, compact } = layout();
     const next = `${name} ${compact}`;
     if (next !== arranged) {
       arranged = next;
+      ways.arrange(name);
       frame.arrange(name, compact);
     }
     const { width, height } = frame.picture.getBoundingClientRect();
@@ -70,6 +82,7 @@ export function createApp({ canvas, library, words, store, persist, stage, price
       return;
     }
     frame.update();
+    ways.update();
     if (kind === 'step') {
       present().shown();
       // From the rail the focus stays on the rail.
@@ -83,6 +96,20 @@ export function createApp({ canvas, library, words, store, persist, stage, price
   // Both: the stage changes with the dock's height, the pixel ratio without any size changing.
   new ResizeObserver(fit).observe(frame.picture);
   window.addEventListener('resize', fit);
+  // A window that goes to a screen with other pixels can keep its size, and then says so only here.
+  (function watchPixels() {
+    window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`).addEventListener('change', () => {
+      fit();
+      watchPixels();
+    }, { once: true });
+  })();
+  // A pinch: what has to be true to size says so and waits.
+  let pinched = zoomed();
+  window.visualViewport?.addEventListener('resize', () => {
+    if (pinched === zoomed()) return;
+    pinched = zoomed();
+    model.refresh();
+  });
 
   return { model };
 }
