@@ -110,7 +110,7 @@ export function createDrawing({ model }) {
     const all = words.all;
     const { width, height } = element.getBoundingClientRect();
     const small = width < SMALL;
-    const index = model.cutRing();
+    const index = model.ringInHand();
     const sizes = sizesOnCut(ringOf(model.design(), index), library);
     const using = model.sizeInUse();
     const tuning = model.tuning() !== null;

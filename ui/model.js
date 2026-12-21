@@ -3,12 +3,14 @@
 // the frame read it and call it; a design changes through the store only.
 
 import { ringDesign } from '../core/design.js';
-import { redoLine, undoLine } from '../core/describe.js';
+import { onlyLine, redoLine, undoLine } from '../core/describe.js';
 import { PROFILE_PARTS, findMetal, findProfile } from '../core/library.js';
 import { ringVolume } from '../core/measure.js';
+import { applyOperation } from '../core/ops.js';
 import { priceRings } from '../core/price.js';
 import { ringOf } from '../core/profile.js';
 import { STEPS, noteKarat, noteRingB, ringBack } from '../store/interface.js';
+import { operationFor, ownOnStep, propertyOf } from './hand.js';
 
 /** The steps on which the pair may sway after a while of rest (section 9). */
 const IDLE_STEPS = ['start', 'done'];
@@ -16,12 +18,13 @@ const IDLE_STEPS = ['start', 'done'];
 /**
  * @param {{
  *   library: object, words: object, store: object, persist: object, stage: object,
- *   prices: object, ui: object, returning: boolean, cutReturn: number,
+ *   prices: object, ui: object, returning: boolean, cutReturn: number, system: string,
  * }} options `ui` is the interface state of the last visit (store/interface.js); `returning`
  *   says whether there was a saved design, which opens every step; `cutReturn` is how long
- *   the band stays cut open after a control is let go, in milliseconds
+ *   the band stays cut open after a control is let go, in milliseconds; `system` is the size
+ *   system of a first visit
  */
-export function createModel({ library, words, store, persist, stage, prices, ui: saved, returning, cutReturn }) {
+export function createModel({ library, words, store, persist, stage, prices, ui: saved, returning, cutReturn, system }) {
   const listeners = new Set();
   const noticeListeners = new Set();
   const emit = (kind) => { for (const listener of listeners) listener(kind); };
@@ -36,6 +39,8 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
   let size = null; // the size that control changes, for the drawing
   let tuning = null; // fine-tuning stands open, with this slider in use
   let front = 0; // the chosen ring on Each ring
+  let only = new Set(); // on Shape, Width and Metal: the properties whose control changes ring A only
+  let karatB = null; // the karat ring B's switch showed last, for this visit
   let timer = 0;
   const volumes = new Map(); // a ring, as text → its volume
 
@@ -67,14 +72,14 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
     return restingView();
   }
 
-  /** The ring that is cut open: on Each ring the chosen one, otherwise ring A. */
-  const cutRing = () => (ui.step === 'each' ? Math.min(front, store.design().rings.length - 1) : 0);
+  /** The ring in hand, whose values the controls show and which is cut open: on Each ring the chosen one, otherwise ring A. */
+  const ringInHand = () => (ui.step === 'each' ? Math.min(front, store.design().rings.length - 1) : 0);
 
   /** The sliders a shape has. */
   const slidersOf = (profileId) => PROFILE_PARTS.filter((part) => findProfile(library, profileId)[part] !== null);
 
   function look() {
-    stage.setView(view(), { front: cutRing() });
+    stage.setView(view(), { front: ringInHand() });
     stage.setIdle(IDLE_STEPS.includes(ui.step));
   }
 
@@ -87,8 +92,26 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
     persist.saveDesign(store.state());
   }
 
+  // ── Which ring a control changes (sections 3.5 and 15) ────────────────────
+
+  /**
+   * A shared step looks which controls open on a value of ring B's own: those change ring A
+   * only. It looks when it is opened and after an undo or a redo, and at no other time, so
+   * that bringing ring A to ring B's value never drags ring B along.
+   */
+  const lookAgain = () => { only = new Set(ownOnStep(ui.step, store.design())); };
+
+  const stepFor = (action, value) => {
+    const ring = ui.step === 'each' ? ringInHand() : only.has(propertyOf(action)) ? 0 : null;
+    return operationFor(action, value, { design: store.design(), ring, library });
+  };
+
+  const karatOf = (index) => findMetal(library, ringDesign(store.design(), index).metal).karat;
+
   store.on(({ kind }) => {
     stage.show(store.design());
+    if (['undo', 'redo', 'open'].includes(kind)) lookAgain();
+    if (kind !== 'change' && store.design().rings.length > 1) karatB = karatOf(1) ?? karatB;
     if (kind !== 'change') {
       setInterface(noteKarat(noteRingB(ui, store.design(), { opened: kind === 'open' }), store.design(), library));
       look();
@@ -121,24 +144,61 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
     realSize: () => realSize,
     view,
     restingView,
-    front: () => front,
-    cutRing,
+    /** The ring in hand: 0 for ring A, 1 for ring B. */
+    ringInHand,
+    /** What the ring in hand shows: its shape, width, thickness, metal and finish. */
+    ring: () => ringDesign(store.design(), ringInHand()),
+    /**
+     * The line above a shared control that changes ring A only, or null (section 3.5).
+     * @param {'slider'|'cards'|'sliders'|'rows'|'switch'} control what the line calls it
+     */
+    onlyLine: (property, control) => (only.has(property) ? onlyLine(store.design(), property, control, library, words.all) : null),
+    /** The design a tap on a control would give. */
+    designWith(action, value) {
+      const step = stepFor(action, value);
+      return step ? applyOperation(store.design(), step.operation, step.args, library).design : store.design();
+    },
     slidersOf,
     /** The slider in use while fine-tuning stands open, or null. A shape without it gives its first one. */
     tuning() {
       if (!tuning) return null;
-      const sliders = slidersOf(store.design().base.profile.type);
+      const sliders = slidersOf(model.ring().profile.type);
       return sliders.includes(tuning) ? tuning : sliders[0];
     },
     /** The size a control is changing: width, thickness, dome, inside or edge; null when none is. */
     sizeInUse: () => model.tuning() ?? (inUse ? size : null),
-    /** The karat the switch of the Metal step shows. */
-    karat: () => ui.karat,
+    /** The karat the switch shows: that of the ring in hand while it is a gold, otherwise the one it showed last. */
+    karat: () => karatOf(ringInHand()) ?? (ringInHand() === 1 ? karatB : null) ?? ui.karat,
+    /** The size system on show: the one chosen, or that of the browser's language. */
+    system: () => ui.system ?? system,
 
     // ── To do ───────────────────────────────────────────────────────────────
 
     change: (operation, args) => store.change(operation, args),
     commit: (operation, args) => store.commit(operation, args),
+    /**
+     * Shows what a control is dragged to: on Shape, Width and Metal for both rings, or for ring A
+     * alone; on Each ring for the chosen ring. The actions are those of ui/hand.js.
+     * @returns {object[]} the notes of the operation
+     */
+    drag(action, value) {
+      const step = stepFor(action, value);
+      return step ? store.change(step.operation, step.args) : [];
+    },
+    /** Sets what a control was set to, as one undo step. False where it does nothing. */
+    set(action, value) {
+      const step = stepFor(action, value);
+      if (step) store.commit(step.operation, step.args);
+      return step !== null;
+    },
+    /** The button in the line of a control that changes ring A only: it changes both from now on. */
+    release(property) {
+      const differs = store.design().rings[1]?.own?.[property] !== undefined;
+      only.delete(property);
+      // "Make them the same" gives ring B ring A's value first.
+      if (differs) store.commit('linkRing', { ring: 1, property });
+      else emit('view');
+    },
     /** Takes back what a drag showed. */
     revert: () => store.revert(),
 
@@ -149,6 +209,7 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
       inUse = false;
       tuning = null;
       setInterface({ step });
+      lookAgain();
       look();
       emit('step');
     },
@@ -252,16 +313,22 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
 
     /** 14 or 18: a gold changes with the switch; with platinum or silver only the rows do (section 3.4). */
     setKarat(karat) {
-      const { family, karat: now } = findMetal(library, store.design().base.metal);
+      const { family, karat: now } = findMetal(library, model.ring().metal);
       if (now !== null) {
-        store.commit('setMetal', { metal: library.metals.find((metal) => metal.family === family && metal.karat === karat).id });
+        model.set('metal', library.metals.find((metal) => metal.family === family && metal.karat === karat).id);
         return;
       }
-      setInterface({ karat });
+      if (ringInHand() === 1) karatB = karat;
+      else setInterface({ karat });
       emit('karat');
     },
 
-    /** The ring in front on Each ring. */
+    setSystem(next) {
+      setInterface({ system: next });
+      emit('system');
+    },
+
+    /** Chooses the ring on Each ring: it comes to the front. */
     setFront(index) {
       if (front === index) return;
       front = index;
@@ -280,11 +347,16 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
     /** Something on show changed that is not in the design: a refusal, the size on the ruler. */
     refresh: () => emit('view'),
 
-    /** Listens to every change, with its kind: those of the store, `step`, `tags`, `view`, `karat`, `front`, `language`. */
+    /** Listens to every change, with its kind: those of the store, `step`, `tags`, `view`, `karat`, `front`, `system`, `language`. */
     on: (listener) => { listeners.add(listener); },
     onNotice: (listener) => { noticeListeners.add(listener); },
   };
 
+  // Tapping the other ring chooses it (section 3.5).
+  stage.on('tap', ({ ring }) => { if (ui.step === 'each' && ring < store.design().rings.length) model.setFront(ring); });
+
+  lookAgain();
+  if (store.design().rings.length > 1) karatB = karatOf(1);
   stage.show(store.design());
   look();
   return model;

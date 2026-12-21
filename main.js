@@ -2,6 +2,7 @@
 // and brings the stage when the 3D library is in. The page works before that.
 
 import { LIBRARY_FILES } from './core/library.js';
+import { systemForLanguage } from './core/sizes.js';
 import { createPersist } from './store/persist.js';
 import { createStore } from './store/store.js';
 import { createApp } from './ui/app.js';
@@ -77,6 +78,7 @@ async function start() {
     ui: returning ? ui : { ...ui, step: 'start' },
     returning,
     cutReturn: scene.motion.cutReturn * 1000,
+    system: systemForLanguage(navigator.languages[0], library),
     stamp: stampOf(scene, library.metals, library.finishes),
     layout: layoutNow,
   });

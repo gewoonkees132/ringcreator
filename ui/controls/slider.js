@@ -67,11 +67,12 @@ function drawBands(box, { bands = [], cap, ...scale }) {
  *   min: number, max: number, step: number, mark: number, cap?: number,
  *   bands?: {kind: 'recommended'|'warning', from: number, to: number}[],
  *   ticks?: {at: number, text: string}[], ends?: [string, string],
- *   tag?: string | null, hint?: string | null, wrong?: boolean, disabled?: boolean,
+ *   tag?: string | null, hint?: string | null, legend?: boolean, wrong?: boolean, disabled?: boolean,
  * }} ScaleState what both the slider and the ruler show. `text` is the value as written,
  *   which may be in another unit than `value` (fine-tuning: a share, shown in millimetres;
  *   then the control gets `typed: false`); `spoken` is the value for a screen reader;
- *   `disabled` is a slider that has nowhere to go
+ *   `disabled` is a slider that has nowhere to go; `legend` says that the hint names the
+ *   recommended band, which then stands before it as in a legend
  */
 
 /**
@@ -155,6 +156,7 @@ export function createSlider({ onHold, onInput, onCommit, typed = true }) {
       }
       setText(hint, next.hint ?? '');
       hint.hidden = !next.hint;
+      hint.classList.toggle('legend', Boolean(next.legend));
     },
   };
 }

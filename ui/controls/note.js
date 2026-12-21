@@ -11,7 +11,15 @@ export function createNote() {
   const sign = el('span.note-sign');
   const title = el('b');
   const text = el('span');
-  const button = el('button.link', { on: { click: () => act?.() } });
+  const button = el('button.link', {
+    on: {
+      click() {
+        act?.();
+        // A button that did its work goes, and would take the focus with it.
+        if (!button.offsetParent) element.closest('[role="tabpanel"]')?.focus({ preventScroll: true });
+      },
+    },
+  });
   // The status role reads a warning out politely, once it appears.
   const element = el('div.note', { role: 'status' }, sign, el('p', {}, title, text, button));
   let act = null;

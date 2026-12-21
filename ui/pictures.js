@@ -36,7 +36,7 @@ export function createPictures({ model, persist, stamp, layout }) {
   const newest = {}; // a starting design → the key of the picture last asked for
   let timer = 0;
 
-  const stillKey = () => JSON.stringify([stamp, layout(), model.restingView(), model.front(), writeDesign(model.design())]);
+  const stillKey = () => JSON.stringify([stamp, layout(), model.restingView(), model.ringInHand(), writeDesign(model.design())]);
 
   async function makeStill() {
     // Only the resting view of a step is worth keeping: that is what the next visit opens with.

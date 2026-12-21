@@ -51,7 +51,7 @@ export function createNumberField({ onStart, onInput, onEnd }) {
   });
 
   return {
-    element: el('span.number-box', {}, input, unit),
+    element: el('label.number-box', {}, input, unit),
     /** @param {{name: string, text: string, unit: string, wrong?: boolean, disabled?: boolean}} state */
     update({ name, text: next, unit: unitText, wrong = false, disabled = false }) {
       text = next;

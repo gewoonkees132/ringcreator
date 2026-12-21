@@ -4,8 +4,10 @@
 import { createAnnouncer } from './a11y.js';
 import { createDrawing } from './draw.js';
 import { createFrame } from './frame.js';
+import { createLabels } from './labels.js';
 import { createModel } from './model.js';
 import { createPictures } from './pictures.js';
+import { createEach } from './steps/each.js';
 import { createMetal } from './steps/metal.js';
 import { createPlain } from './steps/plain.js';
 import { createShape } from './steps/shape.js';
@@ -16,12 +18,12 @@ import { createWidth } from './steps/width.js';
  * @param {{
  *   canvas: HTMLCanvasElement, library: object, words: object, store: object, persist: object,
  *   stage: object, prices: object, ui: object, returning: boolean, cutReturn: number,
- *   stamp: string, layout: () => {layout: 'laptop'|'phone', compact: boolean},
+ *   system: string, stamp: string, layout: () => {layout: 'laptop'|'phone', compact: boolean},
  * }} options `stage` is the box of ui/stagebox.js; `layout` tells which layout app.css has
  *   chosen for the window
  */
-export function createApp({ canvas, library, words, store, persist, stage, prices, ui, returning, cutReturn, stamp, layout }) {
-  const model = createModel({ library, words, store, persist, stage, prices, ui, returning, cutReturn });
+export function createApp({ canvas, library, words, store, persist, stage, prices, ui, returning, cutReturn, system, stamp, layout }) {
+  const model = createModel({ library, words, store, persist, stage, prices, ui, returning, cutReturn, system });
   const announcer = createAnnouncer();
   const pictures = createPictures({ model, persist, stamp, layout: () => layout().layout });
   const steps = [
@@ -29,12 +31,13 @@ export function createApp({ canvas, library, words, store, persist, stage, price
     createShape({ model }),
     createWidth({ model }),
     createMetal({ model }),
-    ...['each', 'done'].map((id) => createPlain(id, { model })),
+    createEach({ model }),
+    createPlain('done', { model }),
   ];
   const frame = createFrame({
     model, canvas, steps, say: announcer.say, noticeTime: library.rules.interface.noticeTime * 1000,
   });
-  frame.picture.append(createDrawing({ model }).element);
+  frame.picture.append(createDrawing({ model }).element, createLabels({ model }).element);
   document.body.prepend(...frame.elements, ...announcer.elements);
 
   const present = () => steps.find((step) => step.id === model.step());

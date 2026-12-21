@@ -1,11 +1,11 @@
 // A step whose controls are not built yet: its name, its one sentence, Back and Next. Every
-// step holds a sensible value already, so the way through the app is whole. Build steps 6a
-// (Each ring) and 7b (Done) each put a module of their own in its place; then this file goes.
+// step holds a sensible value already, so the way through the app is whole. Build step 7b
+// (Done) puts a module of its own in its place; then this file goes.
 
 import { el, setText } from '../dom.js';
 import { createBack, createNext } from './parts.js';
 
-const SENTENCES = { each: 'each.intro', done: 'done.intro' };
+const SENTENCES = { done: 'done.intro' };
 
 export function createPlain(id, { model }) {
   const { words } = model;
