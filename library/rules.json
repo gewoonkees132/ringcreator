@@ -17,5 +17,7 @@
   "widthClasses": { "mediumFrom": 3, "wideFrom": 6 },
   "thicknessClasses": { "lightUnder": 0.2, "solidOver": 0.2 },
   "value": { "rounding": [{ "from": 100, "to": 10 }, { "from": 20, "to": 5 }, { "from": 0, "to": 1 }], "least": 1 },
-  "weight": { "step": 0.1 }
+  "weight": { "step": 0.1 },
+  "store": { "undoSteps": 50, "saveDelay": 300 },
+  "interface": { "noticeTime": 5 }
 }

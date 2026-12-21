@@ -1,0 +1,75 @@
+// Where the visitor was (design document, sections 14, "Not in the document", and 3.1, "A
+// pair or one ring"): the step, the chips, the size system, the language, the karat shown
+// for the golds, and the size and name that ring B last had. A second object that stays in
+// the browser and is not part of the design.
+
+import { firstDesign, normaliseDesign } from '../core/design.js';
+
+export const STEPS = ['start', 'shape', 'width', 'metal', 'each', 'done'];
+export const LANGUAGES = ['en', 'nl'];
+
+/** null is "not chosen yet": the interface decides from the browser's language. */
+export function firstInterface() {
+  return { step: 'start', tags: [], system: null, language: null, karat: 14, ringB: null };
+}
+
+const isObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** Ring B's note: valid, or null. Ring B goes into a copy of the first design and through the cleaner. */
+function cleanRingB(input, library) {
+  if (!isObject(input)) return null;
+  const ring = { size: input.size };
+  if (input.name !== undefined) ring.name = input.name;
+  const first = firstDesign(library);
+  const result = normaliseDesign({ ...first, rings: [first.rings[0], ring] }, library);
+  if (result.status !== 'ok' || result.notes.some((note) => note.kind === 'correction')) return null;
+  return noteOf(result.design.rings[1]);
+}
+
+const noteOf = (ring) => ({
+  size: { diameter: ring.size.diameter, method: ring.size.method },
+  ...(ring.name ? { name: ring.name } : {}),
+});
+
+/**
+ * Whatever was found in the browser, as a valid interface object of exactly this form. A
+ * field that is not valid gets its first value; keys that are not known are dropped.
+ */
+export function cleanInterface(input, library) {
+  const first = firstInterface();
+  const given = isObject(input) ? input : {};
+  const tagIds = library.tags.flatMap((group) => group.tags);
+  const karats = library.metals.map((metal) => metal.karat).filter((karat) => typeof karat === 'number');
+  const asked = Array.isArray(given.tags) ? given.tags : [];
+  return {
+    step: STEPS.includes(given.step) ? given.step : first.step,
+    tags: tagIds.filter((id) => asked.includes(id)),
+    system: library.sizes.systems.some((system) => system.id === given.system) ? given.system : first.system,
+    language: LANGUAGES.includes(given.language) ? given.language : first.language,
+    karat: karats.includes(given.karat) ? given.karat : first.karat,
+    ringB: cleanRingB(given.ringB, library),
+  };
+}
+
+const sameNote = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * The browser notes ring B's size and name at every change while there is a ring B.
+ * Without a ring B the note stays; after an opened link the old note goes first, because a
+ * link brings its own sizes and names.
+ * @returns the same object when nothing changed
+ */
+export function noteRingB(ui, design, { opened = false } = {}) {
+  const kept = opened && ui.ringB !== null ? { ...ui, ringB: null } : ui;
+  if (design.rings.length < 2) return kept;
+  const note = noteOf(design.rings[1]);
+  return sameNote(kept.ringB, note) ? kept : { ...kept, ringB: note };
+}
+
+/** The arguments of `setRingCount` to a pair: ring B's size and name from the note, where there are any. */
+export function ringBack(ui) {
+  if (!ui.ringB) return { count: 2 };
+  const args = { count: 2, size: { ...ui.ringB.size } };
+  if (ui.ringB.name !== undefined) args.name = ui.ringB.name;
+  return args;
+}

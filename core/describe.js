@@ -203,19 +203,29 @@ export function railLines(design, library, words) {
 
 // ── The starting designs (section 3.1) ──────────────────────────────────────
 
-/** The line of a starting design's card: "Softly rounded, 4 mm, yellow gold". */
-export function designCardLine(designId, ringCount, library, words) {
+/** What a starting design's card says: its look, its widths and its metal. */
+function designCard(designId, ringCount, library, words) {
   const start = findDesign(library, designId);
   if (!start) throw new RangeError(`Unknown design: ${designId}`);
   const widthB = start.own?.width ?? start.width;
   const widths = ringCount > 1 && widthB !== start.width
     ? say(words, 'format.mm.two', { a: formatShort(start.width, words), b: formatShort(widthB, words) })
     : mm(formatShort(start.width, words), words);
-  return say(words, 'line.design.card', {
-    look: word(words, `design.${designId}.look`),
-    widths,
-    metal: familyName(start.metal, library, words),
-  });
+  return { look: word(words, `design.${designId}.look`), widths, metal: familyName(start.metal, library, words) };
+}
+
+/** A starting design in one sentence: "Softly rounded, 4 mm, yellow gold". */
+export function designCardLine(designId, ringCount, library, words) {
+  return say(words, 'line.design.card', designCard(designId, ringCount, library, words));
+}
+
+/**
+ * The two short lines of a starting design's card: "Softly rounded" and "4 mm · yellow gold".
+ * @returns {[string, string]}
+ */
+export function designCardLines(designId, ringCount, library, words) {
+  const { look, widths, metal } = designCard(designId, ringCount, library, words);
+  return [look, joinWith([widths, metal], words)];
 }
 
 // ── Done (section 3.6) ──────────────────────────────────────────────────────

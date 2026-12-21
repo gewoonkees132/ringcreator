@@ -12,7 +12,7 @@ import { applyOperation } from '../core/ops.js';
 import { standardProfile } from '../core/library.js';
 import {
   fill, formatNumber, formatMm, formatShort, formatDiameter, formatEuro, formatDate,
-  ringName, metalName, railLines, designCardLine, doneLines, otherRingLine, readerSentence,
+  ringName, metalName, railLines, designCardLine, designCardLines, doneLines, otherRingLine, readerSentence,
   linkCardLines, alsoLine, undoLine, redoLine, feelSentence,
 } from '../core/describe.js';
 
@@ -212,6 +212,12 @@ test('Soft as one ring: "Low dome, 3 mm, yellow gold" (section 13, one ring)', (
   assert.equal(designCardLine('soft', 1, library, en), 'Low dome, 3 mm, yellow gold');
   assert.equal(designCardLine('soft', 1, library, nl), 'Laag gebold, 3 mm, geelgoud');
   assert.equal(designCardLine('classic', 1, library, en), 'Softly rounded, 4 mm, yellow gold');
+});
+
+test('the two short lines of a card (section 3.1)', () => {
+  assert.deepEqual(designCardLines('classic', 2, library, en), ['Softly rounded', '4 mm · yellow gold']);
+  assert.deepEqual(designCardLines('soft', 2, library, nl), ['Laag gebold', '3 en 5 mm · geelgoud']);
+  assert.deepEqual(designCardLines('soft', 1, library, en), ['Low dome', '3 mm · yellow gold']);
 });
 
 // ── Done (sections 3.6 and 13) ──────────────────────────────────────────────
