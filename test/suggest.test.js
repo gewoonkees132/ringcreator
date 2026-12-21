@@ -129,7 +129,7 @@ test('sameLookWidth: kept within 1.5 and 10.0', () => {
 });
 
 test('sameLookWidth: a half rounds up', () => {
-  // 4.5 * 20 / 16 = 5.625; 3.0 * 15 / 20 = 2.25 -> 2.5 (2.25 / 0.5 = 4.5 steps, half up -> 5 steps)
+  // 3.0 * 15 / 20 = 2.25 -> 2.5 (2.25 / 0.5 = 4.5 steps, half up -> 5 steps)
   assert.equal(sameLookWidth(3, 20, 15, library), 2.5);
 });
 
