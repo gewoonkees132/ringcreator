@@ -33,7 +33,8 @@ function word(words, key) {
   return text;
 }
 
-const say = (words, key, values = {}) => fill(word(words, key), values);
+/** The words of a key with its placeholders filled. */
+export const say = (words, key, values = {}) => fill(word(words, key), values);
 const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 const joinWith = (items, words) => items.join(word(words, 'format.separator'));
 const commas = (items, words) => items.join(word(words, 'format.list.middle'));

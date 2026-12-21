@@ -21,5 +21,11 @@
   "store": { "undoSteps": 50, "saveDelay": 300 },
   "link": { "characters": 4096, "bytes": 65536 },
   "prices": { "oldAfter": 2, "retryAfter": 60 },
+  "sheet": {
+    "views": [{ "scale": 2, "upTo": 29 }, { "scale": 1.5, "upTo": 38 }, { "scale": 1 }],
+    "section": [{ "scale": 10, "upTo": 5 }, { "scale": 5 }],
+    "line": 50,
+    "code": { "size": 26, "margin": 4 }
+  },
   "interface": { "noticeTime": 5 }
 }

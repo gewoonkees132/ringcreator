@@ -285,6 +285,14 @@ test('sections 3.3, 3.5, 5, 7 and 15: limits, bands, thresholds and rounding', (
   assert.deepEqual(rules.weight, { step: 0.1 });
 });
 
+test('sections 3.6 and 18: the scales, the line and the code of the sheet for the jeweller', () => {
+  // Front and side: outside diameter plus width. Cross-section: the width of the widest ring.
+  assert.deepEqual(rules.sheet.views, [{ scale: 2, upTo: 29 }, { scale: 1.5, upTo: 38 }, { scale: 1 }]);
+  assert.deepEqual(rules.sheet.section, [{ scale: 10, upTo: 5 }, { scale: 5 }]);
+  assert.equal(rules.sheet.line, 50);
+  assert.deepEqual(rules.sheet.code, { size: 26, margin: 4 });
+});
+
 test('section 5: sizes', () => {
   assert.deepEqual(sizes.diameter, { min: 14, max: 24, step: 0.01, grid: 0.25 });
   assert.deepEqual(sizes.average, [17.5, 20]);
