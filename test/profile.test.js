@@ -303,16 +303,23 @@ test('each point carries the direction square to the outline: of its arc, its li
 
 // ── Every shape ─────────────────────────────────────────────────────────────
 
-/** The ends of every range: both fine-tuning extremes, the narrowest and widest, the thinnest and thickest. */
+/**
+ * The ends of every range, in every combination: each fine-tuning value a shape uses at its
+ * lowest and its highest, the narrowest and the widest, the thinnest and the thickest.
+ */
 function* extremes() {
+  const ends = (slider) => (slider === null ? [0] : [slider.min, slider.max]);
   for (const profile of library.profiles) {
-    for (const end of ['min', 'max']) {
-      const tuning = {};
-      for (const part of ['dome', 'inside', 'edge']) tuning[part] = profile[part] === null ? 0 : profile[part][end];
-      for (const edge of [0, 1]) {
-        for (const width of [library.rules.width.min, library.rules.width.max]) {
-          for (const thickness of [library.rules.thickness.min, library.rules.thickness.max]) {
-            yield { label: `${profile.id} ${end} edge ${edge} ${width} × ${thickness}`, ring: ring(profile.id, width, thickness, { ...tuning, edge }) };
+    for (const dome of ends(profile.dome)) {
+      for (const inside of ends(profile.inside)) {
+        for (const edge of ends(profile.edge)) {
+          for (const width of [library.rules.width.min, library.rules.width.max]) {
+            for (const thickness of [library.rules.thickness.min, library.rules.thickness.max]) {
+              yield {
+                label: `${profile.id} dome ${dome} inside ${inside} edge ${edge}, ${width} × ${thickness}`,
+                ring: ring(profile.id, width, thickness, { dome, inside, edge }),
+              };
+            }
           }
         }
       }

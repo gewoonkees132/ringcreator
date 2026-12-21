@@ -20,20 +20,25 @@ const near = (actual, expected, tolerance, message) => assert.ok(
 );
 const classic = ring('court', 4, 1.7);
 
-/** The ends of every range: shape, fine-tuning, edges, width, thickness and size. */
+/**
+ * The ends of every range, in every combination: each fine-tuning value a shape uses at its
+ * lowest and its highest, the narrowest and the widest, the thinnest and the thickest, the
+ * smallest and the largest size.
+ */
 function* extremes() {
+  const ends = (slider) => (slider === null ? [0] : [slider.min, slider.max]);
   for (const profile of library.profiles) {
-    for (const end of ['min', 'max']) {
-      const tuning = {};
-      for (const part of ['dome', 'inside']) tuning[part] = profile[part] === null ? 0 : profile[part][end];
-      for (const edge of [0, 1]) {
-        for (const width of [library.rules.width.min, library.rules.width.max]) {
-          for (const thickness of [library.rules.thickness.min, library.rules.thickness.max]) {
-            for (const diameter of [library.sizes.diameter.min, library.sizes.diameter.max]) {
-              yield {
-                label: `${profile.id} ${end} edge ${edge} ${width} × ${thickness} at ${diameter}`,
-                ring: ring(profile.id, width, thickness, diameter, { ...tuning, edge }),
-              };
+    for (const dome of ends(profile.dome)) {
+      for (const inside of ends(profile.inside)) {
+        for (const edge of ends(profile.edge)) {
+          for (const width of [library.rules.width.min, library.rules.width.max]) {
+            for (const thickness of [library.rules.thickness.min, library.rules.thickness.max]) {
+              for (const diameter of [library.sizes.diameter.min, library.sizes.diameter.max]) {
+                yield {
+                  label: `${profile.id} dome ${dome} inside ${inside} edge ${edge}, ${width} × ${thickness} at ${diameter}`,
+                  ring: ring(profile.id, width, thickness, diameter, { dome, inside, edge }),
+                };
+              }
             }
           }
         }
@@ -122,8 +127,6 @@ test('for every shape at the ends of its ranges: no empty triangle, every normal
   let count = 0;
   for (const { label, ring: r } of extremes()) {
     for (const detail of ['rest', 'drag']) {
-      // Both meshes for the largest and the smallest ring; the lighter one for the rest.
-      if (detail === 'rest' && count % 8 !== 0) continue;
       const band = buildBand(r, detail, library);
       const measures = measuresOf(band.positions, band.indices);
       const where = `${label}, ${detail}:`;
@@ -148,7 +151,9 @@ test('for every shape at the ends of its ranges: no empty triangle, every normal
     }
     count += 1;
   }
-  assert.equal(count, 6 * 2 * 2 * 2 * 2 * 2);
+  // Court and knife-edge have two curves to tune, flat has none: 4 + 2 + 2 + 1 + 2 + 4 = 15
+  // shapes, each with two edges, widths, thicknesses and sizes.
+  assert.equal(count, 15 * 2 * 2 * 2 * 2);
 });
 
 test('the file mesh is 0.005 % under the exact volume', () => {

@@ -104,6 +104,16 @@ test('the bytes read back give the same solid: every corner, in the order of the
   }
 });
 
+test('a number that only becomes zero when it is rounded to 32 bits is written as +0 too', () => {
+  // A (0,0,0), B (1e-20, 0, 0), C (0, 1e20, 1e-30): the normal is (0, −1e-50, 1) before it is
+  // rounded, and −1e-50 is far under the smallest 32-bit float.
+  const positions = Float32Array.from([0, 0, 0, 1e-20, 0, 0, 0, 1e20, 1e-30]);
+  const [, y, z] = crossOf([...positions]);
+  assert.ok(y < 0 && Object.is(Math.fround(y / z), -0), 'the example rounds to a negative zero');
+  const bytes = writeStl({ positions, indices: Uint32Array.from([0, 1, 2]) });
+  assert.deepEqual([...bytes.subarray(84, 96)], [0, 0, 0, 0, 0, 0, 0, 0, 0x00, 0x00, 0x80, 0x3f]); // +0, +0, 1
+});
+
 // ── The solid in the file ───────────────────────────────────────────────────
 
 test('the file of each ring of the six starting pairs is a solid', () => {

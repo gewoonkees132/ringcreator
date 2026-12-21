@@ -44,10 +44,11 @@ export function writeStl({ positions, indices }) {
     const ny = uz * vx - ux * vz;
     const nz = ux * vy - uy * vx;
     const length = Math.sqrt(nx * nx + ny * ny + nz * nz);
-    // Adding 0 turns −0 into +0 and leaves every other number as it is.
-    view.setFloat32(at, nx / length + 0, true);
-    view.setFloat32(at + 4, ny / length + 0, true);
-    view.setFloat32(at + 8, nz / length + 0, true);
+    // Rounded to 32 bits first, because that can make a zero of a tiny negative number;
+    // adding 0 then turns −0 into +0 and leaves every other number as it is.
+    view.setFloat32(at, Math.fround(nx / length) + 0, true);
+    view.setFloat32(at + 4, Math.fround(ny / length) + 0, true);
+    view.setFloat32(at + 8, Math.fround(nz / length) + 0, true);
     at += 12;
     for (const corner of [a, b, c]) {
       view.setFloat32(at, positions[corner], true);

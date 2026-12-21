@@ -220,12 +220,8 @@ export function buildOutline(ring, detail, library) {
   // solid measures its size and its thickness exactly.
   setPoint(out, middleOutside, 0, T, 0, 1);
   setPoint(out, middleInside, 0, 0, 0, -1);
-  // The straight sides and the ends of the curves on them lie at half the width exactly.
-  const c = counts.corner;
-  const s = counts.side;
-  const f = counts.face;
-  for (let index = c - 1; index <= c + s; index++) out.points[2 * index] = half;
-  for (let index = 3 * c + s + f - 1; index <= 3 * c + 2 * s + f; index++) out.points[2 * index] = -half;
+  // The straight sides need no such help: a point of a line from (W/2, ·) to (W/2, ·) has
+  // x = W/2 exactly, and a curve gives its end point exactly at the ends of its parameter.
 
   return { count: total, points: out.points, normals: out.normals, rounding: [r1, r2, r3, r4], shape };
 }
