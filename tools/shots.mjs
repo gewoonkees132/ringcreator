@@ -31,6 +31,20 @@ const USE = (part) => `
   app.stage.setMoving(false);
 `;
 
+// On Each ring: chooses a ring and opens one of its properties, by a press as a visitor does.
+const PROP = (ring, property) => `
+  app.model.setFront(${ring});
+  const at = ['size', 'width', 'thickness', 'shape', 'metal', 'finish'].indexOf('${property}');
+  const chips = document.querySelectorAll('.each > .panel-body > .picks .pick');
+  if (chips.length && chips[0].offsetParent) chips[at].click(); else document.querySelectorAll('.each .prop-head')[at - 1]?.click();
+`;
+// The pair of the design document's example with names; and a ring B that differs in all but its sizes.
+const NAMES = change(['overrideRing', { ring: 1, property: 'width', value: 5 }], ['setName', { ring: 0, name: 'Sam' }], ['setName', { ring: 1, name: 'Robin' }]);
+const FLAT_B = change(
+  ['overrideRing', { ring: 1, property: 'profile', value: { type: 'flat', dome: 0, inside: 0, edge: 0.2 } }],
+  ['overrideRing', { ring: 1, property: 'metal', value: 'platinum-950' }], ['overrideRing', { ring: 1, property: 'finish', value: 'matte' }],
+);
+
 const METALS = ['gold-yellow-14k', 'gold-yellow-18k', 'gold-white-14k', 'gold-white-18k', 'gold-rose-14k', 'gold-rose-18k', 'platinum-950', 'silver-925'];
 const FINISHES = ['polished', 'matte'];
 const DESIGNS = ['classic', 'slim', 'flat', 'soft', 'bold', 'ridge'];
@@ -76,6 +90,25 @@ export const SHOTS = [
   { name: 'small-tune-nl', language: 'nl', layouts: SMALL, prepare: `${GO(1)} app.model.tune('inside');` },
   { name: 'small-width-nl', language: 'nl', layouts: SMALL, prepare: `${change(['setThickness', { thickness: 1.2 }])} ${GO(2)} ${USE('thickness')}` },
   { name: 'small-metal-nl', language: 'nl', layouts: SMALL, prepare: `${change(['setMetal', { metal: 'gold-white-14k' }])} ${GO(3)}` },
+  // Each ring, and a shared step that changes ring A only (build step 6a).
+  { name: 'each-start', prepare: GO(4) },
+  { name: 'each-width', prepare: `${WIDE_B} ${GO(4)} ${PROP(1, 'width')}` },
+  { name: 'each-width-nl', language: 'nl', prepare: `${NAMES} ${GO(4)} ${PROP(1, 'width')}` },
+  { name: 'each-width-used', prepare: `${WIDE_B} ${GO(4)} ${PROP(1, 'width')} app.model.hold(true, 'width'); app.stage.setMoving(false);` },
+  { name: 'each-thickness-thin', prepare: `${change(['overrideRing', { ring: 0, property: 'thickness', value: 1.2 }])} ${GO(4)} ${PROP(0, 'thickness')}` },
+  { name: 'each-shape-nl', language: 'nl', prepare: `${FLAT_B} ${GO(4)} ${PROP(1, 'shape')}` },
+  { name: 'each-tune', prepare: `${FLAT_B} ${GO(4)} ${PROP(0, 'shape')} app.model.tune('dome');` },
+  { name: 'each-metal', prepare: `${FLAT_B} ${GO(4)} ${PROP(1, 'metal')}` },
+  { name: 'each-finish-nl', language: 'nl', prepare: `${FLAT_B} ${GO(4)} ${PROP(1, 'finish')}` },
+  { name: 'each-one', prepare: `${change(['setRingCount', { count: 1 }])} ${GO(4)}` },
+  { name: 'each-one-nl', language: 'nl', prepare: `${change(['setRingCount', { count: 1 }], ['setName', { ring: 0, name: 'Sam' }], ['setWidth', { width: 6 }])} app.model.setSystem('us'); ${GO(4)}` },
+  { name: 'only-width', prepare: `${WIDE_B} ${GO(2)}` },
+  { name: 'only-width-now-nl', language: 'nl', prepare: `${NAMES} ${GO(2)} app.model.set('width', 5);` },
+  { name: 'only-shape-nl', language: 'nl', prepare: `${FLAT_B} ${GO(1)}` },
+  { name: 'only-tune-nl', language: 'nl', prepare: `${FLAT_B} ${GO(1)} app.model.tune('dome');` },
+  { name: 'only-metal-nl', language: 'nl', prepare: `${FLAT_B} ${GO(3)}` },
+  { name: 'small-ring-nl', language: 'nl', layouts: SMALL, prepare: `${NAMES} ${GO(4)} ${PROP(1, 'width')}` },
+  { name: 'small-ring-shape', layouts: SMALL, prepare: `${FLAT_B} ${GO(4)} ${PROP(0, 'shape')}` },
   { name: 'step-done-nl', language: 'nl', prepare: `${WIDE_B} for (let step = 0; step < 5; step += 1) app.model.next();` },
   { name: 'start-cut-open', prepare: 'app.model.toggleCut();' },
   { name: 'small-start-nl', language: 'nl', layouts: SMALL, prepare: '' },
