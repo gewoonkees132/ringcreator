@@ -20,7 +20,7 @@ const IDLE_STEPS = ['start', 'done'];
  *   library: object, words: object, store: object, persist: object, stage: object,
  *   prices: object, ui: object, returning: boolean, cutReturn: number, system: string,
  *   device: () => string, zoomed: () => boolean,
- * }} options `ui` is the interface state of the last visit (store/interface.js); `returning`
+ * }} options `prices` is store/prices.js; `ui` is the interface state of the last visit (store/interface.js); `returning`
  *   says whether there was a saved design, which opens every step; `cutReturn` is how long
  *   the band stays cut open after a control is let go, in milliseconds; `system` is the size
  *   system of a first visit; `device` names the screen as it is now (ui/size/device.js), and
@@ -60,7 +60,7 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
   /** Weight and value of a design: per ring and together, rounded as they show. */
   const priceOf = (design) => priceRings(design.rings.map((_, index) => ({
     volume: volumeOf(ringOf(design, index)), metal: ringDesign(design, index).metal,
-  })), prices, library);
+  })), prices.current(), library);
 
   // ── The view of the stage (section 9) ─────────────────────────────────────
 
@@ -125,10 +125,13 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
     library,
     words,
     stage,
+    prices,
 
     // ── To read ─────────────────────────────────────────────────────────────
 
     design: () => store.design(),
+    /** Whether the visitor has a design of their own: at least one step of history (section 8). */
+    hasOwnDesign: () => store.hasOwnDesign(),
     /** 1 or 2. */
     ringCount: () => store.design().rings.length,
     step: () => ui.step,
@@ -219,6 +222,13 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
       lookAgain();
       look();
       emit('step');
+    },
+
+    /** Opens the design of a link: on Done, with every step open. One undo step over an own design. */
+    openDesign(design) {
+      for (const step of STEPS) reached.add(step);
+      store.open(design);
+      model.goTo('done');
     },
 
     /** Next: the step after this one, reached from now on. */
@@ -371,11 +381,12 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
     /** Something on show changed that is not in the design: a refusal, the size on the ruler. */
     refresh: () => emit('view'),
 
-    /** Listens to every change, with its kind: those of the store, `step`, `tags`, `view`, `karat`, `front`, `system`, `language`. */
+    /** Listens to every change, with its kind: those of the store, `step`, `tags`, `view`, `karat`, `front`, `system`, `language`, and `prices`. */
     on: (listener) => { listeners.add(listener); },
     onNotice: (listener) => { noticeListeners.add(listener); },
   };
 
+  prices.on(() => emit('prices'));
   // Tapping the other ring chooses it (section 3.5).
   stage.on('tap', ({ ring }) => { if (ui.step === 'each' && ring < store.design().rings.length) model.setFront(ring); });
 

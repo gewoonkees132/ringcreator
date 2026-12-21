@@ -2,11 +2,14 @@
 // that main.js hands over. It works from the first moment; the stage arrives later.
 
 import { createAnnouncer } from './a11y.js';
+import { createLinkDialog, createLinkField } from './dialogs.js';
 import { createDrawing } from './draw.js';
 import { createFrame } from './frame.js';
 import { createLabels } from './labels.js';
+import { createLinks } from './links.js';
 import { createModel } from './model.js';
 import { createPictures } from './pictures.js';
+import { createShare } from './share.js';
 import { createSizeSheet } from './sizesheet.js';
 import { deviceKey } from './size/device.js';
 import { createRealSize } from './size/real.js';
@@ -22,11 +25,12 @@ import { createWidth } from './steps/width.js';
  * @param {{
  *   canvas: HTMLCanvasElement, library: object, words: object, store: object, persist: object,
  *   stage: object, prices: object, ui: object, returning: boolean, cutReturn: number,
- *   system: string, stamp: string, layout: () => {layout: 'laptop'|'phone', compact: boolean},
- * }} options `stage` is the box of ui/stagebox.js; `layout` tells which layout app.css has
- *   chosen for the window
+ *   system: string, stamp: string, greeting: string | null, link: object | null, layout: () => {layout: 'laptop'|'phone', compact: boolean},
+ * }} options `stage` is the box of ui/stagebox.js; `prices` is store/prices.js; `greeting` is a
+ *   line to open with; `link` is the share link the page was opened with, as store/link.js read
+ *   it; `layout` tells which layout app.css has chosen for the window
  */
-export function createApp({ canvas, library, words, store, persist, stage, prices, ui, returning, cutReturn, system, stamp, layout }) {
+export function createApp({ canvas, library, words, store, persist, stage, prices, ui, returning, cutReturn, system, stamp, greeting, link, layout }) {
   const device = () => deviceKey({
     width: screen.width, height: screen.height, ratio: window.devicePixelRatio, orientation: screen.orientation?.type,
   });
@@ -35,6 +39,10 @@ export function createApp({ canvas, library, words, store, persist, stage, price
   const announcer = createAnnouncer();
   const pictures = createPictures({ model, persist, stamp, layout: () => layout().layout });
   const ways = createWays({ model });
+  const byHand = createLinkField({ words });
+  const share = createShare({ model, showLink: byHand.show });
+  const linkDialog = createLinkDialog({ model });
+  const links = createLinks({ model, dialog: linkDialog });
   const steps = [
     createStart({ model, pictures }),
     createShape({ model }),
@@ -44,11 +52,11 @@ export function createApp({ canvas, library, words, store, persist, stage, price
     createPlain('done', { model }),
   ];
   const frame = createFrame({
-    model, canvas, steps, ways, say: announcer.say, noticeTime: library.rules.interface.noticeTime * 1000,
+    model, canvas, steps, ways, share, say: announcer.say, noticeTime: library.rules.interface.noticeTime * 1000,
   });
   frame.picture.append(createDrawing({ model, tools: frame.tools }).element, createLabels({ model }).element);
   frame.stage.append(createRealSize({ model, ways }).element);
-  document.body.prepend(...frame.elements, ways.element, createSizeSheet({ model }).element, ...announcer.elements);
+  document.body.prepend(...frame.elements, ways.element, linkDialog.element, byHand.element, createSizeSheet({ model }).element, ...announcer.elements);
 
   const present = () => steps.find((step) => step.id === model.step());
   let arranged = '';
@@ -91,6 +99,9 @@ export function createApp({ canvas, library, words, store, persist, stage, price
   });
 
   fit();
+  if (greeting) model.notice(greeting);
+  // Before the stand-in, which has to show the design of the link.
+  if (link) links.receive(link);
   standIn = pictures.standIn();
   frame.picture.append(standIn);
   // Both: the stage changes with the dock's height, the pixel ratio without any size changing.
@@ -111,5 +122,5 @@ export function createApp({ canvas, library, words, store, persist, stage, price
     model.refresh();
   });
 
-  return { model };
+  return { model, share, receive: links.receive };
 }

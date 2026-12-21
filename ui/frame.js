@@ -17,11 +17,11 @@ const railText = (line) => (line ?? '').replace(/ (?=[·×]|mm)|(?<=×) /g, '\u0
 /**
  * @param {{
  *   model: object, canvas: HTMLCanvasElement, steps: object[], ways: object, say: (text: string) => void,
- *   noticeTime: number,
+ *   share: object, noticeTime: number,
  * }} options `steps` are the modules of ui/steps/, in the order of the rail;
- *   `ways` is ui/size/ways.js
+ *   `ways` is ui/size/ways.js and `share` is ui/share.js
  */
-export function createFrame({ model, canvas, steps, ways, say, noticeTime }) {
+export function createFrame({ model, canvas, steps, ways, share, say, noticeTime }) {
   const { words } = model;
 
   // ── The top bar ───────────────────────────────────────────────────────────
@@ -30,13 +30,17 @@ export function createFrame({ model, canvas, steps, ways, say, noticeTime }) {
   const redo = el('button.icon-button', { on: { click: () => model.redo() } }, icon('redo'));
   const language = createSwitch({ options: LANGUAGES, small: true, onChoose: (next) => model.setLanguage(next) });
   const about = createAbout({ words });
+  // Side by side a button of the top bar, stacked the first item of the menu.
+  const shareLabel = el('span');
+  const shareButton = el('button.button.share', { on: { click: () => share.press(false) } }, icon('share'), shareLabel);
+  const shareItem = el('button.menu-item', { on: { click: () => { menu.close(); share.press(true); } } });
   const restartItem = el('button.menu-item', { on: { click: () => { menu.close(); model.startAgain(); } } });
   const aboutItem = el('button.menu-item', { on: { click: () => { menu.close(); about.open(); } } });
-  const menu = createMenu({ iconName: 'more', content: [restartItem, aboutItem] });
+  const menu = createMenu({ iconName: 'more', content: [shareItem, restartItem, aboutItem] });
   const price = createPrice({ model, say });
   const space = el('span.space');
   const top = el('header.top', {},
-    el('div.brand', {}, icon('logo'), el('span', {}, 'Ringcreator')), space, undo, redo, language.element, menu.element);
+    el('div.brand', {}, icon('logo'), el('span', {}, 'Ringcreator')), space, undo, redo, language.element, shareButton, menu.element);
 
   // ── The rail, or the bottom bar ───────────────────────────────────────────
 
@@ -100,7 +104,7 @@ export function createFrame({ model, canvas, steps, ways, say, noticeTime }) {
     event.preventDefault();
   });
 
-  const elements = [top, rail, panel, stage, about.element];
+  const elements = [top, rail, panel, stage, about.element, price.details];
   let pill = false;
 
   const frame = {
@@ -125,8 +129,10 @@ export function createFrame({ model, canvas, steps, ways, say, noticeTime }) {
       pill = phone || compact;
       if (pill) space.before(price.element);
       else stage.append(price.element);
-      if (phone) menu.element.querySelector('.menu-panel').prepend(language.element);
-      else menu.element.before(language.element);
+      if (phone) shareItem.after(language.element);
+      else shareButton.before(language.element);
+      shareButton.hidden = phone;
+      shareItem.hidden = !phone;
       for (const step of steps) step.arrange(layout, heading, compact);
       frame.update();
     },
@@ -160,6 +166,9 @@ export function createFrame({ model, canvas, steps, ways, say, noticeTime }) {
         chosen: words.language,
       });
       menu.update({ name: words.t('frame.more') });
+      setText(shareLabel, words.t('frame.share'));
+      setAttribute(shareButton, 'aria-label', words.t('frame.share'));
+      setText(shareItem, words.t('frame.share'));
       setText(restartItem, words.t('done.restart'));
       setText(aboutItem, words.t('about.title'));
       about.update();

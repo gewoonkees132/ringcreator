@@ -56,6 +56,19 @@ const FLAT_B = change(
   ['overrideRing', { ring: 1, property: 'metal', value: 'platinum-950' }], ['overrideRing', { ring: 1, property: 'finish', value: 'matte' }],
 );
 
+// The price details, by a press on the figure; and prices of a week ago, with today's not to be had.
+const DETAILS = "document.querySelector('.price').click();";
+const STALE = `{
+  const old = { ...app.model.prices.current(), date: '2026-12-14T06:10:00Z' };
+  Object.assign(app.model.prices, { current: () => old, old: () => true, failed: () => true });
+  app.model.refresh();
+}`;
+// A link of the design that `theirs` makes comes in over the visitor's own design, `mine`.
+const LINK_OVER = (theirs, mine) => `${theirs} const link = await app.share.link(); ${mine}
+  location.hash = new URL(link).hash;
+  while (!document.querySelector('.link-dialog[open]')) await new Promise((done) => { setTimeout(done, 20); });
+`;
+
 const METALS = ['gold-yellow-14k', 'gold-yellow-18k', 'gold-white-14k', 'gold-white-18k', 'gold-rose-14k', 'gold-rose-18k', 'platinum-950', 'silver-925'];
 const FINISHES = ['polished', 'matte'];
 const DESIGNS = ['classic', 'slim', 'flat', 'soft', 'bold', 'ridge'];
@@ -76,7 +89,7 @@ export const SHOTS = [
   { name: 'start-no-match', prepare: "app.model.toggleTag('vintage'); app.model.toggleTag('slim');" },
   { name: 'start-undone', prepare: `${change(['startFrom', { design: 'bold' }])} app.model.undo();` },
   { name: 'start-menu', prepare: "document.querySelector('.menu > button').click();" },
-  { name: 'about-nl', language: 'nl', prepare: "document.querySelector('.menu > button').click(); document.querySelectorAll('.menu-item')[1].click();" },
+  { name: 'about-nl', language: 'nl', prepare: "document.querySelector('.menu > button').click(); document.querySelectorAll('.menu-item')[2].click();" },
   // Shape, Width and Metal (build step 5b).
   { name: 'step-shape', prepare: `app.model.toggleTag('classic'); app.model.toggleTag('comfortable'); ${GO(1)}` },
   { name: 'step-shape-nl', language: 'nl', prepare: GO(1) },
@@ -143,6 +156,19 @@ export const SHOTS = [
   { name: 'small-size-setup-nl', language: 'nl', layouts: SMALL, prepare: `${GO(4)} ${FIND(0, 'screen')}` },
   { name: 'small-size-ring-nl', language: 'nl', layouts: SMALL, prepare: `${GO(4)} ${SCREEN(6)} ${FIND(0, 'screen')}` },
   { name: 'small-real-nl', language: 'nl', layouts: SMALL, prepare: `${SCREEN(6)} app.model.toggleReal();` },
+  // Prices and the link (build step 7a).
+  { name: 'price-details', prepare: `${WIDE_B} ${DETAILS}` },
+  { name: 'price-details-nl', language: 'nl', prepare: `${NAMES} ${change(['setMetal', { metal: 'gold-white-14k' }], ['overrideRing', { ring: 1, property: 'metal', value: 'platinum-950' }])} ${GO(4)} ${DETAILS}` },
+  { name: 'price-details-one', prepare: `${change(['setRingCount', { count: 1 }])} ${DETAILS}` },
+  { name: 'price-stale', prepare: `${STALE} ${DETAILS}` },
+  { name: 'price-old-nl', language: 'nl', prepare: STALE },
+  { name: 'link-over-own', prepare: LINK_OVER(`${change(['setMetal', { metal: 'gold-white-14k' }])} ${WIDE_B}`, change(['setMetal', { metal: 'gold-yellow-14k' }], ['linkRing', { ring: 1, property: 'width' }])) },
+  { name: 'link-over-own-nl', language: 'nl', prepare: LINK_OVER(`${NAMES} ${FLAT_B}`, change(['startFrom', { design: 'bold' }], ['setFinish', { finish: 'matte' }], ['setRingCount', { count: 1 }])) },
+  { name: 'link-copied-nl', language: 'nl', prepare: "app.model.notice(app.model.words.t('message.copied'));" },
+  { name: 'link-by-hand', prepare: "navigator.clipboard.writeText = () => Promise.reject(new Error('blocked')); await app.share.press(false);" },
+  { name: 'link-damaged-nl', language: 'nl', prepare: "location.hash = '#z.kapot'; while (!document.querySelector('.notice.on')) await new Promise((done) => { setTimeout(done, 20); });" },
+  { name: 'small-price-nl', language: 'nl', layouts: SMALL, prepare: `${NAMES} ${GO(4)} ${DETAILS}` },
+  { name: 'small-link-nl', language: 'nl', layouts: SMALL, prepare: LINK_OVER(`${NAMES} ${FLAT_B}`, change(['startFrom', { design: 'bold' }], ['setRingCount', { count: 1 }])) },
   { name: 'step-done-nl', language: 'nl', prepare: `${WIDE_B} for (let step = 0; step < 5; step += 1) app.model.next();` },
   { name: 'start-cut-open', prepare: 'app.model.toggleCut();' },
   { name: 'small-start-nl', language: 'nl', layouts: SMALL, prepare: '' },

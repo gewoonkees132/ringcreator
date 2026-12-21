@@ -3,7 +3,9 @@
 
 import { LIBRARY_FILES } from './core/library.js';
 import { systemForLanguage } from './core/sizes.js';
+import { isLink, readLink } from './store/link.js';
 import { createPersist } from './store/persist.js';
+import { createPrices } from './store/prices.js';
 import { createStore } from './store/store.js';
 import { createApp } from './ui/app.js';
 import { browserLanguage, createWords } from './ui/i18n.js';
@@ -15,8 +17,10 @@ import { createMeshClient } from './worker/client.js';
 const stageModule = import('./render/stage.js');
 stageModule.catch(() => {}); // told where it is awaited
 
-async function loadJson(path) {
-  const answer = await fetch(path);
+const PATIENCE = 20_000; // milliseconds for today's prices
+
+async function loadJson(path, options) {
+  const answer = await fetch(path, options);
   if (!answer.ok) throw new Error(`${path}: ${answer.status}`);
   return answer.json();
 }
@@ -49,6 +53,14 @@ function stampOf(...data) {
   return sum.toString(36);
 }
 
+/** The share link in the address, read; or null. The address is cleaned, whatever the link holds. */
+function takeLink(library) {
+  const { hash, pathname, search } = location;
+  if (!isLink(hash)) return null;
+  history.replaceState(history.state, '', pathname + search);
+  return readLink(hash, library);
+}
+
 async function start() {
   const guess = browserLanguage(navigator.languages);
   const [{ scene, library }, guessed] = await Promise.all([loadData(), loadWords(guess)]);
@@ -60,32 +72,42 @@ async function start() {
   const words = createWords({ language: guess, words: guessed, load: loadWords });
   if (ui.language) await words.use(ui.language);
 
+  const prices = createPrices({ library, persist, ask: () => loadJson('api/prices', { signal: AbortSignal.timeout(PATIENCE) }) });
+  const link = await takeLink(library);
+
   const box = createStageBox();
   const canvas = document.createElement('canvas');
   canvas.id = 'stage';
   canvas.tabIndex = 0;
   canvas.setAttribute('role', 'img');
   const returning = saved.status === 'ok';
-  const { model } = createApp({
+  const { model, share, receive } = createApp({
     canvas,
     library,
     words,
     store,
     persist,
     stage: box,
-    prices: library.prices,
+    prices,
     // Without a design to come back to, a visit starts at the first step.
     ui: returning ? ui : { ...ui, step: 'start' },
     returning,
     cutReturn: scene.motion.cutReturn * 1000,
     system: systemForLanguage(navigator.languages[0], library),
     stamp: stampOf(scene, library.metals, library.finishes),
+    greeting: saved.status === 'unread' ? words.t('message.saved-unreadable')
+      : returning && saved.corrected ? words.t('message.corrected.saved') : null,
+    link,
     layout: layoutNow,
   });
-  Object.assign(app, { library, store, model });
+  Object.assign(app, { library, store, model, share });
+  prices.start();
 
-  if (saved.status === 'unread') model.notice(words.t('message.saved-unreadable'));
-  else if (returning && saved.corrected) model.notice(words.t('message.corrected.saved'));
+  // A link that is pasted into the page while it is open.
+  window.addEventListener('hashchange', async () => {
+    const next = await takeLink(library);
+    if (next) receive(next);
+  });
   // What waits to be saved is written at once when the page goes out of sight.
   document.addEventListener('visibilitychange', () => { if (document.hidden) persist.flush(); });
   window.addEventListener('pagehide', () => persist.flush());
@@ -104,7 +126,8 @@ async function start() {
 /**
  * The running app, for the tools and the `verify` skill: a page reaches it with
  * `(await import('/main.js')).app`. `ready` resolves when the first live picture is drawn.
- * `store` changes the design, `model` is what the interface does, `stage` is the picture.
+ * `store` changes the design, `model` is what the interface does, `share` makes its link,
+ * `stage` is the picture.
  */
-export const app = { ready: null, library: null, store: null, model: null, stage: null };
+export const app = { ready: null, library: null, store: null, model: null, share: null, stage: null };
 app.ready = start();

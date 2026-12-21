@@ -211,10 +211,12 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
 .tool .icon { width: 18px; height: 18px; }
 .tool[aria-pressed='true'] { border-color: var(--blue); background: var(--blue-wash); color: var(--blue); }
 
-.price { font-size: 12px; line-height: 17px; color: var(--ink-2); }
+.price { font-size: 12px; line-height: 17px; color: var(--ink-2); text-align: left; }
 .price b { color: var(--ink); }
 .price-line { display: block; }
 .stage .price { position: absolute; right: 24px; top: 8px; text-align: right; }
+.price-date { color: var(--ink); }
+.price-date:empty { display: none; }
 .stage .price b { display: block; font-size: 25px; font-weight: 500; line-height: 34px; letter-spacing: -.02em; }
 .price.pill {
   height: 32px;
@@ -229,7 +231,7 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   gap: 5px;
 }
 .price.pill b { font-size: 14px; font-weight: 600; letter-spacing: -.01em; }
-.price.pill .price-work { display: none; }
+.price.pill :is(.price-work, .price-date) { display: none; }
 
 /* The name under each ring, on Each ring. */
 .ring-labels { position: absolute; inset: 0; pointer-events: none; }
@@ -461,6 +463,44 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
 .dialog-body { position: relative; padding: 14px 20px 20px; display: grid; gap: 10px; }
 .dialog h2 { font-size: 18px; line-height: 36px; padding-right: 48px; }
 .dialog-close { position: absolute; right: 14px; top: 14px; }
+.dialog-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.dialog-actions .button { height: 44px; border-radius: 12px; font-size: 14px; }
+
+/* What the figure is made of: a panel under it, whose place app code sets. */
+.price-details { position: fixed; margin: 0; width: min(330px, calc(100vw - 32px)); max-width: none; inset: auto; }
+.price-details::backdrop { background: none; }
+.price-details .dialog-body { padding-top: 8px; gap: 8px; }
+.price-details h2 { font-size: 15px; }
+.price-details table { width: 100%; border-spacing: 0; }
+.price-details :is(th, td) { height: 34px; padding: 0; font-weight: 400; }
+.price-details tr + tr > * { border-top: 1px solid var(--line); }
+.price-details th { max-width: 0; width: 50%; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.price-details td { text-align: right; white-space: nowrap; }
+.price-details td:not(:last-child) { color: var(--ink-2); }
+.price-details .sum > * { font-weight: 600; }
+.price-worth, .price-gram { font-size: 12px; color: var(--ink-2); }
+.price-gram.failed { color: var(--ink); }
+/* On a phone: a sheet from the bottom. */
+.price-details.sheet { inset: auto 0 0; width: 100%; border-width: 1px 0 0; border-radius: 16px 16px 0 0; }
+.price-details.sheet::backdrop { background: rgb(34 32 29 / .28); }
+.price-details.sheet .dialog-body { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+.price-details.sheet :is(th, td) { height: 42px; font-size: 14px; }
+.price-details.sheet :is(.price-worth, .price-gram) { font-size: 13px; }
+
+/* A link over an own design. */
+.link-dialog { width: min(500px, calc(100vw - 24px)); }
+.dialog.link-dialog h2 { padding-right: 0; line-height: 1.3; }
+/* The two answers stay in sight where the window is too low for the cards. */
+.link-dialog .dialog-body { grid-template-columns: minmax(0, 1fr); }
+.link-dialog .dialog-actions { position: sticky; bottom: 0; flex-wrap: nowrap; margin: 0 -20px -20px; padding: 10px 20px 20px; background: var(--tent); }
+.link-dialog .dialog-actions .button { flex: 0 1 auto; padding: 0 clamp(8px, 2.5vw, 18px); white-space: nowrap; }
+.link-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.link-card { background: var(--tent); }
+.link-card .card-picture { height: 130px; }
+.link-card .card-words { padding: 9px 11px 11px; }
+.link-card .card-title { font-size: 13px; }
+.card-line.differs { color: var(--blue); font-weight: 500; }
+.link-field { width: 100%; height: 44px; padding: 0 12px; border: 1px solid var(--ink-3); border-radius: 12px; background: #fff; font-size: 16px; text-overflow: ellipsis; }
 
 /* ── Find my size ─────────────────────────────────────────────────────────── */
 
@@ -830,7 +870,7 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
 
 /* A finger needs 44 px in both directions (section 11): what is drawn smaller reaches further. */
 @media (pointer: coarse) {
-  .chip::after, .segment::after, .tool::after, .icon-button::after, .back::after, .pick::after, .add-names::after, .note .link::after, .find::after, .way > .link::after, .other .link::after, .dial .number-box::after {
+  .chip::after, .segment::after, .tool::after, .icon-button::after, .back::after, .pick::after, .add-names::after, .note .link::after, .find::after, .price::after, .share::after, .way > .link::after, .other .link::after, .dial .number-box::after {
     content: '';
     position: absolute;
     left: 50%;
