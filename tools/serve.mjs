@@ -1,6 +1,7 @@
 // Development server. The app needs http (module workers do not load from file://),
 // but no build step. It serves the repository root as the live site does, with the
 // headers of _headers, so the content security policy bites here as it does there.
+// /api/prices answers with the prices that ship with the app; the Worker is not run here.
 // After Vasecreator's tool of the same name.
 //
 //   node tools/serve.mjs [port]        http://localhost:8030/
@@ -59,7 +60,7 @@ export function serve({ port = 8030 } = {}) {
   const answer = async (req, res) => {
     try {
       const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-      let file = normalize(join(root, path));
+      let file = normalize(join(root, path === '/api/prices' ? 'library/prices.json' : path));
       if (file !== root && !file.startsWith(root + sep)) throw new Error('outside the root');
       if ((await stat(file)).isDirectory()) file = join(file, 'index.html');
       const body = await readFile(file);

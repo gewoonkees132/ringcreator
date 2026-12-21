@@ -10,6 +10,7 @@ import { isCorrected, readDesign, writeDesign } from '../core/design.js';
 import { changeOf } from '../core/diff.js';
 import { undoLine, redoLine } from '../core/describe.js';
 import { OPERATIONS } from '../core/ops.js';
+import { cleanPrices } from '../core/price.js';
 import { cleanInterface, firstInterface } from './interface.js';
 
 export const DESIGN_KEY = 'ringcreator.design';
@@ -220,6 +221,14 @@ export function createPersist({
         }
       }
       return result;
+    },
+
+    /** The last answer of the price Worker, or null. */
+    loadPrices: () => cleanPrices(readJson(PRICES_KEY)),
+
+    /** Written at once. A failure is silent: the prices are asked for again on the next visit. */
+    savePrices(prices) {
+      attempt(() => storage().setItem(PRICES_KEY, JSON.stringify(prices)));
     },
 
     /** Written `saveDelay` ms after the last call to this or to `saveInterface`. */

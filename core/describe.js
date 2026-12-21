@@ -10,6 +10,7 @@ import { ringDesign } from './design.js';
 import { ownProperties, fineTuningOnly } from './diff.js';
 import { findDesign, findMetal } from './library.js';
 import { startingDesignOf } from './ops.js';
+import { countedMetals } from './price.js';
 import { widthClass, thicknessClass } from './suggest.js';
 
 // ── Patterns ────────────────────────────────────────────────────────────────
@@ -353,6 +354,32 @@ export function readerSentence(design, library, words) {
     if (items.length > 0) sentences.push(say(words, 'line.reader.own', { ring: ownRingName(design, words), items: commas(items, words) }));
   }
   return sentences.join(' ');
+}
+
+// ── The price details (section 7) ───────────────────────────────────────────
+
+/** The counted metals of the rings taken together, each once. */
+const countedIn = (design, library) => countedMetals(design.rings.map((_, index) => ringDesign(design, index).metal), library);
+
+/** What the sentence calls them, by the metals that count; every other mix is "the metal". */
+const COUNTED = { au: 'gold', pt: 'platinum', ag: 'silver', 'au pd': 'gold-palladium' };
+
+/** "What the gold in your rings is worth today, with 21 % VAT. A jeweller's price is higher: …" */
+export function worthSentence(design, library, words) {
+  const counted = COUNTED[countedIn(design, library).join(' ')] ?? 'metal';
+  const key = `price.explain${counted === 'gold-palladium' ? '.plural' : ''}${design.rings.length === 1 ? '.one' : ''}`;
+  return say(words, key, { counted: word(words, `price.counted.${counted}`) });
+}
+
+/** "Gold €109.47 and palladium €27.79 per gram before VAT, 21 December 2026." */
+export function perGramLine(design, prices, library, words) {
+  const items = countedIn(design, library).map((symbol, index) => say(words, 'price.item', {
+    metal: word(words, `counted.${symbol}.${index === 0 ? 'name' : 'inline'}`),
+    price: formatEuro(prices.perGram[symbol], words, 2),
+  }));
+  const last = items.pop();
+  const text = items.length ? commas(items, words) + word(words, 'format.list.last') + last : last;
+  return say(words, 'price.per-gram', { items: text, date: formatDate(prices.date, words) });
 }
 
 // ── The link dialog (section 8) ─────────────────────────────────────────────

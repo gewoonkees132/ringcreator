@@ -21,7 +21,9 @@
     "enabled": false,
     "logs": { "enabled": false, "invocation_logs": false },
     "traces": { "enabled": false }
-  }
-  // Build step 7a adds the price store (the KV binding PRICES, without an id) and the two
-  // times a day at which the prices are fetched (D104).
+  },
+  // The price store. It has no id: the first deploy makes the store by itself.
+  "kv_namespaces": [{ "binding": "PRICES" }],
+  // The prices are fetched twice a day, at 06:10 and 18:10 UTC.
+  "triggers": { "crons": ["10 6,18 * * *"] }
 }

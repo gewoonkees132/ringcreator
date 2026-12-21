@@ -93,3 +93,36 @@ export function countedMetals(metalIds, library) {
   }
   return COUNTED_ORDER.filter((symbol) => found.has(symbol));
 }
+
+// ── A set of prices (section 19) ────────────────────────────────────────────
+
+/** A moment in UTC as the sets carry it, "2026-12-21T06:10:00Z": as text, the later is the greater. */
+const MOMENT = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])T([01]\d|2[0-3]):[0-5]\d:[0-5]\dZ$/;
+
+/**
+ * A set of prices as it came in, from the Worker or from a store: exactly the form of section
+ * 19, or null. A price is never repaired: a set is right as a whole or it is not used.
+ * @param {unknown} input
+ * @returns {{version: 1, date: string, currency: 'EUR', perGram: Object<string, number>, source: string} | null}
+ */
+export function cleanPrices(input) {
+  if (typeof input !== 'object' || input === null) return null;
+  const { version, date, currency, perGram, source } = input;
+  if (version !== 1 || currency !== 'EUR' || typeof source !== 'string') return null;
+  if (typeof date !== 'string' || !MOMENT.test(date)) return null;
+  if (typeof perGram !== 'object' || perGram === null) return null;
+  const { au, ag, pt, pd } = perGram;
+  if (![au, ag, pt, pd].every((price) => Number.isFinite(price) && price > 0)) return null;
+  return { version, date, currency, perGram: { au, ag, pt, pd }, source };
+}
+
+/** The set with the later date; the first where they are the same. Either may be null. */
+export function newerPrices(a, b) {
+  if (a === null || b === null) return a ?? b;
+  return b.date > a.date ? b : a;
+}
+
+/** Whether prices are so old that their date shows under the figure (section 7). `now` in ms since 1970. */
+export function pricesAreOld(prices, now, library) {
+  return now - Date.parse(prices.date) > library.rules.prices.oldAfter * 24 * 60 * 60 * 1000;
+}

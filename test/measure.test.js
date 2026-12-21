@@ -96,10 +96,11 @@ test('the Classic pair weighs 9.65 g in yellow gold of 14 karat, before rounding
 test('sections 3.5 and 13: ring B at 5.0 mm wide is ≈ €490, and the pair ≈ €840', () => {
   // The pair of the mockups: the Classic pair with ring B 5 mm wide, at gold €109.47 per gram.
   const { design } = applyOperation(firstDesign(library), 'overrideRing', { ring: 1, property: 'width', value: 5 }, library);
-  assert.equal(library.prices.perGram.au, 109.47);
+  // The price is written here: the file that ships with the app moves with the market.
+  const prices = { perGram: { au: 109.47 } };
   const priced = priceRings([0, 1].map((index) => ({
     volume: ringVolume(ringOf(design, index), library), metal: 'gold-yellow-14k',
-  })), library.prices, library);
+  })), prices, library);
   assert.equal(priced.rings[1].value, 490);
   assert.equal(priced.value, 840);
 });

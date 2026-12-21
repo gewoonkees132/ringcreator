@@ -13,7 +13,7 @@ import { standardProfile } from '../core/library.js';
 import {
   fill, formatNumber, formatMm, formatShort, formatDiameter, formatRounding, formatGrams, formatEuro, formatDate,
   ringName, metalName, railLines, designCardLine, designCardLines, doneLines, otherRingLine, readerSentence,
-  linkCardLines, alsoLine, undoLine, redoLine, feelSentence, onlyLine,
+  linkCardLines, alsoLine, undoLine, redoLine, feelSentence, onlyLine, worthSentence, perGramLine,
 } from '../core/describe.js';
 
 const words = (language) => JSON.parse(readFileSync(new URL(`../i18n/${language}.json`, import.meta.url), 'utf8'));
@@ -453,4 +453,54 @@ test('the R of a drawing: to 0.1 mm, or to 0.01 where it is under 0.1 (section 3
 test('a weight: grams to one decimal (section 7)', () => {
   assert.equal(formatGrams(9.6, en), '9.6 g');
   assert.equal(formatGrams(10, nl), '10,0 g');
+});
+
+// ── The price details (section 7, and "Price and Done" in section 13) ───────
+
+const PRICES = { version: 1, date: '2026-12-21T06:10:00Z', currency: 'EUR', perGram: { au: 109.47, pd: 27.79, pt: 39.98, ag: 1.284 }, source: 'x' };
+
+/** The Classic pair in these metals: ring A's, and ring B's where it has its own. */
+const inMetals = (a, b) => {
+  const design = apply(classic, 'setMetal', { metal: a });
+  return b ? own(design, 'metal', b) : design;
+};
+
+test('worthSentence names what is counted in the rings taken together', () => {
+  const rest = " A jeweller's price is higher: it also covers making the rings.";
+  const cases = [
+    [['gold-yellow-14k'], 'What the gold in your rings is worth today, with 21 % VAT.'],
+    // Yellow beside rose, and 14 beside 18 karat, is gold.
+    [['gold-yellow-14k', 'gold-rose-18k'], 'What the gold in your rings is worth today, with 21 % VAT.'],
+    [['platinum-950'], 'What the platinum in your rings is worth today, with 21 % VAT.'],
+    [['silver-925'], 'What the silver in your rings is worth today, with 21 % VAT.'],
+    [['gold-white-14k'], 'What the gold and palladium in your rings are worth today, with 21 % VAT.'],
+    [['gold-yellow-14k', 'gold-white-18k'], 'What the gold and palladium in your rings are worth today, with 21 % VAT.'],
+    // Every other mix is "the metal".
+    [['gold-yellow-14k', 'platinum-950'], 'What the metal in your rings is worth today, with 21 % VAT.'],
+    [['gold-white-14k', 'platinum-950'], 'What the metal in your rings is worth today, with 21 % VAT.'],
+    [['silver-925', 'platinum-950'], 'What the metal in your rings is worth today, with 21 % VAT.'],
+  ];
+  for (const [metals, sentence] of cases) assert.equal(worthSentence(inMetals(...metals), library, en), sentence + rest, metals.join());
+  assert.equal(worthSentence(inMetals('gold-yellow-14k'), library, nl),
+    'Wat het goud in jullie ringen vandaag waard is, met 21 % btw. De prijs bij een juwelier is hoger: daar zit ook het maken van de ringen in.');
+});
+
+test('worthSentence with one ring', () => {
+  assert.equal(worthSentence(single, library, en),
+    "What the gold in your ring is worth today, with 21 % VAT. A jeweller's price is higher: it also covers making the ring.");
+  assert.equal(worthSentence(single, library, nl),
+    'Wat het goud in je ring vandaag waard is, met 21 % btw. De prijs bij een juwelier is hoger: daar zit ook het maken van de ring in.');
+});
+
+test('perGramLine gives each counted metal once, in the order gold, palladium, platinum, silver', () => {
+  const line = (words, ...metals) => perGramLine(inMetals(...metals), PRICES, library, words);
+  assert.equal(line(en, 'gold-yellow-14k'), 'Gold €109.47 per gram before VAT, 21 December 2026.');
+  assert.equal(line(nl, 'gold-yellow-14k'), 'Goud € 109,47 per gram zonder btw, 21 december 2026.');
+  assert.equal(line(en, 'gold-white-14k'), 'Gold €109.47 and palladium €27.79 per gram before VAT, 21 December 2026.');
+  assert.equal(line(en, 'platinum-950'), 'Platinum €39.98 per gram before VAT, 21 December 2026.');
+  assert.equal(line(en, 'silver-925'), 'Silver €1.28 per gram before VAT, 21 December 2026.');
+  // Ring A's metal does not lead: gold comes before platinum.
+  assert.equal(line(en, 'platinum-950', 'gold-yellow-14k'), 'Gold €109.47 and platinum €39.98 per gram before VAT, 21 December 2026.');
+  assert.equal(line(en, 'platinum-950', 'gold-white-14k'), 'Gold €109.47, palladium €27.79 and platinum €39.98 per gram before VAT, 21 December 2026.');
+  assert.equal(line(nl, 'platinum-950', 'gold-white-14k'), 'Goud € 109,47, palladium € 27,79 en platina € 39,98 per gram zonder btw, 21 december 2026.');
 });

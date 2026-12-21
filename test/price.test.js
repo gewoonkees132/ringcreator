@@ -4,7 +4,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadLibrary, copyOf } from './helpers/library.js';
-import { weightOf, metalValue, roundValue, roundWeight, priceRings, countedMetals } from '../core/price.js';
+import {
+  weightOf, metalValue, roundValue, roundWeight, priceRings, countedMetals, cleanPrices, newerPrices, pricesAreOld,
+} from '../core/price.js';
 
 const library = loadLibrary();
 // Fixed prices in euro per gram of fine metal (the examples of the document).
@@ -96,4 +98,49 @@ test('an unknown metal is a RangeError that names it', () => {
   assert.throws(() => metalValue(1, 'bronze', prices, library), RangeError);
   assert.throws(() => countedMetals(['bronze'], library), RangeError);
   assert.throws(() => priceRings([{ volume: 1, metal: 'bronze' }], prices, library), RangeError);
+});
+
+// ── A set of prices (section 19) ────────────────────────────────────────────
+
+test('cleanPrices: the answer of section 19 passes as it is, without what is not known', () => {
+  const answer = {
+    version: 1, date: '2026-12-21T06:10:00Z', currency: 'EUR', perGram: { au: 109.47, ag: 1.284, pt: 39.98, pd: 27.79 }, source: 'gold-api.com',
+  };
+  assert.deepEqual(cleanPrices(answer), answer);
+  assert.deepEqual(cleanPrices({ ...answer, more: 1, perGram: { ...answer.perGram, rh: 5 } }), answer);
+  assert.deepEqual(cleanPrices(library.prices), library.prices);
+});
+
+test('cleanPrices: anything else is null, never repaired', () => {
+  const good = { ...prices, source: 'x' };
+  const perGram = (change) => ({ ...good, perGram: { ...good.perGram, ...change } });
+  const bad = [
+    null, undefined, 'text', 7, [], {}, { ...good, version: 2 }, { ...good, version: '1' }, { ...good, currency: 'USD' },
+    { ...good, date: undefined }, { ...good, date: 20261221 }, { ...good, date: '21 December 2026' }, { ...good, date: '2026-12-21' },
+    // No month 13 and no day 32: the date is written out in words, and those have none.
+    { ...good, date: '2026-13-01T00:00:00Z' }, { ...good, date: '2026-12-32T00:00:00Z' }, { ...good, date: '2026-12-21T25:00:00Z' },
+    { ...good, perGram: undefined }, { ...good, perGram: [] }, { ...good, source: 5 },
+    perGram({ au: 0 }), perGram({ au: -1 }), perGram({ ag: '1.284' }), perGram({ pt: NaN }), perGram({ pd: Infinity }), perGram({ pd: undefined }),
+  ];
+  for (const input of bad) assert.equal(cleanPrices(input), null, JSON.stringify(input));
+});
+
+test('newerPrices: the later date wins, and the first where they are the same', () => {
+  const at = (date) => ({ ...prices, date });
+  const [morning, evening] = [at('2026-12-21T06:10:00Z'), at('2026-12-21T18:10:00Z')];
+  assert.equal(newerPrices(morning, evening), evening);
+  assert.equal(newerPrices(evening, morning), evening);
+  assert.equal(newerPrices(evening, at('2027-01-01T00:00:00Z')).date, '2027-01-01T00:00:00Z');
+  assert.equal(newerPrices(morning, at(morning.date)), morning);
+  assert.equal(newerPrices(null, morning), morning);
+  assert.equal(newerPrices(morning, null), morning);
+});
+
+test('pricesAreOld: more than two days (section 7)', () => {
+  // Dated 21 December 06:10; two days later is 23 December 06:10.
+  assert.equal(pricesAreOld(prices, Date.UTC(2026, 11, 21, 6, 10), library), false);
+  assert.equal(pricesAreOld(prices, Date.UTC(2026, 11, 23, 6, 10), library), false);
+  assert.equal(pricesAreOld(prices, Date.UTC(2026, 11, 23, 6, 10, 1), library), true);
+  // A clock that runs behind does not make them old.
+  assert.equal(pricesAreOld(prices, Date.UTC(2026, 11, 1), library), false);
 });
