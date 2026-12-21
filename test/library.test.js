@@ -121,7 +121,7 @@ test('the rules are in order', () => {
     assert.ok(rules[key].min < rules[key].max, key);
     assert.ok(onStep(rules[key].min, rules[key].step) && onStep(rules[key].max, rules[key].step), `${key}: an end is off its step`);
   }
-  assert.ok(onStep(rules.width.sliderStep, rules.width.step));
+  for (const key of ['width', 'thickness']) assert.ok(onStep(rules[key].sliderStep, rules[key].step), `${key}: the slider step is off the step`);
   assert.ok(rules.width.min <= rules.width.recommended.min && rules.width.recommended.min < rules.width.recommended.max
     && rules.width.recommended.max <= rules.width.max);
   assert.ok(rules.thickness.min < rules.thickness.warnBelow && rules.thickness.warnBelow <= rules.suggestion.min);
@@ -268,7 +268,7 @@ test('section 9: polished and matte', () => {
 
 test('sections 3.3, 3.5, 5, 7 and 15: limits, bands, thresholds and rounding', () => {
   assert.deepEqual(rules.width, { min: 1.5, max: 10, step: 0.1, sliderStep: 0.5, recommended: { min: 3, max: 6 } });
-  assert.deepEqual(rules.thickness, { min: 0.8, max: 3, step: 0.1, warnBelow: 1.5 });
+  assert.deepEqual(rules.thickness, { min: 0.8, max: 3, step: 0.1, sliderStep: 0.1, warnBelow: 1.5 });
   assert.deepEqual(rules.suggestion, { min: 1.5, max: 3, rangeAbove: 0.3 });
   assert.deepEqual(rules.tuning, { step: 0.01, recommendedShare: 0.2 });
   assert.deepEqual(rules.widthForSize, { min: 0.16, max: 0.32, step: 0.5 });

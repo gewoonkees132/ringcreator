@@ -363,7 +363,32 @@ test('a size that is not measured is one of the two average sizes', () => {
   const measured = after(pair(), ['setSize', { ring: 0, diameter: 16.5, method: 'ruler' }]);
   assert.deepEqual(run(measured, 'setSize', { ring: 0, diameter: 17.5, method: 'average' }).design.rings[0].size, { diameter: 17.5, method: 'average' });
   assert.deepEqual(run(measured, 'setSize', { ring: 0, diameter: 20, method: 'average' }).design.rings[0].size, { diameter: 20, method: 'average' });
-  assert.deepEqual(run(measured, 'setSize', { ring: 0, diameter: 16.5, method: 'average' }).design.rings[0].size, { diameter: 17.5, method: 'average' });
+  // Any other diameter moves to the nearer of the two, and the operation says so.
+  const moved = run(measured, 'setSize', { ring: 0, diameter: 16.5, method: 'average' });
+  assert.deepEqual(moved.design.rings[0].size, { diameter: 17.5, method: 'average' });
+  assert.deepEqual(moved.notes, [{ code: 'average-moved', ring: 0, property: 'size', value: 17.5 }]);
+  assert.deepEqual(run(pair(), 'setSize', { ring: 0, diameter: 18, method: 'average' }).notes, [{ code: 'average-moved', ring: 0, property: 'size', value: 17.5 }]);
+  assert.deepEqual(run(measured, 'setSize', { ring: 0, diameter: 20, method: 'average' }).notes, []);
+});
+
+test('a width or thickness halfway between two steps goes up', () => {
+  assert.equal(run(pair(), 'setWidth', { width: 4.35 }).design.base.width, 4.4);
+  assert.equal(run(pair(), 'setThickness', { thickness: 1.85 }).design.base.thickness, 1.9);
+  // Just over the widest by rounding is still the widest, without a note; a step beyond it is not.
+  assert.deepEqual(run(pair(), 'setWidth', { width: 10.04 }).notes, []);
+  assert.deepEqual(run(pair(), 'setWidth', { width: 10.05 }).notes, [{ code: 'width-max', property: 'width', value: 10 }]);
+});
+
+test('fine-tuning and resetting a shape do not make the thickness follow', () => {
+  // Section 15's table gives "thickness follows if it should" to setProfile and setWidth only.
+  // Slim is 1.5 mm thick with the following on, and its suggestion is 1.6 mm.
+  const slim = after(pair(), ['startFrom', { design: 'slim' }]);
+  const tuned = after(slim, ['tuneProfile', { dome: 0.4 }]);
+  assert.equal(tuned.base.thickness, 1.5);
+  assert.equal(follows(tuned), true);
+  const reset = after(tuned, ['resetProfile', {}]);
+  assert.equal(reset.base.thickness, 1.5);
+  assert.equal(follows(reset), true);
 });
 
 test('setSize refuses a ring that is not there and a way of measuring that does not exist', () => {

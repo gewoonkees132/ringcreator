@@ -284,8 +284,14 @@ export function normaliseDesign(input, library) {
       correction('default', `${path}.diameter`);
       return average;
     }
-    const method = cleanId(value.method, 'method', 'average', `${path}.method`);
+    // Nor is one without a known way of measuring: a diameter of unknown origin is not kept.
+    if (!idsOf('method', library).includes(value.method)) {
+      correction('default', `${path}.method`);
+      return average;
+    }
+    const { method } = value;
     let diameter = cleanNumber(value.diameter, undefined, limitsOf('diameter', library), `${path}.diameter`);
+    // A size that says "not measured" is one of the average sizes: the nearer of the two.
     if (method === 'average' && !library.sizes.average.includes(diameter)) {
       correction('average-moved', `${path}.diameter`);
       diameter = nearestAverage(diameter, library);

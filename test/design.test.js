@@ -164,11 +164,30 @@ test('a size without a diameter becomes the average of that ring, not measured',
   assert.deepEqual(codes(corrections(result)), ['default rings[0].size.diameter', 'default rings[1].size.diameter']);
 });
 
-test('a size with an unknown way of measuring counts as not measured', () => {
-  // The method becomes "average", and an average size is 17.5 or 20.0 mm: 18.2 is nearer to 17.5.
-  const result = clean(withChange((doc) => { doc.rings[0].size = { diameter: 18.2, method: 'testring' }; }));
-  assert.deepEqual(result.design.rings[0].size, { diameter: 17.5, method: 'average' });
-  assert.deepEqual(codes(corrections(result)), ['default rings[0].size.method', 'average-moved rings[0].size.diameter']);
+test('a size with a missing or unknown way of measuring becomes the average of that ring', () => {
+  // "For a size the average of that ring": ring A goes to 17.5 though 20.0 is nearer to 19.5,
+  // and ring B to 20.0 though 17.5 is nearer to 15.
+  const result = clean(withChange((doc) => { doc.rings[0].size = { diameter: 19.5 }; doc.rings[1].size = { diameter: 15, method: 'testring' }; }));
+  assert.equal(writeDesign(result.design), CLASSIC);
+  assert.deepEqual(codes(corrections(result)), ['default rings[0].size.method', 'default rings[1].size.method']);
+});
+
+test('a number halfway between two steps goes up, as everywhere in the design', () => {
+  // Read as decimals: 0.145 is halfway between 0.14 and 0.15, whatever its binary form.
+  const result = clean(withChange((doc) => {
+    doc.base.thicknessFollows = false;
+    doc.base.profile = { type: 'court', dome: 0.285, inside: 0.145, edge: 0.565 };
+    doc.base.width = 4.35; doc.base.thickness = 1.65;
+    doc.rings[0].size = { diameter: 17.335, method: 'known' };
+  }));
+  assert.deepEqual(result.design.base.profile, { type: 'court', dome: 0.29, inside: 0.15, edge: 0.57 });
+  assert.equal(result.design.base.width, 4.4);
+  assert.equal(result.design.base.thickness, 1.7);
+  assert.equal(result.design.rings[0].size.diameter, 17.34);
+  // Just under the half it goes down.
+  const under = clean(withChange((doc) => { doc.base.width = 4.349; doc.base.profile.edge = 0.5649; }));
+  assert.equal(under.design.base.width, 4.3);
+  assert.equal(under.design.base.profile.edge, 0.56);
 });
 
 // ── Ranges and steps ────────────────────────────────────────────────────────

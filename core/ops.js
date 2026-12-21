@@ -10,7 +10,7 @@
 import {
   composeDesign, nearestAverage, ringDesign, sameValue, startValues, stopsFollowing, writeDesign,
 } from './design.js';
-import { MAX_RINGS, OWN_KEYS, cutName, idsOf, isNumber, limitsOf, onStep } from './fields.js';
+import { MAX_RINGS, OWN_KEYS, cutName, idsOf, isNumber, limitsOf, onStep, toStep } from './fields.js';
 import { PROFILE_PARTS, standardProfile } from './library.js';
 import { suggestThickness } from './suggest.js';
 
@@ -146,8 +146,7 @@ const noteOf = (code, property, value, ring) => (ring === undefined ? { code, pr
 function numberOf(value, key, code, property, library, notes, ring, profileId) {
   if (!isNumber(value)) throw new TypeError(`${property} must be a number, not ${JSON.stringify(value)}`);
   const limits = limitsOf(key, library, profileId);
-  const perUnit = Math.round(1 / limits.step);
-  const stepped = Math.round(value * perUnit) / perUnit;
+  const stepped = toStep(value, limits.step);
   const cleaned = onStep(value, limits);
   if (stepped < limits.min) notes.push(noteOf(`${code}-min`, property, cleaned, ring));
   else if (stepped > limits.max) notes.push(noteOf(`${code}-max`, property, cleaned, ring));
@@ -181,7 +180,10 @@ function sizeOf(diameter, method, library, notes, ring) {
   idOf(method, 'method', library);
   let cleaned = numberOf(diameter, 'diameter', 'size', 'size', library, notes, ring);
   // A size that is not measured is one of the average sizes.
-  if (method === 'average' && !library.sizes.average.includes(cleaned)) cleaned = nearestAverage(cleaned, library);
+  if (method === 'average' && !library.sizes.average.includes(cleaned)) {
+    cleaned = nearestAverage(cleaned, library);
+    notes.push(noteOf('average-moved', 'size', cleaned, ring));
+  }
   return { diameter: cleaned, method };
 }
 
@@ -368,7 +370,7 @@ const operations = {
  * @returns {{design: object, notes: {code: string, property: string, value: *, ring?: number}[]}}
  *   The new design, or the very same one when nothing changed. A note says that a value was
  *   moved to the nearest one that can be made: `width-min`, `width-max`, `thickness-min`,
- *   `thickness-max`, `size-min`, `size-max`, `tuning-min`, `tuning-max`, `name-cut`.
+ *   `thickness-max`, `size-min`, `size-max`, `average-moved`, `tuning-min`, `tuning-max`, `name-cut`.
  */
 export function applyOperation(design, name, args, library) {
   if (!Object.hasOwn(operations, name)) throw new RangeError(`Unknown operation: ${name}`);
