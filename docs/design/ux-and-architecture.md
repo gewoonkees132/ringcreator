@@ -275,7 +275,7 @@ Google Pixel 6, Chrome. Checked at every milestone review.
 
 | What | Budget |
 |---|---|
-| First visit, download | about 0.6 MB compressed: 3D library 0.4 MB, app code at most 100 KB, fonts about 80 KB, first still at most 40 KB, data and styles at most 30 KB |
+| First visit, download | about 0.7 MB compressed: 3D library 0.4 MB, app code at most 200 KB (D105), fonts about 80 KB, first still at most 40 KB, data and styles at most 30 KB |
 | Picture and working controls | within 1.2 s |
 | 3D takes over | within 3 s on a good 4G connection (9 Mbit/s); within 1 s from cache |
 | A touch on a control | at most 4 ms of work on the main thread; the picture follows within 50 ms (95th percentile) |
@@ -983,6 +983,7 @@ Decisions D40–D83, D96 and D97 are the owner's answers in the interview (the q
 | D102 | Only ring B carries own values: the shared design is ring A's. Shape, Width and Metal change ring A, and ring B with it wherever it has no value of its own. A control on a shared step that opens while ring B has its own value changes ring A only, until the step is left, the button in its line is used, or a change is undone or redone. | D9; adds to D84 |
 | D103 | The Look and Feel chips sort and dim; they never hide a card. Where nothing matches, all cards show. | D7 |
 | D104 [Q50] | Cloudflare is connected after build step 4a, as soon as the stage renders, so that the owner can open it on the Pixel 6 early. `server/` serves the files only from then on; `/api/prices` follows in build step 7a. Until the M1 review an unfinished app is on the workers.dev address. | adds to D82 |
+| D105 [Q53] | The app's own code may take 200 KB of the first download, compressed, instead of 100 KB (section 12). | – |
 
 ### 24. Changes to the brief
 
