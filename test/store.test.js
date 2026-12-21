@@ -15,7 +15,7 @@ import {
 } from '../store/history.js';
 import { createStore } from '../store/store.js';
 import {
-  STEPS, LANGUAGES, firstInterface, cleanInterface, noteRingB, ringBack,
+  STEPS, LANGUAGES, firstInterface, cleanInterface, noteKarat, noteRingB, ringBack,
 } from '../store/interface.js';
 
 const library = loadLibrary();
@@ -237,6 +237,23 @@ test('51 commits keep 50 steps, and undoing them all ends at the second design',
   assert.equal(walked, 50);
   assert.equal(last.design.base.width, 2.1); // after the first commit; the first design (4.0) is gone
   assert.equal(store.canUndo(), false);
+});
+
+test('revert takes back what a drag showed: no step, and the following of the thickness as it was', () => {
+  const { store, events } = newStore();
+  store.change('setThickness', { thickness: 2.4 });
+  assert.equal(store.design().base.thicknessFollows, false);
+  events.length = 0;
+  store.revert();
+  assert.equal(writeDesign(store.design()), CLASSIC);
+  assert.equal(store.state().steps.length, 0);
+  assert.deepEqual(events, [{ kind: 'change', design: store.design(), notes: [] }]);
+  // With no drag going on there is nothing to take back, and nothing to tell.
+  store.revert();
+  assert.equal(events.length, 1);
+  // The next drag starts from the design as it is.
+  store.change('setWidth', { width: 5 });
+  assert.equal(store.design().base.thickness, 1.8); // 1.3 + 0.1 × 5
 });
 
 test('undo and redo end a drag that is going on, then walk', () => {
@@ -559,4 +576,19 @@ test('ring B comes back with its size and name after one ring and back, after un
   store.commit('setRingCount', ringBack(ui));
   assert.deepEqual(store.design().rings[1].size, { diameter: 20, method: 'average' });
   assert.equal(store.design().rings[1].name, undefined);
+});
+
+test('noteKarat: the karat of ring A while that is a gold; otherwise the one last shown stays', () => {
+  // Section 3.4: the switch shows the karat of ring A's metal whenever that is a gold;
+  // otherwise the position last used, 14 on a first visit.
+  const first = firstInterface();
+  assert.equal(first.karat, 14);
+  assert.equal(noteKarat(first, classic, library), first);
+  const rich = noteKarat(first, run(classic, 'setMetal', { metal: 'gold-rose-18k' }), library);
+  assert.equal(rich.karat, 18);
+  assert.equal(noteKarat(rich, run(classic, 'setMetal', { metal: 'platinum-950' }), library), rich);
+  assert.equal(noteKarat(rich, run(classic, 'setMetal', { metal: 'silver-925' }), library), rich);
+  // Ring B's metal does not count.
+  const other = run(classic, 'overrideRing', { ring: 1, property: 'metal', value: 'gold-white-18k' });
+  assert.equal(noteKarat(first, other, library), first);
 });

@@ -4,6 +4,7 @@
 // the browser and is not part of the design.
 
 import { firstDesign, normaliseDesign } from '../core/design.js';
+import { findMetal } from '../core/library.js';
 
 export const STEPS = ['start', 'shape', 'width', 'metal', 'each', 'done'];
 export const LANGUAGES = ['en', 'nl'];
@@ -64,6 +65,16 @@ export function noteRingB(ui, design, { opened = false } = {}) {
   if (design.rings.length < 2) return kept;
   const note = noteOf(design.rings[1]);
   return sameNote(kept.ringB, note) ? kept : { ...kept, ringB: note };
+}
+
+/**
+ * The karat the switch of the Metal step shows (section 3.4): that of ring A's metal while
+ * it is a gold; with platinum or silver the one it showed last.
+ * @returns the same object when nothing changed
+ */
+export function noteKarat(ui, design, library) {
+  const { karat } = findMetal(library, design.base.metal);
+  return karat === null || karat === ui.karat ? ui : { ...ui, karat };
 }
 
 /** The arguments of `setRingCount` to a pair: ring B's size and name from the note, where there are any. */

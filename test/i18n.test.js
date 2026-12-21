@@ -81,7 +81,7 @@ test('every id of the library has its words', () => {
     keys.push(`metal.${metal.id}.sheet`);
     for (const symbol of Object.keys(metal.shares)) keys.push(`counted.${symbol}.name`, `counted.${symbol}.inline`);
   }
-  for (const family of families) keys.push(`metal.${family}.name`, `metal.${family}.inline`, `metal.${family}.sentence`);
+  for (const family of families) keys.push(`metal.${family}.name`, `metal.${family}.inline`, `metal.${family}.short`, `metal.${family}.sentence`);
   for (const finish of library.finishes) keys.push(`finish.${finish.id}.name`, `finish.${finish.id}.inline`);
   for (const system of library.sizes.systems) keys.push(`system.${system.id}.short`, `system.${system.id}.name`);
   for (const id of library.sizes.methods) keys.push(`method.${id}.found`, `method.${id}.sheet`, `way.${id}.title`, `way.${id}.line`);
@@ -104,7 +104,7 @@ test('every id the words name is an id of the library', () => {
     if ((match = /^shape\.([a-z-]+)\.(?:name|sentence|term|sheet\.term|sheet\.line)$/.exec(key))) assert.ok(shapes.has(match[1]), key);
     if ((match = /^design\.([a-z]+)\./.exec(key))) assert.ok(designs.has(match[1]), key);
     if ((match = /^metal\.([a-z0-9-]+)\.sheet$/.exec(key))) assert.ok(metals.has(match[1]), key);
-    if ((match = /^metal\.([a-z-]+)\.(?:name|inline|sentence)$/.exec(key))) assert.ok(families.has(match[1]), key);
+    if ((match = /^metal\.([a-z-]+)\.(?:name|inline|short|sentence)$/.exec(key))) assert.ok(families.has(match[1]), key);
   }
 });
 

@@ -132,6 +132,22 @@ export function recommendedTuning(profileId, part, library) {
 }
 
 /**
+ * Where a curve stops growing: no curve is higher than half the width (section 3.2, D99),
+ * so a slider beyond this step changes nothing.
+ * @param {'dome'|'inside'|'edge'} part
+ * @returns {number | null} the first step that reaches the cap, which may lie under the
+ *   slider's lowest value; null when the whole slider can be used
+ */
+export function tuningCap(profileId, part, width, thickness, library) {
+  const profile = profileOf(profileId, library);
+  const slider = profile[part];
+  if (slider === null || part === 'edge' || (part === 'dome' && profile.outside === 'ridge')) return null;
+  // share × thickness = width / 2, in hundredths of a share.
+  const cap = Math.ceil((50 * Math.round(width * 10)) / Math.round(thickness * 10));
+  return cap < Math.round(slider.max * 100) ? cap / 100 : null;
+}
+
+/**
  * @returns {'narrow'|'medium'|'wide'}
  */
 export function widthClass(width, library) {

@@ -11,7 +11,7 @@ import { firstDesign } from '../core/design.js';
 import { applyOperation } from '../core/ops.js';
 import { standardProfile } from '../core/library.js';
 import {
-  fill, formatNumber, formatMm, formatShort, formatDiameter, formatEuro, formatDate,
+  fill, formatNumber, formatMm, formatShort, formatDiameter, formatRounding, formatGrams, formatEuro, formatDate,
   ringName, metalName, railLines, designCardLine, designCardLines, doneLines, otherRingLine, readerSentence,
   linkCardLines, alsoLine, undoLine, redoLine, feelSentence,
 } from '../core/describe.js';
@@ -397,4 +397,18 @@ test('the sentence for width and thickness starts with the numbers', () => {
 
 test('under 1.5 mm the warning takes the sentence\'s place', () => {
   assert.equal(feelSentence(4, 1.4, 'court', library, en), null);
+});
+
+test('the R of a drawing: to 0.1 mm, or to 0.01 where it is under 0.1 (section 3.2)', () => {
+  assert.equal(formatRounding(0.2008, en), '0.2');
+  assert.equal(formatRounding(0.1, nl), '0,1');
+  assert.equal(formatRounding(0.02, en), '0.02');
+  assert.equal(formatRounding(0.064, nl), '0,06');
+  // What rounds to a tenth is written as one.
+  assert.equal(formatRounding(0.0997, en), '0.1');
+});
+
+test('a weight: grams to one decimal (section 7)', () => {
+  assert.equal(formatGrams(9.6, en), '9.6 g');
+  assert.equal(formatGrams(10, nl), '10,0 g');
 });

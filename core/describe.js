@@ -81,6 +81,16 @@ export function formatDiameter(value, words) {
   return formatNumber(value, Math.round(value * 100) % 10 === 0 ? 1 : 2, words);
 }
 
+/** The R of a drawing: to 0.1 mm, or to 0.01 where it is under 0.1 (section 3.2). */
+export function formatRounding(value, words) {
+  return formatNumber(value, Math.round(value * 100) < 10 ? 2 : 1, words);
+}
+
+/** A weight: "9.6 g" / "9,6 g" (section 7). */
+export function formatGrams(value, words) {
+  return say(words, 'format.grams', { value: formatNumber(value, 1, words) });
+}
+
 /** Euro: "€1,080" / "€ 1.080" (section 7). */
 export function formatEuro(amount, words, decimals = 0) {
   return say(words, 'format.euro', { amount: formatNumber(amount, decimals, words) });

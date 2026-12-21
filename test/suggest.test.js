@@ -12,6 +12,7 @@ import {
   recommendedWidthForSize,
   sameLookWidth,
   recommendedTuning,
+  tuningCap,
   widthClass,
   thicknessClass,
 } from '../core/suggest.js';
@@ -193,4 +194,27 @@ test('section 13: narrow and light is rare, only a Ridge of 2.3 to 2.9 mm', () =
   const widths = [...found].map((s) => Number(s.split(' ')[1]));
   assert.equal(Math.min(...widths), 2.3);
   assert.equal(Math.max(...widths), 2.9);
+});
+
+test('tuningCap: the first step at which a curve is half as high as the band is wide', () => {
+  // Section 3.2: a High dome of 2.0 × 1.5 mm: 1.0 / 1.5 = 0.667, so 0.67; that lies under the lowest value, 0.75.
+  assert.equal(tuningCap('half-round', 'dome', 2, 1.5, library), 0.67);
+  // Court of 1.5 × 3.0 mm: 0.75 / 3.0 = 0.25 exactly, for the dome and for the inside curve.
+  assert.equal(tuningCap('court', 'dome', 1.5, 3, library), 0.25);
+  assert.equal(tuningCap('court', 'inside', 1.5, 3, library), 0.25);
+  // Court of 1.6 × 2.9 mm: 0.8 / 2.9 = 0.2759, so 0.28.
+  assert.equal(tuningCap('court', 'dome', 1.6, 2.9, library), 0.28);
+});
+
+test('tuningCap: null where the whole slider can be used', () => {
+  // Court of 4.0 × 1.7 mm: 2.0 / 1.7 is over 1, and the slider ends at 0.55.
+  assert.equal(tuningCap('court', 'dome', 4, 1.7, library), null);
+  // The ridge has no cap; its inside curve has, but 0.25 lies above its highest value, 0.20.
+  assert.equal(tuningCap('knife-edge', 'dome', 1.5, 3, library), null);
+  assert.equal(tuningCap('knife-edge', 'inside', 1.5, 3, library), null);
+  // Half-round of 2.7 × 1.5 mm: 1.35 / 1.5 = 0.90, the highest value itself.
+  assert.equal(tuningCap('half-round', 'dome', 2.7, 1.5, library), null);
+  // Edges is no curve, and a value the shape does not use has no slider.
+  assert.equal(tuningCap('court', 'edge', 1.5, 3, library), null);
+  assert.equal(tuningCap('flat', 'dome', 1.5, 3, library), null);
 });

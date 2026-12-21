@@ -4,7 +4,7 @@
 //
 // A drag is `change`, `change`, ... and one `commit`. Every call of either applies its
 // operation to the present snapshot, so calls do not add up, and only the commit writes a
-// step.
+// step. `revert` ends a drag that is taken back.
 
 import { firstDesign, readDesign, writeDesign } from '../core/design.js';
 import { changeOf } from '../core/diff.js';
@@ -116,6 +116,13 @@ export function createStore({ library, saved }) {
       }
       tell('commit', result.notes);
       return result.notes;
+    },
+
+    /** Takes back what a drag showed: the design is again as it was when the drag began. */
+    revert() {
+      const before = shown();
+      dragged = null;
+      if (writeDesign(before) !== presentText(history)) tell('change', []);
     },
 
     /**
