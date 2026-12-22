@@ -1,6 +1,6 @@
 // Volume, weight and the sizes of the band (design document, section 16 "Weight" and the
-// reference numbers of section 20). The reference volumes are the document's; the rest is
-// worked out here by hand.
+// reference numbers of sections 20 and 33). The reference volumes are the document's; the
+// rest is worked out here by hand.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -46,7 +46,7 @@ test('it is the centroid of the polygon, not the mean of its points', () => {
   near(outlineVolume(crowded, 17.5), PI * (10.25 ** 2 - 8.75 ** 2) * 4, 1e-9);
 });
 
-// ── The reference numbers of section 20 ─────────────────────────────────────
+// ── The reference numbers of sections 20 and 33 ─────────────────────────────
 
 const REFERENCE = [
   // name, shape, width of ring A, of ring B, thickness, volume of ring A at 17.5 mm, of ring B at 20.0 mm
@@ -54,14 +54,21 @@ const REFERENCE = [
   ['Slim', 'court', 2.5, 2.5, 1.5, 181.42, 205.35],
   ['Flat', 'flat', 5, 5, 1.6, 478.97, 541.66],
   ['Soft', 'd-shape', 3, 5, 1.7, 255.63, 472.33],
-  ['Bold', 'half-round', 6, 6, 2.3, 633.21, 714.76],
+  // With the 0.25 mm of side of D112; before that 633.21 and 714.76.
+  ['Bold', 'half-round', 6, 6, 2.3, 634.41, 716.11],
   ['Ridge', 'knife-edge', 4, 4, 2, 310.05, 350.68],
+  // The plain bands of the five starting designs of M2 (section 33).
+  ['Edge', 'flat', 5, 5, 1.8, 544.36, 614.87],
+  ['Sand', 'flat', 4, 4, 1.6, 382.96, 433.09],
+  ['Heirloom', 'd-shape', 4, 4, 1.8, 358.26, 405.26],
+  ['Hammered', 'court', 4, 6, 2, 395.52, 666.85],
+  ['Sparkle', 'half-round', 3, 3, 2, 303.50, 342.93],
   // Two rings the pairs do not cover, at the standard fine-tuning.
   ['a flat court of 4.0 × 1.7 mm', 'flat-court', 4, 4, 1.7, 376.46, 425.15],
   ['a half-round of 2.0 × 1.5 mm', 'half-round', 2, 2, 1.5, 151.43, 171.54],
 ];
 
-test('the exact volumes of section 20, within 0.02 mm³', () => {
+test('the exact volumes of sections 20 and 33, within 0.02 mm³', () => {
   for (const [name, type, widthA, widthB, thickness, volumeA, volumeB] of REFERENCE) {
     near(ringVolume(ring(type, widthA, thickness, 17.5), library), volumeA, 0.02, `${name}, ring A:`);
     near(ringVolume(ring(type, widthB, thickness, 20), library), volumeB, 0.02, `${name}, ring B:`);
@@ -129,6 +136,17 @@ test('a curve that is held at half the width is drawn as built', () => {
   assert.equal(sizes.dome, 1);
   near(sizes.side, 0.5, 1e-12);
   assert.equal(sizes.inside, 0);
+});
+
+test('a dome that gives way to the side is drawn as built, with a side of 0.25 mm and not a hair less', () => {
+  // Bold, 6.0 × 2.3 mm: its side is the shorter part at every corner, so R = 0.02 + 0.6 × (0.45 × 0.25 − 0.02).
+  const bold = ringSizes(ring('half-round', 6, 2.3, 17.5), library);
+  near(bold.dome, 2.05, 1e-12);
+  assert.equal(bold.side, 0.25);
+  near(bold.rounding, 0.0755, 1e-12);
+  // Taken as what is left of the thickness, the side of this court would be 0.24999999999999994,
+  // which the drawing writes as 0.2 and not as 0.3.
+  assert.equal(ringSizes(ring('court', 6, 1.2, 17.5, { dome: 0.55, inside: 0.35 }), library).side, 0.25);
 });
 
 test('on the Ridge the dome is the ridge, and where the four corners differ R is the largest', () => {

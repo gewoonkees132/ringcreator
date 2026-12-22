@@ -50,7 +50,7 @@ test('a curve is never higher than half the width (D99)', () => {
   assert.equal(narrow.insideCapped, true);
 });
 
-test('the ridge of a knife-edge has no cap; its inside curve has', () => {
+test('the ridge of a knife-edge is not held at half the width; its inside curve is', () => {
   const ridge = resolveProfile(ring('knife-edge', 1.5, 3, { dome: 0.7, inside: 0.2 }), library);
   near(ridge.dome, 2.1, 1e-12); // 0.7 × 3, far over half of 1.5
   assert.equal(ridge.domeCapped, false);
@@ -63,6 +63,54 @@ test('the ridge of a knife-edge has no cap; its inside curve has', () => {
   const capped = resolveProfile(ring('knife-edge', 1.5, 3, { dome: 0.4, inside: 0.3 }), tuned);
   assert.equal(capped.inside, 0.75); // 0.3 × 3 = 0.9
   assert.equal(capped.insideCapped, true);
+});
+
+test('every shape keeps 0.25 mm of side: a dome that would leave less is built lower (D112)', () => {
+  // Section 33: d is the smallest of dome × T, W/2 and T − i − 0.25 mm.
+  // Bold, a High dome of 6.0 × 2.3 mm: 0.90 × 2.3 = 2.07 would leave 0.23, so 2.3 − 0.25 = 2.05.
+  const bold = resolveProfile(ring('half-round', 6, 2.3), library);
+  near(bold.dome, 2.05, 1e-12);
+  assert.equal(bold.side, 0.25);
+  assert.equal(bold.domeCapped, true);
+  // From 2.5 mm thick on nothing is lower: 0.90 × 2.5 = 2.25 leaves exactly 0.25.
+  const thicker = resolveProfile(ring('half-round', 6, 2.5), library);
+  near(thicker.dome, 2.25, 1e-12);
+  near(thicker.side, 0.25, 1e-12);
+  assert.equal(thicker.domeCapped, false);
+  // The thinnest court with the highest curves: 0.35 × 0.8 = 0.28 inside leaves 0.8 − 0.28 − 0.25 = 0.27
+  // for the dome, not 0.55 × 0.8 = 0.44. The inside curve stays what it is.
+  const thin = resolveProfile(ring('court', 6, 0.8, { dome: 0.55, inside: 0.35 }), library);
+  near(thin.dome, 0.27, 1e-12);
+  near(thin.inside, 0.28, 1e-12);
+  assert.equal(thin.side, 0.25);
+  assert.equal(thin.insideCapped, false);
+});
+
+test('of the two caps on a dome the lower one counts', () => {
+  // A High dome of 1.5 mm thick wants 1.35 and may be 1.25 for its side. At 2.0 mm wide half the
+  // width, 1.0, is lower still; at 3.0 mm, 1.5, it is not.
+  const narrow = resolveProfile(ring('half-round', 2, 1.5), library);
+  assert.equal(narrow.dome, 1);
+  near(narrow.side, 0.5, 1e-12);
+  const wide = resolveProfile(ring('half-round', 3, 1.5), library);
+  near(wide.dome, 1.25, 1e-12);
+  assert.equal(wide.side, 0.25);
+});
+
+test('the ridge of a knife-edge keeps the 0.25 mm of side too', () => {
+  // The thinnest, with the highest ridge and inside: 0.7 × 0.8 = 0.56 and 0.2 × 0.8 = 0.16 would
+  // leave 0.08, so the ridge is 0.8 − 0.16 − 0.25 = 0.39.
+  const shape = resolveProfile(ring('knife-edge', 4, 0.8, { dome: 0.7, inside: 0.2 }), library);
+  near(shape.dome, 0.39, 1e-12);
+  assert.equal(shape.side, 0.25);
+  assert.equal(shape.domeCapped, true);
+});
+
+test('the least side comes from the library', () => {
+  const tuned = copyOf(library);
+  tuned.rules.side.least = 0.4;
+  near(resolveProfile(ring('half-round', 6, 2.3), tuned).dome, 1.9, 1e-12);
+  assert.equal(resolveProfile(ring('half-round', 6, 2.3), tuned).side, 0.4);
 });
 
 test('resolving leaves the stored proportions as they are', () => {
@@ -371,11 +419,13 @@ test('every outline runs anticlockwise, bulges outward everywhere and stays with
   }
 });
 
-test('a tenth of each straight side or more stays straight', () => {
+test('every ring has a side of 0.25 mm or more, and a tenth of it or more stays straight', () => {
   for (const { label, ring: r } of extremes()) {
     const outline = buildOutline(r, 'rest', library);
     const shape = resolveProfile(r, library);
     const side = shape.thickness - shape.dome - shape.inside;
+    assert.ok(side >= 0.25 - 1e-12, `${label}: a side of ${side}`);
+    near(shape.side, side, 1e-12, `${label}, the side:`);
     const straight = pointOf(outline, 15)[1] - pointOf(outline, 7)[1];
     assert.ok(straight >= side / 10 - 1e-12, `${label}: ${straight} of ${side} stays straight`);
   }
@@ -410,13 +460,13 @@ test('the lengths of parts are measured along the arc, and the four corners can 
 });
 
 test('should 45 % of the shorter part ever be under the crispest edge, the rounding is that 45 %', () => {
-  // Within the ranges it never is. With the crispest edge tuned to 0.05 mm it is, on the
-  // thinnest court with the highest curves: its side is 0.8 − 0.44 − 0.28 = 0.08 mm, and c = 0.036.
+  // Within the ranges it never is. With the crispest edge tuned to 0.15 mm it is, on the
+  // thinnest court with the highest curves: its side is the 0.25 mm of D112, and c = 0.1125.
   const tuned = copyOf(library);
-  tuned.rules.edge.least = 0.05;
+  tuned.rules.edge.least = 0.15;
   for (const edge of [0, 0.5, 1]) {
     const outline = buildOutline(ring('court', 6, 0.8, { dome: 0.55, inside: 0.35, edge }), 'rest', tuned);
-    for (const r of outline.rounding) near(r, 0.45 * (0.8 - 0.55 * 0.8 - 0.35 * 0.8), 1e-12, `edge ${edge}:`);
+    for (const r of outline.rounding) near(r, 0.45 * 0.25, 1e-12, `edge ${edge}:`);
   }
 });
 

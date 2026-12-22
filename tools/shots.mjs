@@ -106,6 +106,8 @@ export const SHOTS = [
   { name: 'tune-ridge-nl', language: 'nl', prepare: `${change(['startFrom', { design: 'ridge' }])} ${GO(1)} app.model.tune('edge');` },
   { name: 'tune-flat', prepare: `${change(['startFrom', { design: 'flat' }], ['tuneProfile', { edge: 0 }])} ${GO(1)} app.model.tune('edge');` },
   { name: 'tune-capped', prepare: `${change(['setProfile', { profile: 'half-round' }], ['setWidth', { width: 2 }], ['setThickness', { thickness: 1.5 }])} ${GO(1)} app.model.tune('dome');` },
+  { name: 'tune-thin', prepare: `${change(['setProfile', { profile: 'half-round' }], ['setWidth', { width: 5 }], ['setThickness', { thickness: 1.5 }])} ${GO(1)} app.model.tune('dome');` },
+  { name: 'tune-thin-nl', language: 'nl', prepare: `${change(['setProfile', { profile: 'knife-edge' }], ['setThickness', { thickness: 0.8 }])} ${GO(1)} app.model.tune('dome');` },
   { name: 'tune-wide', prepare: `${change(['setWidth', { width: 10 }], ['setThickness', { thickness: 0.8 }])} ${GO(1)} app.model.tune('inside');` },
   { name: 'step-width', prepare: `${GO(2)} ${USE('thickness')}` },
   { name: 'step-width-nl', language: 'nl', prepare: `${GO(2)} ${USE('width')}` },

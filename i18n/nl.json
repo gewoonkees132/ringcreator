@@ -169,6 +169,7 @@
   "slider.ridge.low": "laag",
   "slider.ridge.high": "hoog",
   "shape.too-narrow": "Deze ring is te smal voor een hogere bolling.",
+  "shape.too-thin": "Deze ring is te dun voor een hogere bolling.",
   "shape.drawing.caption": "De ring in doorsnede. Het gearceerde vlak is massief metaal.",
   "drawing.width": "breedte",
   "drawing.thickness": "dikte",

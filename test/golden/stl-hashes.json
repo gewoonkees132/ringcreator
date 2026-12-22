@@ -1,5 +1,5 @@
 {
-  "about": "SHA-256 of the 3D file of each ring of the six starting pairs: ring A at 17.5 mm, ring B at 20.0 mm. Pinned on 21 December 2026, after the solid tests and the reference volumes of section 20 passed. Change a hash only when the owner asked for a change to the shape or the file.",
+  "about": "SHA-256 of the 3D file of each ring of the six starting pairs: ring A at 17.5 mm, ring B at 20.0 mm. Pinned on 21 December 2026, after the solid tests and the reference volumes of section 20 passed. On 22 December 2026, after those of section 33 passed, the two of Bold were pinned again for its 0.25 mm of side (D112), and two sets of test rings for the Classic pair were added: the fine one of ring A and the wide one of ring B. Change a hash only when the owner asked for a change to the shape or the file.",
   "hashes": {
     "classic-a": "ea2ca081fdfbb1d09bb537d510ff826c6aebc2cd92975b2e2b8e66354f589861",
     "classic-b": "373f99aa224a0906f75c9555aa9619cf246aedfb609cd06b27e224978e8a34b0",
@@ -9,9 +9,11 @@
     "flat-b": "0caffc6f5fc5117cc1f35bd86f43943823440b8fbcf2400cd25c47bbbbdc4d07",
     "soft-a": "ded89cd226ff731aa1bae42122c8e12d00a76767a5e8ae49004118e3ccb76d85",
     "soft-b": "18ce5035d514ffee1209a623c1633d8692c5e48008f7d46e842e41df03033190",
-    "bold-a": "c4f73506f6255cf1607096d00419ece8e2650e9c3790eca1f4746f625e97153e",
-    "bold-b": "123950762bd51c211a4f54e3275c92618378fc2b7e123a1543be231b7b22837e",
+    "bold-a": "5060a246e2f0c99eabe12dcc0ebe78af968cf1239113ced8e0924d3ce8f1b640",
+    "bold-b": "19bc162548423edceee63337079a9b1d30079e139db99937cd919d31e2feb929",
     "ridge-a": "10054dfa414aa8e63e0c663fed49eecb573d872be18bee48cb5d9fcdd6585ac2",
-    "ridge-b": "447cfd9a4ec99343e64a7aa5f4028ef02d016ca36524b9e253e39fce656053bf"
+    "ridge-b": "447cfd9a4ec99343e64a7aa5f4028ef02d016ca36524b9e253e39fce656053bf",
+    "test-rings-a-17.0-to-18.0": "e47136082f10a4113b0d37673dd4f9ee0029881c5c54ed3dc5f2c4a7862f787e",
+    "test-rings-b-18.0-to-22.0": "a6962cd1c6d3fa9df099417528a8dbcecf4bfb14aab6bf4c34193f06616c3faf"
   }
 }

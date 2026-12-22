@@ -169,6 +169,7 @@
   "slider.ridge.low": "low",
   "slider.ridge.high": "high",
   "shape.too-narrow": "This band is too narrow for a higher curve.",
+  "shape.too-thin": "This band is too thin for a higher curve.",
   "shape.drawing.caption": "The band, cut through. The hatched shape is solid metal.",
   "drawing.width": "width",
   "drawing.thickness": "thickness",

@@ -1,5 +1,5 @@
 // What version 1 of the app made keeps opening, with the same rings (design document, section
-// 14, and phases 1 and 2a of docs/build-plan-m2.md). test/fixtures/v1/ holds designs, links
+// 14, and phases 1, 2a and 2b of docs/build-plan-m2.md). test/fixtures/v1/ holds designs, links
 // and undo histories made by pressing the buttons of the live app when version 1 was all
 // there was, and what version 1 made of each ring. Its README says what is in a file.
 //
@@ -41,8 +41,19 @@ const today = (text) => text.replace('"version":1,', '"version":2,')
   .replace(/"finish":"(polished|matte)","details":\[\]/, (_, finish) => `"edges":{"type":"none"},"middle":{"type":"none"},${SURFACE[finish]}`)
   .replace(/"finish":"(polished|matte)"/, (_, finish) => SURFACE[finish]);
 
-/** Whether two sizes in millimetres, volumes or weights are the same but for the last digits of a number. */
-const near = (found, expected, what) => assert.ok(Math.abs(found - expected) <= 1e-9 * Math.max(1, Math.abs(expected)), `${what}: ${found} and not ${expected}`);
+/**
+ * The one example whose rings are others today. The side of Bold was 0.23 mm, and since D112 every
+ * shape keeps 0.25 (section 33). Its dome is then 2.3 − 0.25 mm and its R 0.02 + 0.6 × (0.45 × 0.25
+ * − 0.02); the volumes are the document's, to 0.02 mm³, and yellow gold of 14 karat has 13.7 g/cm³.
+ */
+const { hashes } = readJson('./golden/stl-hashes.json');
+const CHANGED = {
+  bold: [[634.41, hashes['bold-a']], [716.11, hashes['bold-b']]].map(([volume, sha256]) => (
+    { dome: 2.05, side: 0.25, rounding: 0.0755, volume, grams: volume * 0.0137, sha256, within: 0.02 })),
+};
+
+/** Whether two sizes in millimetres, volumes or weights are the same: but for the last digits of a number, or `within` a figure. */
+const near = (found, expected, what, within = 1e-9 * Math.max(1, Math.abs(expected))) => assert.ok(Math.abs(found - expected) <= within, `${what}: ${found} and not ${expected}`);
 
 const design = ({ document }) => readDesign(document, library).design;
 const envelope = ({ storage }) => JSON.parse(storage[DESIGN_KEY]);
@@ -153,21 +164,23 @@ for (const example of examples) {
     assert.equal(writeDesign(store.design()), today(kept.texts.at(-1)));
   });
 
-  test(`${name}: the rings are the same rings, to the last byte of their files`, () => {
+  test(`${name}: ${CHANGED[name] ? 'the rings are those of today' : 'the rings are the same rings'}, to the last byte of their files`, () => {
     const opened = design(example);
     const names = fileNames(opened);
     assert.equal(opened.rings.length, example.rings.length);
-    example.rings.forEach((expected, index) => {
+    example.rings.forEach((made, index) => {
+      const { sha256 = made.file.sha256, within, ...changed } = CHANGED[name]?.[index] ?? {};
+      const expected = { ...made, ...changed, file: { ...made.file, sha256 } };
       const ring = ringOf(opened, index);
       const which = `ring ${'AB'[index]}`;
       assert.equal(ring.diameter, expected.diameter, which);
       const sizes = ringSizes(ring, library);
       for (const part of ['width', 'thickness', 'dome', 'side', 'inside', 'rounding']) near(sizes[part], expected[part], `${which}, ${part}`);
       const volume = ringVolume(ring, library);
-      near(volume, expected.volume, `${which}, volume`);
+      near(volume, expected.volume, `${which}, volume`, within);
       const { metal } = { ...opened.base, ...opened.rings[index].own };
       const grams = weightOf(volume, metal, library);
-      near(grams, expected.grams, `${which}, weight`);
+      near(grams, expected.grams, `${which}, weight`, within && within * 0.0137);
       assert.equal(roundWeight(grams, library), expected.weight, which);
       const bytes = ringStl(ring, library);
       assert.deepEqual({ name: names[index], bytes: bytes.byteLength, sha256: createHash('sha256').update(new Uint8Array(bytes)).digest('hex') }, expected.file, which);

@@ -204,6 +204,12 @@ test('copied from section 35: test rings', () => {
   for (const words of [en, nl]) assert.ok(words['size.testring.coin'].includes(library.sizes.testRings.check.mark));
 });
 
+test('copied from sections 3.2 and 35: why a dome goes no higher', () => {
+  // The two reasons of tuningCap.
+  assert.deepEqual([en['shape.too-narrow'], nl['shape.too-narrow']], ['This band is too narrow for a higher curve.', 'Deze ring is te smal voor een hogere bolling.']);
+  assert.deepEqual([en['shape.too-thin'], nl['shape.too-thin']], ['This band is too thin for a higher curve.', 'Deze ring is te dun voor een hogere bolling.']);
+});
+
 test('the codes without words of their own have no keys', () => {
   for (const key of Object.keys(en)) {
     assert.ok(!/^rule\.(?:silver-soft|plating-wears|size-not-measured|tuning-min|tuning-max|name-long)\./.test(key), key);

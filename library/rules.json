@@ -5,6 +5,7 @@
   "tuning": { "step": 0.01, "recommendedShare": 0.2 },
   "widthForSize": { "min": 0.16, "max": 0.32, "step": 0.5 },
   "sameLook": { "step": 0.5 },
+  "side": { "least": 0.25 },
   "edge": { "least": 0.02, "share": 0.45 },
   "ridge": { "rise": 0.02 },
   "outline": {

@@ -109,18 +109,17 @@ export function createTuning({ model }) {
   }));
   const ruler = createRuler(listenersFor(() => model.tuning()));
 
-  /** Where a curve is held at half the width, the slider ends at the first step that reaches it. */
+  /** Where the band has no room for a higher curve, the slider ends at the first step that reaches it. */
   function capOf(part) {
-    const { profile, width, thickness } = model.ring();
-    const cap = tuningCap(profile.type, part, width, thickness, library);
-    return cap === null ? null : Math.max(cap, findProfile(library, profile.type)[part].min);
+    const cap = tuningCap(model.ring(), part, library);
+    return cap && { ...cap, value: Math.max(cap.value, findProfile(library, typeNow())[part].min) };
   }
 
-  /** A slider that stands at the cap keeps the higher value that is stored: it shows again on a wider band. */
+  /** A slider that stands at the cap keeps the higher value that is stored: it shows again on a band with room for it. */
   function kept(part, value) {
     const cap = capOf(part);
     const stored = model.ring().profile[part];
-    return cap !== null && value >= cap && stored > value ? stored : value;
+    return cap && value >= cap.value && stored > value ? stored : value;
   }
 
   const keyOf = (part) => (part === 'dome' && findProfile(library, typeNow()).outside === 'ridge' ? 'ridge' : part);
@@ -135,15 +134,15 @@ export function createTuning({ model }) {
     const key = keyOf(part);
     return {
       name: words.t(`slider.${key}.name`),
-      value: cap === null ? profile[part] : Math.min(profile[part], cap),
+      value: cap ? Math.min(profile[part], cap.value) : profile[part],
       text: part === 'edge' ? formatRounding(sizes.rounding, words.all) : formatMm(sizes[part], words.all),
       unit: 'mm',
       min, max, step, mark: step,
-      cap: cap ?? undefined,
-      disabled: cap === min,
+      cap: cap?.value,
+      disabled: cap?.value === min,
       bands: [{ kind: 'recommended', from: good.min, to: good.max }],
       ends: [words.t(`slider.${key}.low`), words.t(`slider.${key}.high`)],
-      hint: words.t(cap === null ? `slider.${key}.sentence` : 'shape.too-narrow'),
+      hint: words.t(cap ? `shape.too-${cap.why}` : `slider.${key}.sentence`),
     };
   }
 
