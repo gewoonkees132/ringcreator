@@ -100,6 +100,7 @@ test('the two parts of a ring together are the old mesh: the same triangles, eac
     for (const [label, old, mesh] of [
       ['whole', buildBand(classic, detail, library), buildPicture(classic, detail, library)],
       ['cut open', buildCutBand(classic, detail, library, HALF), buildPicture(classic, detail, library, HALF)],
+      ['one step of the grid', ...[buildCutBand, buildPicture].map((build) => build(classic, detail, library, { from: 0, to: 1 / library.rules.mesh[detail] }))],
     ]) {
       const where = `${label}, ${detail}`;
       assert.equal(mesh.indices.length, old.indices.length, where);
@@ -273,6 +274,21 @@ test('brushed lines run round the ring, across it, or at 45 degrees (section 27)
   close(across.up, [1, 0], 'across, across the band');
   close(slanted.round, [Math.SQRT1_2, Math.SQRT1_2], 'slanted, round the ring');
   close(slanted.up, [Math.SQRT1_2, Math.SQRT1_2], 'slanted, across the band');
+});
+
+test('the grain goes on over the middle of the band: slanted lines do not turn back there', () => {
+  for (const [type, width, thickness] of [['flat', 5, 1.8], ['court', 4, 1.7], ['knife-edge', 4, 2]]) {
+    for (const direction of ['along', 'across', 'slanted']) {
+      const mesh = buildPicture(ring(type, width, thickness, brushed(direction)), 'rest', library);
+      // The 24 steps of the outside, from one edge of the band to the other: each goes the same way through the grain.
+      const ways = Array.from({ length: 24 }, (_, k) => {
+        const [from, to] = [placeOf(mesh, 0, 23 + k), placeOf(mesh, 0, 24 + k)];
+        const [x, y] = [to[0] - from[0], to[1] - from[1]];
+        return [x / Math.hypot(x, y), y / Math.hypot(x, y)];
+      });
+      for (const [k, way] of ways.entries()) way.forEach((value, i) => near(value, ways[0][i], 0.01, `${type}, ${direction}, step ${k + 1}:`));
+    }
+  }
 });
 
 test('the grain lies in the same place in the cut ring and in the lighter mesh, and stays put when the band gets wider', () => {

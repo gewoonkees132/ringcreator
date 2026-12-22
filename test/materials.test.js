@@ -59,7 +59,7 @@ test('a grain is asked for the first time its surface is shown, once, and kept f
   await Promise.all([materials.ready('matte'), materials.ready('brushed'), materials.ready('brushed')]);
   await materials.ready('brushed');
   assert.deepEqual(asked, ['brushed']);
-  assert.deepEqual(prepared.map((material) => material.bumpMap.image.data), [heights], 'the card is ready for it before it shows');
+  assert.ok(prepared.length === 1 && prepared[0].bumpMap.image.data === heights, 'the card is ready for it before it shows');
   const [yellow, silver] = ['gold-yellow-14k', 'silver-925'].map((metal) => materials.of(metal, 'brushed')[1]);
   assert.equal(yellow.bumpMap, silver.bumpMap, 'one picture for all metals');
   assert.equal(yellow.bumpScale, finishOf('brushed').grain.strength);

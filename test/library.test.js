@@ -484,6 +484,9 @@ test('section 34: how the seven surfaces look', () => {
   assert.ok(strokes('brushed').spread <= 5 && strokes('brushed').length[0] >= 1, 'lines that run one way');
   assert.ok(strokes('ice-matte').spread === 180 && strokes('ice-matte').length[1] <= 0.5, 'short, in every direction');
   assert.equal(strokes('sandblasted'), undefined);
+  // Section 35: "Fine lines in one direction", "A fine, frosted grain", "Coarse and sparkling".
+  const [lines, grains, scratches] = ['brushed', 'sandblasted', 'ice-matte'].map((id) => finishes.find((finish) => finish.id === id).grain.size);
+  assert.ok(lines < grains && grains < scratches, `${lines}, ${grains} and ${scratches} mm wide`);
   // "a height picture of 1,024 × 1,024 dots that covers 8 × 8 mm of metal"
   assert.deepEqual(rules.grain, { dots: 1024, tile: 8 });
 });

@@ -92,7 +92,7 @@ test('the grain repeats without a seam, round the ring and across it', () => {
   }
 });
 
-/** One line in a picture of 2 mm, 256 dots in square, for some of the places chance puts it: the dots, rows and columns it covers. */
+/** One line in a picture of 2 mm, 256 dots in square, for some of the places chance puts it: the dots, rows and columns it covers, and how far each dot of a line that does not lean is from the middle of the range. */
 function* oneLine(lines, strokes) {
   const small = tuned('brushed', { size: 0.008, strokes: { count: 1, length: [1, 1], spread: 0, ...strokes } });
   small.rules.grain = { dots: 256, tile: 2 };
@@ -102,7 +102,10 @@ function* oneLine(lines, strokes) {
     for (const value of picture) times[value] += 1;
     const empty = times.indexOf(Math.max(...times)); // nearly all of the picture
     const line = [...picture.keys()].filter((k) => picture[k] !== empty);
-    yield { dots: line.length, rows: new Set(line.map((k) => Math.floor(k / 256))), columns: new Set(line.map((k) => k % 256)) };
+    const next = (k) => (k % 256 === 255 ? k - 255 : k + 1); // round the edge of the picture
+    const heights = [];
+    for (let k = line.find((one) => !line.some((other) => next(other) === one)); heights.length < line.length; k = next(k)) heights.push(Math.abs(picture[k] - empty));
+    yield { dots: line.length, rows: new Set(line.map((k) => Math.floor(k / 256))), columns: new Set(line.map((k) => k % 256)), heights };
   }
 }
 
@@ -115,6 +118,18 @@ test('a scratch that reaches the edge of the picture goes on at the other side',
     if (line.columns.has(0) && line.columns.has(255)) crossed += 1;
   }
   assert.ok(crossed >= 10 && crossed <= 30, `${crossed} of 40 lines cross the edge`);
+});
+
+test('a line comes up out of the metal and goes back into it: it has no blunt ends', () => {
+  // Along a line of 128 dots the height goes as 4 s (1 − s) × H, with s from 0 to 1. The mean of its
+  // square is 8/15 H², so in a picture of 65,536 dots one standard deviation is
+  // √(128 × 8/15 / 65,536) H = 0.0323 H, and three of them are 127.5. The first dots, at s = 0.5, 1.5
+  // and 2.5 of 128, then lie 20.5, 61.0 and 100.9 from the middle; the fourth is at the end of the range.
+  for (const { heights } of oneLine(10)) {
+    for (const fromAnEnd of [heights, [...heights].reverse()]) {
+      [20.5, 61, 100.9, 127.5].forEach((expected, k) => near(fromAnEnd[k], expected, 1.1, `dot ${k + 1} of the line:`));
+    }
+  }
 });
 
 test('the lines lean by chance, at most half of the spread to either side', () => {
