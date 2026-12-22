@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadScene } from './helpers/library.js';
-import { createQuality } from '../render/quality.js';
+import { createQuality, viewportOf } from '../render/quality.js';
 
 const settings = loadScene().quality;
 const frames = (quality, count, ms) => Array.from({ length: count }, () => quality.frameTook(ms));
@@ -116,4 +116,19 @@ test('a screen under 1 keeps its own pixel ratio, and a new screen is taken over
   assert.equal(quality.ratio(), 2);
   quality.setMoving(true);
   assert.equal(quality.ratio(), 1.5);
+});
+
+test('the picture is drawn over every pixel of the canvas and no more, whatever the size of the page', () => {
+  // three.js rounds twice: the canvas gets floor(size × ratio) pixels, and the part that is drawn on
+  // round(size × ratio). On the Pixel 6 the page is 1080 / 2.625 = 411.43 px wide: 822.86 pixels, so a
+  // canvas of 822 with a picture of 823. The kept frames, 822 wide, then slip a pixel in the middle.
+  const drawn = (size, ratio) => viewportOf(size, 1, ratio).map((side) => Math.round(side * ratio));
+  assert.deepEqual(drawn(1080 / 2.625, 2), [822, 2]);
+  for (const ratio of [1, 1.125, 1.25, 1.5, 1.75, 2]) {
+    for (let size = 1; size < 2000; size += 7.3) {
+      const [width, height] = viewportOf(size, size / 3, ratio);
+      assert.equal(Math.round(width * ratio), Math.floor(size * ratio), `${size} at ${ratio}`);
+      assert.equal(Math.round(height * ratio), Math.floor((size / 3) * ratio), `${size / 3} at ${ratio}`);
+    }
+  }
 });

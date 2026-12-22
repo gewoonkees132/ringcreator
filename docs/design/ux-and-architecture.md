@@ -46,7 +46,7 @@ In a window lower than 500 px the side-by-side layout is compact: the rail 56 px
 
 ### 3. The steps
 
-Each step has one sentence that says what to do. Its panel (or dock) is mounted once and never moves.
+Each step has one sentence that says what to do; on a phone only Done has room for it (D131). Its panel (or dock) is mounted once and never moves.
 
 #### 3.1 Start
 
@@ -99,7 +99,7 @@ Each step has one sentence that says what to do. Its panel (or dock) is mounted 
 
 - **Blue band** = recommended. **Amber stripes** = allowed, with a warning. **The slider ends** where a ring cannot be made. A typed value beyond an end stays in the field, in red, with the message that says why, while the ring takes the nearest possible value; on leaving the field it becomes that value (D8, D56). The ends at 1.5 and 10.0 mm of width and at 3.0 mm of thickness are *starting values*; the 0.8 mm is D56.
 - **Between two slider steps.** A typed width such as 4.3 mm stays, and the thumb stands on it: the slider's own input has steps of 0.1 mm. A drag snaps to the nearest 0.5 mm, and an arrow key goes to the next 0.5 mm mark in its direction (from 4.3 mm: to 4.5 or to 4.0).
-- **Thickness follows** (D77, D81, D100). Until a thickness is set by hand, every change of shape or width on the shared steps also sets the thickness to the suggestion for that shape and width. Setting a thickness by hand, on this step or for one ring on Each ring, stops that: the thickness stays. Following also stops as soon as ring B has a shape or a width of its own; a fine-tuning of its own counts as a shape of its own. This step's band, stops and suggestion are worked out for ring A; Each ring works them out for the chosen ring. Width never moves by itself. Section 15 lists exactly what switches following on and off.
+- **Thickness follows** (D77, D81, D100). Until a thickness is set by hand, every change of shape or width on the shared steps also sets the thickness to the suggestion for that shape and width. Fine-tuning a shape leaves the thickness as it is (D128). Setting a thickness by hand, on this step or for one ring on Each ring, stops that: the thickness stays. Following also stops as soon as ring B has a shape or a width of its own; a fine-tuning of its own counts as a shape of its own. This step's band, stops and suggestion are worked out for ring A; Each ring works them out for the chosen ring. Width never moves by itself. Section 15 lists exactly what switches following on and off.
 - **The suggestion stays one tap away.** A thickness equal to the suggestion carries the label "suggested", whether it follows or not. Once following has stopped and the thickness differs from the suggestion, one line offers it: "For this shape and width we suggest 1.7 mm. Use 1.7 mm". On this step, using it sets the thickness and switches following back on, unless ring B has a shape, width or thickness of its own. Where the thickness control changes ring A only (3.5), it sets ring A's thickness and following stays off. On Each ring it changes that ring only, and following is off afterwards.
 - **Suggested thickness** *(starting values)*, in mm for width W, rounded to 0.1 (a half rounds up) and kept within 1.5–3.0: flat 1.4 + 0.05 W · court 1.3 + 0.1 W · D-shape 1.2 + 0.1 W · flat court 1.4 + 0.05 W · half-round 0.9 + 0.25 W · knife-edge 1.2 + 0.2 W. The recommended range runs from 1.5 mm to the suggestion plus 0.3 mm, at most 3.0 (court, 4 mm: 1.5–2.0).
 - **Three named stops** under the thickness slider, Slim, Comfortable and Substantial, are the bottom of the recommended range, the suggestion and the top of the range (1.5, 1.7 and 2.0 for a 4 mm court). Where two fall on the same value (the suggestion for a narrow band is 1.5 mm), that stop is shown once, as Comfortable. Slim and Substantial set the thickness by hand. Comfortable does what "Use 1.7 mm" does.
@@ -229,7 +229,7 @@ A4, in the language of the interface. Top: title and "Print at 100 % ("actual si
 | Real size | the Real size button on every step | front and side of each ring, flat and at true size |
 
 - A move between views takes about 0.4 s. With "reduce motion" set, views cross-fade.
-- **Turning.** A drag to the side turns the rings about the vertical axis, the pair as one; the light stays where it is, so the reflections move over the metal. A drag up or down raises or lowers the camera, between 5° and 60° above the floor. Pinch or wheel zooms between 0.6 and 2.5 times. A double tap or double click resets. Arrow keys do the same in steps of 10° when the picture has focus. *(The angles, the zoom limits and the step are starting values.)*
+- **Turning.** A drag to the side turns the rings about the vertical axis, the pair as one; the light stays where it is, so the reflections move over the metal. A drag up or down moves the camera between 5° and 60° above the floor, and the picture follows the hand: pulling it down shows the rings more from above (D130). Pinch or wheel zooms between 0.6 and 2.5 times. A double tap or double click resets. Arrow keys turn and tilt in steps of 10° when the picture has focus; the up arrow raises the camera. *(The angles, the zoom limits and the step are starting values.)*
 - **Cut open.** By the button it stays, from step to step, until the button is pressed again or Real size is switched on. By a shape or size control it returns 1.5 s after release; while fine-tuning is open it stays. While Real size is on, a control does not cut the band open: the true-size view stays and follows the values. The sizes are drawn only in the pose the app sets, nearly square-on to the cut; turning hides them.
 - **Idle motion.** On Start and Done only, after 6 s of rest, the pair sways 8° each way, once in 12 s *(starting values)*. It stops at any touch, after 60 s, in a hidden tab, and never runs with "reduce motion".
 - **Light and material.** Tone mapping Khronos PBR Neutral (D49). A light tent built in code (D50): warm for yellow and rose gold, neutral for white gold, platinum and silver. Two soft shadows under each ring. The canvas is transparent over the page backdrop. Polished has roughness 0.07 and matte 0.34 *(starting values)*.
@@ -746,7 +746,7 @@ In the warm tent the dome below the horizon and the three dark parts are tinted 
 | View | Rings | Camera |
 |---|---|---|
 | The pair | ring A at the left turned 34° about the vertical axis, ring B turned −34°, so they face each other; 2.4 mm between them (1.6 mm on a phone) | an angle of view of 20°, 13° above the horizon, straight in front; margin 1.2 (1.1 on a phone) |
-| Each ring | the chosen ring turned 34°; the other about 80 mm behind it and 30 mm to the left, where it shows at about half the size | as the pair, aimed at the chosen ring |
+| Each ring | the chosen ring turned 34°; the other about 80 mm behind it and 30 mm to the left, where it shows at about two thirds of the size | as the pair, at the distance at which both rings fit (D129) |
 | Cut open | half of the ring kept, the cut faces at the top and the bottom | an angle of view of 2° (as good as parallel), 78° round to the side and 8° up, aimed at the cut face at the top; the band's width takes 36 % of the stage's width (44 % on a phone) |
 | Real size and the sheet | one ring, from the front and from the side | parallel, level with the ring; on screen at 1 : 1, on the sheet at the scale of 3.6 |
 | Shape card | the standard shape at 5 mm wide and its suggested thickness, cut open | an angle of view of 20°, 74° round and 14° up; the picture is twice the band's width across |
@@ -914,7 +914,7 @@ Build order:
 
 ### 23. Decisions
 
-Decisions D40–D83, D96 and D97 are the owner's answers in the interview (the question number is in brackets). D84–D95 came out of the design sections, and D98–D103 out of the check of this document; they have no question number. D104 and D105 are the owner's answers to questions of the M1 build, which numbers its questions from Q50. D106–D123 are the owner's answers in the design session of M2, on 22 December 2026 (Q59–Q82 and Q87–Q94); D124–D127 came out of its design sections, which the owner approved as a whole. The questions Q51, Q52 and Q54–Q58 of the M1 build are still open. They are in the Handover of `docs/build-plan.md`, and their answers get the next free numbers.
+Decisions D40–D83, D96 and D97 are the owner's answers in the interview (the question number is in brackets). D84–D95 came out of the design sections, and D98–D103 out of the check of this document; they have no question number. D104 and D105 are the owner's answers to questions of the M1 build, which numbers its questions from Q50. D106–D123 are the owner's answers in the design session of M2, on 22 December 2026 (Q59–Q82 and Q87–Q94); D124–D127 came out of its design sections, which the owner approved as a whole. D128–D131 are the owner's answers at the review of M1, also on 22 December 2026 (Q51, Q52, Q57 and Q58). The questions Q54–Q56 of the M1 build are still open. They are in the Handover of `docs/build-plan.md`, and their answers get the next free numbers.
 
 | No. | Decision | Changes or adds to |
 |---|---|---|
@@ -1006,6 +1006,10 @@ Decisions D40–D83, D96 and D97 are the owner's answers in the interview (the q
 | D125 | Nothing stands above the plain band: every detail is cut into it. | – |
 | D126 | Version 2 of the design document: `edges`, `middle` and `surface` in place of `finish` and `details`, each with its own operation. The document holds the wish, and the core works out what fits. | D25; adds to D24 |
 | D127 | The download limits rise to 215 KB for the app's code and 35 KB for data and styles. | D105 |
+| D128 [Q51] | Fine-tuning a shape leaves the thickness as it is, also while the thickness follows. | D77, D81, D100 |
+| D129 [Q52] | On Each ring both rings are whole in the picture: the chosen one in front, right of and below the middle; the other behind it. | adds to D17 |
+| D130 [Q57] | When the rings are dragged up or down, the picture follows the hand. | – |
+| D131 [Q58] | On a phone the sentence that says what to do is left out on every step but Done. | – |
 
 ### 24. Changes to the brief
 
@@ -1033,6 +1037,7 @@ M2 changes these entries once more:
 
 | In the brief | What changes | By |
 |---|---|---|
+| What it is, D2 | one STL file per ring in M1, three from M2 | D117 |
 | D6 | Details is no step of its own but a row under Metal, and the finish is chosen there; five of the eight starting designs carry a detail | D107, D119, D120 |
 | D9 | details can differ per ring, as one property | D119 |
 | D10 | the test rings come with a check ring | D121 |

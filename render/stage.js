@@ -17,7 +17,7 @@ import { createCutFaces } from './cutface.js';
 import { listenToGestures } from './gestures.js';
 import { createMaterials } from './materials.js';
 import { printPictures } from './print.js';
-import { createQuality } from './quality.js';
+import { createQuality, viewportOf } from './quality.js';
 import { createRig } from './rig.js';
 import { createShadows } from './shadows.js';
 import { bakeTents } from './tent.js';
@@ -214,6 +214,12 @@ export function createStage({ canvas, library, scene, meshes, light = null }) {
     if (width <= 0 || height <= 0) return;
     renderer.setPixelRatio(quality.ratio());
     renderer.setSize(width, height, false);
+    useWholeCanvas();
+  }
+
+  /** Drawing covers the canvas again: a new size, or a small picture in its corner, changed that. */
+  function useWholeCanvas() {
+    renderer.setViewport(0, 0, ...viewportOf(width, height, renderer.getPixelRatio()));
   }
 
   // ── Frames ────────────────────────────────────────────────────────────────
@@ -364,7 +370,7 @@ export function createStage({ canvas, library, scene, meshes, light = null }) {
     }
     lens.clearViewOffset();
     renderer.setScissorTest(false);
-    renderer.setViewport(0, 0, width, height);
+    useWholeCanvas();
     pictureRig.group.visible = false;
     rig.group.visible = true;
     cutFaces.scale(...ownLines);

@@ -2,6 +2,7 @@
 // for the review on the owner's phone. It is loaded for that address only, and shows on the
 // page: nothing is sent anywhere.
 
+import { formatNumber } from '../core/describe.js';
 import { el, setText } from './dom.js';
 
 const LEAST = 300; // milliseconds: a shorter drag says nothing about its speed
@@ -19,12 +20,12 @@ export function createSpeed({ words }) {
   const element = el('table.speed', {}, el('tbody', {}, ...rows.map((row) => row.element)));
   const found = {}; // a row → the numbers of its line
   let live = false; // the 3D has taken over
-  const seconds = (ms) => (ms / 1000).toFixed(2);
+  const inWords = ({ ms, ...numbers }) => (ms === undefined ? numbers : { time: formatNumber(ms / 1000, 2, words.all) });
 
   function show() {
     for (const { id, name, value } of rows) {
       setText(name, words.t(`speed.${id}`));
-      setText(value, found[id] ? words.t(`speed.${id}.value`, found[id]) : '–');
+      setText(value, found[id] ? words.t(`speed.${id}.value`, inWords(found[id])) : '–');
     }
   }
   const set = (id, numbers) => {
@@ -38,7 +39,7 @@ export function createSpeed({ words }) {
     new PerformanceObserver((list) => list.getEntries().forEach(take)).observe({ type, buffered: true });
     return true;
   };
-  observe('paint', (entry) => { if (entry.name === 'first-contentful-paint') set('picture', { time: seconds(entry.startTime) }); });
+  observe('paint', (entry) => { if (entry.name === 'first-contentful-paint') set('picture', { ms: entry.startTime }); });
   const longest = { start: 0, after: 0 };
   const task = (ms) => (ms > 0 ? String(Math.round(ms)) : `< ${LONG}`);
   const tell = () => set('task', { start: task(longest.start), after: task(longest.after) });
@@ -82,11 +83,11 @@ export function createSpeed({ words }) {
     /** The words changed. */
     update: show,
     /** The page answers to a press. */
-    controls: () => requestAnimationFrame((now) => set('controls', { time: seconds(now) })),
+    controls: () => requestAnimationFrame((now) => set('controls', { ms: now })),
     /** The live picture is there. */
     live() {
       live = true;
-      set('live', { time: seconds(performance.now()) });
+      set('live', { ms: performance.now() });
     },
     /**
      * The worker's client, watched: how long until a changed ring is on the screen, and how
@@ -106,7 +107,7 @@ export function createSpeed({ words }) {
       async stl(ring) {
         const asked = performance.now();
         const bytes = await client.stl(ring);
-        set('file', { time: seconds(performance.now() - asked) });
+        set('file', { ms: performance.now() - asked });
         return bytes;
       },
     }),

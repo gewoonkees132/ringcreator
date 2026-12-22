@@ -134,8 +134,7 @@ test('section 17: camera and views', () => {
     turn: 34, gap: { laptop: 2.4, phone: 1.6 }, fieldOfView: 20, elevation: 13, margin: { laptop: 1.2, phone: 1.1 },
   });
   // Each ring: the chosen ring turned 34°; the other about 80 mm behind it and 30 mm to the left.
-  // "As the pair, aimed at the chosen ring": `shows` is 'chosen'. With 'both' the camera fits both rings (Q52).
-  assert.deepEqual(views.each, { turn: 34, behind: 80, left: 30, shows: 'chosen' });
+  assert.deepEqual(views.each, { turn: 34, behind: 80, left: 30 });
   // Cut open: 2°, 78° round to the side and 8° up; the band's width takes 36 % of the stage (44 %).
   // "Half of the ring kept, the cut faces at the top and the bottom": from a quarter to three quarters of the circle.
   assert.deepEqual(views.cut, { keep: [0.25, 0.75], fieldOfView: 2, round: 78, up: 8, bandShare: { laptop: 0.36, phone: 0.44 } });

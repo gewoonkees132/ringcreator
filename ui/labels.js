@@ -12,8 +12,20 @@ const BESIDE = 8; // pixels between a ring and the label at its left
 const ROUND = Array.from({ length: 24 }, (_, k) => k / 24);
 const FOOT = Array.from({ length: 9 }, (_, k) => 0.65 + 0.025 * k); // the part of the circle that stands lowest
 
-/** @param {{model: object}} options ui/model.js */
-export function createLabels({ model }) {
+/**
+ * Where a label starts, from the left, so that it keeps clear of the buttons on the stage of
+ * a phone: those stand at the right, so it moves to the left, as far as the edge.
+ * @param {{left: number, top: number, width: number, height: number}} label where it would lie under its ring
+ * @param {{left: number, top: number, right: number, bottom: number}} buttons
+ */
+export function clearOf({ left, top, width, height }, buttons) {
+  const beside = left + width + EDGE <= buttons.left || left >= buttons.right + EDGE;
+  if (beside || top + height <= buttons.top || top >= buttons.bottom) return left;
+  return Math.max(EDGE, buttons.left - EDGE - width);
+}
+
+/** @param {{model: object, tools: Element}} options ui/model.js, and the buttons on the stage */
+export function createLabels({ model, tools }) {
   const { words, stage } = model;
   const labels = [0, 1].map((index) => el('span.ring-label', { on: { click: () => model.setFront(index) } }));
   const element = el('div.ring-labels', { 'aria-hidden': 'true' }, ...labels);
@@ -29,7 +41,13 @@ export function createLabels({ model }) {
     const half = label.offsetWidth / 2 + EDGE;
     const x = Math.max(half, Math.min(box.width - half, lowest.x));
     const y = Math.max(EDGE, Math.min(box.height - label.offsetHeight - EDGE, lowest.y + UNDER));
-    label.style.transform = `translate(${Math.round(x - label.offsetWidth / 2)}px, ${Math.round(y)}px)`;
+    const under = { left: x - label.offsetWidth / 2, top: y, width: label.offsetWidth, height: label.offsetHeight };
+    const taken = tools.getBoundingClientRect();
+    const buttons = { left: taken.left - box.left, top: taken.top - box.top, right: taken.right - box.left, bottom: taken.bottom - box.top };
+    const left = clearOf(under, buttons);
+    // A name too long for the space beside the buttons is cut short.
+    if (left !== under.left) label.style.maxWidth = `${Math.round(buttons.left - 2 * EDGE)}px`;
+    label.style.transform = `translate(${Math.round(left)}px, ${Math.round(y)}px)`;
   }
 
   /**

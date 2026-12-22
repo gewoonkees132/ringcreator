@@ -294,7 +294,7 @@ function pairShot(placed, margin, aspect, scene) {
   return { figures: placed.rings.map((ring, index) => figureOf(ring, index)), aim: aimOf(fitted, view), frame: fitted.frame };
 }
 
-/** The chosen ring in front, the other behind it and to the left; the camera as the pair's, aimed at the chosen ring. */
+/** The chosen ring in front, the other behind it and to the left, both whole in the picture. */
 function eachShot(rings, front, layout, aspect, scene, library) {
   const pair = scene.views.pair;
   const view = scene.views.each;
@@ -305,30 +305,18 @@ function eachShot(rings, front, layout, aspect, scene, library) {
     const position = index === front ? [0, reach.outer, 0] : [-view.left, reach.outer, -view.behind];
     return { position, turn, ...reach, patches: patchesOf(reach.outer, ring.width, scene.shadows) };
   });
-  if (view.shows === 'both') {
-    // Both rings in the picture: the camera of the pair, at the distance at which both fit.
-    const boxes = placed.map((ring) => {
-      const own = emptyBox();
-      growByRing(own, ring);
-      return own;
-    });
-    const fitted = fitCameraToBoxes(boxes, placed[front].position, { fieldOfView: pair.fieldOfView, elevation: pair.elevation, margin: pair.margin[layout], aspect });
-    return {
-      figures: placed.map((ring, index) => figureOf(ring, index)),
-      aim: { kind: 'perspective', target: fitted.target, round: 0, up: pair.elevation, fieldOfView: pair.fieldOfView, reach: fitted.reach, radius: fitted.radius },
-      frame: fitted.frame,
-    };
-  }
-  const box = emptyBox();
-  growByRing(box, placed[front]);
-  const fitted = fitCamera(box, { fieldOfView: pair.fieldOfView, elevation: pair.elevation, margin: pair.margin[layout], aspect });
-  // Near and far hold the other ring too.
-  const all = emptyBox();
-  for (const ring of placed) growByRing(all, ring);
-  const radius = Math.max(...[0, 1].flatMap((end) => [0, 1].flatMap((side) => [0, 1].map((depth) => Math.hypot(
-    (end ? all.max[0] : all.min[0]) - fitted.target[0], (side ? all.max[1] : all.min[1]) - fitted.target[1], (depth ? all.max[2] : all.min[2]) - fitted.target[2],
-  )))));
-  return { figures: placed.map((ring, index) => figureOf(ring, index)), aim: { ...aimOf(fitted, pair), radius }, frame: fitted.frame };
+  // The camera of the pair, at the distance at which both rings fit (D129).
+  const boxes = placed.map((ring) => {
+    const own = emptyBox();
+    growByRing(own, ring);
+    return own;
+  });
+  const fitted = fitCameraToBoxes(boxes, placed[front].position, { fieldOfView: pair.fieldOfView, elevation: pair.elevation, margin: pair.margin[layout], aspect });
+  return {
+    figures: placed.map((ring, index) => figureOf(ring, index)),
+    aim: { kind: 'perspective', target: fitted.target, round: 0, up: pair.elevation, fieldOfView: pair.fieldOfView, reach: fitted.reach, radius: fitted.radius },
+    frame: fitted.frame,
+  };
 }
 
 /**

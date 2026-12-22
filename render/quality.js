@@ -58,3 +58,11 @@ export function createQuality(settings, devicePixelRatio) {
     },
   };
 }
+
+/**
+ * The width and height to hand to three.js as the part of the canvas that is drawn on, so
+ * that it is the whole canvas to the pixel. three.js gives the canvas floor(size × ratio)
+ * pixels and draws on round(size × ratio) of them: on a page 411.43 px wide those differ
+ * by one, and the blended picture then slips a pixel halfway.
+ */
+export const viewportOf = (width, height, ratio) => [width, height].map((side) => Math.floor(side * ratio) / ratio);

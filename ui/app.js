@@ -69,7 +69,7 @@ export function createApp({ canvas, library, words, store, persist, stage, price
   const frame = createFrame({
     model, canvas, steps, ways, share, no3d: createNo3d({ model, share }), say: announcer.say, noticeTime: library.rules.interface.noticeTime * 1000,
   });
-  frame.picture.append(createDrawing({ model, tools: frame.tools }).element, createLabels({ model }).element);
+  frame.picture.append(createDrawing({ model, tools: frame.tools }).element, createLabels({ model, tools: frame.tools }).element);
   frame.stage.append(createRealSize({ model, ways }).element);
   const shipped = document.querySelector('.first-still');
   for (const element of document.querySelectorAll('body > .first')) element.remove();

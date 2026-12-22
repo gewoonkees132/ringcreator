@@ -239,7 +239,7 @@ test('the frame of a fitted camera is what the box times the margin takes of the
   }
 });
 
-test('each ring: the chosen ring turned 34° in the middle, the other 80 mm behind it and 30 mm to the left', () => {
+test('each ring: the chosen ring turned 34° in front, the other 80 mm behind it and 30 mm to the left', () => {
   for (const front of [0, 1]) {
     const shot = composeView('each', { rings: softPair, front, layout: 'laptop', aspect: 1 }, scene, library);
     const chosen = shot.figures.find((figure) => figure.ring === front);
@@ -249,26 +249,26 @@ test('each ring: the chosen ring turned 34° in the middle, the other 80 mm behi
     near(chosen.turn, 34 * RAD, 1e-12);
     near(other.turn, 34 * RAD, 1e-12);
     assert.ok(chosen.patches && other.patches, 'both stand on their shadows');
-    // "As the pair, aimed at the chosen ring": 20°, 13° up, straight in front.
+    // "As the pair": 20°, 13° up, straight in front.
     assert.equal(shot.aim.fieldOfView, 20);
     assert.equal(shot.aim.up, 13);
     assert.equal(shot.aim.round, 0);
-    near(shot.aim.target[0], 0, 1e-9, 'aimed at the chosen ring');
-    near(shot.aim.target[1], outerOf(softPair[front]), 1e-9);
-    // The camera is that of the chosen ring alone.
-    const alone = composeView('pair', { rings: [softPair[front]], layout: 'laptop', aspect: 1 }, scene, library);
-    near(shot.aim.reach, alone.aim.reach, 1e-9);
+    // D129: the chosen ring stands right of and below the middle, the other left of and above it.
+    const [x, y] = seen(chosen.position, shot.aim, 1);
+    const [otherX, otherY] = seen(other.position, shot.aim, 1);
+    assert.ok(x > 0 && y < 0, `the chosen ring at ${x}, ${y}`);
+    assert.ok(otherX < 0 && otherY > 0, `the other ring at ${otherX}, ${otherY}`);
   }
 });
 
-test('each ring: the other ring shows at about half the size, and lies between near and far', () => {
+test('each ring: the other ring shows at about two thirds of the size, and lies between near and far', () => {
   for (const [layout, aspect] of [['laptop', 1], ['phone', 0.9]]) {
     const shot = composeView('each', { rings: classicPair, front: 1, layout, aspect }, scene, library);
     const camera = cameraOf(shot.aim);
     const depth = (figure) => seen(figure.position, shot.aim, aspect)[2];
     const [other, chosen] = shot.figures;
     const share = depth(chosen) / depth(other);
-    assert.ok(share > 0.4 && share < 0.6, `${layout}: the other ring shows at ${share} of the size`);
+    assert.ok(share > 0.57 && share < 0.77, `${layout}: the other ring shows at ${share} of the size`);
     assert.ok(depth(other) + outerOf(classicPair[0]) < camera.far && depth(chosen) - outerOf(classicPair[1]) > camera.near);
   }
 });
@@ -497,11 +497,10 @@ test('the idle sway: 8° each way, once in 12 s, over after 60 s', () => {
   assert.equal(swayAt(75, idle), null);
 });
 
-test('each ring with both rings in the picture: both fit, evenly round the middle, and one side touches', () => {
-  const both = { ...scene, views: { ...scene.views, each: { ...scene.views.each, shows: 'both' } } };
+test('each ring: both rings fit, evenly round the middle, and one side touches', () => {
   for (const [layout, aspect, margin] of [['laptop', 1, 1.2], ['laptop', 1.6, 1.2], ['phone', 0.9, 1.1]]) {
     for (const front of [0, 1]) {
-      const shot = composeView('each', { rings: softPair, front, layout, aspect }, both, library);
+      const shot = composeView('each', { rings: softPair, front, layout, aspect }, scene, library);
       // The rings stand where the document puts them.
       assert.deepEqual(shot.figures[front].position, [0, outerOf(softPair[front]), 0]);
       assert.deepEqual(shot.figures[1 - front].position, [-30, outerOf(softPair[1 - front]), -80]);
@@ -532,10 +531,6 @@ test('each ring with both rings in the picture: both fit, evenly round the middl
       // The target is as deep as the chosen ring: zooming and turning happen about it.
       const depth = (point) => seen(point, shot.aim, aspect)[2];
       near(depth(shot.aim.target), depth(shot.figures[front].position), 1e-6);
-      const share = depth(shot.figures[front].position) / depth(shot.figures[1 - front].position);
-      // The camera stands further back than for the chosen ring alone, so the other ring shows
-      // larger than the half of the document's own camera, and still clearly smaller.
-      assert.ok(share > 0.4 && share < 0.75, `${layout}: the other ring shows at ${share} of the size`);
     }
   }
 });
