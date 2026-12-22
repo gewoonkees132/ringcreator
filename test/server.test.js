@@ -1,13 +1,12 @@
 // The Cloudflare Worker and its settings (design document, section 19, and D104): the files,
-// the prices route, the adapter for gold-api.com and the checks a new set of prices has to
-// pass. Nothing here uses the network: test/fixtures/gold-api/ holds the provider's four
+// the prices route, the adapter for gold-api.com and what happens to a new set of
+// prices. Nothing here uses the network: test/fixtures/gold-api/ holds the provider's four
 // answers as they came in on 21 December 2026, and a stand-in for fetch hands them out.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { cleanPrices } from '../core/price.js';
-import { judge } from '../server/bounds.js';
 import { createPriceRoute } from '../server/prices.js';
 import { fetchPrices } from '../server/provider-goldapi.js';
 import worker from '../server/worker.js';
@@ -148,55 +147,10 @@ test('one answer that is not right, and there is no set at all', async () => {
   }
 });
 
-// ── The checks ──────────────────────────────────────────────────────────────
-
-// Round numbers, so that the bounds can be read off.
-const set = (au, ag = 1, pt = 40, pd = 30) => ({ version: 1, date: '2026-12-21T06:10:00Z', currency: 'EUR', perGram: { au, ag, pt, pd }, source: 'x' });
-const bundled = set(100);
-
-test('a price must lie between 0.25 and 4 times the bundled one', () => {
-  const first = (next) => judge(next, { bundled, accepted: null, aside: null });
-  assert.equal(first(set(100)), 'accept');
-  assert.equal(first(set(25)), 'accept');
-  assert.equal(first(set(400)), 'accept');
-  assert.equal(first(set(24.9)), 'refuse');
-  assert.equal(first(set(401)), 'refuse');
-  // Ounces mistaken for grams: 31 times too high.
-  assert.equal(first(set(3110)), 'refuse');
-  // One wrong price refuses the whole set.
-  assert.equal(first(set(100, 1, 40, 121)), 'refuse');
-  assert.equal(first(set(100, 0)), 'refuse');
-  assert.equal(first(set(NaN)), 'refuse');
-});
-
-test('and within 20 % of the last accepted one; else the set is kept aside', () => {
-  const next = (price, accepted = set(100)) => judge(price, { bundled, accepted, aside: null });
-  assert.equal(next(set(120)), 'accept');
-  assert.equal(next(set(80)), 'accept');
-  assert.equal(next(set(121)), 'aside');
-  assert.equal(next(set(79)), 'aside');
-  // One metal is enough: silver from 1 to 1.3.
-  assert.equal(next(set(100, 1.3)), 'aside');
-  // The last accepted price counts, not the bundled one: 200 is twice the bundled price.
-  assert.equal(next(set(210), set(200)), 'accept');
-  // Out of the first bounds is never kept aside.
-  assert.equal(next(set(500)), 'refuse');
-});
-
-test('a jump is accepted when the next run finds it again, within 5 % of the set kept aside', () => {
-  const again = (price) => judge(price, { bundled, accepted: set(100), aside: set(150) });
-  assert.equal(again(set(150)), 'accept');
-  assert.equal(again(set(157.5)), 'accept'); // 150 × 1.05
-  assert.equal(again(set(142.5)), 'accept'); // 150 × 0.95
-  assert.equal(again(set(158)), 'aside');
-  assert.equal(again(set(142)), 'aside');
-  // Back near the last accepted price: the jump was a mistake.
-  assert.equal(again(set(105)), 'accept');
-  // Every metal has to come back, not the one that jumped alone.
-  assert.equal(again(set(150, 1.3)), 'aside');
-});
-
 // ── The route and the store ─────────────────────────────────────────────────
+
+// A set with round numbers.
+const set = (au, ag = 1, pt = 40, pd = 30) => ({ version: 1, date: '2026-12-21T06:10:00Z', currency: 'EUR', perGram: { au, ag, pt, pd }, source: 'x' });
 
 /** Stands in for Workers KV. `broken` names the calls that fail. */
 function fakeStore(data = {}, { broken = [] } = {}) {
@@ -253,8 +207,7 @@ test('with an empty store and no provider it answers 503, and leaves the provide
 });
 
 test('a store that cannot be read is not an empty one: 503, and the provider is not asked', async () => {
-  // Section 19: the Worker fetches "with an empty store", and a set has to lie within 20 % of
-  // the last accepted one, which is not known here. The app has its own prices meanwhile.
+  // Section 19: the Worker fetches "with an empty store". The app has its own prices meanwhile.
   const { asked, route } = routeWith();
   const answer = await ask(route, fakeStore({ accepted: set(100) }, { broken: ['get'] }));
   assert.equal(answer.status, 503);
@@ -262,7 +215,7 @@ test('a store that cannot be read is not an empty one: 503, and the provider is 
 });
 
 test('a timed run that cannot read the last accepted set changes nothing', async () => {
-  // Gold went from 80 to 108.914, 36 % more: without the last accepted set nobody would know.
+  // Without the last set nobody can tell which of the two is newer.
   const store = fakeStore({ accepted: set(80, 1.2, 40, 28) }, { broken: ['get'] });
   await assert.rejects(routeWith().route.refresh({ PRICES: store }));
   assert.equal(kept(store, 'accepted').perGram.au, 80);
@@ -311,24 +264,16 @@ test('the route only reads', async () => {
   }
 });
 
-test('the timed run keeps a sane set, and drops what was kept aside', async () => {
-  const store = fakeStore({ accepted: set(100, 1.2, 40, 28), aside: set(150) });
+test('the timed run keeps what the provider says, however far a price has moved', async () => {
+  // D135. The recorded price of gold is 108.914 a gram: 36 % above 80, and it counts at once.
+  const store = fakeStore({ accepted: set(80, 1.2, 40, 28) });
   await routeWith().route.refresh({ PRICES: store });
   assert.equal(kept(store, 'accepted').perGram.au, 108.914);
-  assert.equal(store.map.has('aside'), false);
-});
-
-test('a jump waits for the next run: the answer stays, and the second run accepts it', async () => {
-  // Gold went from 80 to 108.914: 36 % more.
-  const store = fakeStore({ accepted: set(80, 1.2, 40, 28) });
-  const { route } = routeWith();
-  await route.refresh({ PRICES: store });
-  assert.equal(kept(store, 'accepted').perGram.au, 80);
-  assert.equal(kept(store, 'aside').perGram.au, 108.914);
-  assert.equal((await (await ask(route, store)).json()).perGram.au, 80);
-  await route.refresh({ PRICES: store });
-  assert.equal(kept(store, 'accepted').perGram.au, 108.914);
-  assert.equal(store.map.has('aside'), false);
+  assert.equal((await (await ask(routeWith().route, store)).json()).perGram.au, 108.914);
+  // €100,000 an ounce is 100000 / 31.1034768 = €3,215.075 a gram.
+  await routeWith({ XAU: { price: 100000 } }).route.refresh({ PRICES: store });
+  assert.equal(kept(store, 'accepted').perGram.au, 3215.075);
+  assert.deepEqual([...store.map.keys()], ['accepted']);
 });
 
 test('an accepted set is never replaced by an older one', async () => {
@@ -340,20 +285,16 @@ test('an accepted set is never replaced by an older one', async () => {
   assert.deepEqual([...store.map.keys()], ['accepted']);
 });
 
-test('a timed run that cannot keep its prices fails, and leaves what was kept aside', async () => {
-  // The run before kept the jump from 80 to 108.914 aside; this one confirms it.
-  const aside = set(108.914, 1.267, 39.876, 27.538);
-  const store = fakeStore({ accepted: set(80, 1.2, 40, 28), aside }, { broken: ['put'] });
+test('a timed run that cannot keep its prices fails, and leaves the last set', async () => {
+  const store = fakeStore({ accepted: set(80, 1.2, 40, 28) }, { broken: ['put'] });
   await assert.rejects(routeWith().route.refresh({ PRICES: store }));
   assert.equal(kept(store, 'accepted').perGram.au, 80);
-  assert.deepEqual(kept(store, 'aside'), aside);
 });
 
-test('a run that fails, or brings nonsense, leaves the last accepted set where it is', async () => {
+test('a run that fails, or brings no usable price, leaves the last accepted set where it is', async () => {
   const store = fakeStore({ accepted: set(100) });
   await assert.rejects(routeWith({ XPD: new Response('', { status: 500 }) }).route.refresh({ PRICES: store }));
-  // The price of an ounce of a metal that costs 31 times as much as it should: out of bounds.
-  await assert.rejects(routeWith({ XAU: { price: 3387.6 * 31.1 } }).route.refresh({ PRICES: store }));
+  await assert.rejects(routeWith({ XAU: { price: 0 } }).route.refresh({ PRICES: store }));
   assert.deepEqual([...store.map.keys()], ['accepted']);
   assert.equal(kept(store, 'accepted').perGram.au, 100);
 });

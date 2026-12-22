@@ -1,10 +1,8 @@
 // GET /api/prices, and the run that refreshes the prices twice a day (design document,
-// section 19). Workers KV, bound as PRICES, holds two sets: `accepted`, the one the app gets,
-// and `aside`, a jump that waits for the next run to confirm it.
+// section 19). Workers KV, bound as PRICES, holds one set, `accepted`: the last the provider
+// gave. What it says counts, however far a price has moved (D135).
 
 import { cleanPrices } from '../core/price.js';
-import bundled from '../library/prices.json' with { type: 'json' };
-import { judge } from './bounds.js';
 import { fetchPrices } from './provider-goldapi.js';
 
 const REST = 60_000; // milliseconds between two times that visitors make the Worker ask the provider
@@ -28,22 +26,15 @@ export function createPriceRoute({ fetchUrl = (...values) => fetch(...values), n
   let found = null; // what a visitor's request last got from the provider
 
   /**
-   * The timed run: fetches the four prices and keeps them when they are sane.
-   * @throws when the provider or the store failed, or the prices are impossible: Cloudflare then
-   *   lists the run as failed, and what was kept stays as it is
+   * The timed run: fetches the four prices and keeps them.
+   * @throws when the provider or the store failed, or an answer holds no usable price: Cloudflare
+   *   then lists the run as failed, and what was kept stays as it is
    */
   async function refresh({ PRICES: store }) {
-    const [accepted, aside] = await Promise.all([load(store, 'accepted'), load(store, 'aside')]);
+    const accepted = await load(store, 'accepted');
     const next = await fetchPrices({ fetchUrl, now: now() });
-    const verdict = judge(next, { bundled, accepted, aside });
-    if (verdict === 'refuse') throw new Error('The new prices are out of bounds');
     if (accepted !== null && next.date < accepted.date) return; // nothing new
-    if (verdict === 'aside') {
-      await store.put('aside', JSON.stringify(next));
-      return;
-    }
     await store.put('accepted', JSON.stringify(next));
-    if (aside !== null) await store.delete('aside');
   }
 
   /**
@@ -55,7 +46,6 @@ export function createPriceRoute({ fetchUrl = (...values) => fetch(...values), n
     restUntil = now() + REST;
     found = null;
     const next = await fetchPrices({ fetchUrl, now: now() });
-    if (judge(next, { bundled, accepted: null, aside: null }) !== 'accept') return null;
     found = next;
     // Where they cannot be kept, the prices are good all the same.
     await store.put('accepted', JSON.stringify(next)).catch(() => {});
