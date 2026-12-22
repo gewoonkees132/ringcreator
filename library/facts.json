@@ -1,0 +1,19 @@
+[
+  { "id": "shape.court", "source": ["foundation 2.3"], "link": null },
+  { "id": "width", "source": ["m2-conventional 1"], "link": null },
+  { "id": "metal.gold-yellow-14k", "source": ["foundation 7.1", "m2-details 2"], "link": null },
+  { "id": "metal.gold-yellow-18k", "source": ["foundation 7.1", "m2-details 2"], "link": null },
+  { "id": "metal.gold-white", "source": ["foundation 7.5"], "link": null },
+  { "id": "metal.platinum", "source": ["foundation 7.5"], "link": null },
+  { "id": "edges.beads", "source": ["foundation 5.3", "m2-details 4"], "link": null },
+  { "id": "edges.step", "source": ["m2-conventional 1"], "link": null },
+  { "id": "middle.groove", "source": ["m2-details 3"], "link": null },
+  { "id": "middle.grooves", "source": ["m2-details 3"], "link": null },
+  { "id": "surface.polished", "source": ["m2-conventional 1", "foundation 7.5"], "link": null },
+  { "id": "surface.matte", "source": ["foundation 7.5", "m2-details 4"], "link": null },
+  { "id": "surface.brushed", "source": ["m2-details 4"], "link": null },
+  { "id": "surface.ice-matte", "source": ["m2-details 3"], "link": null },
+  { "id": "surface.sandblasted", "source": ["m2-details 4"], "link": null },
+  { "id": "surface.hammered", "source": ["m2-details 4"], "link": null },
+  { "id": "surface.sparkle", "source": ["m2-details 3", "m2-details 4"], "link": null }
+]

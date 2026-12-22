@@ -5,6 +5,8 @@
 //   metals       per metal: family, karat, fineness, density, counted shares, colour, tent, notes
 //   details      per place (edges, middle, surface): the choices, each with its settings and figures
 //   finishes     per surface of details.json how it looks: roughness, light along its lines, grain
+//   facts        what the info button can tell of: per choice the source in docs/research/, and a
+//                place for a link that is empty for now; the sentence is `<id>.fact` in i18n/
 //   designs      { default, designs }: the starting designs
 //   tags         the Look and Feel chips, in order
 //   rules        limits, what fits on which band, recommended bands, thresholds, rounding
@@ -18,6 +20,7 @@ export const LIBRARY_FILES = {
   metals: 'metals.json',
   details: 'details.json',
   finishes: 'finishes.json',
+  facts: 'facts.json',
   designs: 'designs.json',
   tags: 'tags.json',
   rules: 'rules.json',

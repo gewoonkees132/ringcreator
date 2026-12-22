@@ -6,7 +6,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { loadLibrary } from './helpers/library.js';
 import { firstDesign, normaliseDesign } from '../core/design.js';
 import { applyOperation } from '../core/ops.js';
@@ -16,7 +16,7 @@ import {
 } from '../core/library.js';
 
 const library = loadLibrary();
-const { profiles, metals, details, finishes, designs, tags, rules, sizes, priceConfig, prices } = library;
+const { profiles, metals, details, finishes, facts, designs, tags, rules, sizes, priceConfig, prices } = library;
 
 const isNumber = (v) => typeof v === 'number' && Number.isFinite(v);
 const unique = (list) => new Set(list).size === list.length;
@@ -145,6 +145,24 @@ test('every surface has a look that can be drawn', () => {
     const { count, length: [shortest, longest], spread } = grain.strokes;
     assert.ok(count > 0 && shortest > 0 && shortest <= longest && longest <= rules.grain.tile, `${id}: strokes`);
     assert.ok(spread >= 0 && spread <= 180, `${id}: spread`);
+  }
+});
+
+test('every fact is about something in the library, names its source in the research, and has an empty place for a link', () => {
+  const about = ['width', ...profiles.map(({ id }) => `shape.${id}`), ...metals.flatMap(({ id, family }) => [`metal.${id}`, `metal.${family}`]),
+    ...PLACES.flatMap((place) => details[place].map(({ id }) => `${place}.${id}`))];
+  assert.ok(unique(facts.map(({ id }) => id)), 'at most one fact beside a choice');
+  for (const fact of facts) {
+    assert.deepEqual(Object.keys(fact), ['id', 'source', 'link'], fact.id);
+    assert.ok(about.includes(fact.id), `${fact.id} is nothing in the library`);
+    assert.equal(fact.link, null, `${fact.id}: links come later (D111)`);
+    assert.ok(fact.source.length > 0, `${fact.id} names no source`);
+    for (const source of fact.source) {
+      // "foundation 2.3" is the section 2.3 of docs/research/foundation.md.
+      const [file, section] = source.split(' ');
+      const headings = readFileSync(new URL(`../docs/research/${file}.md`, import.meta.url), 'utf8').match(/^##+ [0-9.]+/gm).map((heading) => heading.replace(/^#+ |\.$/g, ''));
+      assert.ok(headings.includes(section), `${fact.id}: there is no section ${source}`);
+    }
   }
 });
 
@@ -438,6 +456,31 @@ test('section 27: the seven surfaces and what can be set on them', () => {
   });
   // "A switch [Between the edges | All of the outside]", on every surface but polished.
   for (const { id, where } of details.surface.slice(1)) assert.deepEqual(where, { options: ['between', 'all'], start: 'between' }, id);
+});
+
+test('section 35: what has a fact behind the info button, and its source', () => {
+  // The rows of the table, in its order. A choice that is not in it has no button (section 26). The
+  // bevel is in it, but its source does not say that the maker is a large one, so it waits (Q103).
+  assert.deepEqual(facts.map(({ id, source }) => `${id}: ${source.join(', ')}`), [
+    'shape.court: foundation 2.3',
+    'width: m2-conventional 1',
+    // That the stamp is on the inside is in the other of the two.
+    'metal.gold-yellow-14k: foundation 7.1, m2-details 2',
+    'metal.gold-yellow-18k: foundation 7.1, m2-details 2',
+    'metal.gold-white: foundation 7.5',
+    'metal.platinum: foundation 7.5',
+    'edges.beads: foundation 5.3, m2-details 4',
+    'edges.step: m2-conventional 1',
+    'middle.groove: m2-details 3',
+    'middle.grooves: m2-details 3',
+    'surface.polished: m2-conventional 1, foundation 7.5',
+    'surface.matte: foundation 7.5, m2-details 4',
+    'surface.brushed: m2-details 4',
+    'surface.ice-matte: m2-details 3',
+    'surface.sandblasted: m2-details 4',
+    'surface.hammered: m2-details 4',
+    'surface.sparkle: m2-details 3, m2-details 4',
+  ]);
 });
 
 test('section 28: the limits of what fits', () => {

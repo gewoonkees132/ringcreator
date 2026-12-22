@@ -178,19 +178,28 @@ export function metalName(metalId, library, words, capitalFirst = false) {
 /** The family alone, without karat: "yellow gold". */
 const familyName = (metalId, library, words) => word(words, `metal.${metalOf(metalId, library).family}.inline`);
 const shapeName = (profile, words) => word(words, `shape.${profile.type}.name`);
-/** The choice for one of the three places: "bevel", "matte". */
-const detailName = (ring, place, words, capitalFirst = false) => word(words, `${place}.${ring[place].type}.${capitalFirst ? 'name' : 'inline'}`);
+/**
+ * The choice for one of the three places: "bevel", "matte". Beside another ring that has the same
+ * one in another direction, the direction is named too: "brushed, across".
+ */
+function detailName(ring, place, words, capitalFirst = false, beside = null) {
+  const { type, direction } = ring[place];
+  const name = word(words, `${place}.${type}.${capitalFirst ? 'name' : 'inline'}`);
+  const turned = beside !== null && beside[place].type === type && beside[place].direction !== direction;
+  return turned ? commas([name, word(words, `direction.${direction}`).toLowerCase()], words) : name;
+}
 
 /**
  * What a ring has in the three places, in the order edges, middle, surface: "bevel, matte"
  * (section 26). Polished is named only when nothing else is chosen.
  * @param {{edges: object, middle: object, surface: object}} ring what ringDesign gives
  * @param {boolean} [capitalFirst] "Bevel, matte"
+ * @param {object | null} [beside] the other ring, where the words say what differs between the two
  */
-export function detailsName(ring, words, capitalFirst = false) {
+export function detailsName(ring, words, capitalFirst = false, beside = null) {
   const chosen = PLACES.filter((place) => ring[place].type !== PLAIN[place]);
   if (chosen.length === 0) chosen.push('surface');
-  return commas(chosen.map((place, index) => detailName(ring, place, words, capitalFirst && index === 0)), words);
+  return commas(chosen.map((place, index) => detailName(ring, place, words, capitalFirst && index === 0, beside)), words);
 }
 
 /** The words of one property of one ring, as the open row and the undo line name it. */
@@ -249,6 +258,9 @@ export function railLines(design, library, words) {
   };
 }
 
+/** What the row Details reads for a ring, on Metal and on Each ring: its choices, or "Polished, no extras". */
+export const detailsText = (ring, words) => (hasDetail(ring) ? detailsName(ring, words, true) : word(words, 'details.plain'));
+
 /**
  * The row Details on Metal (section 26): ring A's choices, or "Polished, no extras".
  * @returns {{text: string, other: string | null, action: string}} `other` is "B differs", which
@@ -256,11 +268,10 @@ export function railLines(design, library, words) {
  */
 export function detailsRow(design, words) {
   const a = ringDesign(design, 0);
-  const chosen = hasDetail(a);
   return {
-    text: chosen ? detailsName(a, words, true) : word(words, 'details.plain'),
+    text: detailsText(a, words),
     other: bDiffers(['details'], design, words),
-    action: word(words, chosen ? 'details.change' : 'details.add'),
+    action: word(words, hasDetail(a) ? 'details.change' : 'details.add'),
   };
 }
 
@@ -306,7 +317,7 @@ function ownItems(design, library, words, short) {
       return short ? name.toLowerCase() : name;
     }
     if (property === 'metal') return short ? familyName(b.metal, library, words) : metalName(b.metal, library, words);
-    return detailsName(b, words);
+    return detailsName(b, words, false, ringDesign(design, 0));
   });
 }
 
@@ -356,7 +367,7 @@ export function otherRingLine(design, index, property, library, words) {
     return say(words, 'each.other.shape', { ring: name, shape });
   }
   if (property === 'metal') return say(words, 'each.other.metal', { ring: name, metal: metalName(ring.metal, library, words) });
-  if (property === 'details') return say(words, 'each.other.details', { ring: name, details: detailsName(ring, words) });
+  if (property === 'details') return say(words, 'each.other.details', { ring: name, details: detailsName(ring, words, false, ringDesign(design, 1 - index)) });
   throw new RangeError(`Unknown property: ${property}`);
 }
 
@@ -382,7 +393,7 @@ export function onlyLine(design, property, control, library, words) {
     thickness: formatMm(ring.thickness, words),
     shape: shapeName(ring.profile, words),
     metal: metalName(ring.metal, library, words),
-    ...Object.fromEntries(PLACES.map((place) => [place, detailName(ring, place, words)])),
+    ...Object.fromEntries(PLACES.map((place) => [place, detailName(ring, place, words, false, ringDesign(design, 0))])),
   };
   const other = { other: ringName(design, 0, words, 'inline') };
   return {
@@ -390,6 +401,20 @@ export function onlyLine(design, property, control, library, words) {
     text: `${say(words, `each.${differs ? 'own' : 'now'}.${key}`, values)} ${say(words, `each.${differs ? 'changes' : 'still'}.${control}`, other)}`,
     action: word(words, differs ? 'each.own.action' : 'each.now.action'),
   };
+}
+
+// ── The info button (sections 26 and 35) ────────────────────────────────────
+
+/**
+ * The fact beside a choice, or null for a choice without one: that has no button.
+ * @param {string} id of library/facts.json: 'width', 'shape.court', 'surface.matte'
+ */
+export const factAbout = (id, library, words) => (library.facts.some((fact) => fact.id === id) ? word(words, `${id}.fact`) : null);
+
+/** The fact about a metal: that of its own karat, or else that of the metal in both. */
+export function metalFact(metalId, library, words) {
+  const { family } = findMetal(library, metalId);
+  return factAbout(`metal.${metalId}`, library, words) ?? factAbout(`metal.${family}`, library, words);
 }
 
 // ── Screen readers (section 11) ─────────────────────────────────────────────

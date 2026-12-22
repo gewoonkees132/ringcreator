@@ -92,6 +92,7 @@ test('every id of the library has its words', () => {
     keys.push(`surface.${id}.sentence`);
     if (direction) keys.push('direction', ...direction.options.map((option) => `direction.${option}`));
   }
+  for (const { id } of library.facts) keys.push(`${id}.fact`);
   for (const system of library.sizes.systems) keys.push(`system.${system.id}.short`, `system.${system.id}.name`);
   for (const id of library.sizes.methods) keys.push(`method.${id}.found`, `method.${id}.sheet`, `way.${id}.title`, `way.${id}.line`);
 
@@ -115,6 +116,7 @@ test('every id the words name is an id of the library', () => {
     if ((match = /^metal\.([a-z0-9-]+)\.sheet$/.exec(key))) assert.ok(metals.has(match[1]), key);
     if ((match = /^metal\.([a-z-]+)\.(?:name|inline|short|sentence)$/.exec(key))) assert.ok(families.has(match[1]), key);
     if ((match = /^(edges|middle|surface)\.([a-z-]+)\.(?:name|inline|sentence|term)$/.exec(key))) assert.ok(findDetail(library, match[1], match[2]), key);
+    if ((match = /^(.+)\.fact$/.exec(key))) assert.ok(library.facts.some(({ id }) => id === match[1]), `${key} has no source in facts.json`);
   }
 });
 
@@ -231,6 +233,44 @@ test('copied from section 35: test rings', () => {
   same('size.testring.finer.action', 'Print the fine set round {size} mm.', 'Print de fijne set rond {size} mm.');
   // The mark on the check ring is the one the sentence names, in both languages.
   for (const words of [en, nl]) assert.ok(words['size.testring.coin'].includes(library.sizes.testRings.check.mark));
+});
+
+test('copied from section 35: the facts behind the info button', () => {
+  const same = (id, english, dutch) => assert.deepEqual([en[`${id}.fact`], nl[`${id}.fact`]], [english, dutch], id);
+  same('shape.court', 'Shops often call this shape a comfort fit, because the inside is rounded too.',
+    'Winkels noemen deze vorm vaak "comfort fit", omdat ook de binnenkant bol is.');
+  same('width', '4 mm was the width ordered most at a German ring maker in 2025.',
+    '4 mm was in 2025 de meest bestelde breedte bij een Duitse ringenmaker.');
+  same('metal.gold-yellow-14k', 'The stamp inside reads 585: 58.5 % of the metal is pure gold.',
+    'Het stempel aan de binnenkant is 585: 58,5 % van het metaal is zuiver goud.');
+  same('metal.gold-yellow-18k', 'The stamp inside reads 750: three quarters of the metal is pure gold.',
+    'Het stempel aan de binnenkant is 750: driekwart van het metaal is zuiver goud.');
+  same('metal.gold-white', 'On the outside, the coat of rhodium lasts three months to a year.',
+    'Aan de buitenkant gaat het laagje rhodium drie maanden tot een jaar mee.');
+  same('metal.platinum', 'A scratch in platinum pushes the metal aside. Hardly any is lost.',
+    'Een kras in platina duwt het metaal opzij. Er gaat bijna niets verloren.');
+  same('edges.beads', 'A jeweller can roll these beads in by hand, with a tiny wheel. They wear down slowly over the years.',
+    'Een juwelier kan deze bolletjes met de hand inrollen, met een klein wieltje. Ze slijten langzaam, in de loop van jaren.');
+  same('edges.step', 'A German ring maker names three design elements for wedding bands: steps, grooves and beads.',
+    'Een Duitse ringenmaker noemt drie vormelementen voor trouwringen: treden, groeven en bolletjes.');
+  same('middle.groove', 'One chain of ring shops offers grooves from 0.3 to 3.4 mm wide.',
+    'Een keten van ringenwinkels biedt groeven aan van 0,3 tot 3,4 mm breed.');
+  same('middle.grooves', 'One chain of ring shops offers grooves from 0.3 to 3.4 mm wide.',
+    'Een keten van ringenwinkels biedt groeven aan van 0,3 tot 3,4 mm breed.');
+  same('surface.polished', 'Polished was the finish ordered most at a German ring maker in 2025. Daily wear slowly makes it a little more matte.',
+    'Gepolijst was in 2025 de meest bestelde afwerking bij een Duitse ringenmaker. Door dagelijks dragen wordt het langzaam iets matter.');
+  same('surface.matte', 'Daily wear slowly makes matte shinier. A jeweller can make it matte again.',
+    'Door dagelijks dragen gaat mat langzaam glanzen. Een juwelier kan het weer mat maken.');
+  same('surface.brushed', 'The lines are brushed onto the finished ring, by hand or by machine.',
+    'De lijntjes worden op de afgewerkte ring geborsteld, met de hand of met een machine.');
+  same('surface.ice-matte', 'A German ring maker calls ice matte particularly robust.',
+    'Een Duitse ringenmaker noemt ijsmat bijzonder robuust.');
+  same('surface.sandblasted', 'Fine grit is blown at the ring near the end of the work. It scratches easily, and can be blasted again.',
+    'Tegen het eind van het werk wordt fijn gruis op de ring geblazen. Het krast makkelijk en kan opnieuw gestraald worden.');
+  same('surface.hammered', 'Each dent is made with a hammer. Together they hide scratches better than a smooth band does.',
+    'Elk deukje wordt met een hamer gemaakt. Samen verbergen ze krassen beter dan een gladde ring.');
+  same('surface.sparkle', 'Every facet is cut into the finished ring with a diamond tool.',
+    'Elk vlakje wordt met een diamant in de afgewerkte ring geslepen.');
 });
 
 test('copied from sections 3.2 and 35: why a dome goes no higher', () => {

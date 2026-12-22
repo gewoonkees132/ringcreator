@@ -301,12 +301,12 @@ function detailsShot(rings, layout, aspect, scene, library) {
   return pairShot(pairLayout(rings, layout, scene, library, view), view.margin[layout], aspect, scene, view);
 }
 
-/** The chosen ring in front, the other behind it and to the left, both whole in the picture. */
-function eachShot(rings, front, layout, aspect, scene, library) {
+/** The chosen ring in front, turned this far, the other behind it and to the left, both whole in the picture. */
+function eachShot(rings, front, frontTurn, layout, aspect, scene, library) {
   const pair = scene.views.pair;
   const view = scene.views.each;
-  const turn = view.turn * RAD;
   const placed = rings.map((ring, index) => {
+    const turn = (index === front ? frontTurn : view.turn) * RAD;
     const reach = reachOf(ring, turn, library);
     // The other ring stands behind the chosen one and to its left.
     const position = index === front ? [0, reach.outer, 0] : [-view.left, reach.outer, -view.behind];
@@ -430,7 +430,8 @@ function printShot(ring, index, side, scene) {
 
 /**
  * The shot of a view (the tables of views in sections 17 and 34).
- * @param {'pair'|'details'|'each'|'cut'|'real'|'designCard'|'metalRow'|'shapeCard'|'detailCard'|'front'|'side'} name
+ * @param {'pair'|'details'|'each'|'eachDetails'|'cut'|'real'|'designCard'|'metalRow'|'shapeCard'|'detailCard'|'front'|'side'} name
+ *   `eachDetails` is Each ring while its row Details is open: the outside of the chosen ring shows
  * @param {{rings: import('../core/profile.js').Ring[], front?: number, layout: 'laptop'|'phone',
  *   aspect: number, pixelsPerMm?: number, height?: number}} options `rings` holds one or two,
  *   ring A first; `front` is the chosen ring; `aspect` the picture's width over its height;
@@ -458,9 +459,10 @@ export function composeView(name, { rings, front = 0, layout, aspect, pixelsPerM
       return pairShot({ rings: [placed], box }, views.metalRow.margin, aspect, scene);
     }
     case 'each':
+    case 'eachDetails':
       return rings.length === 1
         ? pairShot(pairLayout(rings, layout, scene, library), views.pair.margin[layout], aspect, scene)
-        : eachShot(rings, chosen, layout, aspect, scene, library);
+        : eachShot(rings, chosen, (name === 'each' ? views.each : views.details).turn, layout, aspect, scene, library);
     case 'cut':
       return cutShot(rings[chosen], chosen, views.cut, views.cut.bandShare[layout], aspect);
     case 'shapeCard':

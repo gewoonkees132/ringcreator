@@ -261,6 +261,21 @@ test('each ring: the chosen ring turned 34° in front, the other 80 mm behind it
   }
 });
 
+test('each ring with the row Details open: the chosen ring turned 62° instead of 34°, and all else as it was (section 29)', () => {
+  for (const front of [0, 1]) {
+    const options = { rings: softPair, front, layout: 'laptop', aspect: 1 };
+    const open = composeView('eachDetails', options, scene, library);
+    const shut = composeView('each', options, scene, library);
+    near(open.figures[front].turn, 62 * RAD, 1e-12);
+    near(open.figures[1 - front].turn, 34 * RAD, 1e-12, 'the other ring stays as it stood:');
+    assert.deepEqual(open.figures.map((figure) => figure.position), shut.figures.map((figure) => figure.position));
+    assert.deepEqual([open.aim.fieldOfView, open.aim.up, open.aim.round], [20, 13, 0]);
+  }
+  // A ring by itself is never turned on Each ring: there is no row Details without a pair.
+  const one = { rings: [classicPair[0]], layout: 'phone', aspect: 1 };
+  assert.deepEqual(composeView('eachDetails', one, scene, library), composeView('pair', one, scene, library));
+});
+
 test('each ring: the other ring shows at about two thirds of the size, and lies between near and far', () => {
   for (const [layout, aspect] of [['laptop', 1], ['phone', 0.9]]) {
     const shot = composeView('each', { rings: classicPair, front: 1, layout, aspect }, scene, library);
@@ -595,10 +610,10 @@ test('the idle sway: 8° each way, once in 12 s, over after 60 s', () => {
   assert.equal(swayAt(75, idle), null);
 });
 
-test('each ring: both rings fit, evenly round the middle, and one side touches', () => {
+for (const view of ['each', 'eachDetails']) test(`${view}: both rings fit, evenly round the middle, and one side touches`, () => {
   for (const [layout, aspect, margin] of [['laptop', 1, 1.2], ['laptop', 1.6, 1.2], ['phone', 0.9, 1.1]]) {
     for (const front of [0, 1]) {
-      const shot = composeView('each', { rings: softPair, front, layout, aspect }, scene, library);
+      const shot = composeView(view, { rings: softPair, front, layout, aspect }, scene, library);
       // The rings stand where the document puts them.
       assert.deepEqual(shot.figures[front].position, [0, outerOf(softPair[front]), 0]);
       assert.deepEqual(shot.figures[1 - front].position, [-30, outerOf(softPair[1 - front]), -80]);

@@ -11,15 +11,15 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { loadLibrary } from './helpers/library.js';
 import { randomSource } from './helpers/random.js';
-import { firstDesign } from '../core/design.js';
+import { firstDesign, ringDesign } from '../core/design.js';
 import { ROW_ORDER, changeOf, compareDesigns } from '../core/diff.js';
 import { applyOperation } from '../core/ops.js';
 import { PLACES, standardDetail, standardProfile } from '../core/library.js';
 import { resolveProfile } from '../core/profile.js';
 import {
   fill, formatNumber, formatMm, formatShort, formatDiameter, formatRounding, formatParts, formatGrams, formatEuro, formatDate,
-  ringName, metalName, detailsName, detailsRow, railLines, designCardLine, designCardLines, doneLines, otherRingLine, readerSentence,
-  linkCardLines, alsoLine, undoLine, redoLine, feelSentence, onlyLine, worthSentence, perGramLine,
+  ringName, metalName, detailsName, detailsText, detailsRow, railLines, designCardLine, designCardLines, doneLines, otherRingLine, readerSentence,
+  linkCardLines, alsoLine, undoLine, redoLine, feelSentence, onlyLine, worthSentence, perGramLine, factAbout, metalFact,
 } from '../core/describe.js';
 
 const words = (language) => JSON.parse(readFileSync(new URL(`../i18n/${language}.json`, import.meta.url), 'utf8'));
@@ -389,6 +389,16 @@ test('what a ring has in the three places: edges, middle, surface, and polished 
   assert.equal(detailsName(ring('none', 'grooves', 'hammered'), nl), 'twee groeven, hamerslag');
 });
 
+test('the row Details on Each ring names the choices of a ring as the row on Metal does (section 29)', () => {
+  // Section 26: "Polished, no extras", and once something is chosen "Bevel, matte".
+  let design = own(classic, 'edges', { type: 'bevel', width: 0.8 });
+  design = own(design, 'surface', { type: 'matte', where: 'between' });
+  const texts = (language) => [0, 1].map((index) => detailsText(ringDesign(design, index), language));
+  assert.deepEqual(texts(en), ['Polished, no extras', 'Bevel, matte']);
+  assert.deepEqual(texts(nl), ["Gepolijst, geen extra's", 'Schuine rand, mat']);
+  assert.equal(detailsText(ringDesign(design, 0), en), detailsRow(design, en).text);
+});
+
 test('Done, the open row and the picture for screen readers name all that ring B has in the three places', () => {
   let design = apply(pair, 'setEdges', { edges: { type: 'bevel', width: 0.8 } });
   design = own(design, 'edges', { type: 'beads', size: 0.5 });
@@ -398,6 +408,53 @@ test('Done, the open row and the picture for screen readers name all that ring B
   assert.equal(otherRingLine(design, 0, 'details', library, en), 'Ring A: bevel');
   assert.equal(otherRingLine(design, 1, 'details', library, nl), 'Ring B: bolletjes, geborsteld');
   assert.equal(readerSentence(design, library, en), 'Two rings, rounded all round, 4 mm wide, yellow gold, bevel. Ring B: 5 mm wide, beads, brushed.');
+});
+
+test('both rings brushed, each in its own direction: the name alone would not say what differs, so the direction is named too', () => {
+  const brushed = (direction) => ({ surface: { type: 'brushed', direction, where: 'between' } });
+  let design = apply(classic, 'setSurface', brushed('along'));
+  assert.equal(doneLines(own(design, 'surface', { type: 'matte', where: 'between' }), library, en)[1], 'Ring B: matte');
+  design = own(design, 'surface', brushed('across').surface);
+  // The words of the switch, as section 35 has them: "Along · Across · Slanted".
+  assert.equal(otherRingLine(design, 0, 'details', library, en), 'Ring A: brushed, along');
+  assert.equal(otherRingLine(design, 1, 'details', library, nl), 'Ring B: geborsteld, overdwars');
+  assert.equal(doneLines(design, library, en)[1], 'Ring B: brushed, across');
+  assert.equal(readerSentence(design, library, nl), 'Twee ringen, rondom bol, 4 mm breed, geelgoud, geborsteld. Ring B: geborsteld, overdwars.');
+  const { text } = onlyLine(design, 'surface', 'choice', library, en);
+  assert.equal(text, 'Ring B has its own surface: brushed, across. This changes ring A.');
+  // The same direction on both: it is something else that differs, and the direction is no part of it.
+  const beads = own(apply(design, 'linkRing', { ring: 1, property: 'surface' }), 'edges', { type: 'beads', size: 0.5 });
+  assert.equal(otherRingLine(beads, 1, 'details', library, en), 'Ring B: beads, brushed');
+  assert.equal(otherRingLine(beads, 0, 'details', library, en), 'Ring A: brushed');
+});
+
+// ── The info button (sections 26 and 35) ────────────────────────────────────
+
+test('the fact about a choice, and nothing for a choice without one', () => {
+  assert.equal(factAbout('surface.matte', library, en), 'Daily wear slowly makes matte shinier. A jeweller can make it matte again.');
+  assert.equal(factAbout('surface.matte', library, nl), 'Door dagelijks dragen gaat mat langzaam glanzen. Een juwelier kan het weer mat maken.');
+  assert.equal(factAbout('width', library, en), '4 mm was the width ordered most at a German ring maker in 2025.');
+  // Of the six shapes the table of section 35 has one; no edge and no line in the middle are no choice to tell about.
+  assert.deepEqual(library.profiles.filter(({ id }) => factAbout(`shape.${id}`, library, en) !== null).map(({ id }) => id), ['court']);
+  for (const id of ['edges.none', 'middle.none', 'shape.nothing-of-the-kind', '', undefined]) assert.equal(factAbout(id, library, en), null);
+});
+
+test('the fact about a metal: yellow gold has one for each karat, white gold one for both, rose gold and silver none', () => {
+  const facts = Object.fromEntries(library.metals.map(({ id }) => [id, metalFact(id, library, en)]));
+  assert.deepEqual(facts, {
+    'gold-yellow-14k': 'The stamp inside reads 585: 58.5 % of the metal is pure gold.',
+    'gold-yellow-18k': 'The stamp inside reads 750: three quarters of the metal is pure gold.',
+    'gold-white-14k': 'On the outside, the coat of rhodium lasts three months to a year.',
+    'gold-white-18k': 'On the outside, the coat of rhodium lasts three months to a year.',
+    'gold-rose-14k': null,
+    'gold-rose-18k': null,
+    'platinum-950': 'A scratch in platinum pushes the metal aside. Hardly any is lost.',
+    'silver-925': null,
+  });
+  // The share and the stamp of the sentence are those the app weighs with.
+  for (const { id, fineness, karat, family } of library.metals) {
+    if (family === 'gold-yellow') assert.ok(facts[id].includes(`reads ${fineness}:`), `${karat} karat`);
+  }
 });
 
 // ── A shared control that changes ring A only (sections 3.5 and 13) ─────────

@@ -78,7 +78,7 @@ export function createLabels({ model, tools }) {
   function update() {
     const design = model.design();
     const view = model.view();
-    const on = design.rings.length > 1 && ['each', 'real'].includes(view) && pose?.view === view && !pose.moving;
+    const on = design.rings.length > 1 && ['each', 'eachDetails', 'real'].includes(view) && pose?.view === view && !pose.moving;
     element.hidden = !on;
     if (!on) return;
     const box = element.getBoundingClientRect();

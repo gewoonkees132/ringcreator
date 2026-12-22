@@ -32,13 +32,17 @@ const USE = (part) => `
   app.stage.setMoving(false);
 `;
 
-// On Metal: opens the panel Details by a press on its row, and chooses a card and a direction in it.
+// Details: chooses a card and a direction in the place it is open, by presses.
+const SURFACE = (place, card, direction) => `
+  ${card === null ? '' : `document.querySelectorAll('${place} .card')[${['polished', 'matte', 'brushed', 'ice-matte', 'sandblasted'].indexOf(card)}].click();`}
+  ${direction === null ? '' : `document.querySelectorAll('${place} .segment')[${['along', 'across', 'slanted'].indexOf(direction)}].click();`}
+`;
+// On Metal: opens the panel Details by a press on its row, and chooses in it.
 const PANEL = (card = null, direction = null) => `
   ${GO(3)}
   document.querySelector('.details-row').click();
   document.activeElement.blur();
-  ${card === null ? '' : `document.querySelectorAll('.details .card')[${['polished', 'matte', 'brushed', 'ice-matte', 'sandblasted'].indexOf(card)}].click();`}
-  ${direction === null ? '' : `document.querySelectorAll('.details .segment')[${['along', 'across', 'slanted'].indexOf(direction)}].click();`}
+  ${SURFACE('.panel-body.details', card, direction)}
 `;
 
 // On Each ring: chooses a ring and opens one of its properties, by a press as a visitor does.
@@ -48,6 +52,8 @@ const PROP = (ring, property) => `
   const chips = document.querySelectorAll('.each > .panel-body > .picks .pick');
   if (chips.length && chips[0].offsetParent) chips[at].click(); else document.querySelectorAll('.each .prop-head')[at - 1]?.click();
 `;
+// On Each ring: opens the row Details for a ring, and chooses in it.
+const ROW = (ring, card = null, direction = null) => `${GO(4)} ${PROP(ring, 'details')} ${SURFACE('.prop-body.details', card, direction)}`;
 // Find my size: opens the list for a ring, and with a way the page of it, by presses.
 const FIND = (ring, way) => `
   app.model.setFront(${ring});
@@ -180,7 +186,11 @@ export const SHOTS = [
   { name: 'each-shape-nl', language: 'nl', prepare: `${FLAT_B} ${GO(4)} ${PROP(1, 'shape')}` },
   { name: 'each-tune', prepare: `${FLAT_B} ${GO(4)} ${PROP(0, 'shape')} app.model.tune('dome');` },
   { name: 'each-metal', prepare: `${FLAT_B} ${GO(4)} ${PROP(1, 'metal')}` },
-  { name: 'each-finish-nl', language: 'nl', prepare: `${FLAT_B} ${GO(4)} ${PROP(1, 'details')}` },
+  // Its row Details, for the chosen ring only (M2, phase 4b).
+  { name: 'each-details', prepare: ROW(0) },
+  { name: 'each-details-nl', language: 'nl', prepare: `${FLAT_B} ${ROW(1)}` },
+  { name: 'each-details-brushed', prepare: ROW(1, 'brushed') },
+  { name: 'each-details-brushed-nl', language: 'nl', prepare: `${NAMES} ${change(['setSurface', { surface: OTHERS[0] }])} ${ROW(1, 'brushed', 'across')}` },
   { name: 'each-one', prepare: `${change(['setRingCount', { count: 1 }])} ${GO(4)}` },
   { name: 'each-one-nl', language: 'nl', prepare: `${change(['setRingCount', { count: 1 }], ['setName', { ring: 0, name: 'Sam' }], ['setWidth', { width: 6 }])} app.model.setSystem('us'); ${GO(4)}` },
   { name: 'only-width', prepare: `${WIDE_B} ${GO(2)}` },
@@ -190,6 +200,7 @@ export const SHOTS = [
   { name: 'only-metal-nl', language: 'nl', prepare: `${FLAT_B} ${GO(3)}` },
   { name: 'small-ring-nl', language: 'nl', layouts: SMALL, prepare: `${NAMES} ${GO(4)} ${PROP(1, 'width')}` },
   { name: 'small-ring-shape', layouts: SMALL, prepare: `${FLAT_B} ${GO(4)} ${PROP(0, 'shape')}` },
+  { name: 'small-ring-details-nl', language: 'nl', layouts: SMALL, prepare: `${NAMES} ${FLAT_B} ${ROW(1, 'brushed', 'slanted')}` },
   // Ring size (build step 6b).
   { name: 'size-list', prepare: `${GO(4)} ${FIND(0)}` },
   { name: 'size-list-nl', language: 'nl', prepare: `${NAMES} ${GO(4)} ${FIND(1)}` },

@@ -40,7 +40,7 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
   let inUse = false; // a control that cuts the band open is in use, or was a moment ago
   let size = null; // the size that control changes, for the drawing
   let tuning = null; // fine-tuning stands open, with this slider in use
-  let place = null; // the panel Details stands open on Metal, at this place
+  let place = null; // the place of Details that is open: in the panel on Metal, or in the row on Each ring
   let front = 0; // the chosen ring on Each ring
   let only = new Set(); // on Shape, Width and Metal: the properties whose control changes ring A only
   let karatB = null; // the karat ring B's switch showed last, for this visit
@@ -76,7 +76,8 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
     // While Real size is on, a control does not cut the band open.
     if (realSize) return 'real';
     if (cutOpen || inUse || tuning) return 'cut';
-    return place === null ? restingView() : 'details';
+    if (place === null) return restingView();
+    return ui.step === 'each' ? 'eachDetails' : 'details';
   }
 
   /** The ring in hand, whose values the controls show and which is cut open: on Each ring the chosen one, otherwise ring A. */
@@ -175,7 +176,7 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
       const sliders = slidersOf(model.ring().profile.type);
       return sliders.includes(tuning) ? tuning : sliders[0];
     },
-    /** The place on show in the panel Details on Metal: 'edges', 'middle' or 'surface'; null while the metals show. */
+    /** The place of Details that is open: 'edges', 'middle' or 'surface'; null while the metals show, and while the row on Each ring is shut. */
     place: () => place,
     /** The size a control is changing: width, thickness, dome, inside or edge; null when none is. */
     sizeInUse: () => model.tuning() ?? (inUse ? size : null),
@@ -222,7 +223,7 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
 
     /** Opens a step that has been reached. Metal always opens with the metals, also from its own panel Details. */
     goTo(step) {
-      if (!reached.has(step) || (step === ui.step && place === null)) return;
+      if (!reached.has(step) || (step === ui.step && (place === null || step === 'each'))) return;
       clearTimeout(timer);
       inUse = false;
       tuning = null;
@@ -356,7 +357,8 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
 
     /**
      * Opens the panel Details on Metal at one of the three places, or goes back to the metals
-     * with null. The pair stands turned further for as long as it is open.
+     * with null; on Each ring it does the same for the row Details. For as long as it is open the
+     * pair stands turned further, or on Each ring the chosen ring.
      */
     openPlace(next) {
       if (place === next) return;

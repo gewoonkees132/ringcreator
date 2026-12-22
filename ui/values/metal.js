@@ -1,9 +1,9 @@
 // The metal as a control (design document, sections 3.4 and 3.5), for the Metal step and for an
 // open row of Each ring: the karat of the golds, and five metals with a picture of the ring in
-// hand. And the finish, for the row Finish of Each ring. ui/hand.js decides which operation a tap is.
+// hand. ui/hand.js decides which operation a tap is.
 
 import { formatEuro, formatGrams, metalName } from '../../core/describe.js';
-import { findMetal, standardDetail } from '../../core/library.js';
+import { findMetal } from '../../core/library.js';
 import { createRows } from '../controls/rows.js';
 import { createSwitch } from '../controls/switch.js';
 import { ringAlone } from '../hand.js';
@@ -66,27 +66,5 @@ export function createMetals({ model }) {
       });
       draw();
     },
-  };
-}
-
-/**
- * The switch between polished and matte. The library holds more surfaces: a design with one
- * of those shows neither of the two as chosen.
- */
-export function createFinish({ model }) {
-  const { library, words } = model;
-  const surfaces = ['polished', 'matte'];
-  const finish = createSwitch({ options: surfaces, onChoose: choose });
-
-  function choose(id) {
-    // The surface the ring already has changes nothing, what is set on it included.
-    if (id !== model.ring().surface.type) model.set('surface', standardDetail(library, 'surface', id));
-  }
-
-  return {
-    element: finish.element,
-    update: () => finish.update({
-      name: words.t('metal.finish'), labels: surfaces.map((id) => words.t(`surface.${id}.name`)), chosen: model.ring().surface.type,
-    }),
   };
 }

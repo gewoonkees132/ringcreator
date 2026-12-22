@@ -744,7 +744,8 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .prop-body .box { margin: 0; padding: 8px 0; border: 0; }
   .prop-body .switch + .rows { margin-top: 8px; }
   .prop-body .tune { margin-top: 8px; }
-  .prop-body.details { display: block; margin: 0; }
+  .prop-body .choices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .prop-body .choices .card-picture { height: 60px; }
   .each .explain { margin: 10px 0 0; }
   .done .lede { margin-bottom: 12px; }
   .done-block + .done-block { margin-top: 8px; }
@@ -958,7 +959,9 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .names { padding: 6px 14px 0; }
   .name { height: 44px; font-size: 16px; }
   .prop-body { display: block; margin: 0; }
-  .prop-body.details { display: grid; justify-items: center; gap: 12px; }
+  .prop-body .choices .card-picture { height: 46px; }
+  .prop-body .choices .card-words { padding: 4px 8px 5px; }
+  .prop-body .settings { min-height: 44px; padding: 0; }
   .prop-body .switch { display: flex; width: max-content; margin: 0 auto; }
   .step-panel > .panel-body > .note { margin: 4px 14px; padding: 6px 10px; line-height: 1.35; }
   .prop-body .note { margin: 4px 14px 0; padding: 4px 10px; line-height: 1.35; }

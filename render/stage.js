@@ -27,7 +27,7 @@ import {
 } from './views.js';
 
 const RAD = Math.PI / 180;
-const VIEWS = ['pair', 'details', 'each', 'cut', 'real'];
+const VIEWS = ['pair', 'details', 'each', 'eachDetails', 'cut', 'real'];
 /** The views in which the pair stands by itself: there it may sway. */
 const SWAYING = ['pair', 'details'];
 
@@ -597,7 +597,7 @@ export function createStage({ canvas, library, scene, meshes }) {
     /**
      * Sets the view, and the ring in front. A move to another view takes a moment; to and
      * from Real size, and with "reduce motion" set, the two pictures fade into each other.
-     * @param {'pair'|'details'|'each'|'cut'|'real'} next
+     * @param {'pair'|'details'|'each'|'eachDetails'|'cut'|'real'} next
      * @param {{front?: number, pixelsPerMm?: number}} [options] `front` is the chosen ring:
      *   the one in front on Each ring and the one that is cut open; `pixelsPerMm` is what
      *   the screen set-up found, for Real size
