@@ -9,8 +9,8 @@ What was already checked, and how, is in the lists of [`build-plan.md`](build-pl
 | 1 | The live site, and speed | Pixel 6 | done on 22 December 2026 |
 | 2 | The walk of a couple | Pixel 6, then the computer | done on 22 December 2026 |
 | 3 | The look | computer, and the phone beside it | done on 22 December 2026, but for 3.5 |
-| 4 | Real things | bank card, a ring, printer, Pixel 6 | open |
-| 5 | Questions you cannot see | nothing | open |
+| 4 | Real things | bank card, a ring, printer, Pixel 6 | done on 22 December 2026 |
+| 5 | Questions you cannot see | nothing | done on 22 December 2026, but for 5.4 |
 | 6 | Your verdict | nothing | open |
 
 ## Part 1 · The live site, and speed
@@ -57,22 +57,22 @@ On the phone first, as if you had never seen the app. Do not look for faults: no
 
 | # | Do | Good when | Answer |
 |---|---|---|---|
-| 4.1 | Phone, Each ring, "Find my size", "Lay a ring on this screen": set up the screen with a bank card | the outline can be made exactly as large as the card | |
-| 4.2 | Lay a ring on the screen and measure it. Measure the same ring with a ruler too | the two differ by 0.3 mm at the most | |
-| 4.3 | Real size: hold the ring against the picture | they are equally large | |
-| 4.4 | Print the sizing sheet at 100 % | the card fits its box, and the line is 100 mm | |
-| 4.5 | Lay the ring on its circles, and use the paper strip round a finger | both give about the size of 4.2 | |
-| 4.6 | Print the sheet for the jeweller at 100 % | one page, everything readable, the line 50 mm | |
-| 4.7 | **The QR code (D68):** scan the code of the largest test page with the Pixel 6. The session makes that page as a PDF (names, sizes and fine-tuning of both rings set: version 15, read by an outside decoder down to 200 dots per inch) | the design opens | |
-| 4.8 | Read the sheet as a jeweller would | could somebody make this ring? What is missing? | |
+| 4.1 | Phone, Each ring, "Find my size", "Lay a ring on this screen": set up the screen with a bank card | the outline can be made exactly as large as the card | "Yes looks good" |
+| 4.2 | Lay a ring on the screen and measure it. Measure the same ring with a ruler too | the two differ by 0.3 mm at the most | "Yes looks good" |
+| 4.3 | Real size: hold the ring against the picture | they are equally large | "Yes looks good" |
+| 4.4 | Print the sizing sheet at 100 % | the card fits its box, and the line is 100 mm | "Yes works" |
+| 4.5 | Lay the ring on its circles, and use the paper strip round a finger | both give about the size of 4.2 | "Yes works" |
+| 4.6 | Print the sheet for the jeweller at 100 % | one page, everything readable, the line 50 mm | "Yes looks good" |
+| 4.7 | **The QR code (D68):** scan the code of the largest test page with the Pixel 6. The session makes that page as a PDF (names, sizes and fine-tuning of both rings set: version 15, read by an outside decoder down to 200 dots per inch) | the design opens | "Yes looks good": the code stays as it is |
+| 4.8 | Read the sheet as a jeweller would | could somebody make this ring? What is missing? | "Yes looks good" |
 
 ## Part 5 · Questions you cannot see
 
 | # | Question | Recommended | Answer |
 |---|---|---|---|
-| 5.1 | **Q54.** Somebody opens a link made by a newer version. The app says "Reload the page to open it", but has already taken the design out of the address, so a reload opens nothing. **M2 needs this answer** | leave the address alone in this one case | |
-| 5.2 | **Q55.** A price that jumps more than 20 % is believed when the next quote says the same. If the provider stands still, the same wrong quote confirms itself | the second quote must also have a later time | |
-| 5.3 | **Q56.** A link made by hand can carry a name of spaces only, or signs that turn the text round. Harmless, but untidy | take them out | |
+| 5.1 | **Q54.** Somebody opens a link made by a newer version. The app says "Reload the page to open it", but has already taken the design out of the address, so a reload opens nothing. **M2 needs this answer** | leave the address alone in this one case | "Keep this out of scope, we should be free in updating, for now" (D134). Nothing is built |
+| 5.2 | **Q55.** A price that jumps more than 20 % is believed when the next quote says the same. If the provider stands still, the same wrong quote confirms itself | the second quote must also have a later time | "Dont worry about these details. No check, just api based pricing" (D135). The whole check is out, that of 0.25 to 4 times the bundled price included |
+| 5.3 | **Q56.** A link made by hand can carry a name of spaces only, or signs that turn the text round. Harmless, but untidy | take them out | As recommended (D136), built the same day |
 | 5.4 | The words the build added, under "Strings added" in `build-plan.md`: is there one you would say differently? | | |
 
 ## Part 6 · Your verdict

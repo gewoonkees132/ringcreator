@@ -5,7 +5,6 @@ Paste the block below into a new Claude Code session opened in this repository, 
 **Do not start before all of this is true:**
 
 - You have reviewed M1 and approved it (D29), and what you wanted changed is built and live.
-- You have answered **Q54**, about a link from a newer version of the app. M2 makes the first such links. The other open questions of M1 (Q55 and Q56) are best answered at the same review; they stand in the Handover of `docs/build-plan.md`.
 
 **Good to know:**
 
@@ -29,7 +28,7 @@ Context
   - docs/research/ (foundation.md, making.md, m2-conventional.md, m2-details.md): search it when you need a fact or a source. The proposals in it are not decisions.
 - Those decisions are settled. Reopen one only by asking me.
 
-Before anything else, in the first session: check that M1 is approved and that Q54 is answered. Both should be written in docs/build-plan.md or in the design document. If either is missing, tell me and stop.
+Before anything else, in the first session: check that M1 is approved. It should be written in docs/build-plan.md or in docs/m1-review.md. If it is not, tell me and stop. Links between versions are out of scope (D134): build nothing for a link from a newer version.
 
 What to build
 - Everything in Part 4, in the eight steps of its section 36. Below, "build step" means one of those eight.
