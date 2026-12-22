@@ -2,7 +2,7 @@
 // an open row of Each ring: six cards with the band cut through, and the fine-tuning of the
 // shape. They show and change the ring in hand; ui/hand.js decides which operation that is.
 
-import { formatMm, formatRounding } from '../../core/describe.js';
+import { formatParts, formatRounding } from '../../core/describe.js';
 import { findProfile, standardProfile } from '../../core/library.js';
 import { ringSizes } from '../../core/measure.js';
 import { ringOf } from '../../core/profile.js';
@@ -135,7 +135,7 @@ export function createTuning({ model }) {
     return {
       name: words.t(`slider.${key}.name`),
       value: cap ? Math.min(profile[part], cap.value) : profile[part],
-      text: part === 'edge' ? formatRounding(sizes.rounding, words.all) : formatMm(sizes[part], words.all),
+      text: part === 'edge' ? formatRounding(sizes.rounding, words.all) : formatParts(sizes, words.all)[part],
       unit: 'mm',
       min, max, step, mark: step,
       cap: cap?.value,

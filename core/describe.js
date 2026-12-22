@@ -88,6 +88,21 @@ export function formatRounding(value, words) {
   return formatNumber(value, Math.round(value * 100) < 10 ? 2 : 1, words);
 }
 
+/**
+ * The parts a thickness is made of, as they are written: to 0.01 mm, as a size is (D145). The side
+ * is what the other two, as they are written, leave of the thickness, so that the three add up.
+ * @param {{thickness: number, dome: number, inside: number}} sizes what ringSizes gives
+ * @returns {{dome: string, side: string, inside: string}} `dome` also for a ridge
+ */
+export function formatParts({ thickness, dome, inside }, words) {
+  // By way of whole thousandths, in which every share of a thickness comes out: half a hundredth
+  // goes up, also where the product lies a hair under it.
+  const hundredths = (value) => Math.round(Math.round(value * 1000) / 10);
+  const write = (value) => formatDiameter(value / 100, words);
+  const [outer, inner] = [hundredths(dome), hundredths(inside)];
+  return { dome: write(outer), side: write(hundredths(thickness) - outer - inner), inside: write(inner) };
+}
+
 /** A weight: "9.6 g" / "9,6 g" (section 7). */
 export function formatGrams(value, words) {
   return say(words, 'format.grams', { value: formatNumber(value, 1, words) });

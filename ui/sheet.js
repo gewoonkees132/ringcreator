@@ -7,7 +7,7 @@
 // off at once: the sheet may miss something for a moment, but it never shows something old.
 
 import { writeDesign } from '../core/design.js';
-import { formatDate, formatDiameter, formatMm, formatRounding, ringName } from '../core/describe.js';
+import { formatDate, formatDiameter, formatMm, formatParts, formatRounding, ringName } from '../core/describe.js';
 import { buildOutline, ringOf } from '../core/profile.js';
 import { encodeQr } from '../core/qr.js';
 import { fileNames, scaleText, sheetNotes, sheetRows, sheetScales, sheetTitle } from '../core/sheet.js';
@@ -135,10 +135,11 @@ export function createSheet({ model, share }) {
     const [half, high] = [(sizes.width * scale) / 2, sizes.thickness * scale];
     const middle = COLUMN / 2 + 7; // the names of the sizes at the left need the most room
     const room = middle - half - 6;
+    const figures = formatParts(sizes, words.all);
     const labels = sizes.rows.map((row) => {
       // The name and its value, over two lines where one is too long. The value stays with the last word.
       const name = words.t(`drawing.${row.key}`).split(' ');
-      const parts = [...name.slice(0, -1).map((word) => [word]), [name.at(-1), formatMm(row.value, words.all)]];
+      const parts = [...name.slice(0, -1).map((word) => [word]), [name.at(-1), figures[row.part]]];
       const lines = [[]];
       for (const part of parts) {
         const long = widthOf([...lines.at(-1), ...part].join(' '), 600, FONT.word) > room;

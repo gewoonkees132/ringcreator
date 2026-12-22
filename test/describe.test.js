@@ -15,8 +15,9 @@ import { firstDesign } from '../core/design.js';
 import { ROW_ORDER, changeOf, compareDesigns } from '../core/diff.js';
 import { applyOperation } from '../core/ops.js';
 import { PLACES, standardDetail, standardProfile } from '../core/library.js';
+import { resolveProfile } from '../core/profile.js';
 import {
-  fill, formatNumber, formatMm, formatShort, formatDiameter, formatRounding, formatGrams, formatEuro, formatDate,
+  fill, formatNumber, formatMm, formatShort, formatDiameter, formatRounding, formatParts, formatGrams, formatEuro, formatDate,
   ringName, metalName, detailsName, detailsRow, railLines, designCardLine, designCardLines, doneLines, otherRingLine, readerSentence,
   linkCardLines, alsoLine, undoLine, redoLine, feelSentence, onlyLine, worthSentence, perGramLine,
 } from '../core/describe.js';
@@ -601,6 +602,49 @@ test('the R of a drawing: to 0.1 mm, or to 0.01 where it is under 0.1 (section 3
   assert.equal(formatRounding(0.064, nl), '0,06');
   // What rounds to a tenth is written as one.
   assert.equal(formatRounding(0.0997, en), '0.1');
+});
+
+test('the dome, the side and the inside curve: to 0.01 mm, with one decimal where the second is a zero (section 3.2, D145)', () => {
+  // A High dome of 4.0 × 2.0 mm: 0.90 × 2 = 1.8 would leave 0.2 of side, so it is held at 2 − 0.25.
+  assert.deepEqual(formatParts({ thickness: 2, dome: 1.75, inside: 0 }, en), { dome: '1.75', side: '0.25', inside: '0.0' });
+  assert.deepEqual(formatParts({ thickness: 2, dome: 1.75, inside: 0 }, nl), { dome: '1,75', side: '0,25', inside: '0,0' });
+  // A ridge of 0.50 × 1.8 = 0.9, and an inside curve of 0.10 × 1.8 = 0.18: 1.8 − 0.9 − 0.18 = 0.72.
+  assert.deepEqual(formatParts({ thickness: 1.8, dome: 0.5 * 1.8, inside: 0.1 * 1.8 }, en), { dome: '0.9', side: '0.72', inside: '0.18' });
+});
+
+test('the side is written as what the other two, as they are written, leave of the thickness (D145)', () => {
+  // A Classic of 4.0 × 1.7 mm: 0.36 × 1.7 = 0.612 and 0.22 × 1.7 = 0.374 are written 0.61 and 0.37.
+  // That leaves 1.70 − 0.61 − 0.37 = 0.72. The side itself is 0.714: as 0.71 the three would make 1.69.
+  assert.deepEqual(formatParts({ thickness: 1.7, dome: 0.36 * 1.7, inside: 0.22 * 1.7 }, en), { dome: '0.61', side: '0.72', inside: '0.37' });
+});
+
+test('half a hundredth is rounded up, also where a computer comes out a hair under it', () => {
+  // 0.35 × 1.5 = 0.525. And 0.22 × 1.5 = 0.33, which leaves 1.50 − 0.53 − 0.33 = 0.64.
+  assert.ok(0.35 * 1.5 < 0.525);
+  assert.deepEqual(formatParts({ thickness: 1.5, dome: 0.35 * 1.5, inside: 0.22 * 1.5 }, en), { dome: '0.53', side: '0.64', inside: '0.33' });
+});
+
+test('the parts add up on every band the app offers, with the sliders of fine-tuning at both ends (D145)', () => {
+  const { width, thickness } = library.rules;
+  const tenths = ({ min, max }) => Array.from({ length: Math.round((max - min) * 10) + 1 }, (_, k) => (Math.round(min * 10) + k) / 10);
+  const shares = (limits) => (limits ? [limits.min, limits.standard, limits.max] : [0]);
+  const faults = [];
+  let bands = 0;
+  for (const shape of library.profiles) {
+    for (const dome of shares(shape.dome)) for (const inside of shares(shape.inside)) for (const t of tenths(thickness)) for (const w of tenths(width)) {
+      const real = resolveProfile({ profile: { type: shape.id, dome, inside, edge: shape.edge.standard }, width: w, thickness: t, diameter: 17.5 }, library);
+      const written = Object.fromEntries(Object.entries(formatParts(real, en)).map(([part, text]) => [part, Number(text)]));
+      const off = (part) => Math.abs(written[part] - real[part]);
+      const sum = Math.round(100 * written.dome) + Math.round(100 * written.side) + Math.round(100 * written.inside);
+      // The two curves are rounded, so half a hundredth off at the most, and the side takes up both.
+      const right = sum === Math.round(100 * t) && off('dome') < 0.005001 && off('inside') < 0.005001 && off('side') < 0.010001;
+      if (!right) faults.push({ shape: shape.id, w, t, dome, inside, written });
+      bands += 1;
+    }
+  }
+  assert.deepEqual(faults.slice(0, 5), []);
+  // Three places of each slider: 9 for a court and a ridge, 3 with one curve, 1 for flat. 86 widths, 23 thicknesses.
+  assert.equal(bands, (9 + 3 + 3 + 1 + 3 + 9) * 86 * 23);
 });
 
 test('a weight: grams to one decimal (section 7)', () => {

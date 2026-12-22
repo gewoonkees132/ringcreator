@@ -5,11 +5,14 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { loadLibrary } from './helpers/library.js';
+import { formatParts } from '../core/describe.js';
 import { standardProfile } from '../core/library.js';
 import { sizesOnCut, spread } from '../ui/draw.js';
 
 const library = loadLibrary();
+const en = JSON.parse(readFileSync(new URL('../i18n/en.json', import.meta.url), 'utf8'));
 const ringWith = (shape, width, thickness) => ({ profile: standardProfile(library, shape), width, thickness, diameter: 17.5 });
 const near = (actual, expected, what) => assert.ok(Math.abs(actual - expected) < 1e-9, `${what}: ${actual}, not ${expected}`);
 const rowsNear = (rows, expected) => {
@@ -17,7 +20,6 @@ const rowsNear = (rows, expected) => {
   expected.forEach(([key, from, to], index) => {
     near(rows[index].from, from, `${key} from`);
     near(rows[index].to, to, `${key} to`);
-    near(rows[index].value, to - from, key);
   });
 };
 
@@ -48,6 +50,19 @@ test('a size the shape does not have is not drawn', () => {
 test('on the Ridge shape the dome is called ridge', () => {
   // 4.0 × 2.0 mm: ridge 0.62 × 2 = 1.24, inside 0.14 × 2 = 0.28.
   rowsNear(sizesOnCut(ringWith('knife-edge', 4, 2), library).rows, [['ridge', 0.76, 2], ['side', 0.28, 0.76], ['inside', 0, 0.28]]);
+});
+
+test('every row says which part of the band it is, for its figure and its slider; the word can be another', () => {
+  const parts = (shape) => sizesOnCut(ringWith(shape, 4, 2), library).rows.map((row) => [row.part, row.key]);
+  assert.deepEqual(parts('court'), [['dome', 'dome'], ['side', 'side'], ['inside', 'inside']]);
+  assert.deepEqual(parts('knife-edge'), [['dome', 'ridge'], ['side', 'side'], ['inside', 'inside']]);
+});
+
+test('the figures beside the cut add up to the thickness (D145)', () => {
+  const written = (shape, width, thickness) => formatParts(sizesOnCut(ringWith(shape, width, thickness), library), en);
+  // High dome of 4.0 × 2.0 mm, held at 1.75 (D112). Classic of 4.0 × 1.7 mm: 0.61 + 0.72 + 0.37.
+  assert.deepEqual(written('half-round', 4, 2), { dome: '1.75', side: '0.25', inside: '0.0' });
+  assert.deepEqual(written('court', 4, 1.7), { dome: '0.61', side: '0.72', inside: '0.37' });
 });
 
 test('a curve held at half the width is drawn as built', () => {
