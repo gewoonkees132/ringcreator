@@ -58,13 +58,13 @@ test('every card has a place, a size and a radiance in every tent', () => {
 });
 
 test('the views give a number for both layouts wherever the layouts differ', () => {
-  const { pair, cut } = scene.views;
-  for (const values of [pair.gap, pair.margin, cut.bandShare]) {
+  const { pair, cut, details } = scene.views;
+  for (const values of [pair.gap, pair.margin, details.margin, cut.bandShare]) {
     assert.deepEqual(Object.keys(values), LAYOUTS);
     for (const value of Object.values(values)) assert.ok(isNumber(value) && value > 0);
   }
-  for (const view of [pair, cut, scene.views.shapeCard]) assert.ok(view.fieldOfView > 0 && view.fieldOfView < 90);
-  for (const margin of [...Object.values(pair.margin), scene.views.designCard.margin, scene.views.metalRow.margin]) {
+  for (const view of [pair, cut, scene.views.shapeCard, scene.views.detailCard]) assert.ok(view.fieldOfView > 0 && view.fieldOfView < 90);
+  for (const margin of [...Object.values(pair.margin), ...Object.values(details.margin), scene.views.designCard.margin, scene.views.metalRow.margin]) {
     assert.ok(margin >= 1, 'a margin under 1 would cut the rings off');
   }
 });
@@ -143,6 +143,16 @@ test('section 17: camera and views', () => {
   // Starting-design card: as the pair, margin 1.22. Metal row: ring A, turned 32°, margin 1.25.
   assert.deepEqual(views.designCard, { margin: 1.22 });
   assert.deepEqual(views.metalRow, { turn: 32, margin: 1.25 });
+});
+
+test('section 34: the views of Details', () => {
+  const { views } = scene;
+  // "Details; Done with a detail: the pair, turned 62° and −62°; as the pair, 16° above the horizon, margin 1.12 (1.08 on a phone)"
+  assert.deepEqual(views.details, { turn: 62, elevation: 16, margin: { laptop: 1.12, phone: 1.08 } });
+  // "Card of a choice: one ring lying down, seen from outside; 20° up and 14° to the side, 12.5 mm of the band
+  // in view". The angle of view is not given: it is that of the pair. Nor is where the camera looks:
+  // halfway the band, but on one wider than 5 mm no higher than that, or no edge would be in view.
+  assert.deepEqual(views.detailCard, { fieldOfView: 20, up: 20, round: -14, across: 12.5, highest: 2.5 });
 });
 
 test('the cut face: the thickness of its lines, which the document does not give', () => {

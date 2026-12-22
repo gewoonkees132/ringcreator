@@ -5,7 +5,7 @@
 import { createNote } from '../controls/note.js';
 
 /**
- * @param {{model: object, property: string, control: () => 'slider'|'cards'|'sliders'|'rows'|'switch'}} options
+ * @param {{model: object, property: string, control: () => 'slider'|'cards'|'sliders'|'rows'|'choice'}} options
  *   `control` is what the line calls the control at this moment
  */
 export function createOnly({ model, property, control }) {

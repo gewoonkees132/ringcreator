@@ -420,12 +420,12 @@ test('a history of version 1 opens whole: its designs in version 2, and its step
     steps: [step('setSurface', { surface: MATTE }), step('setSurface', { surface: { type: 'polished' } }), step('overrideRing', { ring: 1, property: 'surface', value: MATTE }), step('linkRing', { ring: 0, property: 'surface' })],
     at: 2,
   });
-  // Each step in both directions, with the lines version 1 gave.
+  // Each step in both directions. What version 1 called the finish is the surface in the lines of today.
   const store = createStore({ library, saved: loaded.saved });
   const back = () => { const { change, design } = store.undo(); return undoLine(change, design, library, en); };
   const forward = () => { const { change, design } = store.redo(); return redoLine(change, design, library, en); };
-  assert.deepEqual([back(), back()], ['Undone: finish back to matte', 'Undone: finish back to polished']);
-  assert.deepEqual([forward(), forward(), forward(), forward()], ['Redone: finish matte', 'Redone: finish polished', 'Redone: finish of ring B matte', 'Redone: finish of ring A matte']);
+  assert.deepEqual([back(), back()], ['Undone: surface back to matte', 'Undone: surface back to polished']);
+  assert.deepEqual([forward(), forward(), forward(), forward()], ['Redone: surface matte', 'Redone: surface polished', 'Redone: surface of ring B matte', 'Redone: surface of ring A matte']);
 });
 
 test('a history with old and new texts and steps side by side opens whole', () => {

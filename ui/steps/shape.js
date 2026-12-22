@@ -1,13 +1,16 @@
 // Shape (design document, section 3.2): six cards with the band cut through, and fine-tuning,
 // which opens in their place.
 
+import { factAbout } from '../../core/describe.js';
 import { createChips } from '../controls/chips.js';
+import { createInfo } from '../controls/info.js';
 import { el, setText } from '../dom.js';
 import { createOnly } from '../values/only.js';
 import { createShapeCards, createTuning } from '../values/shape.js';
 import { createBack, createNext } from './parts.js';
 
-export function createShape({ model }) {
+/** @param {{model: object, say: (text: string) => void}} options `say` tells a screen reader */
+export function createShape({ model, say }) {
   const { library, words } = model;
 
   const title = el('h1');
@@ -17,8 +20,11 @@ export function createShape({ model }) {
   // The cards and the sliders share one state: both change the shape (section 3.5).
   const only = createOnly({ model, property: 'profile', control: () => (model.tuning() === null ? 'cards' : 'sliders') });
   const chips = createChips({ library, onToggle: (tag) => { overlooked = null; model.toggleTag(tag); } });
-  const cards = createShapeCards({ model, tags: () => model.tags(), onChoose: () => { overlooked = String(model.tags()); } });
-  const sentence = el('p.sentence', { 'aria-live': 'polite' });
+  const cards = createShapeCards({ model, tags: () => model.tags(), onChoose: () => { overlooked = String(model.tags()); }, info: true });
+  const holder = el('div.info-holder', {}, cards.element);
+  const says = el('span', { 'aria-live': 'polite' });
+  const sentence = el('p.sentence', {}, says);
+  const info = createInfo({ model, say });
   const tuning = createTuning({ model });
   const back = createBack(model);
   const next = createNext(model);
@@ -27,7 +33,7 @@ export function createShape({ model }) {
   const foot = el('div.panel-foot');
   const element = el('div.step-panel.shape', {}, body, foot);
   // What shows while choosing a shape, and what shows while fine-tuning it.
-  const choosing = [chips.element, cards.element, sentence, tuning.open];
+  const choosing = [chips.element, holder, sentence, tuning.open];
   const tuningOnly = [tuning.all, tuning.standard, tuning.picks, tuning.ruler, ...tuning.boxes];
   const pickRow = el('div.tune-row');
 
@@ -44,12 +50,14 @@ export function createShape({ model }) {
       title.classList.toggle('unseen', phone);
       if (phone) {
         pickRow.append(tuning.all, tuning.picks);
-        body.replaceChildren(title, only.element, sentence, cards.element, chips.element, tuning.ruler, pickRow);
+        body.replaceChildren(title, only.element, sentence, holder, chips.element, tuning.ruler, pickRow);
         foot.replaceChildren(tuning.open, tuning.standard, next.element);
+        info.behind(says);
       } else {
         // In a low window the foot has room for Back and Next only.
-        body.replaceChildren(tuning.all, title, lede, only.element, chips.element, cards.element, ...tuning.boxes, tuning.standard, ...(compact ? [tuning.open] : []));
+        body.replaceChildren(tuning.all, title, lede, only.element, chips.element, holder, ...tuning.boxes, tuning.standard, ...(compact ? [tuning.open] : []));
         foot.replaceChildren(back.element, ...(compact ? [] : [tuning.open]), next.element);
+        info.over(holder);
       }
     },
 
@@ -67,12 +75,14 @@ export function createShape({ model }) {
       setText(lede, words.tn('shape.intro', alone ? 1 : model.ringCount()));
       if (using === null) {
         chips.update({ words, chosen: model.tags() });
-        const sorted = cards.update();
+        // Stacked the sentence says it when the chips match no shape, until a card is tapped.
+        const none = cards.update().none && phone && overlooked !== String(model.tags());
         if (phone) {
           sentence.hidden = alone;
-          const says = sorted.none && overlooked !== String(model.tags()) ? el('span', {}, words.t('shape.none')) : cards.line(chosen);
-          if (sentence.textContent !== says.textContent) sentence.replaceChildren(says);
+          const line = none ? el('span', {}, words.t('shape.none')) : cards.line(chosen);
+          if (says.textContent !== line.textContent) says.replaceChildren(line);
         }
+        info.update(none ? null : factAbout(`shape.${chosen}`, library, words.all));
       }
       tuning.update(phone);
       back.update();

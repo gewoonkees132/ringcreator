@@ -27,7 +27,9 @@ import {
 } from './views.js';
 
 const RAD = Math.PI / 180;
-const VIEWS = ['pair', 'each', 'cut', 'real'];
+const VIEWS = ['pair', 'details', 'each', 'eachDetails', 'cut', 'real'];
+/** The views in which the pair stands by itself: there it may sway. */
+const SWAYING = ['pair', 'details'];
 
 /** A turn brought back to between half a turn left and half a turn right. */
 const wrap = (turn) => turn - 2 * Math.PI * Math.round(turn / (2 * Math.PI));
@@ -446,12 +448,12 @@ export function createStage({ canvas, library, scene, meshes }) {
 
   // A touch anywhere on the page ends the sway, and its wait starts again (section 9). A finger
   // on the picture holds it where it is; if it then turns nothing, the picture goes back.
-  let swayed = 0; // what the sway had added when the finger came down
+  let swayed = null; // what the sway had added to the pose of a view when the finger came down
 
   function onTouch(event) {
     if (!idle.allowed) return;
     if (event.target === canvas && event.type === 'pointerdown') {
-      swayed = idle.turn;
+      swayed = idle.turn === 0 ? null : { view, turn: idle.turn };
       stopSway();
       invalidate();
       return;
@@ -461,10 +463,10 @@ export function createStage({ canvas, library, scene, meshes }) {
   }
 
   function onRelease() {
-    if (swayed !== 0) {
+    if (swayed) {
       startMove(false);
-      poses.pair.turn -= swayed;
-      swayed = 0;
+      poses[swayed.view].turn -= swayed.turn;
+      swayed = null;
       invalidate();
     }
     armSway();
@@ -475,7 +477,7 @@ export function createStage({ canvas, library, scene, meshes }) {
   /** After a while of rest the pair sways, where the interface allows it. */
   function armSway() {
     clearTimeout(idle.timer);
-    if (!idle.allowed || view !== 'pair' || calm.matches || document.hidden || idle.began !== null) return;
+    if (!idle.allowed || !SWAYING.includes(view) || calm.matches || document.hidden || idle.began !== null) return;
     idle.timer = setTimeout(() => {
       idle.began = -1;
       invalidate();
@@ -502,7 +504,7 @@ export function createStage({ canvas, library, scene, meshes }) {
     start() {
       clearTimeout(restTimer);
       stopSway();
-      swayed = 0;
+      swayed = null;
       byHand = true;
       setQuality();
     },
@@ -595,7 +597,7 @@ export function createStage({ canvas, library, scene, meshes }) {
     /**
      * Sets the view, and the ring in front. A move to another view takes a moment; to and
      * from Real size, and with "reduce motion" set, the two pictures fade into each other.
-     * @param {'pair'|'each'|'cut'|'real'} next
+     * @param {'pair'|'details'|'each'|'eachDetails'|'cut'|'real'} next
      * @param {{front?: number, pixelsPerMm?: number}} [options] `front` is the chosen ring:
      *   the one in front on Each ring and the one that is cut open; `pixelsPerMm` is what
      *   the screen set-up found, for Real size
@@ -677,8 +679,8 @@ export function createStage({ canvas, library, scene, meshes }) {
     /**
      * Makes a small picture of a design in a view, fitted to its slot: `designCard` (the
      * pair), `metalRow` (ring A alone), `shapeCard` (the shape named by `shape`, cut open,
-     * in the metal of ring A), or any view of the stage. The same request gives the same
-     * picture, made once.
+     * in the metal of ring A), `detailCard` (ring A close by, lying down), or any view of the
+     * stage. The same request gives the same picture, made once.
      * @param {{view: string, design: object, shape?: string, width: number, height: number}} request
      *   `width` and `height` are the slot's, in CSS pixels
      * @returns {Promise<HTMLCanvasElement>} shared with everyone who asked for it: show it, do not draw on it

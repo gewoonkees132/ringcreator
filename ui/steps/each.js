@@ -3,7 +3,7 @@
 // on its own step; stacked one control at a time, chosen with the chips under it. A change
 // here touches one value of one ring. With one ring the step is its size and its name.
 
-import { detailsName, formatDiameter, formatMm, metalName, otherRingLine, ringName } from '../../core/describe.js';
+import { detailsText, formatDiameter, formatMm, metalName, otherRingLine, ringName } from '../../core/describe.js';
 import { ringDesign } from '../../core/design.js';
 import { ROW_ORDER, ownProperties } from '../../core/diff.js';
 import { sameLookOffer } from '../../core/suggest.js';
@@ -13,8 +13,9 @@ import { createSwitch } from '../controls/switch.js';
 import { el, icon, setAttribute, setText } from '../dom.js';
 import { createNames } from '../names.js';
 import { createSizeBlock } from '../size/block.js';
+import { createPlace } from '../values/details.js';
 import { createMeasure } from '../values/measure.js';
-import { createFinish, createMetals } from '../values/metal.js';
+import { createMetals } from '../values/metal.js';
 import { createShapeCards, createTuning } from '../values/shape.js';
 import { createBack, createNext } from './parts.js';
 
@@ -56,7 +57,8 @@ export function createEach({ model, ways }) {
   const cards = createShapeCards({ model });
   const tuning = createTuning({ model });
   const metals = createMetals({ model });
-  const finish = createFinish({ model });
+  const surface = createPlace({ model, place: 'surface' });
+  const settings = el('div.settings', {}, ...surface.settings);
   const sameLook = createNote();
   const tuneRow = el('div.tune-row');
 
@@ -83,8 +85,8 @@ export function createEach({ model, ways }) {
       },
     },
     metal: { laptop: [metals.karat, metals.rows], phone: [metals.rows, metals.karat], update: metals.update },
-    // Of the three places only the surface can be set as yet, between polished and matte.
-    details: { laptop: [finish.element], phone: [finish.element], update: finish.update },
+    // Of the three places the rings have the surface as yet. Stacked there is no room for its sentence.
+    details: { laptop: [surface.cards, surface.sentence, settings], phone: [surface.cards, settings], update: surface.update },
   };
 
   const rows = ROW_ORDER.map((property) => {
@@ -95,7 +97,7 @@ export function createEach({ model, ways }) {
       label, value, mark.element, icon('down'));
     // The other ring's value, and the way to take it over.
     const otherMark = createMark(words);
-    const match = el('button.link', { on: { click: () => model.commit('linkRing', { ring: model.ringInHand(), property }) } });
+    const match = el('button.link', { on: { click: () => matchOther(property) } });
     const other = el('div.other', {}, el('span.other-line', {}, otherMark.element, match));
     return { property, label, value, mark, region, head, other, otherMark, match, element: el('section.prop', {}, head, region) };
   });
@@ -110,23 +112,36 @@ export function createEach({ model, ways }) {
   const element = el('div.step-panel.each', {}, body, foot);
   let phone = false;
   let picked = 'size'; // the property in hand: the open row, or the chip that is chosen
+  let tall = 0; // how high the row Details stood open last, side by side
 
   /** Opens the control of one property, or none of the rows with `size`. One is open at a time. */
   function choose(property) {
     picked = property;
     model.tune(null);
+    turn();
     model.refresh();
     if (!phone) rows.find((row) => row.property === property)?.element.scrollIntoView({ block: 'nearest' });
     else {
       chips.reveal(property);
       if (property === 'profile') cards.reveal();
+      if (property === 'details') surface.reveal();
     }
   }
+
+  /** Gives the chosen ring the other ring's value. The button is gone after that: the focus goes to what names the value now. */
+  function matchOther(property) {
+    model.commit('linkRing', { ring: model.ringInHand(), property });
+    const named = phone ? chips.element.querySelector('[aria-checked="true"]') : rows.find((row) => row.property === property).head;
+    named.focus({ preventScroll: true });
+  }
+
+  /** While the row Details is open the chosen ring stands turned further, so that its outside shows (section 29). */
+  const turn = () => model.openPlace(picked === 'details' ? 'surface' : null);
 
   const valueOf = (property, ring) => {
     if (property === 'width' || property === 'thickness') return words.t('format.mm', { value: formatMm(ring[property], words.all) });
     if (property === 'profile') return words.t(`shape.${ring.profile.type}.name`);
-    return property === 'metal' ? metalName(ring.metal, library, words.all, true) : detailsName(ring, words.all, true);
+    return property === 'metal' ? metalName(ring.metal, library, words.all, true) : detailsText(ring, words.all);
   };
 
   /** "On a larger hand a band looks narrower. For the same look as ring A: 4.5 mm. Use 4.5 mm". */
@@ -175,6 +190,11 @@ export function createEach({ model, ways }) {
       match.hidden = !differs;
       // Side by side the head of the row says already that it is the same.
       other.hidden = !phone && !differs;
+      // What comes with a choice, its switch and the line about the other ring, would stand below the edge of the panel.
+      if (property === 'details' && !phone) {
+        if (region.offsetHeight > tall) row.element.scrollIntoView({ block: 'nearest' });
+        tall = region.offsetHeight;
+      }
     }
     if (phone) {
       // One line under the control: what is wrong or unusual, or else about the other ring.
@@ -251,10 +271,15 @@ export function createEach({ model, ways }) {
     },
 
     shown() {
+      turn();
       if (picked === 'profile' && model.tuning() === null) {
         cards.draw();
         if (phone) cards.reveal();
       } else if (picked === 'metal') metals.draw();
+      else if (picked === 'details') {
+        surface.draw();
+        surface.reveal();
+      }
     },
   };
 }

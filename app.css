@@ -126,7 +126,7 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
 .link { color: var(--blue); font-weight: 500; text-decoration: underline; text-decoration-color: #AEBBD2; text-underline-offset: 2px; }
 .back { color: var(--ink-2); padding: 4px 0; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; }
 @media (hover: hover) {
-  .icon-button:not(:disabled):hover, .menu-item:hover { background: rgb(34 32 29 / .05); color: var(--ink); }
+  .icon-button:not(:disabled):hover, .menu-item:hover, .info-button:not([aria-expanded='true']):hover { background: rgb(34 32 29 / .05); color: var(--ink); }
   .button:not(.primary):hover, .tool:hover, .chip:hover, .card:hover, .round:not(:disabled, [aria-disabled]):hover { border-color: #BDB8B0; }
   .button.primary:hover { background: #3A3733; }
   .back:hover, .step:not([aria-disabled]):hover .step-name { color: var(--ink); }
@@ -362,7 +362,7 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
 /* The five metals. */
 .row { width: 100%; border: 1px solid var(--line); border-radius: 12px; background: var(--veil); text-align: left; display: flex; }
 .row-picture { flex: none; background: var(--tent); overflow: hidden; }
-.row-picture > * { display: block; width: 100%; height: 100%; }
+.row-picture > * { display: block; width: 100%; height: 100%; object-fit: cover; }
 .row-title { display: block; font-size: 13px; }
 .row-text { display: block; font-size: 12px; line-height: 1.35; color: var(--ink-2); }
 .row-figures { flex: none; text-align: right; white-space: nowrap; }
@@ -373,8 +373,25 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
 .row[aria-checked='true'] { border-color: var(--blue); background: var(--blue-wash); }
 .row[aria-checked='true']::after { content: ''; position: absolute; inset: -1px; border: 2px solid var(--blue); border-radius: 12px; pointer-events: none; }
 .explain { font-size: 12px; line-height: 1.4; color: var(--ink-2); }
-.finish { display: flex; align-items: center; gap: 12px; }
-.finish .switch { align-self: center; }
+
+/* Details: the row under the metals, and in the panel the choices with what can be set on one. */
+.row-sign { flex: none; align-self: center; color: var(--blue); }
+.row-sign .icon { width: 22px; height: 22px; }
+.choices .card-text { display: none; }
+.setting { display: flex; align-items: center; gap: 12px; }
+.setting .switch { align-self: center; }
+.setting-name { color: var(--ink-2); }
+
+/* The info button. The words keep room for it behind the last one, so it never goes to a line of
+   its own, and it lies over that room, so it makes no line higher. */
+.info-room { padding-right: 25px; }
+.info, .info-holder { position: relative; }
+.info-holder > .info { position: absolute; }
+.info-button { position: absolute; right: 0; top: 50%; width: 24px; height: 24px; margin-top: -12px; border-radius: 50%; color: var(--ink-2); outline-offset: -2px; display: grid; place-items: center; }
+.info-button .icon { width: 22px; height: 22px; }
+.info-button[aria-expanded='true'] { color: #fff; }
+.info-button[aria-expanded='true'] .icon { fill: var(--blue); }
+.info-note { position: fixed; z-index: 3; width: max-content; max-width: 280px; padding: 9px 12px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--tent); color: var(--ink); font-size: 13px; line-height: 1.45; letter-spacing: 0; text-align: left; }
 
 /* The chips that choose what stands under the thumb. */
 .picks { display: flex; gap: 6px; }
@@ -703,7 +720,14 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .row-words { flex: 1; align-self: center; padding: 6px 10px 7px 12px; }
   .row-figures { align-self: center; padding-right: 12px; }
   .row-short { display: none; }
-  .finish { margin-top: 12px; }
+  /* Where the window is too low for all of them, the metals pass behind the row Details: it stays in sight. */
+  .details-row { position: sticky; bottom: 0; margin-top: 12px; background: var(--tent); box-shadow: 0 0 0 6px #F8F6F3, 0 -8px 10px 6px #F8F6F3; }
+  .metal > .panel-body:not(.details) { scroll-padding-bottom: 92px; }
+  .row-sign { padding-right: 12px; }
+  .details > h1 { width: fit-content; outline-offset: 0; border-radius: 4px; }
+  .choices .card-picture { height: 90px; }
+  .details .sentence { margin-top: 14px; font-size: 14px; }
+  .setting { margin-top: 10px; }
   .step-panel > .panel-body > .note { margin-bottom: 10px; }
   .box > .note:first-child { margin: 0 0 8px; }
   .names { margin-top: 10px; }
@@ -731,7 +755,8 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .prop-body .box { margin: 0; padding: 8px 0; border: 0; }
   .prop-body .switch + .rows { margin-top: 8px; }
   .prop-body .tune { margin-top: 8px; }
-  .prop-body.details { display: block; margin: 0; }
+  .prop-body .choices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .prop-body .choices .card-picture { height: 60px; }
   .each .explain { margin: 10px 0 0; }
   .done .lede { margin-bottom: 12px; }
   .done-block + .done-block { margin-top: 8px; }
@@ -755,6 +780,10 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .stage { margin-left: 28px; }
   .tools { left: 22px; top: 12px; }
   .caption { left: 22px; top: 58px; }
+}
+/* What can be set on a choice stays in sight under the cards. */
+@media (min-width: 900px) and (max-height: 689.98px) {
+  .choices .card-picture { height: 70px; }
 }
 @media (min-width: 900px) and (max-width: 1099.98px) {
   body { grid-template-columns: 164px 400px minmax(0, 1fr); }
@@ -812,6 +841,16 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .sheet-sign { display: none; }
   .chips-group { flex-wrap: nowrap; overflow: auto hidden; scrollbar-width: none; }
   .panel-body > .promise { max-width: none; margin-top: 12px; }
+  .details-row { position: static; }
+  .details > .lede { display: none; }
+  .details > h1 { margin-bottom: 8px; }
+  .choices { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .choices .card-picture { height: 50px; }
+  .choices .card-words { padding: 5px 5px 6px; text-align: center; }
+  .choices .card-title { font-size: 11.5px; }
+  .details .sentence { margin-top: 9px; }
+  .setting { margin-top: 6px; }
+  .setting-name { display: none; }
 }
 
 /* ── Stacked ──────────────────────────────────────────────────────────────── */
@@ -851,6 +890,8 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .switch:not(.small) { height: 44px; border-radius: 12px; }
   .switch:not(.small) .segment { height: 38px; }
   .sentence { flex: 1; min-height: 40px; padding: 4px 18px; font-size: 14.5px; line-height: 1.35; letter-spacing: -.01em; text-align: center; }
+  /* The fact behind the info button stands over the sentence, on the stage, beside the two buttons there. */
+  .info-note { left: 14px; max-width: min(280px, calc(100vw - 130px)); }
   .step-panel > .panel-body > h1 { padding: 0 14px; font-size: 18px; }
   .step-panel > .panel-body > .lede { flex: 1; padding: 4px 14px; }
 
@@ -894,8 +935,23 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .row-short { padding: 4px 0 5px; font-size: 11.5px; line-height: 1.3; text-align: center; }
   .row-words, .row-figures { display: none; }
   .row[aria-checked='true'] .row-check { display: block; }
-  .switches { display: flex; justify-content: space-between; gap: 8px; padding: 0 14px; }
-  .metal .panel-foot > .next { flex: 1; }
+  .metal .panel-body > .switch { margin: 0 14px; }
+
+  /* Details: a chip with two lines beside Next. In the panel what can be set on a choice has a row
+     of its own, also while there is nothing to set, so the cards stay where they are. */
+  .details-row { flex: 0 1 auto; display: block; width: auto; min-width: 0; height: 44px; padding: 0 12px; line-height: 1.3; }
+  .details-row :is(.row-picture, .row-sign) { display: none; }
+  .details-row .row-words { display: block; }
+  .details-row .row-title { font-size: 12px; font-weight: 400; color: var(--ink-2); }
+  .details-row .row-text { display: flex; font-size: 13.5px; font-weight: 700; color: var(--ink); }
+  /* Only what ring A has is cut off where there is no room for all of it, and not that ring B differs. */
+  .details-row .row-text span { min-width: 0; white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+  .details-row .row-text span:last-child { flex: none; max-width: 75%; }
+  .choices .card { flex-basis: 106px; }
+  .choices .card-picture { height: 66px; }
+  .settings { min-height: 50px; padding: 6px 14px 0; }
+  .details ~ .panel-foot .back { display: inline-flex; min-height: 44px; }
+  .setting-name { display: none; }
 
   /* Each ring: the ring, the control in hand, one line about the other ring, and the chips. */
   .each { padding: 6px 0 8px; }
@@ -916,7 +972,9 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .names { padding: 6px 14px 0; }
   .name { height: 44px; font-size: 16px; }
   .prop-body { display: block; margin: 0; }
-  .prop-body.details { display: grid; justify-items: center; gap: 12px; }
+  .prop-body .choices .card-picture { height: 46px; }
+  .prop-body .choices .card-words { padding: 4px 8px 5px; }
+  .prop-body .settings { min-height: 44px; padding: 0; }
   .prop-body .switch { display: flex; width: max-content; margin: 0 auto; }
   .step-panel > .panel-body > .note { margin: 4px 14px; padding: 6px 10px; line-height: 1.35; }
   .prop-body .note { margin: 4px 14px 0; padding: 4px 10px; line-height: 1.35; }
@@ -970,7 +1028,7 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
 
 /* A finger needs 44 px in both directions (section 11): what is drawn smaller reaches further. */
 @media (pointer: coarse) {
-  .chip::after, .segment::after, .tool::after, .icon-button::after, .back::after, .pick::after, .add-names::after, .button::after, .link::after, .find::after, .price::after, .share::after, .real-again::after, .number-box::after {
+  .chip::after, .segment::after, .tool::after, .icon-button::after, .info-button::after, .back::after, .pick::after, .add-names::after, .button::after, .link::after, .find::after, .price::after, .share::after, .real-again::after, .number-box::after {
     content: '';
     position: absolute;
     left: 50%;
@@ -996,6 +1054,7 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
 
 @media (prefers-reduced-motion: no-preference) {
   .notice { transition: opacity .15s; }
+  .choices { scroll-behavior: smooth; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ruler-strip { transition: none; }

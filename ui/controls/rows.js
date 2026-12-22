@@ -9,11 +9,11 @@ import { el, icon, setAttribute, setText } from '../dom.js';
 export function createRows({ ids, onChoose }) {
   const rows = ids.map((id) => {
     const parts = {
-      picture: el('span.row-picture'), title: el('b.row-title'), text: el('span.row-text'),
+      picture: el('span.row-picture'), title: el('b.row-title'), text: el('span'),
       short: el('span.row-short', { 'aria-hidden': 'true' }), value: el('b.row-value'), weight: el('span.row-weight'),
     };
     const button = el('button.row', { role: 'radio', on: { click: () => onChoose(id) } },
-      parts.picture, el('span.row-words', {}, parts.title, parts.text), parts.short,
+      parts.picture, el('span.row-words', {}, parts.title, el('span.row-text', {}, parts.text)), parts.short,
       el('span.row-figures', {}, parts.value, parts.weight), el('span.row-check', {}, icon('check')));
     return { id, button, ...parts };
   });
@@ -24,12 +24,14 @@ export function createRows({ ids, onChoose }) {
     element,
     /**
      * @param {{name: string, chosen: string, words: (id: string) =>
-     *   {title: string, text: string, short: string, value: string, weight: string}}} state
+     *   {title: string, text: string, short: string, value: string, weight: string, room: boolean}}} state
+     *   `room` keeps room for the info button behind the text
      */
     update({ name, chosen, words }) {
       setAttribute(element, 'aria-label', name);
       for (const { id, button, ...parts } of rows) {
-        const texts = words(id);
+        const { room, ...texts } = words(id);
+        parts.text.classList.toggle('info-room', room);
         for (const [key, text] of Object.entries(texts)) setText(parts[key], text);
         // Stacked the long words are not on show; the name still says all of it.
         setAttribute(button, 'aria-label', `${texts.title}. ${texts.text} ${texts.value}, ${texts.weight}`);

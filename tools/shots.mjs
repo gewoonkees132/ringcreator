@@ -32,6 +32,19 @@ const USE = (part) => `
   app.stage.setMoving(false);
 `;
 
+// Details: chooses a card and a direction in the place it is open, by presses.
+const SURFACE = (place, card, direction) => `
+  ${card === null ? '' : `document.querySelectorAll('${place} .card')[${['polished', 'matte', 'brushed', 'ice-matte', 'sandblasted'].indexOf(card)}].click();`}
+  ${direction === null ? '' : `document.querySelectorAll('${place} .segment')[${['along', 'across', 'slanted'].indexOf(direction)}].click();`}
+`;
+// On Metal: opens the panel Details by a press on its row, and chooses in it.
+const PANEL = (card = null, direction = null) => `
+  ${GO(3)}
+  document.querySelector('.details-row').click();
+  document.activeElement.blur();
+  ${SURFACE('.panel-body.details', card, direction)}
+`;
+
 // On Each ring: chooses a ring and opens one of its properties, by a press as a visitor does.
 const PROP = (ring, property) => `
   app.model.setFront(${ring});
@@ -39,6 +52,16 @@ const PROP = (ring, property) => `
   const chips = document.querySelectorAll('.each > .panel-body > .picks .pick');
   if (chips.length && chips[0].offsetParent) chips[at].click(); else document.querySelectorAll('.each .prop-head')[at - 1]?.click();
 `;
+// Opens the note behind the info button on show, by a press; where the panel scrolls it goes there first, as a visitor would.
+const INFO = `
+  const info = [...document.querySelectorAll('.info-button')].find((button) => button.offsetParent);
+  info.scrollIntoView({ block: 'center' });
+  await new Promise((done) => { setTimeout(done, 100); });
+  info.click();
+  info.blur();
+`;
+// On Each ring: opens the row Details for a ring, and chooses in it.
+const ROW = (ring, card = null, direction = null) => `${GO(4)} ${PROP(ring, 'details')} ${SURFACE('.prop-body.details', card, direction)}`;
 // Find my size: opens the list for a ring, and with a way the page of it, by presses.
 const FIND = (ring, way) => `
   app.model.setFront(${ring});
@@ -76,7 +99,7 @@ const LINK_OVER = (theirs, mine) => `${theirs} const link = await app.share.link
 
 const METALS = ['gold-yellow-14k', 'gold-yellow-18k', 'gold-white-14k', 'gold-white-18k', 'gold-rose-14k', 'gold-rose-18k', 'platinum-950', 'silver-925'];
 const SURFACES = [{ type: 'polished' }, MATTE];
-// The surfaces that no button chooses yet: only a design or a link brings them (M2, phase 3).
+// The other surfaces. Hammered and sparkle are not on offer yet: only a design or a link brings them (M2).
 const OTHERS = [
   ...['along', 'across', 'slanted'].map((direction) => ({ type: 'brushed', direction, where: 'between' })),
   { type: 'ice-matte', where: 'between' }, { type: 'sandblasted', where: 'between' },
@@ -140,6 +163,40 @@ export const SHOTS = [
   { name: 'small-tune-nl', language: 'nl', layouts: SMALL, prepare: `${GO(1)} app.model.tune('inside');` },
   { name: 'small-width-nl', language: 'nl', layouts: SMALL, prepare: `${change(['setThickness', { thickness: 1.2 }])} ${GO(2)} ${USE('thickness')}` },
   { name: 'small-metal-nl', language: 'nl', layouts: SMALL, prepare: `${change(['setMetal', { metal: 'gold-white-14k' }])} ${GO(3)}` },
+  // Details: the row on Metal is in the shots above; the panel behind it, and Done with a detail (M2, phase 4a).
+  { name: 'panel-polished', prepare: PANEL() },
+  { name: 'panel-polished-nl', language: 'nl', prepare: PANEL() },
+  { name: 'panel-matte', prepare: PANEL('matte') },
+  { name: 'panel-matte-nl', language: 'nl', prepare: PANEL('matte') },
+  { name: 'panel-brushed', prepare: PANEL('brushed') },
+  { name: 'panel-brushed-nl', language: 'nl', prepare: PANEL('brushed', 'across') },
+  { name: 'panel-ice-matte', prepare: `${change(['startFrom', { design: 'soft' }])} ${PANEL('ice-matte')}` },
+  { name: 'panel-sandblasted-nl', language: 'nl', prepare: `${change(['startFrom', { design: 'flat' }])} ${PANEL('sandblasted')}` },
+  { name: 'panel-ridge', prepare: `${change(['startFrom', { design: 'ridge' }])} ${PANEL('brushed', 'slanted')}` },
+  { name: 'panel-wide', prepare: `${change(['setProfile', { profile: 'flat' }], ['setWidth', { width: 10 }], ['setMetal', { metal: 'gold-rose-18k' }])} ${PANEL('matte')}` },
+  { name: 'panel-one-nl', language: 'nl', prepare: `${change(['setRingCount', { count: 1 }])} ${PANEL('matte')}` },
+  { name: 'panel-own', prepare: `${FLAT_B} ${PANEL()}` },
+  { name: 'panel-own-nl', language: 'nl', prepare: `${NAMES} ${FLAT_B} ${PANEL('brushed')}` },
+  { name: 'panel-now-nl', language: 'nl', prepare: `${FLAT_B} ${PANEL('matte')}` },
+  { name: 'panel-back', prepare: `${PANEL('sandblasted')} document.querySelector('.details ~ .panel-foot .back').click();` },
+  { name: 'done-detail', prepare: `${change(['setSurface', { surface: MATTE }])} ${GO(5)}` },
+  { name: 'done-detail-b-nl', language: 'nl', prepare: `${change(['overrideRing', { ring: 1, property: 'surface', value: MATTE }])} ${GO(5)}` },
+  { name: 'small-panel-nl', language: 'nl', layouts: SMALL, prepare: PANEL('brushed', 'slanted') },
+  { name: 'small-panel-plain-nl', language: 'nl', layouts: SMALL, prepare: PANEL() },
+  { name: 'small-panel-own-nl', language: 'nl', layouts: SMALL, prepare: `${NAMES} ${FLAT_B} ${PANEL('brushed')}` },
+  { name: 'small-metal-own-nl', language: 'nl', layouts: SMALL, prepare: `${FLAT_B} ${GO(3)}` },
+  // The info button beside the sentence of a choice, with its note open (M2, phase 4b).
+  { name: 'info-shape', prepare: `${GO(1)} ${INFO}` },
+  { name: 'info-shape-nl', language: 'nl', prepare: `${GO(1)} ${INFO}` },
+  { name: 'info-width-nl', language: 'nl', prepare: `${GO(2)} ${INFO}` },
+  { name: 'info-metal', prepare: `${change(['setMetal', { metal: 'platinum-950' }])} ${GO(3)} ${INFO}` },
+  { name: 'info-metal-nl', language: 'nl', prepare: `${GO(3)} ${INFO}` },
+  { name: 'info-panel', prepare: `${PANEL()} ${INFO}` },
+  { name: 'info-panel-nl', language: 'nl', prepare: `${PANEL('sandblasted')} ${INFO}` },
+  { name: 'small-info-shape-nl', language: 'nl', layouts: SMALL, prepare: `${GO(1)} ${INFO}` },
+  { name: 'small-info-width-nl', language: 'nl', layouts: SMALL, prepare: `${GO(2)} ${INFO}` },
+  { name: 'small-info-metal-nl', language: 'nl', layouts: SMALL, prepare: `${change(['setMetal', { metal: 'gold-white-14k' }])} ${GO(3)} ${INFO}` },
+  { name: 'small-info-panel-nl', language: 'nl', layouts: SMALL, prepare: `${PANEL('sandblasted')} ${INFO}` },
   // Each ring, and a shared step that changes ring A only (build step 6a).
   { name: 'each-start', prepare: GO(4) },
   { name: 'each-width', prepare: `${WIDE_B} ${GO(4)} ${PROP(1, 'width')}` },
@@ -149,7 +206,11 @@ export const SHOTS = [
   { name: 'each-shape-nl', language: 'nl', prepare: `${FLAT_B} ${GO(4)} ${PROP(1, 'shape')}` },
   { name: 'each-tune', prepare: `${FLAT_B} ${GO(4)} ${PROP(0, 'shape')} app.model.tune('dome');` },
   { name: 'each-metal', prepare: `${FLAT_B} ${GO(4)} ${PROP(1, 'metal')}` },
-  { name: 'each-finish-nl', language: 'nl', prepare: `${FLAT_B} ${GO(4)} ${PROP(1, 'details')}` },
+  // Its row Details, for the chosen ring only (M2, phase 4b).
+  { name: 'each-details', prepare: ROW(0) },
+  { name: 'each-details-nl', language: 'nl', prepare: `${FLAT_B} ${ROW(1)}` },
+  { name: 'each-details-brushed', prepare: ROW(1, 'brushed') },
+  { name: 'each-details-brushed-nl', language: 'nl', prepare: `${NAMES} ${change(['setSurface', { surface: OTHERS[0] }])} ${ROW(1, 'brushed', 'across')}` },
   { name: 'each-one', prepare: `${change(['setRingCount', { count: 1 }])} ${GO(4)}` },
   { name: 'each-one-nl', language: 'nl', prepare: `${change(['setRingCount', { count: 1 }], ['setName', { ring: 0, name: 'Sam' }], ['setWidth', { width: 6 }])} app.model.setSystem('us'); ${GO(4)}` },
   { name: 'only-width', prepare: `${WIDE_B} ${GO(2)}` },
@@ -159,6 +220,7 @@ export const SHOTS = [
   { name: 'only-metal-nl', language: 'nl', prepare: `${FLAT_B} ${GO(3)}` },
   { name: 'small-ring-nl', language: 'nl', layouts: SMALL, prepare: `${NAMES} ${GO(4)} ${PROP(1, 'width')}` },
   { name: 'small-ring-shape', layouts: SMALL, prepare: `${FLAT_B} ${GO(4)} ${PROP(0, 'shape')}` },
+  { name: 'small-ring-details-nl', language: 'nl', layouts: SMALL, prepare: `${NAMES} ${FLAT_B} ${ROW(1, 'brushed', 'slanted')}` },
   // Ring size (build step 6b).
   { name: 'size-list', prepare: `${GO(4)} ${FIND(0)}` },
   { name: 'size-list-nl', language: 'nl', prepare: `${NAMES} ${GO(4)} ${FIND(1)}` },

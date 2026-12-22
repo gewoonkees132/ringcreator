@@ -39,6 +39,12 @@ export function setText(node, text) {
   if (node.textContent !== text) node.textContent = text;
 }
 
+/** "58.5 %", "4 mm" and "€ 39,88" stay on one line. */
+export const whole = (text) => text.replace(/(?<=\d) (?=%|mm)|(?<=€) /g, '\u00a0');
+
+/** Whether the rings stand above the controls: app.css alone says which layout a window gets. */
+export const isStacked = () => getComputedStyle(document.documentElement).getPropertyValue('--layout').trim() === 'phone';
+
 /** A listener that runs what a button asks for, and leaves the button alone until it is done. */
 export const whileBusy = (button, job) => async () => {
   if (button.getAttribute('aria-busy') === 'true') return;

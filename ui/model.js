@@ -4,7 +4,7 @@
 
 import { ringDesign } from '../core/design.js';
 import { onlyLine, redoLine, undoLine } from '../core/describe.js';
-import { PROFILE_PARTS, findMetal, findProfile } from '../core/library.js';
+import { PROFILE_PARTS, findMetal, findProfile, hasDetail } from '../core/library.js';
 import { ringVolume } from '../core/measure.js';
 import { applyOperation } from '../core/ops.js';
 import { priceRings } from '../core/price.js';
@@ -40,6 +40,7 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
   let inUse = false; // a control that cuts the band open is in use, or was a moment ago
   let size = null; // the size that control changes, for the drawing
   let tuning = null; // fine-tuning stands open, with this slider in use
+  let place = null; // the place of Details that is open: in the panel on Metal, or in the row on Each ring
   let front = 0; // the chosen ring on Each ring
   let only = new Set(); // on Shape, Width and Metal: the properties whose control changes ring A only
   let karatB = null; // the karat ring B's switch showed last, for this visit
@@ -62,16 +63,21 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
     volume: volumeOf(ringOf(design, index)), metal: ringDesign(design, index).metal,
   })), prices.current(), library);
 
-  // ── The view of the stage (section 9) ─────────────────────────────────────
+  // ── The view of the stage (sections 9 and 26) ─────────────────────────────
 
-  /** What the step shows at rest. */
-  const restingView = () => (ui.step === 'each' && store.design().rings.length > 1 ? 'each' : 'pair');
+  /** What the step shows when it opens. On Done a pair with a detail stands as it does in the panel Details (D108). */
+  function restingView() {
+    const design = store.design();
+    if (ui.step === 'each' && design.rings.length > 1) return 'each';
+    return ui.step === 'done' && design.rings.some((_, index) => hasDetail(ringDesign(design, index))) ? 'details' : 'pair';
+  }
 
   function view() {
     // While Real size is on, a control does not cut the band open.
     if (realSize) return 'real';
     if (cutOpen || inUse || tuning) return 'cut';
-    return restingView();
+    if (place === null) return restingView();
+    return ui.step === 'each' ? 'eachDetails' : 'details';
   }
 
   /** The ring in hand, whose values the controls show and which is cut open: on Each ring the chosen one, otherwise ring A. */
@@ -155,7 +161,7 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
     ring: () => ringDesign(store.design(), ringInHand()),
     /**
      * The line above a shared control that changes ring A only, or null (section 3.5).
-     * @param {'slider'|'cards'|'sliders'|'rows'|'switch'} control what the line calls it
+     * @param {'slider'|'cards'|'sliders'|'rows'|'choice'} control what the line calls it
      */
     onlyLine: (property, control) => (only.has(property) ? onlyLine(store.design(), property, control, library, words.all) : null),
     /** The design a tap on a control would give. */
@@ -170,6 +176,8 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
       const sliders = slidersOf(model.ring().profile.type);
       return sliders.includes(tuning) ? tuning : sliders[0];
     },
+    /** The place of Details that is open: 'edges', 'middle' or 'surface'; null while the metals show, and while the row on Each ring is shut. */
+    place: () => place,
     /** The size a control is changing: width, thickness, dome, inside or edge; null when none is. */
     sizeInUse: () => model.tuning() ?? (inUse ? size : null),
     /** The karat the switch shows: that of the ring in hand while it is a gold, otherwise the one it showed last. */
@@ -213,12 +221,13 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
     /** Takes back what a drag showed. */
     revert: () => store.revert(),
 
-    /** Opens a step that has been reached. */
+    /** Opens a step that has been reached. Metal always opens with the metals, also from its own panel Details. */
     goTo(step) {
-      if (!reached.has(step) || step === ui.step) return;
+      if (!reached.has(step) || (step === ui.step && (place === null || step === 'each'))) return;
       clearTimeout(timer);
       inUse = false;
       tuning = null;
+      place = null;
       setInterface({ step });
       lookAgain();
       look();
@@ -342,6 +351,18 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
     tune(part) {
       if (tuning === part) return;
       tuning = part;
+      look();
+      emit('view');
+    },
+
+    /**
+     * Opens the panel Details on Metal at one of the three places, or goes back to the metals
+     * with null; on Each ring it does the same for the row Details. For as long as it is open the
+     * pair stands turned further, or on Each ring the chosen ring.
+     */
+    openPlace(next) {
+      if (place === next) return;
+      place = next;
       look();
       emit('view');
     },

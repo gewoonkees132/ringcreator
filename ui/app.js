@@ -43,6 +43,7 @@ export function createApp({ canvas, library, words, store, persist, stage, price
   const zoomed = () => (window.visualViewport?.scale ?? 1) > 1.01;
   const model = createModel({ library, words, store, persist, stage, prices, ui, returning, cutReturn, system, device, zoomed });
   const announcer = createAnnouncer();
+  const { say } = announcer;
   const pictures = createPictures({ model, persist, stamp, layout: () => layout().layout });
   // Which sheet goes to paper: that of an open page of Find my size, or on Done the jeweller's.
   let pageSheet = null;
@@ -62,14 +63,14 @@ export function createApp({ canvas, library, words, store, persist, stage, price
   };
   const steps = [
     createStart({ model, pictures }),
-    createShape({ model }),
-    createWidth({ model }),
-    createMetal({ model }),
+    createShape({ model, say }),
+    createWidth({ model, say }),
+    createMetal({ model, say }),
     each,
     createDone({ model, share, sheet, files, openSize }),
   ];
   const frame = createFrame({
-    model, canvas, steps, ways, share, no3d: createNo3d({ model, share }), say: announcer.say, noticeTime: library.rules.interface.noticeTime * 1000,
+    model, canvas, steps, ways, share, no3d: createNo3d({ model, share }), say, noticeTime: library.rules.interface.noticeTime * 1000,
   });
   frame.picture.append(createDrawing({ model, tools: frame.tools }).element, createLabels({ model, tools: frame.tools }).element);
   frame.stage.append(createRealSize({ model, ways }).element);

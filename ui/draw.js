@@ -3,7 +3,7 @@
 // from the core's outline and their places from the stage, so the drawing always lies on
 // the metal it measures. It shows only in the pose the app sets: turning hides it.
 
-import { formatMm, formatRounding } from '../core/describe.js';
+import { formatMm, formatParts, formatRounding } from '../core/describe.js';
 import { ringSizes } from '../core/measure.js';
 import { buildOutline, ringOf } from '../core/profile.js';
 import { el, svg } from './dom.js';
@@ -14,18 +14,19 @@ const SMALL = 560; // a stage narrower than this has its labels close to the cut
 /**
  * The sizes to draw on the cut of a ring, in millimetres, with their places on the outline.
  * @param {import('../core/profile.js').Ring} ring
- * @returns {{width: number, thickness: number,
- *   rows: {key: 'dome'|'ridge'|'side'|'inside', from: number, to: number, value: number}[],
+ * @returns {{width: number, thickness: number, dome: number, inside: number,
+ *   rows: {part: 'dome'|'side'|'inside', key: 'dome'|'ridge'|'side'|'inside', from: number, to: number}[],
  *   rounding: {value: number, x: number, y: number}}} `rows` stand on each other, from the
- *   outside to the inside; `rounding` has the point on the edge that its R points at
+ *   outside to the inside: `part` names the figure of formatParts, `key` the word;
+ *   `rounding` has the point on the edge that its R points at
  */
 export function sizesOnCut(ring, library) {
-  const { width, thickness, dome, side, inside, rounding, ridge } = ringSizes(ring, library);
+  const { width, thickness, dome, inside, rounding, ridge } = ringSizes(ring, library);
   const rows = [
-    { key: ridge ? 'ridge' : 'dome', from: thickness - dome, to: thickness, value: dome },
-    { key: 'side', from: inside, to: thickness - dome, value: side },
-    { key: 'inside', from: 0, to: inside, value: inside },
-  ].filter((row) => row.value > 0);
+    { part: 'dome', key: ridge ? 'ridge' : 'dome', from: thickness - dome, to: thickness },
+    { part: 'side', key: 'side', from: inside, to: thickness - dome },
+    { part: 'inside', key: 'inside', from: 0, to: inside },
+  ].filter((row) => row.to > row.from);
 
   // The R is the largest of the four: at the outside edge on the left, unless the inside is rounder.
   const outline = buildOutline(ring, 'rest', library);
@@ -37,7 +38,7 @@ export function sizesOnCut(ring, library) {
     const away = (x - corner.x) ** 2 + (y - corner.y) ** 2;
     if (away < nearest.away) nearest = { x, y, away };
   }
-  return { width, thickness, rows, rounding: { value: rounding, x: nearest.x, y: nearest.y } };
+  return { width, thickness, dome, inside, rows, rounding: { value: rounding, x: nearest.x, y: nearest.y } };
 }
 
 /**
@@ -83,14 +84,16 @@ export function createDrawing({ model, tools }) {
   const ruler = el('canvas').getContext('2d');
   let pose = null;
 
+  /** The page writes every figure as wide as a zero, which a canvas does not know. */
   function widthOf(text, weight, size) {
     ruler.font = `${weight} ${size}px Inter, system-ui, sans-serif`;
-    return ruler.measureText(text).width;
+    return ruler.measureText(text.replace(/\d/g, '0')).width;
   }
 
-  /** A value in a blue pill, its middle at y. @returns {[Node[], number]} and how wide it is */
-  function pill(text, x, y) {
-    const wide = widthOf(text, 600, 13.5) + 18;
+  /** A value in a blue pill, its middle at y, with less blue round it where there is little room. @returns {[Node[], number]} and how wide it is */
+  function pill(text, x, y, room = Infinity) {
+    const long = widthOf(text, 600, 13.5);
+    const wide = Math.max(long + 8, Math.min(long + 18, room));
     return [[
       svg('rect', { class: 'pill', x, y: y - 12, width: wide, height: 24, rx: 12 }),
       write(text, x + wide / 2, y + 4.8, 'on-pill', 'middle'),
@@ -151,10 +154,10 @@ export function createDrawing({ model, tools }) {
     }
 
     // What stands on the right: the thickness, or while fine-tuning every size of the shape.
-    const tight = small && width - right.x < 100;
+    const tight = small && width - right.x < 110;
     const x = right.x + (tight ? 9 : small ? 16 : 44);
     const textX = x + (tight ? 7 : small ? 10 : 14);
-    const room = width - textX - 6;
+    const room = width - textX - 4;
     parts.push(line(top.x, top.y, x + 7, top.y, 'help'), line(bottom.x, bottom.y, x + 7, bottom.y, 'help'));
     if (!tuning) {
       const y = (top.y + bottom.y) / 2;
@@ -170,22 +173,24 @@ export function createDrawing({ model, tools }) {
       if (row !== rows.at(-1)) parts.push(line(right.x + 6, row.lower, x + 7, row.lower, 'help'));
     }
     parts.push(line(x - 4, top.y + 4, x + 4, top.y - 4));
+    const figures = formatParts(sizes, all);
     const labels = rows.map((row) => {
       const name = words.t(`drawing.${row.key}`);
-      const on = using === row.key || (using === 'dome' && row.key === 'ridge');
-      if (!on) return { row, on, lines: wrap(`${formatMm(row.value, all)} ${name}`, room) };
-      const beside = widthOf(mm(row.value), 600, 13.5) + 18 + 6 + widthOf(name, 400, 12) <= room;
-      return { row, on, beside, lines: beside ? [name] : [mm(row.value), ...wrap(name, room)] };
+      const on = using === row.part;
+      if (!on) return { row, on, lines: wrap(`${figures[row.part]} ${name}`, room) };
+      const value = words.t('format.mm', { value: figures[row.part] });
+      const beside = widthOf(value, 600, 13.5) + 18 + 6 + widthOf(name, 400, 12) <= room;
+      return { row, on, value, beside, lines: beside ? [name] : [value, ...wrap(name, room)] };
     });
     const most = Math.max(...labels.map((label) => label.lines.length));
     const spots = spread(rows.map((row) => (row.upper + row.lower) / 2), Math.max(most * 15 + (labels.some((label) => label.on && !label.beside) ? 8 : 3), 25));
-    labels.forEach(({ row, on, beside, lines }, k) => {
+    labels.forEach(({ row, on, value, beside, lines }, k) => {
       const y = spots[k];
       const own = (row.upper + row.lower) / 2;
       if (Math.abs(y - own) > 3) parts.push(line(x, own, textX - 2, y, 'help'));
       const first = y + 4 - ((lines.length - 1) * 15) / 2;
       if (on) {
-        const [nodes, wide] = pill(mm(row.value), textX, beside ? y : first - 4);
+        const [nodes, wide] = pill(value, textX, beside ? y : first - 4, room);
         parts.push(...nodes);
         if (beside) parts.push(write(lines[0], textX + wide + 6, y + 4, 'word'));
         else lines.slice(1).forEach((text, i) => parts.push(write(text, textX + 3, first + 21 + i * 14, 'word')));

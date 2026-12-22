@@ -1,15 +1,18 @@
-// The metal and the finish as controls (design document, sections 3.4 and 3.5), for the Metal
-// step and for an open row of Each ring: the karat of the golds, five metals with a picture of
-// the ring in hand, and the finish. ui/hand.js decides which operation a tap is.
+// The metal as a control (design document, sections 3.4 and 3.5), for the Metal step and for an
+// open row of Each ring: the karat of the golds, and five metals with a picture of the ring in
+// hand. ui/hand.js decides which operation a tap is.
 
-import { formatEuro, formatGrams, metalName } from '../../core/describe.js';
-import { findMetal, standardDetail } from '../../core/library.js';
+import { formatEuro, formatGrams, metalFact, metalName } from '../../core/describe.js';
+import { findMetal } from '../../core/library.js';
 import { createRows } from '../controls/rows.js';
 import { createSwitch } from '../controls/switch.js';
 import { ringAlone } from '../hand.js';
 
-/** The karat switch and the five metals, stacked as five small cards in one row. */
-export function createMetals({ model }) {
+/**
+ * The karat switch and the five metals, stacked as five small cards in one row.
+ * @param {{model: object, info?: boolean}} options `info` keeps room in the rows for the info button
+ */
+export function createMetals({ model, info = false }) {
   const { library, words, stage } = model;
   const families = [...new Set(library.metals.map((metal) => metal.family))];
   const karats = [...new Set(library.metals.map((metal) => metal.karat).filter((karat) => karat !== null))];
@@ -61,32 +64,11 @@ export function createMetals({ model }) {
             short: words.t(`metal.${id}.short`),
             value: words.t('frame.figure', { price: formatEuro(value, words.all) }),
             weight: formatGrams(weight, words.all),
+            room: info && metalFact(metal, library, words.all) !== null,
           };
         },
       });
       draw();
     },
-  };
-}
-
-/**
- * The switch between polished and matte. The library holds more surfaces: a design with one
- * of those shows neither of the two as chosen.
- */
-export function createFinish({ model }) {
-  const { library, words } = model;
-  const surfaces = ['polished', 'matte'];
-  const finish = createSwitch({ options: surfaces, onChoose: choose });
-
-  function choose(id) {
-    // The surface the ring already has changes nothing, what is set on it included.
-    if (id !== model.ring().surface.type) model.set('surface', standardDetail(library, 'surface', id));
-  }
-
-  return {
-    element: finish.element,
-    update: () => finish.update({
-      name: words.t('metal.finish'), labels: surfaces.map((id) => words.t(`surface.${id}.name`)), chosen: model.ring().surface.type,
-    }),
   };
 }
