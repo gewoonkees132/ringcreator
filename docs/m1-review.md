@@ -6,7 +6,7 @@ What was already checked, and how, is in the lists of [`build-plan.md`](build-pl
 
 | Part | What | Needs | Status |
 |---|---|---|---|
-| 1 | The live site, and speed | Pixel 6 | open |
+| 1 | The live site, and speed | Pixel 6 | done on 22 December 2026, but for 1.3 |
 | 2 | The walk of a couple | Pixel 6, then the computer | open |
 | 3 | The look | computer, and the phone beside it | open |
 | 4 | Real things | bank card, a ring, printer, Pixel 6 | open |
@@ -17,13 +17,13 @@ What was already checked, and how, is in the lists of [`build-plan.md`](build-pl
 
 | # | Do | Good when | Answer |
 |---|---|---|---|
-| 1.1 | Find the address: Cloudflare, Workers, `ringcreator`, the button that visits it | the app opens | |
-| 1.2 | Open the same address with `/api/prices` behind it | a short text with four prices and the date of today or yesterday | |
-| 1.3 | Pixel 6, a new incognito tab: the address with `?speed` behind it. Wait until the rings are there. Read First picture, Controls, 3D takes over | at most 1.2 s, 1.2 s and 3 s | |
-| 1.4 | Load that same page again. Read 3D takes over | at most 1 s | |
-| 1.5 | Go to Width and drag the ruler back and forth for three seconds. Read Last drag. Do it a second time and read it again | 60 frames a second or more, both times. The first drag may show one long gap: that one is known | |
-| 1.6 | Read Picture follows, and the second figure of Longest task | within 50 ms, and about 50 ms or less | |
-| 1.7 | Go on to Done, download the 3D file of ring A, read 3D file | about 1 s or less | |
+| 1.1 | Find the address: Cloudflare, Workers, `ringcreator`, the button that visits it | the app opens | Yes. The address is not written here, because this repository is public |
+| 1.2 | Open the same address with `/api/prices` behind it | a short text with four prices and the date of today or yesterday | Yes. Checked by the session too: the prices of 22 December, 06:10 UTC, so the timed run works |
+| 1.3 | Pixel 6, a new incognito tab: the address with `?speed` behind it. Wait until the rings are there. Read First picture, Controls, 3D takes over | at most 1.2 s, 1.2 s and 3 s | "Loaded fast". No figures yet: Chrome allows no screenshot in an incognito tab, so they have to be read off |
+| 1.4 | Load that same page again. Read 3D takes over | at most 1 s | 1.11 s, in a normal tab with a design of their own: 0.11 s over. First picture 0.93 s, Controls 0.60 s |
+| 1.5 | Go to Width and drag the ruler back and forth for three seconds. Read Last drag. Do it a second time and read it again | 60 frames a second or more, both times. The first drag may show one long gap: that one is known | 90 frames a second, longest gap 11 ms. That is as fast as this screen goes. One of the two drags was reported |
+| 1.6 | Read Picture follows, and the second figure of Longest task | within 50 ms, and about 50 ms or less | 26 ms, and under 50 ms (258 ms while loading) |
+| 1.7 | Go on to Done, download the 3D file of ring A, read 3D file | about 1 s or less | 0.04 s, and the file arrived (3.46 MB) |
 
 A photo or a screenshot of the readout is enough for 1.3 to 1.7.
 
@@ -82,3 +82,14 @@ On the phone first, as if you had never seen the app. Do not look for faults: no
 | 6.1 | What has to change before M1 is good? | |
 | 6.2 | What may wait? | |
 | 6.3 | Is M1 approved, now or once 6.1 is done? | |
+
+## Found along the way
+
+What a session saw in the owner's pictures and on the live site. Nothing here is repaired yet; part 6 decides what has to be done before M1 is approved.
+
+| # | Found | How bad | Proposal |
+|---|---|---|---|
+| F1 | On the Pixel 6 the hatching of the cut-open band has a small kink of a pixel or two, in a straight line down the middle. The same view on the build machine has none, so it comes from the phone's graphics | small; you have to look for it | repair before M1 is approved, and look again on the phone |
+| F2 | Next to the cut lies a dark brown streak, and a small dark spot at the lower corner: the light tent's dark card in the metal | belongs to 3.5 | decide with 3.5 |
+| F3 | With `?speed` in Dutch the seconds have a point ("0.93 s") and not a comma | only the owner sees it | repair when somebody is there anyway |
+| F4 | Cloudflare adds headers (`Report-To`, `NEL`) that ask a browser to tell Cloudflare when a page could not be loaded. The app does not ask for it, and About says that nothing is counted or tracked | nothing about visitors is counted by the app; it is Cloudflare's own check of its network | find out whether it can be switched off, at the latest with a domain of its own |
