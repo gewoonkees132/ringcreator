@@ -177,6 +177,36 @@ test('the rules are in order', () => {
   for (const row of rules.value.rounding) assert.ok(row.to > 0);
 });
 
+test('what fits is in order', () => {
+  const { fits, side } = rules;
+  for (const place of PLACES) {
+    // A limit belongs to a choice, and every choice with a shape of its own has limits (section 25).
+    const shaped = details[place].filter((choice) => (place === 'surface' ? choice.shaped : choice.id !== PLAIN[place])).map(({ id }) => id);
+    assert.deepEqual(Object.keys(fits[place]), shaped, place);
+    for (const [id, limits] of Object.entries(fits[place])) {
+      for (const key of ['width', 'thickness']) {
+        if (limits[key] === undefined) continue;
+        assert.ok(limits[key] >= rules[key].min && limits[key] <= rules[key].max && onStep(limits[key], rules[key].step), `${place}.${id}.${key}`);
+      }
+    }
+  }
+  // Every shape keeps the least side on every band: under the highest inside curve something is left for the outside.
+  for (const { id, inside } of profiles) assert.ok(rules.thickness.min * (1 - (inside?.max ?? 0)) > side.least, id);
+  // Section 28: "0.25 mm of side always stays under them", under a step at its full depth and under a bevel at any.
+  const [bevel, step] = ['bevel', 'step'].map((id) => ({ ...fits.edges[id], depth: findDetail(library, 'edges', id).depth }));
+  assert.ok(bevel.side > side.least && bevel.depth > 0 && step.side - step.depth >= side.least - 1e-9);
+  for (const id of ['groove', 'grooves']) {
+    const { depth } = findDetail(library, 'middle', id);
+    assert.ok(0 < depth.min && depth.min <= depth.max, id);
+  }
+  const [left, right] = findDetail(library, 'middle', 'grooves').places;
+  assert.ok(left < right && Math.abs(left + right - 1) < 1e-9, 'the two grooves mirror each other');
+  for (const place of ['edges', 'middle']) {
+    const { floor, rim } = findDetail(library, place, 'beads').channel;
+    assert.ok(0.5 <= floor && floor < rim, `${place}: the channel holds the beads, and rises beside them`);
+  }
+});
+
 test('the size systems are in order', () => {
   const { diameter } = sizes;
   assert.ok(diameter.min < diameter.max && onStep(diameter.grid, diameter.step));
@@ -397,6 +427,31 @@ test('section 27: the seven surfaces and what can be set on them', () => {
   });
   // "A switch [Between the edges | All of the outside]", on every surface but polished.
   for (const { id, where } of details.surface.slice(1)) assert.deepEqual(where, { options: ['between', 'all'], start: 'between' }, id);
+});
+
+test('section 28: the limits of what fits', () => {
+  assert.deepEqual(rules.side, { least: 0.25 }); // "every shape: at least 0.25 mm of side between the two curves"
+  const edge = (width) => ({ width, side: 0.6 });
+  const line = (width) => ({ width, ridge: false }); // "not on Ridge"
+  assert.deepEqual(rules.fits, {
+    beside: 0.3, under: 0.8,
+    edges: { beads: edge(3), bevel: edge(2.5), step: edge(2.5) },
+    middle: { groove: line(2.5), grooves: line(4), beads: line(4) },
+    surface: { hammered: { thickness: 1.5 }, sparkle: { thickness: 1.5 } },
+  });
+});
+
+test('sections 27 and 33: how deep the details are cut, and where beads and two grooves lie', () => {
+  const figure = (place, id, key) => findDetail(library, place, id)[key];
+  assert.deepEqual([figure('edges', 'bevel', 'depth'), figure('edges', 'step', 'depth')], [0.6, 0.35]);
+  // "as deep as it is wide, at least 0.3 and at most 0.5", "the same groove twice, at 0.22 and 0.78 of the free outside"
+  for (const id of ['groove', 'grooves']) assert.deepEqual(figure('middle', id, 'depth'), { min: 0.3, max: 0.5 }, id);
+  assert.deepEqual(figure('middle', 'grooves', 'places'), [0.22, 0.78]);
+  // "The row lies 0.17 mm + s/2 from the side"; the channel lies at −s/2 "out to 0.55 s", and "rises smoothly to 0 at 0.95 s"
+  assert.equal(figure('edges', 'beads', 'inset'), 0.17);
+  for (const place of ['edges', 'middle']) assert.deepEqual(figure(place, 'beads', 'channel'), { floor: 0.55, rim: 0.95 }, place);
+  // Section 25: "A shaped detail has a shape of its own in the metal: … hammered and sparkle."
+  assert.deepEqual(details.surface.filter(({ shaped }) => shaped).map(({ id }) => id), ['hammered', 'sparkle']);
 });
 
 test('section 34: the roughness of the seven surfaces', () => {
