@@ -19,13 +19,12 @@ It is a sister project of [Vasecreator](https://github.com/gewoonkees132/Vasecre
 ## Flow
 
 - **D6 Steps.** A step rail, like Vasecreator v2. On a first visit the user moves forward with Next; after that, any step on the rail can be clicked at any time.
-  1. **Start.** One ring or a pair (pair is the default). Choose a starting design; in M1 all six are plain bands (D45).
+  1. **Start.** One ring or a pair (pair is the default). Choose a starting design; in M1 all six are plain bands (D45), and in M2 five of the eight carry a detail (D120).
   2. **Shape.** The profile, shared by both rings. Named "Shape" on the rail (D42).
   3. **Width.** Width and thickness, shared. Named "Width" on the rail (D42).
-  4. **Metal.** Shared. The finish is chosen here too (D76).
-  5. **Details.** Shared (D13). Hidden in M1 (D46).
-  6. **Each ring.** Switch between ring A and ring B to set each ring's size and overrides (D9).
-  7. **Done.** Spec sheet, share link and STL.
+  4. **Metal.** Shared. The finish is chosen here too (D76). From M2 a row **Details** takes the place of the finish: edges, middle and surface (D13), all optional (D107, D119). It is no step of its own.
+  5. **Each ring.** Switch between ring A and ring B to set each ring's size and overrides (D9).
+  6. **Done.** Spec sheet, share link and STL.
 - **D7 Look filter.** For people who know nothing about rings. There are two tag groups:
   - **Look:** Classic, Vintage, Modern, Minimal.
   - **Feel:** Slim, Comfortable, Substantial.
@@ -38,9 +37,9 @@ It is a sister project of [Vasecreator](https://github.com/gewoonkees132/Vasecre
 
   A suggestion highlights a recommended range on the slider and never locks a value; only the thickness is also filled in (D77, D79). A value that can't be made is blocked; an unusual value gets a warning.
 - **D9 Pair model.** A pair is a shared base plus per-ring overrides.
-  - In step 6 any property can differ per ring, metal included.
+  - On Each ring any property can differ per ring, metal included, and from M2 the details as one property (D119).
   - Each property shows a mark saying whether it is the same for both rings or different, and "match the other ring" makes it the same again. The mark follows the values; there is no hidden link (D84).
-  - Editing steps 2–5 later changes both rings. Where the rings differ in a property, the step changes ring A and ring B keeps its own value (D102).
+  - Editing Shape, Width or Metal later changes both rings. Where the rings differ in a property, the step changes ring A and ring B keeps its own value (D102).
   - A single ring is the same model with one ring.
 - **D10 Ring size.** The user picks "unknown" or "measure", or types in a size they already know (D85).
   - **Unknown** designs at an average size (17.5 mm for ring A and 20.0 mm for ring B: D65), and the spec sheet says "size to be measured by the jeweller". The flow never blocks on size.
@@ -49,7 +48,7 @@ It is a sister project of [Vasecreator](https://github.com/gewoonkees132/Vasecre
     - (b) a printable sheet with circles for a ring you own and a paper strip for the finger; the sheet carries its own print check (D63, D86);
     - (c) hold a ring against the screen after calibrating the screen with a bank card (ID-1 format, 85.60 × 53.98 mm).
 
-    Test rings to print in plastic follow in M2 (D64, D75).
+    Test rings to print in plastic follow in M2 (D64, D75), with a check ring that a 10 cent coin should drop through (D121).
 
   The size is stored internally as inner diameter in mm. It is shown in the Dutch, EU-circumference, US or UK system, switchable next to the value and remembered. The systems follow formulas: the Dutch size is the inner diameter in mm and the EU size the inner circumference; US and UK sizes are marked approximate. ISO 8653 was not bought (D62).
 
@@ -65,15 +64,14 @@ It is a sister project of [Vasecreator](https://github.com/gewoonkees132/Vasecre
 
 ## Details
 
-- **D13 Catalogue.**
-  - **Milgrain:** rows of tiny beads along one or both edges, or next to a groove.
-  - **Grooves:** straight, diagonal or wavy.
-  - **Edge treatments:** bevel, step or chamfer.
-  - **Procedural relief:** 3–4 repeating motifs, such as wave, rope or twist, leaf vine, scallop or Greek key.
-  - **Finishes:** polished, satin or matte, brushed, sandblasted, hammered. The finish is chosen in the Metal step: polished and matte from M1, brushed and sandblasted from M2. Hammered is a detail (D76).
-  - **Relief from an uploaded image.**
-  - **Faceting:** diamond-cut surfaces that catch the light without stones.
-- **D14 Geometry or render.** Milgrain, grooves, edges, relief, faceting and hammered texture are real geometry in the STL. Polished, satin, brushed and sandblasted appear only in the render and on the spec sheet.
+- **D13 Catalogue.** Three places on the band, each starting plain (D107). Every choice is an option to discuss with the jeweller (D118).
+  - **Edges,** always both: beads (milgrain), a bevel or a step (D113).
+  - **Middle:** one groove, which can stand off the middle, two grooves, or a line of beads (D113). No diagonal or wavy grooves.
+  - **Surface:** polished, matte, brushed, ice matte, sandblasted, hammered, or Sparkle, a faceted surface that catches the light without stones (D115). Polished and matte from M1, the others from M2 (D76). A surface covers the outside only; the edges can stay bright (D116).
+  - **Relief from an uploaded image** (M3).
+
+  Relief motifs such as rope, leaves or Greek key are left out (D113).
+- **D14 Geometry or render.** Beads, grooves, bevels, steps, hammering and Sparkle are real geometry in the STL of the ring as designed (D117). Polished, matte, brushed, ice matte and sandblasted appear only in the render and on the spec sheet.
 - **D15 No engraving** for now.
 
 ## Scene and look
@@ -83,7 +81,7 @@ It is a sister project of [Vasecreator](https://github.com/gewoonkees132/Vasecre
   - **Rendering:** physically based metal materials, reflections from a light tent built in code (D50), Khronos PBR Neutral tone mapping (D49) and anti-aliasing. Mesh resolution is high enough for milgrain to read as beads.
   - **On phones:** render cheaper while the user drags, and at full quality once still.
 - **D17 Scene contents.**
-  - Steps 2–5 show both rings side by side; step 6 centres the selected ring.
+  - Shape, Width and Metal show both rings side by side; Each ring centres the selected ring.
   - A cross-section toggle cuts the ring open so the profile and comfort fit are visible.
   - No hand or finger model.
 - **D18 Interface.** Quiet, with plenty of whitespace and the Inter font, so the rings are the brightest thing on screen. It works on desktop and on an Android phone with touch.
@@ -95,7 +93,9 @@ It is a sister project of [Vasecreator](https://github.com/gewoonkees132/Vasecre
   - a front and a side render;
   - a cross-section drawing with dimensions;
   - for each ring: size in every system, width, thickness, profile, metal, details, estimated weight in grams and the metal value (D57).
-- **D21 STL.** One watertight binary STL per ring, in mm, ready for wax printing and casting. No shrinkage compensation and no sprues.
+
+  From M2 this page describes the plain band. When the couple has chosen details, a second page lists them as options to discuss with the jeweller (D118).
+- **D21 STL.** One watertight binary STL per ring, in mm, ready for wax printing and casting. No shrinkage compensation and no sprues. From M2 there are three per ring: as designed, plain, and for wax with 0.1 mm extra for polishing (D117).
 - **D22 Editor basics.**
   - Undo and redo.
   - A share link with the whole design in the URL.
@@ -113,7 +113,7 @@ It is a sister project of [Vasecreator](https://github.com/gewoonkees132/Vasecre
   - All geometry is computed from it in a pure `core/`.
   - The same design always gives the same bytes.
 - **D25 Named operations.**
-  - Every change goes through a named operation in `core/`, such as `setProfile`, `setWidth`, `addDetail`, `overrideRing` or `linkRing`.
+  - Every change goes through a named operation in `core/`, such as `setProfile`, `setWidth`, `setSurface`, `overrideRing` or `linkRing` (D126).
   - The UI calls these operations, and a future MCP server for AI co-design will call the same ones. That makes the app ready for co-design, but co-design itself is not built.
 - **D26 Library data.** Profiles, tags, starting designs, metals (density, purity, colour) and size systems (formulas, not tables: D62) are JSON files in `library/`.
 - **D27 Hosting.** One Cloudflare Worker serves the static assets and `/api/prices` (D60). Every push to main updates the site (D82). It runs on the workers.dev address for now (D61).
@@ -122,8 +122,8 @@ It is a sister project of [Vasecreator](https://github.com/gewoonkees132/Vasecre
 
 - **D28 Three milestones,** each ending in a working app.
   - **M1, the plain band:** everything above except details. Look filter, profiles, dimensions, metal with a polished or matte finish (D76), pair and overrides, ring size with every method except the test rings (D75), studio scene, cross-section, price Worker, spec sheet, STL, English and Dutch, undo, share link, autosave. The starting designs are six plain pairs (D45).
-  - **M2, details:** first the plastic test rings (D75); then milgrain, grooves, edges, the other finishes (D76) and procedural relief. Also about 8 final starting designs, together covering every Look and Feel tag, for the owner to review.
-  - **M3:** relief from an uploaded image, and faceting.
+  - **M2, details:** first the plastic test rings (D75); then the three places of D13 with every surface, the second page of the spec sheet (D118) and the three files (D117). Also eight final starting designs, together covering every Look and Feel tag, for the owner to review (D120). It is built after the owner has approved M1 (D106).
+  - **M3:** relief from an uploaded image. Faceting has moved to M2, as Sparkle (D115).
 - **D29 Review between milestones.** After each milestone the build session stops and shows screenshots of every step on desktop and on a phone. It continues only on the owner's approval.
 
 ## Working rules
