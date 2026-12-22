@@ -95,7 +95,7 @@ What does not pass goes back to the same agent with `t3_thread_send`: what you s
 
 Hold every finding against the design document yourself. The real ones go back to the agent that built the part, and you run the gate again on the repair. There is no second review on top of the first.
 
-**6. Close the phase.** Set its Status to "done" with the date, and that of the next phase to "next". Commit. Push with `git push -u origin <branch>` in the shell, as a command of its own, so that the push check runs. With the first push of a branch, open a draft pull request into `main` (`pull_request_create`), in plain words like a commit message: what changed and why, no AI attribution. Wait for the tests on GitHub with `watch_pull_request`, until "checks". When they fail, you are back at the gate.
+**6. Close the phase.** Set its Status to "done" with the date, and that of the next phase to "next". Commit. Then push, once the owner has cleared it ("Before the first push of a branch"): `git push -u origin <branch>` in the shell, as a command of its own, so that the push check runs. With the first push of a branch, open a draft pull request into `main` (`pull_request_create`), in plain words like a commit message: what changed and why, no AI attribution. Wait for the tests on GitHub with `watch_pull_request`, until "checks". When they fail, you are back at the gate.
 
 **7. Go live,** where the plan says so: see "Going live".
 
@@ -108,9 +108,14 @@ Open questions: none.
 Now: 2b, in <the link of its thread>.
 ```
 
-### The first push of a branch
+### Before the first push of a branch
 
-By its documentation Cloudflare deploys `main` only, but nobody has seen how this Worker is set. After the first push of `m2-document`, see whether that commit got a check from Cloudflare, and whether the live app still serves the files of `main` (`library/sizes.json` tells). If the branch went live: do not push it again before 2b is done, put `main` back with a push to `main`, and tell the owner. For this branch it matters most, because a half-built version 2 would rewrite the designs people have saved.
+By its documentation Cloudflare deploys `main` only. With its preview builds on, it also builds every other branch, and writes a link to that build in a comment on the pull request. That link holds the address of the live app, and the repository is public. Nobody has seen yet how this Worker is set.
+
+- **Push no branch and open no pull request before the owner has said that preview builds are off.** The setting is "Enable Preview Builds", in the Cloudflare dashboard under Workers & Pages, ringcreator, Settings, Build, Branch control. Write the answer in the Handover.
+- Until then the work stays on this machine and the build goes on: a phase closes with its commit, and every message to the owner names this open point. Only going live after 2b needs the answer. If it is not there by then, start the next branch from the last commit of this one.
+- After the first push, and before you open the pull request, see whether that commit got a check from Cloudflare. If it did, preview builds are on after all: open no pull request, push nothing more, and tell the owner.
+- See then too whether the live app still serves the files of `main` (`library/sizes.json` tells). If not, put `main` back with a push to `main`, and tell the owner. A half-built version 2 would rewrite the designs people have saved.
 
 ### Going live
 

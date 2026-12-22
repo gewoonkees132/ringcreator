@@ -29,7 +29,7 @@ One row is one phase. The numbers are the steps of section 36 of the design docu
 
 - `main` gets whole steps, by a pull request that the orchestrator merges once the tests are green here and on GitHub and `verify` has run.
 - A branch goes to GitHub at the end of every phase. The repository is public, so the unfinished code can be seen.
-- Cloudflare deploys `main` only, by its documentation. `docs/orchestrator-m2.md` says how the first push of a branch is watched.
+- Cloudflare deploys `main` only, by its documentation. With its preview builds on, it would also write the address of the live app in every pull request. So no branch is pushed before the owner has said that they are off: see `docs/orchestrator-m2.md`.
 - A fault in the live app is repaired on `main` by itself. `main` is then merged into the branch.
 
 ### Where the plan differs from section 36 and the build prompt
