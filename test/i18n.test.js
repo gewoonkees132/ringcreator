@@ -209,6 +209,8 @@ test('copied from section 35: the row Details and the panel behind it', () => {
   assert.ok(nl['details.intro'].startsWith('Glad is een prima keuze. Of '), 'the first half is that of section 35');
   // Section 27: "Ice matte (ijsmat)".
   same('surface.ice-matte.term', 'ijsmat', 'ijsmat');
+  // Section 29: on Each ring the row, and the chip on a phone, take the place of Finish.
+  same('each.chip.details', 'Details', 'Details');
 });
 
 test('copied from section 35: test rings', () => {
