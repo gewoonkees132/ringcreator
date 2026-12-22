@@ -157,7 +157,8 @@ export function createRig({ name, materials, shadows, cutFaces, keep }) {
         if (!slot.whole) continue;
         const object = figure.twin ? slot.twin : slot.main;
         object.position.set(figure.position[0] - pivot[0], figure.position[1], figure.position[2] - pivot[2]);
-        object.rotation.y = figure.turn;
+        // Lying, the ring rests on the right side of its band and turns its outside to the viewer.
+        object.rotation.set(figure.lying ? Math.PI / 2 : 0, figure.turn, 0);
         object.visible = true;
         if (figure.twin) continue;
         slot.showsCut = figure.cut;

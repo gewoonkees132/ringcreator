@@ -78,14 +78,15 @@ function growByRing(box, placed) {
  * @param {import('../core/profile.js').Ring[]} rings one or two, ring A first
  * @param {'laptop'|'phone'} layout
  * @param {object} scene library/scene.json
+ * @param {object} library
+ * @param {{turn: number, gap: object}} [view] how far they turn and how far apart they stand
  * @returns {{
  *   rings: {position: number[], turn: number, side: number, front: number, outer: number,
  *     patches: {kind: string, along: number, across: number, opacity: number}[]}[],
  *   box: {min: number[], max: number[]},
  * }} `position` is the middle of each ring; `box` holds the rings and their shadows
  */
-export function pairLayout(rings, layout, scene, library) {
-  const view = scene.views.pair;
+export function pairLayout(rings, layout, scene, library, view = scene.views.pair) {
   const turn = view.turn * RAD;
   const placed = rings.map((ring, index) => {
     // Ring A at the left turns its face to the right, ring B to the left.
@@ -262,8 +263,9 @@ export function fitCameraToBoxes(boxes, focus, { fieldOfView, elevation, margin,
 //
 // A figure is one ring as it shows: `ring` is its number in the list, `twin` marks its
 // second showing (Real size shows every ring from the front and from the side),
-// `position` is its middle, `turn` its turn about the vertical axis in radians, `cut`
-// whether it is cut open, and `patches` its shadows, or null where it has none.
+// `position` is its middle, `turn` its turn about the vertical axis in radians, `lying`
+// whether it lies on its side instead of standing, `cut` whether it is cut open, and
+// `patches` its shadows, or null where it has none.
 //
 // An aim is the camera without a picture size: `kind` is 'perspective' or 'parallel';
 // it looks at `target` from `round` degrees to the side and `up` degrees above the
@@ -271,8 +273,8 @@ export function fitCameraToBoxes(boxes, focus, { fieldOfView, elevation, margin,
 // millimetres; `radius` is how far from the target the things on show reach.
 
 /**
- * @typedef {{ring: number, twin: boolean, position: number[], turn: number, outer: number,
- *   cut: boolean, patches: object[] | null}} Figure
+ * @typedef {{ring: number, twin: boolean, position: number[], turn: number, lying?: boolean,
+ *   outer: number, cut: boolean, patches: object[] | null}} Figure
  * @typedef {{kind: 'perspective'|'parallel', target: number[], round: number, up: number,
  *   fieldOfView: number, reach: number, radius: number}} Aim
  * @typedef {{figures: Figure[], aim: Aim, frame: number[], size?: number[]}} Shot
@@ -287,11 +289,16 @@ const aimOf = (fitted, view, round = 0) => ({
   kind: 'perspective', target: fitted.target, round, up: view.elevation, fieldOfView: fitted.fieldOfView, reach: fitted.reach, radius: fitted.radius,
 });
 
-/** The camera of the pair, fitted to a box. */
-function pairShot(placed, margin, aspect, scene) {
-  const view = scene.views.pair;
+/** The camera of the pair, or of a view that stands as the pair does, fitted to a box. */
+function pairShot(placed, margin, aspect, scene, view = scene.views.pair) {
   const fitted = fitCamera(placed.box, { fieldOfView: view.fieldOfView, elevation: view.elevation, margin, aspect });
   return { figures: placed.rings.map((ring, index) => figureOf(ring, index)), aim: aimOf(fitted, view), frame: fitted.frame };
+}
+
+/** The pair turned further, so that the outside of both rings shows (section 34). */
+function detailsShot(rings, layout, aspect, scene, library) {
+  const view = { ...scene.views.pair, ...scene.views.details };
+  return pairShot(pairLayout(rings, layout, scene, library, view), view.margin[layout], aspect, scene, view);
 }
 
 /** The chosen ring in front, the other behind it and to the left, both whole in the picture. */
@@ -338,6 +345,28 @@ function cutShot(ring, index, view, share, aspect) {
       up: view.up,
       fieldOfView: view.fieldOfView,
       reach: seen / share / aspect / 2,
+      radius: 2 * outer + ring.width,
+    },
+    frame: [1, 1],
+  };
+}
+
+/**
+ * One ring lying down, seen from outside and close by. The camera looks at the middle of the
+ * band, where it is nearest, and so many millimetres of it fit across the picture. On a wide
+ * band it looks lower: the lower edge stays in the picture.
+ */
+function detailCardShot(ring, view, aspect) {
+  const outer = ring.diameter / 2 + ring.thickness;
+  return {
+    figures: [{ ring: 0, twin: false, position: [0, ring.width / 2, 0], turn: 0, lying: true, outer, cut: false, patches: null }],
+    aim: {
+      kind: 'perspective',
+      target: [0, Math.min(ring.width / 2, view.highest), outer],
+      round: view.round,
+      up: view.up,
+      fieldOfView: view.fieldOfView,
+      reach: view.across / aspect / 2,
       radius: 2 * outer + ring.width,
     },
     frame: [1, 1],
@@ -400,8 +429,8 @@ function printShot(ring, index, side, scene) {
 }
 
 /**
- * The shot of a view (section 17, the table of views).
- * @param {'pair'|'each'|'cut'|'real'|'designCard'|'metalRow'|'shapeCard'|'front'|'side'} name
+ * The shot of a view (the tables of views in sections 17 and 34).
+ * @param {'pair'|'details'|'each'|'cut'|'real'|'designCard'|'metalRow'|'shapeCard'|'detailCard'|'front'|'side'} name
  * @param {{rings: import('../core/profile.js').Ring[], front?: number, layout: 'laptop'|'phone',
  *   aspect: number, pixelsPerMm?: number, height?: number}} options `rings` holds one or two,
  *   ring A first; `front` is the chosen ring; `aspect` the picture's width over its height;
@@ -416,6 +445,8 @@ export function composeView(name, { rings, front = 0, layout, aspect, pixelsPerM
   switch (name) {
     case 'pair':
       return pairShot(pairLayout(rings, layout, scene, library), views.pair.margin[layout], aspect, scene);
+    case 'details':
+      return detailsShot(rings, layout, aspect, scene, library);
     case 'designCard':
       return pairShot(pairLayout(rings, 'laptop', scene, library), views.designCard.margin, aspect, scene);
     case 'metalRow': {
@@ -434,6 +465,8 @@ export function composeView(name, { rings, front = 0, layout, aspect, pixelsPerM
       return cutShot(rings[chosen], chosen, views.cut, views.cut.bandShare[layout], aspect);
     case 'shapeCard':
       return cutShot(rings[0], 0, views.shapeCard, 1 / views.shapeCard.bandWidthsAcross, aspect);
+    case 'detailCard':
+      return detailCardShot(rings[0], views.detailCard, aspect);
     case 'real':
       return realShot(rings, chosen, layout, pixelsPerMm, height * aspect, height, scene);
     case 'front':

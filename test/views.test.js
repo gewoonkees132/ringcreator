@@ -350,6 +350,100 @@ test('the card of a starting design is the pair with a margin of 1.22; a metal r
   assert.ok(one.patches.length === 2);
 });
 
+// ── Details (section 34, "Views") ───────────────────────────────────────────
+
+test('details: the pair turned 62° and −62°, as far apart as the pair, seen from 16° above the horizon, margin 1.12 (1.08 on a phone)', () => {
+  const [cos, sin] = [Math.cos(62 * RAD), Math.sin(62 * RAD)];
+  for (const [layout, gap, margin, aspect] of [['laptop', 2.4, 1.12, 1.1], ['laptop', 2.4, 1.12, 2], ['phone', 1.6, 1.08, 0.7]]) {
+    const shot = composeView('details', { rings: softPair, layout, aspect }, scene, library);
+    assert.deepEqual(shot.figures.map((figure) => [figure.ring, figure.twin, figure.cut]), [[0, false, false], [1, false, false]]);
+    near(shot.figures[0].turn, 62 * RAD, 1e-12);
+    near(shot.figures[1].turn, -62 * RAD, 1e-12);
+    const [a, b] = shot.figures.map((figure) => boxOfPlaced(softPair[figure.ring], figure));
+    near(b.min[0] - a.max[0], gap, 0.002, `${layout}, between the rings:`);
+    near(a.min[1], 0, 1e-5, 'ring A on the floor');
+    near(b.min[1], 0, 1e-5, 'ring B on the floor');
+
+    const camera = cameraOf(shot.aim);
+    const away = camera.position.map((value, k) => value - camera.target[k]);
+    near(away[0], 0, 1e-9, 'straight in front');
+    near(Math.atan2(away[1], away[2]) / RAD, 16, 1e-9, 'above the horizon');
+    assert.equal(camera.fieldOfView, 20, 'as the pair');
+
+    // The box round both rings and their shadows, times the margin, just fits. The wide shadow is
+    // an ellipse of 2.3 × the outside radius by 3.2 × the width, turned with its ring.
+    const box = { min: [Infinity, 0, Infinity], max: [-Infinity, Math.max(a.max[1], b.max[1]), -Infinity] };
+    [a, b].forEach((ringBox, index) => {
+      const ring = softPair[index];
+      const middle = shot.figures[index].position;
+      const [along, across] = [1.15 * outerOf(ring), 1.6 * ring.width];
+      const shadow = [Math.hypot(along * cos, across * sin), 0, Math.hypot(along * sin, across * cos)];
+      for (const k of [0, 2]) {
+        box.min[k] = Math.min(box.min[k], ringBox.min[k], middle[k] - shadow[k]);
+        box.max[k] = Math.max(box.max[k], ringBox.max[k], middle[k] + shadow[k]);
+      }
+    });
+    const reach = cornersOf(box, margin).map((corner) => seen(corner, shot.aim, aspect));
+    near(Math.max(...reach.flatMap((p) => [Math.abs(p[0]), Math.abs(p[1])])), 1, 2e-4, `${layout} at ${aspect}: the box touches the edge`);
+  }
+});
+
+test('details with one ring: it stands alone in the middle, turned as ring A', () => {
+  const [ring] = classicPair;
+  const { figures } = composeView('details', { rings: [ring], layout: 'laptop', aspect: 1 }, scene, library);
+  assert.equal(figures.length, 1);
+  near(figures[0].turn, 62 * RAD, 1e-12);
+  assert.deepEqual(figures[0].position, [0, outerOf(ring), 0]);
+});
+
+test('the card of a choice: one ring lying down, seen from outside, 20° up and 14° to the side, 12.5 mm of the band in view', () => {
+  const aspect = 127 / 56;
+  for (const ring of [classicPair[0], softPair[0], softPair[1]]) {
+    const shot = composeView('detailCard', { rings: [ring], layout: 'laptop', aspect }, scene, library);
+    // Lying, the ring's axis points up and the band stands on its side: its middle is half its width high.
+    assert.deepEqual(shot.figures, [{ ring: 0, twin: false, position: [0, ring.width / 2, 0], turn: 0, lying: true, outer: outerOf(ring), cut: false, patches: null }]);
+    const camera = cameraOf(shot.aim);
+    assert.equal(camera.kind, 'perspective');
+    assert.equal(camera.fieldOfView, 20, 'as the other views, but for the cut');
+    // It looks at the middle of the outside, where the ring is nearest to the viewer.
+    assert.deepEqual(camera.target, [0, ring.width / 2, outerOf(ring)]);
+    const away = camera.position.map((value, k) => value - camera.target[k]);
+    near(Math.asin(away[1] / camera.distance) / RAD, 20, 1e-9, 'up');
+    near(Math.abs(Math.atan2(away[0], away[2])) / RAD, 14, 1e-9, 'to the side');
+    // 12.5 mm across, at the depth of that point: from one side of the picture to the other.
+    const right = [away[2], 0, -away[0]].map((value) => value / Math.hypot(away[0], away[2]));
+    for (const side of [-1, 1]) {
+      const [x, y] = seen(camera.target.map((value, k) => value + side * 6.25 * right[k]), shot.aim, aspect);
+      near(x, side, 1e-9, 'the edge of the picture');
+      near(y, 0, 1e-9);
+    }
+    // As in the approved pictures: the band ends inside the picture at the right and runs out of it at the left.
+    const across = [];
+    for (let degrees = 0; degrees < 360; degrees += 1) {
+      const point = [outerOf(ring) * Math.sin(degrees * RAD), ring.width / 2, outerOf(ring) * Math.cos(degrees * RAD)];
+      across.push(seen(point, shot.aim, aspect)[0]);
+    }
+    assert.ok(Math.max(...across) > 0.7 && Math.max(...across) < 1, `the end at the right: ${Math.max(...across)}`);
+    assert.ok(Math.min(...across) < -1, 'the left');
+    // Both edges of a band this wide are in view.
+    for (const height of [0, ring.width]) assert.ok(Math.abs(seen([0, height, outerOf(ring)], shot.aim, aspect)[1]) < 1, `${ring.width} mm wide`);
+  }
+});
+
+test('the card of a choice on a wide band: the camera looks no higher than halfway a band of 5 mm, so the lower edge stays in view', () => {
+  for (const [width, height] of [[1.5, 0.75], [5, 2.5], [6, 2.5], [10, 2.5]]) {
+    const ring = { ...classicPair[0], width };
+    const { figures, aim } = composeView('detailCard', { rings: [ring], layout: 'laptop', aspect: 2.3 }, scene, library);
+    assert.deepEqual(aim.target, [0, height, outerOf(ring)], `${width} mm`);
+    assert.deepEqual(figures[0].position, [0, width / 2, 0], 'it lies on the floor all the same');
+    const lower = [];
+    for (let degrees = -20; degrees <= 60; degrees += 1) {
+      lower.push(seen([outerOf(ring) * Math.sin(degrees * RAD), 0, outerOf(ring) * Math.cos(degrees * RAD)], aim, 2.3)[1]);
+    }
+    assert.ok(Math.min(...lower) > -1, `${width} mm: the lower edge at ${Math.min(...lower)}`);
+  }
+});
+
 test('real size: every ring from the front and from the side, a millimetre as many pixels as the screen has', () => {
   // A stage of 740 × 744 pixels on a screen of 6 pixels to the millimetre.
   const width = 740;
