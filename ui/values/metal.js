@@ -2,14 +2,17 @@
 // open row of Each ring: the karat of the golds, and five metals with a picture of the ring in
 // hand. ui/hand.js decides which operation a tap is.
 
-import { formatEuro, formatGrams, metalName } from '../../core/describe.js';
+import { formatEuro, formatGrams, metalFact, metalName } from '../../core/describe.js';
 import { findMetal } from '../../core/library.js';
 import { createRows } from '../controls/rows.js';
 import { createSwitch } from '../controls/switch.js';
 import { ringAlone } from '../hand.js';
 
-/** The karat switch and the five metals, stacked as five small cards in one row. */
-export function createMetals({ model }) {
+/**
+ * The karat switch and the five metals, stacked as five small cards in one row.
+ * @param {{model: object, info?: boolean}} options `info` keeps room in the rows for the info button
+ */
+export function createMetals({ model, info = false }) {
   const { library, words, stage } = model;
   const families = [...new Set(library.metals.map((metal) => metal.family))];
   const karats = [...new Set(library.metals.map((metal) => metal.karat).filter((karat) => karat !== null))];
@@ -61,6 +64,7 @@ export function createMetals({ model }) {
             short: words.t(`metal.${id}.short`),
             value: words.t('frame.figure', { price: formatEuro(value, words.all) }),
             weight: formatGrams(weight, words.all),
+            room: info && metalFact(metal, library, words.all) !== null,
           };
         },
       });

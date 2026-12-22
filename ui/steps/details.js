@@ -4,13 +4,14 @@
 
 import { detailsRow } from '../../core/describe.js';
 import { hasDetail } from '../../core/library.js';
+import { createInfo } from '../controls/info.js';
 import { el, icon, setAttribute, setText } from '../dom.js';
 import { ringAlone } from '../hand.js';
 import { createPlace } from '../values/details.js';
 import { createOnly } from '../values/only.js';
 import { createNext } from './parts.js';
 
-export function createDetails({ model }) {
+export function createDetails({ model, say }) {
   const { words, stage } = model;
 
   // The row: a picture of the ring from close by, what it has, and a plus or a pencil. Stacked
@@ -27,7 +28,7 @@ export function createDetails({ model }) {
   const title = el('h1', { tabindex: -1 });
   const intro = el('p.lede');
   const only = createOnly({ model, property: 'surface', control: () => 'choice' });
-  const surface = createPlace({ model, place: 'surface' });
+  const surface = createPlace({ model, place: 'surface', info: createInfo({ model, say }) });
   const backText = el('span');
   const back = el('button.back.signed', { on: { click: close } }, icon('back'), backText);
   const next = createNext(model);

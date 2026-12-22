@@ -126,7 +126,7 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
 .link { color: var(--blue); font-weight: 500; text-decoration: underline; text-decoration-color: #AEBBD2; text-underline-offset: 2px; }
 .back { color: var(--ink-2); padding: 4px 0; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; }
 @media (hover: hover) {
-  .icon-button:not(:disabled):hover, .menu-item:hover { background: rgb(34 32 29 / .05); color: var(--ink); }
+  .icon-button:not(:disabled):hover, .menu-item:hover, .info-button:not([aria-expanded='true']):hover { background: rgb(34 32 29 / .05); color: var(--ink); }
   .button:not(.primary):hover, .tool:hover, .chip:hover, .card:hover, .round:not(:disabled, [aria-disabled]):hover { border-color: #BDB8B0; }
   .button.primary:hover { background: #3A3733; }
   .back:hover, .step:not([aria-disabled]):hover .step-name { color: var(--ink); }
@@ -381,6 +381,17 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
 .setting { display: flex; align-items: center; gap: 12px; }
 .setting .switch { align-self: center; }
 .setting-name { color: var(--ink-2); }
+
+/* The info button. The words keep room for it behind the last one, so it never goes to a line of
+   its own, and it lies over that room, so it makes no line higher. */
+.info-room { padding-right: 25px; }
+.info, .info-holder { position: relative; }
+.info-holder > .info { position: absolute; }
+.info-button { position: absolute; right: 0; top: 50%; width: 24px; height: 24px; margin-top: -12px; border-radius: 50%; color: var(--ink-2); outline-offset: -2px; display: grid; place-items: center; }
+.info-button .icon { width: 22px; height: 22px; }
+.info-button[aria-expanded='true'] { color: #fff; }
+.info-button[aria-expanded='true'] .icon { fill: var(--blue); }
+.info-note { position: fixed; z-index: 3; width: max-content; max-width: 280px; padding: 9px 12px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--tent); color: var(--ink); font-size: 13px; line-height: 1.45; letter-spacing: 0; text-align: left; }
 
 /* The chips that choose what stands under the thumb. */
 .picks { display: flex; gap: 6px; }
@@ -879,6 +890,8 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .switch:not(.small) { height: 44px; border-radius: 12px; }
   .switch:not(.small) .segment { height: 38px; }
   .sentence { flex: 1; min-height: 40px; padding: 4px 18px; font-size: 14.5px; line-height: 1.35; letter-spacing: -.01em; text-align: center; }
+  /* The fact behind the info button stands over the sentence, on the stage, beside the two buttons there. */
+  .info-note { left: 14px; max-width: min(280px, calc(100vw - 130px)); }
   .step-panel > .panel-body > h1 { padding: 0 14px; font-size: 18px; }
   .step-panel > .panel-body > .lede { flex: 1; padding: 4px 14px; }
 
@@ -1015,7 +1028,7 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
 
 /* A finger needs 44 px in both directions (section 11): what is drawn smaller reaches further. */
 @media (pointer: coarse) {
-  .chip::after, .segment::after, .tool::after, .icon-button::after, .back::after, .pick::after, .add-names::after, .button::after, .link::after, .find::after, .price::after, .share::after, .real-again::after, .number-box::after {
+  .chip::after, .segment::after, .tool::after, .icon-button::after, .info-button::after, .back::after, .pick::after, .add-names::after, .button::after, .link::after, .find::after, .price::after, .share::after, .real-again::after, .number-box::after {
     content: '';
     position: absolute;
     left: 50%;

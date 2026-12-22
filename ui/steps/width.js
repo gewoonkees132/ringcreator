@@ -1,7 +1,8 @@
 // Width (design document, section 3.3): how wide and how thick the band is. Side by side two
 // sliders, one under the other; stacked one size at a time, on the ruler under the thumb.
 
-import { feelSentence, formatMm } from '../../core/describe.js';
+import { factAbout, feelSentence, formatMm } from '../../core/describe.js';
+import { createInfo } from '../controls/info.js';
 import { createPicks } from '../controls/picks.js';
 import { el, setText } from '../dom.js';
 import { createMeasure } from '../values/measure.js';
@@ -10,7 +11,8 @@ import { createBack, createNext } from './parts.js';
 
 const PARTS = ['width', 'thickness'];
 
-export function createWidth({ model }) {
+/** @param {{model: object, say: (text: string) => void}} options `say` tells a screen reader */
+export function createWidth({ model, say }) {
   const { library, words } = model;
   const title = el('h1');
   const sizes = Object.fromEntries(PARTS.map((part) => [part, createMeasure({ model, part })]));
@@ -20,7 +22,10 @@ export function createWidth({ model }) {
     width: el('div.box', {}, width.slider),
     thickness: el('div.box', {}, thickness.slider, thickness.stops),
   };
-  const feel = el('p.feel');
+  const feelText = el('span');
+  const feel = el('p.feel', {}, feelText);
+  const info = createInfo({ model, say });
+  info.behind(feelText);
   const [before, link, after] = [el('span'), el('button.link', { on: { click: () => model.goTo('each') } }), el('span')];
   const plain = el('span');
   const pointer = el('p.pointer', {}, before, link, plain, after);
@@ -84,8 +89,9 @@ export function createWidth({ model }) {
       for (const part of PARTS) sizes[part].note.update(remarks[part]);
 
       const sentence = feelSentence(ring.width, ring.thickness, ring.profile.type, library, words.all);
-      setText(feel, sentence ?? '');
+      setText(feelText, sentence ?? '');
       feel.hidden = sentence === null || (phone && (says || PARTS.some((part) => remarks[part])));
+      info.update(feel.hidden ? null : factAbout('width', library, words.all));
 
       pointer.hidden = rings.length < 2;
       const each = model.stepName('each');

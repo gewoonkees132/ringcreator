@@ -3,6 +3,7 @@
 // close by, the sentence of the choice, and what can be set on it. It shows and changes the ring
 // in hand; ui/hand.js decides which operation that is.
 
+import { factAbout } from '../../core/describe.js';
 import { PLACES, PLAIN, standardDetail } from '../../core/library.js';
 import { createCards } from '../controls/cards.js';
 import { createSwitch } from '../controls/switch.js';
@@ -14,15 +15,20 @@ const SWITCHES = ['direction'];
 
 const plain = Object.fromEntries(PLACES.map((place) => [place, { type: PLAIN[place] }]));
 
-/** @param {{model: object, place: 'edges'|'middle'|'surface'}} options */
-export function createPlace({ model, place }) {
+/**
+ * @param {{model: object, place: 'edges'|'middle'|'surface', info?: object}} options `info` is the
+ *   info button that stands behind the sentence, where there is one
+ */
+export function createPlace({ model, place, info }) {
   const { library, words, stage } = model;
   // A choice whose shape the rings do not get yet is not on offer.
   const choices = library.details[place].filter((choice) => !choice.shaped);
   const cards = createCards({ ids: choices.map((choice) => choice.id), onChoose: choose });
   cards.element.classList.add('choices');
   const [name, says, term] = [el('b'), el('span'), el('i')];
-  const sentence = el('p.sentence', {}, el('span', {}, name, ' ', says, ' ', term));
+  const line = el('span', {}, name, ' ', says, term);
+  const sentence = el('p.sentence', {}, el('span', {}, line));
+  info?.behind(line);
   const settings = SWITCHES.filter((key) => choices.some((choice) => choice[key])).map((key) => {
     const { options } = choices.find((choice) => choice[key])[key];
     const label = el('span.setting-name');
@@ -42,10 +48,10 @@ export function createPlace({ model, place }) {
     if (option !== now[key]) model.set(place, { ...now, [key]: option });
   }
 
-  /** "ijsmat", or nothing where a choice has no word of the trade, or its name is that word. */
+  /** " ijsmat", or nothing where a choice has no word of the trade, or its name is that word. */
   function termOf(id) {
     const text = words.all[`${place}.${id}.term`] ?? '';
-    return text.toLowerCase() === words.t(`${place}.${id}.name`).toLowerCase() ? '' : text;
+    return !text || text.toLowerCase() === words.t(`${place}.${id}.name`).toLowerCase() ? '' : ` ${text}`;
   }
 
   /** Puts the pictures on the cards: the shape and the metal of the ring in hand, with that one choice at its start values. */
@@ -82,6 +88,7 @@ export function createPlace({ model, place }) {
       setText(name, `${words.t(`${place}.${now.type}.name`)}.`);
       setText(says, words.t(`${place}.${now.type}.sentence`));
       setText(term, termOf(now.type));
+      info?.update(factAbout(`${place}.${now.type}`, library, words.all));
       for (const { key, options, label, toggle, element } of settings) {
         const gone = now[key] === undefined;
         // Undo can take away the switch that has the focus: the chosen card gets it.

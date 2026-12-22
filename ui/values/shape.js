@@ -2,7 +2,7 @@
 // an open row of Each ring: six cards with the band cut through, and the fine-tuning of the
 // shape. They show and change the ring in hand; ui/hand.js decides which operation that is.
 
-import { formatParts, formatRounding } from '../../core/describe.js';
+import { factAbout, formatParts, formatRounding } from '../../core/describe.js';
 import { findProfile, standardProfile } from '../../core/library.js';
 import { ringSizes } from '../../core/measure.js';
 import { ringOf } from '../../core/profile.js';
@@ -20,10 +20,11 @@ const SCALE = { pixels: 600, long: 0.05 }; // the ruler: pixels for the whole of
 
 /**
  * The six cards.
- * @param {{model: object, tags?: () => string[], onChoose?: () => void}} options `tags` are the
- *   chips that sort the cards; without them the cards keep the order of the library
+ * @param {{model: object, tags?: () => string[], onChoose?: () => void, info?: boolean}} options
+ *   `tags` are the chips that sort the cards; without them the cards keep the order of the
+ *   library; `info` keeps room on the cards for the info button
  */
-export function createShapeCards({ model, tags = () => [], onChoose = () => {} }) {
+export function createShapeCards({ model, tags = () => [], onChoose = () => {}, info = false }) {
   const { library, words, stage } = model;
   const shapes = library.profiles;
   const cards = createCards({ ids: shapes.map((shape) => shape.id), onChoose: choose });
@@ -38,6 +39,8 @@ export function createShapeCards({ model, tags = () => [], onChoose = () => {} }
 
   /** "Rounded inside and out, the most comfortable to wear · court", the jeweller's term in italics. */
   const line = (id) => el('span', {}, `${words.t(`shape.${id}.sentence`)} · `, el('i', {}, words.t(`shape.${id}.term`)));
+
+  const onCard = (id) => (info && factAbout(`shape.${id}`, library, words.all) ? el('span.info-room', {}, line(id)) : line(id));
 
   /** Puts the pictures on the cards: the standard shapes, in the metal and surface of the ring in hand. */
   function draw() {
@@ -65,7 +68,7 @@ export function createShapeCards({ model, tags = () => [], onChoose = () => {} }
       cards.update({
         name: words.t('step.shape'),
         sorted,
-        words: (id) => ({ title: words.t(`shape.${id}.name`), lines: [line(id)] }),
+        words: (id) => ({ title: words.t(`shape.${id}.name`), lines: [onCard(id)] }),
         divider: words.t('shape.other'),
         none: words.t('shape.none'),
         chosen: model.ring().profile.type,

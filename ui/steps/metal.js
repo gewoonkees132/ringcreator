@@ -3,23 +3,28 @@
 // opens in their place. Stacked the five are small cards in one row, with the chosen metal in
 // words above them.
 
-import { metalName } from '../../core/describe.js';
+import { metalFact, metalName } from '../../core/describe.js';
 import { findMetal } from '../../core/library.js';
+import { createInfo } from '../controls/info.js';
 import { el, setText } from '../dom.js';
 import { createMetals } from '../values/metal.js';
 import { createOnly } from '../values/only.js';
 import { createDetails } from './details.js';
 import { createBack, createNext } from './parts.js';
 
-export function createMetal({ model }) {
+/** @param {{model: object, say: (text: string) => void}} options `say` tells a screen reader */
+export function createMetal({ model, say }) {
   const { library, words } = model;
   const title = el('h1');
-  const metals = createMetals({ model });
+  const metals = createMetals({ model, info: true });
+  const rows = el('div.info-holder', {}, metals.rows);
+  const info = createInfo({ model, say });
   const explain = el('p.explain');
   const only = createOnly({ model, property: 'metal', control: () => 'rows' });
-  const details = createDetails({ model });
+  const details = createDetails({ model, say });
   const [metalText, metalLine] = [el('b'), el('span')];
-  const sentence = el('p.sentence', { 'aria-live': 'polite' }, el('span', {}, metalText, ' ', metalLine));
+  const says = el('span', { 'aria-live': 'polite' }, metalText, ' ', metalLine);
+  const sentence = el('p.sentence', {}, el('span', {}, says));
   const back = createBack(model);
   const next = createNext(model);
   const body = el('div.panel-body');
@@ -36,11 +41,13 @@ export function createMetal({ model }) {
       phone = layout === 'phone';
       title.classList.toggle('unseen', phone);
       if (phone) {
-        body.replaceChildren(title, only.element, sentence, metals.rows, metals.karat);
+        body.replaceChildren(title, only.element, sentence, rows, metals.karat);
         foot.replaceChildren(details.row, next.element);
+        info.behind(says);
       } else {
-        body.replaceChildren(title, only.element, metals.karat, explain, metals.rows, details.row);
+        body.replaceChildren(title, only.element, metals.karat, explain, rows, details.row);
         foot.replaceChildren(back.element, next.element);
+        info.over(rows);
       }
       details.arrange(layout);
     },
@@ -58,6 +65,7 @@ export function createMetal({ model }) {
       sentence.hidden = only.update() && phone;
       setText(metalText, `${metalName(metal, library, words.all, true)}. `);
       setText(metalLine, words.t(`metal.${findMetal(library, metal).family}.sentence`));
+      info.update(metalFact(metal, library, words.all));
       back.update();
       next.update();
     },

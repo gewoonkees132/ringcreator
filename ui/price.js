@@ -5,13 +5,10 @@
 // the bottom of a phone.
 
 import { formatDate, formatEuro, formatGrams, perGramLine, ringName, worthSentence } from '../core/describe.js';
-import { el, icon, setAttribute, setText } from './dom.js';
+import { el, icon, isStacked, setAttribute, setText, whole } from './dom.js';
 
 const UNDER = 8; // pixels between the figure and the panel under it
 const EDGE = 16; // pixels the panel keeps from the edge of the window
-
-/** "21 %" and "€ 39,88" stay on one line. */
-const whole = (text) => text.replace(/(?<=\d) (?=%)|(?<=€) /g, '\u00a0');
 
 /** @param {{model: object, say: (text: string) => void}} options `say` tells a screen reader */
 export function createPrice({ model, say }) {
@@ -61,7 +58,7 @@ export function createPrice({ model, say }) {
   /** Under the figure, and on a phone from the bottom, where app.css puts it. */
   function place() {
     const at = element.getBoundingClientRect();
-    const sheet = getComputedStyle(document.documentElement).getPropertyValue('--layout').trim() === 'phone';
+    const sheet = isStacked();
     details.classList.toggle('sheet', sheet);
     details.style.top = sheet ? '' : `${Math.round(at.bottom + UNDER)}px`;
     details.style.maxHeight = sheet ? '' : `calc(100% - ${Math.round(at.bottom + UNDER + EDGE)}px)`;

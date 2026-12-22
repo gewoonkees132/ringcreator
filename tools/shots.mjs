@@ -52,6 +52,14 @@ const PROP = (ring, property) => `
   const chips = document.querySelectorAll('.each > .panel-body > .picks .pick');
   if (chips.length && chips[0].offsetParent) chips[at].click(); else document.querySelectorAll('.each .prop-head')[at - 1]?.click();
 `;
+// Opens the note behind the info button on show, by a press; where the panel scrolls it goes there first, as a visitor would.
+const INFO = `
+  const info = [...document.querySelectorAll('.info-button')].find((button) => button.offsetParent);
+  info.scrollIntoView({ block: 'center' });
+  await new Promise((done) => { setTimeout(done, 100); });
+  info.click();
+  info.blur();
+`;
 // On Each ring: opens the row Details for a ring, and chooses in it.
 const ROW = (ring, card = null, direction = null) => `${GO(4)} ${PROP(ring, 'details')} ${SURFACE('.prop-body.details', card, direction)}`;
 // Find my size: opens the list for a ring, and with a way the page of it, by presses.
@@ -177,6 +185,18 @@ export const SHOTS = [
   { name: 'small-panel-plain-nl', language: 'nl', layouts: SMALL, prepare: PANEL() },
   { name: 'small-panel-own-nl', language: 'nl', layouts: SMALL, prepare: `${NAMES} ${FLAT_B} ${PANEL('brushed')}` },
   { name: 'small-metal-own-nl', language: 'nl', layouts: SMALL, prepare: `${FLAT_B} ${GO(3)}` },
+  // The info button beside the sentence of a choice, with its note open (M2, phase 4b).
+  { name: 'info-shape', prepare: `${GO(1)} ${INFO}` },
+  { name: 'info-shape-nl', language: 'nl', prepare: `${GO(1)} ${INFO}` },
+  { name: 'info-width-nl', language: 'nl', prepare: `${GO(2)} ${INFO}` },
+  { name: 'info-metal', prepare: `${change(['setMetal', { metal: 'platinum-950' }])} ${GO(3)} ${INFO}` },
+  { name: 'info-metal-nl', language: 'nl', prepare: `${GO(3)} ${INFO}` },
+  { name: 'info-panel', prepare: `${PANEL()} ${INFO}` },
+  { name: 'info-panel-nl', language: 'nl', prepare: `${PANEL('sandblasted')} ${INFO}` },
+  { name: 'small-info-shape-nl', language: 'nl', layouts: SMALL, prepare: `${GO(1)} ${INFO}` },
+  { name: 'small-info-width-nl', language: 'nl', layouts: SMALL, prepare: `${GO(2)} ${INFO}` },
+  { name: 'small-info-metal-nl', language: 'nl', layouts: SMALL, prepare: `${change(['setMetal', { metal: 'gold-white-14k' }])} ${GO(3)} ${INFO}` },
+  { name: 'small-info-panel-nl', language: 'nl', layouts: SMALL, prepare: `${PANEL('sandblasted')} ${INFO}` },
   // Each ring, and a shared step that changes ring A only (build step 6a).
   { name: 'each-start', prepare: GO(4) },
   { name: 'each-width', prepare: `${WIDE_B} ${GO(4)} ${PROP(1, 'width')}` },
