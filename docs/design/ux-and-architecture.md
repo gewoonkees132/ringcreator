@@ -739,7 +739,7 @@ A point at the share t between two points A and B is A + (B − A) × t; on an a
 | Dark card, right back | 33, 6, −16 | 8 × 36 | 0.10 warm · 0.02 neutral |
 | Dark band behind the camera | 0, −4, 34 | 70 × 7 | 0.20 warm · 0.04 neutral |
 
-In the warm tent the dome below the horizon and the three dark parts are tinted (1, 0.80, 0.58). The close-up pictures (cut open, shape cards) were made with a brighter floor: horizon 0.7, nadir 0.6. M1 starts with one map per tent and the review decides whether close-ups need their own.
+In the warm tent the dome below the horizon and the three dark parts are tinted (1, 0.80, 0.58). The close-up pictures (cut open, shape cards) were made with a brighter floor: horizon 0.7, nadir 0.6. The app has one map per tent, for the close-ups too: the owner saw both at the M1 review and kept it so (D137).
 
 *Camera and views.* One perspective camera. It looks at the middle of what it shows, from the distance at which the box round the rings and their shadows, times the margin, just fits the picture in both directions. Angles of view are measured from top to bottom.
 
@@ -914,7 +914,7 @@ Build order:
 
 ### 23. Decisions
 
-Decisions D40–D83, D96 and D97 are the owner's answers in the interview (the question number is in brackets). D84–D95 came out of the design sections, and D98–D103 out of the check of this document; they have no question number. D104 and D105 are the owner's answers to questions of the M1 build, which numbers its questions from Q50. D106–D123 are the owner's answers in the design session of M2, on 22 December 2026 (Q59–Q82 and Q87–Q94); D124–D127 came out of its design sections, which the owner approved as a whole. D128–D136 are the owner's answers at the review of M1, also on 22 December 2026 (Q51, Q52 and Q54–Q58, and the look of the metals). No question of the M1 build is open.
+Decisions D40–D83, D96 and D97 are the owner's answers in the interview (the question number is in brackets). D84–D95 came out of the design sections, and D98–D103 out of the check of this document; they have no question number. D104 and D105 are the owner's answers to questions of the M1 build, which numbers its questions from Q50. D106–D123 are the owner's answers in the design session of M2, on 22 December 2026 (Q59–Q82 and Q87–Q94); D124–D127 came out of its design sections, which the owner approved as a whole. D128–D138 are the owner's answers at the review of M1, also on 22 December 2026 (Q51, Q52 and Q54–Q58, the look and the amount of text). The owner approved M1 that day (D29), and no question of its build is open.
 
 | No. | Decision | Changes or adds to |
 |---|---|---|
@@ -1015,6 +1015,8 @@ Decisions D40–D83, D96 and D97 are the owner's answers in the interview (the q
 | D134 [Q54] | Links between versions are out of scope for now, so that the app can be updated freely. A link from a newer version keeps its message, and its address is cleaned like any other. | – |
 | D135 [Q55] | The prices are the provider's, without a check on how far they moved. | D57–D60 |
 | D136 [Q56] | Hidden signs that turn the direction of text, and spaces at both ends, are taken off a name; with nothing left it is no name. | D43 |
+| D137 | The close-ups keep the light of the other views, without a tent of their own. | – |
+| D138 | The app shows less text: a symbol takes the place of words wherever it says the same. | sections 3 and 13 |
 
 ### 24. Changes to the brief
 

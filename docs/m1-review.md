@@ -8,10 +8,10 @@ What was already checked, and how, is in the lists of [`build-plan.md`](build-pl
 |---|---|---|---|
 | 1 | The live site, and speed | Pixel 6 | done on 22 December 2026 |
 | 2 | The walk of a couple | Pixel 6, then the computer | done on 22 December 2026 |
-| 3 | The look | computer, and the phone beside it | done on 22 December 2026, but for 3.5 |
+| 3 | The look | computer, and the phone beside it | done on 22 December 2026 |
 | 4 | Real things | bank card, a ring, printer, Pixel 6 | done on 22 December 2026 |
-| 5 | Questions you cannot see | nothing | done on 22 December 2026, but for 5.4 |
-| 6 | Your verdict | nothing | open |
+| 5 | Questions you cannot see | nothing | done on 22 December 2026 |
+| 6 | Your verdict | nothing | **M1 is approved**, 22 December 2026 |
 
 ## Part 1 · The live site, and speed
 
@@ -51,7 +51,7 @@ On the phone first, as if you had never seen the app. Do not look for faults: no
 | 3.2 | **White gold, platinum, silver:** can you tell them apart, and is one too grey? | | "Looks good leave it" (D132) |
 | 3.3 | **Matte silver** stands out little from the background | | "Leave it" (D132) |
 | 3.4 | **The light** (section 17): two light tents, warm for gold and neutral for white metals, or one for all? | two: with one, gold turns paler and greyer | Two, as recommended (D133). The experiment with one is removed |
-| 3.5 | **Close-ups:** the side of the band looks dark and even when it is cut open. A lighter light for close-ups? | | Shown: as it is now, with a lighter floor, and with a lighter floor and no dark cards. The answer was "nowlooks good", read as: leave it as it is now. To be confirmed; nothing is built |
+| 3.5 | **Close-ups:** the side of the band looks dark and even when it is cut open. A lighter light for close-ups? | | Shown: as it is now, with a lighter floor, and with a lighter floor and no dark cards. The answer was "nowlooks good", and asked again: a, leave it as it is now (D137) |
 
 ## Part 4 · Real things
 
@@ -73,15 +73,15 @@ On the phone first, as if you had never seen the app. Do not look for faults: no
 | 5.1 | **Q54.** Somebody opens a link made by a newer version. The app says "Reload the page to open it", but has already taken the design out of the address, so a reload opens nothing. **M2 needs this answer** | leave the address alone in this one case | "Keep this out of scope, we should be free in updating, for now" (D134). Nothing is built |
 | 5.2 | **Q55.** A price that jumps more than 20 % is believed when the next quote says the same. If the provider stands still, the same wrong quote confirms itself | the second quote must also have a later time | "Dont worry about these details. No check, just api based pricing" (D135). The whole check is out, that of 0.25 to 4 times the bundled price included |
 | 5.3 | **Q56.** A link made by hand can carry a name of spaces only, or signs that turn the text round. Harmless, but untidy | take them out | As recommended (D136), built the same day |
-| 5.4 | The words the build added, under "Strings added" in `build-plan.md`: is there one you would say differently? | | |
+| 5.4 | The words the build added, under "Strings added" in `build-plan.md`: is there one you would say differently? | | "Text needs to be reduced, mostly symbols were possible" (D138) |
 
 ## Part 6 · Your verdict
 
 | # | Question | Answer |
 |---|---|---|
-| 6.1 | What has to change before M1 is good? | |
-| 6.2 | What may wait? | |
-| 6.3 | Is M1 approved, now or once 6.1 is done? | |
+| 6.1 | What has to change before M1 is good? | Nothing was named; less text, by D138 |
+| 6.2 | What may wait? | Not answered |
+| 6.3 | Is M1 approved, now or once 6.1 is done? | "m1 is approved", 22 December 2026 |
 
 ## Found along the way
 
@@ -89,8 +89,8 @@ What a session saw in the owner's pictures and on the live site, and what became
 
 | # | Found | How bad | Proposal |
 |---|---|---|---|
-| F1 | On the Pixel 6 the hatching of the cut-open band had a small kink of a pixel, in a straight line down the middle. Cause: a page that is not a whole number of pixels wide (411.43 on the Pixel 6). three.js rounds the size of the picture down in one place and to the nearest in another, so the picture was drawn one pixel wider than it is kept. The windows of the review pictures are 412 wide, where both come out the same | small; you had to look for it | repaired on 22 December 2026, and measured at 411.43 px: no jump left. To be looked at once more on the phone |
-| F2 | Next to the cut lies a dark brown streak, and a small dark spot at the lower corner: the light tent's dark card in the metal | belongs to 3.5 | decide with 3.5 |
+| F1 | On the Pixel 6 the hatching of the cut-open band had a small kink of a pixel, in a straight line down the middle. Cause: a page that is not a whole number of pixels wide (411.43 on the Pixel 6). three.js rounds the size of the picture down in one place and to the nearest in another, so the picture was drawn one pixel wider than it is kept. The windows of the review pictures are 412 wide, where both come out the same | small; you had to look for it | repaired on 22 December 2026, and measured at 411.43 px: no jump left. Seen on the phone by the owner: gone |
+| F2 | Next to the cut lies a dark brown streak, and a small dark spot at the lower corner: the light tent's dark card in the metal | belongs to 3.5 | stays (D137) |
 | F3 | With `?speed` in Dutch the seconds had a point ("0.93 s") and not a comma | only the owner sees it | repaired on 22 December 2026 |
 | F4 | Cloudflare adds headers (`Report-To`, `NEL`) that ask a browser to tell Cloudflare when a page could not be loaded. The app does not ask for it, and About says that nothing is counted or tracked | nothing about visitors is counted by the app; it is Cloudflare's own check of its network | find out whether it can be switched off, at the latest with a domain of its own |
 | F5 | The brief said "a solid STL file for each ring", where M2 gives three per ring (Q95) | the brief only | corrected on 22 December 2026, as the owner asked |

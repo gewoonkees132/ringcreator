@@ -4,7 +4,7 @@ Paste the block below into a new Claude Code session opened in this repository, 
 
 **Do not start before all of this is true:**
 
-- You have reviewed M1 and approved it (D29), and what you wanted changed is built and live.
+- M1 is approved (D29): done on 22 December 2026. What you wanted changed is built and live.
 
 **Good to know:**
 
@@ -28,7 +28,7 @@ Context
   - docs/research/ (foundation.md, making.md, m2-conventional.md, m2-details.md): search it when you need a fact or a source. The proposals in it are not decisions.
 - Those decisions are settled. Reopen one only by asking me.
 
-Before anything else, in the first session: check that M1 is approved. It should be written in docs/build-plan.md or in docs/m1-review.md. If it is not, tell me and stop. Links between versions are out of scope (D134): build nothing for a link from a newer version.
+Before anything else, in the first session: check that M1 is approved. It should be written in docs/build-plan.md or in docs/m1-review.md. If it is not, tell me and stop. Links between versions are out of scope (D134): build nothing for a link from a newer version. Show as little text as possible, and a symbol wherever it says the same (D138): this holds for every screen of M2, also where Part 4 or a mockup has more words.
 
 What to build
 - Everything in Part 4, in the eight steps of its section 36. Below, "build step" means one of those eight.

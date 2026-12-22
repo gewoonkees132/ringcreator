@@ -45,11 +45,11 @@ Steps 4 to 8 are each split in two, so M1 takes 13 sessions. One row is one sess
 Rewritten at the end of every session. The next session starts here.
 
 - Done: build steps 1 to 8b. M1 is built, checked against the whole design document and pushed.
-- **Next: nothing is built until the owner has reviewed M1 and approved it (D29).** M2 does not start before that. The session after the review starts with the owner's answers. First action: record each as a decision in the design document, under the next free number (D137 on 22 December 2026; the next question is Q96), and take the question off the list below. Then:
-  1. what the owner still wants changed; the metal colours are done (D132), and the light of the close-ups waits for a clear answer (3.5 in `docs/m1-review.md`);
-  2. the verdict, part 6 of the review. The figures of the Pixel 6 are in the table under Speed, and the live site has been checked.
+- **M1 is approved by the owner (D29), on 22 December 2026.** The answers are in `docs/m1-review.md`, the decisions in the design document (D128 to D138). The next free decision is D139, the next question Q96.
+- **Next:**
+  1. less text (D138): "text needs to be reduced, mostly symbols were possible";
+  2. M2, with `docs/build-prompt-m2.md`. D138 holds for its screens too.
 - **The design of M2 is written** (22 December 2026): Part 4 of the design document, decisions D106 to D127, the mockup pages 17 to 20, and `docs/build-prompt-m2.md`, the prompt that builds it. It changes nothing about M1 and answered none of the questions of M1: the owner said "keep m1 decisions open". The brief was brought in line with it on the same day.
-- **The review runs through `docs/m1-review.md`**, one part at a time, with the owner. The answers go into that file; the figures of the phone also into the table under Speed.
 - State: `npm test` gives 646 tests, 646 pass, 0 fail, in about 5 s (a bare `node --test` counts the files of `test/helpers/` as well). All shots of `tools/shots.mjs`, 288 pictures, are taken with no page problem. One after another that takes minutes; six runs side by side, `node tools/screenshots.mjs --part 1/6 --out <folder>` to `6/6`, share them evenly and take about two.
 - What later steps build on:
   - **The page before the app.** `boot.js` runs first, in the head, in the JavaScript of old browsers: it puts the class `old` on the page when the browser cannot run the app (the message in `index.html` shows, and `main.js` stops), and `own` when there is a design of the visitor's own or a link, so that the still of the Classic pair does not flash by. The still is taken over by the stand-in of `ui/pictures.js`, so nothing jumps.
@@ -154,7 +154,6 @@ Rewritten at the end of every session. The next session starts here.
   - The builders' worktrees and branches `t3/…` are still on this machine: `build-design-store-undo-persist` (5a), `chrome-screenshot-tools` and `mesh-worker-engine-and-client` (4a), `add-qr-code-encoder` (7b). Everything of use in them is on main; they were left for the owner to remove.
 - Waiting for the owner:
   - **The address of the live site (D104)** was given on 22 December 2026. It stays out of this public repository until the owner says otherwise: ask for it. Seen there that day: the app, `/api/prices` with the timed run of 06:10 UTC, and that `docs/`, `tools/`, `server/`, `test/` and `.claude/` are not served.
-  - **The review itself (D29):** the light of the close-ups (3.5), the kink on the Pixel 6 (F1), the words the build added (5.4), and the verdict of part 6.
   - Answered at the review on 22 December 2026: Q51, Q52, Q57 and Q58 (D128 to D131), the metal colours (D132), the two tents (D133), and Q54 to Q56 (D134 to D136). The Pixel 6 reads the largest QR code from paper, so it stays (D68). Before it: Q53 (200 KB for the app's own code, D105).
 
 ## For the M1 review
@@ -373,7 +372,7 @@ Build step 4a compared the pair with the mockups `07-start-1-laptop` and `10-met
 - **One ring alone** fills the stage, far larger than a ring of the pair: the camera rule of section 17 fits whatever it shows.
 - **The rings of the mockups** look a little thinner and a little less turned than the true 4 mm and 5 mm bands at 34°.
 - **On a laptop** the pair is about a fifth larger on screen than in the mockup: the camera fits the rings to the whole stage. In the real frame of step 5a they are still a little larger than in the mockup, which looks right.
-- **The close-up tent** of section 17 (a brighter floor: horizon 0.7, nadir 0.6) is not built. Seen in the cut-open view and the shape cards with the tents as they are: the band's side is one even ochre with little modelling, the edge next to the cut face goes dark, and on Ridge in white gold polished the slope that faces left mirrors a dark card and shows black (`view-cut-ridge`). The mockups `09-width-1-laptop` and `08-shape-1-laptop` are lighter there. The review decides whether close-ups get their own tent.
+- **The close-up tent** of section 17 (a brighter floor: horizon 0.7, nadir 0.6) is not built. The owner saw the close-ups with it, with and without the dark cards, and kept the light as it is (D137).
 
 Build step 4b compared the other views with the mockups `15-states-camera-3-detail`, `09-width-1-laptop`, `13b-real-size-sheet-1-stage`, `12-each-ring-2-phone` and `08-shape-1-laptop`.
 
