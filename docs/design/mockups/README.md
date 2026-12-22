@@ -1,14 +1,14 @@
 # Design mockups
 
-The mockups the owner approved during the design session, kept as a reference for the build (D96). They show layout, spacing and tone.
+The mockups the owner approved during the design sessions, kept as a reference for the build (D96). Pages 04 to 16 are for M1, the plain band. Pages 17 to 20 are for M2, the details (Part 4 of the design document). They show layout, spacing and tone.
 
 **Where a mockup and [`../ux-and-architecture.md`](../ux-and-architecture.md) differ, the document wins.** The known differences are listed below.
 
 ## How to use them
 
-- **Pictures:** `screens/` holds a picture of every screen. Laptop screens are 1280 × 800 at their real size. Phone screens are 360 × 740, saved at double size. The two A4 sheets and the details are saved larger than on the page. The build's own screenshots (D29) can be laid beside them.
+- **Pictures:** `screens/` holds a picture of every screen. Laptop screens are 1280 × 800 at their real size. Phone screens are 360 × 740, saved at double size. The laptop screens of M2 (18 and 19) are 1000 px wide, saved at one and a half times that. The A4 sheets and the details are saved larger than on the page. The build's own screenshots (D29) can be laid beside them.
 - **Pages:** open an `.html` file in a browser. No server is needed. The pages are static: nothing can be clicked. Their styles are a sketch, not code to copy.
-- **`assets/`** holds the ring pictures and the Inter font the pages use. Inter comes under the SIL Open Font Licence (`assets/inter-LICENSE.txt`). The ring pictures were rendered for the design session.
+- **`assets/`** holds the ring pictures and the Inter font the pages use. Inter comes under the SIL Open Font Licence (`assets/inter-LICENSE.txt`). The ring pictures were rendered for the design sessions; those of M2 begin with `m2-`.
 
 The three early concept pages (01 to 03) are not kept. Page 04 is the combination that was chosen.
 
@@ -30,6 +30,10 @@ The three early concept pages (01 to 03) are not kept. Page 04 is the combinatio
 | `14-price-done.html` | the price details and the Done step | sections 7 and 3.6 | screen reference |
 | `15-states-camera.html` | a link over an own design, a browser without 3D, the four camera views | sections 8 and 9 | screen reference; the drawing mode on it is parked (D80) |
 | `16-architecture.html` | the modules, one touch from start to finish, the design document, from numbers to file | sections 14 to 20 | background |
+| `17-catalogue.html` | M2: every choice for the edges, the middle and the surface, and what stays bright | section 27 | the look of each detail |
+| `18-details.html` | M2: the row Details on Metal, and the panel behind it | section 26 | screen reference |
+| `19-each-ring-sheet-files.html` | M2: the row Details on Each ring, the second page of the sheet, the three files on Done | sections 29 and 30 | screen reference |
+| `20-starts-test-rings.html` | M2: the eight starting designs, and a set of test rings | section 31 | the look of the designs; the test rings are a sketch |
 
 ## Where the document has moved on
 
@@ -55,6 +59,13 @@ Per page:
 - **13b**: the first instruction on the printed sheet says "the blue box"; it is now "the box", because a sheet may be printed in black (section 13).
 - **14**: the sheet block says "both rings at true size" and the link block "nothing is stored anywhere". They now say "a true-size circle for each ring" and "nothing is stored on a server" (section 3.6). The price per gram in the details is marked "before VAT" (section 13). On the phone, the second line under the rings reads "Ring B is 5.0 mm wide"; it is now "Ring B: 5.0 mm wide".
 - **15**: of the two answers to a browser without 3D, the message on the left was chosen; the drawing mode on the right is parked (D80). Its Real size picture shows the rings from the front only; the view shows front and side, as on page 13b.
+- **17 to 20** (M2):
+  - *Beads* stand a little above the band in these pictures. They now lie level with it, in a shallow channel: nothing stands above the plain band (D125).
+  - *The cards in the panel* show each choice on a band that suits it. In the app they show ring A's own shape and metal (section 26).
+  - *17*: the names and sentences follow section 35.
+  - *18*: the numbers under the sliders are examples; the ranges and marks are in section 27. Ring B's own details add "· B differs" to the row and the rail, which is not drawn. The dimmed card, the amber note and the open info button are not drawn either (sections 26 and 28).
+  - *19*: the sheet has one row for each place. Where the two rings differ, it has one for each ring (section 30).
+  - *20*: the five test rings are drawn as circles with a tab. The real tab, the digits and the wide set of nine are in sections 31 and 33.
 
 ## Pictures
 
@@ -97,3 +108,17 @@ Per page:
 | `15-states-camera-3-detail.webp` | the four camera views |
 | `16-architecture-1-detail.webp` | who may import whom |
 | `16-architecture-2-detail.webp` | from numbers to the 3D file |
+| `17-catalogue-1-detail.webp` | M2: the three edges |
+| `17-catalogue-2-detail.webp` | M2: the three choices for the middle |
+| `17-catalogue-3-detail.webp` | M2: the seven surfaces, brushed in three directions |
+| `17-catalogue-4-detail.webp` | M2: four pairs on which edges and lines stay bright |
+| `18-details-1-laptop.webp` | M2: Metal on a laptop, with the row Details |
+| `18-details-2-laptop.webp` | M2: the panel on a laptop, Surface open |
+| `18-details-3-laptop.webp` | M2: the panel on a laptop, Middle open, with the band cut open while a slider is in use |
+| `18-details-4-phone.webp` | M2: Metal on a phone |
+| `18-details-5-phone.webp` | M2: the panel on a phone, Surface open |
+| `19-each-ring-sheet-files-1-laptop.webp` | M2: Each ring on a laptop, the row Details open for ring B |
+| `19-each-ring-sheet-files-2-a4.webp` | M2: the second page of the sheet, A4 |
+| `19-each-ring-sheet-files-3-detail.webp` | M2: the switch between the three files |
+| `20-starts-test-rings-1-detail.webp` | M2: the eight starting designs |
+| `20-starts-test-rings-2-detail.webp` | M2: the fine set of test rings, and the check ring for a 10 cent coin |
