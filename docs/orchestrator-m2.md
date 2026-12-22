@@ -80,6 +80,7 @@ What the files do not say: <an answer of the owner, the live address, what a rev
 
 - *Whole and clean.* `git status --short` is empty, `git log --oneline <base>..HEAD` reads as the phase, and no message carries AI attribution.
 - *Guarded files.* `git diff --name-only <base>..HEAD -- docs/brief.md docs/design docs/build-prompt-m2.md test/architecture.test.js test/math.test.js test/golden tools/check-push.mjs tools/guard-brief.mjs .github .claude` gives nothing, except `test/golden/` in 2b and 7a. There, see that only the entries of the plan changed.
+- *The address.* `git log -p <base>..HEAD` has the address of the live app in no commit at all: everything you push is public, also what a later commit takes out again. A link copied from the app starts with it. A commit that has it, and is not pushed yet, is made again without it.
 - *The tests.* `npm test` passes, run by you. Read `git diff <base>..HEAD -- test/`. An expectation that was changed or removed has its reason from the design document in the commit message. Hold the numbers in the new tests against the tables and formulas of the design document. Then change one number in the new code, see a test fail, and put it back.
 - *The screens.* Open the agent's pictures and take one or two yourself (the `verify` skill says how). Compare them with the mockups in the notes of the phase.
 - *The size.* `node .scratch/8b/weigh.mjs` stays within 215 KB of code and 35 KB of data and styles (Brotli).
@@ -94,7 +95,7 @@ What does not pass goes back to the same agent with `t3_thread_send`: what you s
 
 Hold every finding against the design document yourself. The real ones go back to the agent that built the part, and you run the gate again on the repair. There is no second review on top of the first.
 
-**6. Close the phase.** Set its Status to "done" with the date, and that of the next phase to "next". Commit. Push with `git push -u origin <branch>` in the shell, so that the push check runs. With the first push of a branch, open a draft pull request into `main` (`pull_request_create`). Wait for the tests on GitHub with `watch_pull_request`, until "checks". When they fail, you are back at the gate.
+**6. Close the phase.** Set its Status to "done" with the date, and that of the next phase to "next". Commit. Push with `git push -u origin <branch>` in the shell, as a command of its own, so that the push check runs. With the first push of a branch, open a draft pull request into `main` (`pull_request_create`), in plain words like a commit message: what changed and why, no AI attribution. Wait for the tests on GitHub with `watch_pull_request`, until "checks". When they fail, you are back at the gate.
 
 **7. Go live,** where the plan says so: see "Going live".
 
@@ -178,7 +179,7 @@ You build one phase, whole and alone, and start no sub-agents. The orchestrator 
 - These files stay as they are: `docs/brief.md`, the design document, `docs/build-prompt-m2.md`, `test/architecture.test.js`, `test/math.test.js`, `test/golden/`, `tools/check-push.mjs`, `tools/guard-brief.mjs`, `.github/`, `.claude/`. Only 2b and 7a write in `test/golden/`: what their notes say and nothing else.
 - Run the `verify` skill before every commit that changes the app, open the pictures, and compare them with the mockups. When a check in `.scratch/` fails because the app changed on purpose, bring the check up to date. Any other failure is a fault.
 - Keep commands short. Run slow checks in parts side by side, six browsers at the most, and let a script of your own finish in about a minute. A check that fails while the machine is busy is run once more by itself before you believe it.
-- Stop every server and browser you started.
+- The owner uses this computer for other work too. Stop every server and browser you started, and only those. Measure speed when it is quiet; when it was not, say so beside the figure.
 - After a summary of your conversation, read your notes, the Handover and the sections you are working from again. A summary keeps the outline and loses the numbers.
 
 **End, in this order:**
