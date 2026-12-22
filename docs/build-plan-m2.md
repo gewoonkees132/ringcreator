@@ -167,7 +167,7 @@ All of Part 4, and point 12 of the build prompt.
 Rewritten at the end of every phase. The next phase starts here.
 
 - Done and live since 22 December 2026, with pull request 1: phase 1, test rings; phase 2a, version 2 of the document; phase 2b, what fits. In the live app the eleven stored links and saved designs opened with the same rings as before; only Bold's are the new ones, on purpose.
-- Done: phase 3, the seven surfaces, on the branch `m2-surfaces`. It goes live by itself. Every saved design with a matte ring then gets its new look, on purpose (D116); everything else looks as it did.
+- Done and live since 22 December 2026, with pull request 2: phase 3, the seven surfaces. Every saved design with a matte ring has its new look, on purpose (D116); everything else looks as it did, and no file changed.
 - **Next: phase 4a,** the panel, on the branch `m2-panel`.
 - The next free decision is D146, the next question Q103. No question is open.
 - Cloudflare's preview builds are off. The owner, on 22 December 2026: "it no longer builds preview branches". The first push of `m2-document` got no check from Cloudflare, and the live app went on serving `main`.
