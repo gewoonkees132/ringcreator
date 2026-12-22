@@ -50,6 +50,12 @@ export function snapToGrid(diameter, library) {
   return clamp(roundHalfUp(diameter / grid) * grid, library);
 }
 
+/**
+ * The diameter as a file carries it, in its name or in raised digits: with at least one decimal
+ * and always a decimal point, "17.5", "20.0", "18.14". Words on the screen are core/describe.js's.
+ */
+export const sizeInFile = (diameter) => (Number.isInteger(diameter) ? `${diameter}.0` : String(diameter));
+
 /** The circumference in millimetres, not rounded. */
 export function circumference(diameter) {
   return PI * diameter;

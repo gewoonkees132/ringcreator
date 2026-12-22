@@ -912,7 +912,7 @@ Build order:
 
 ### 23. Decisions
 
-Decisions D40–D83, D96 and D97 are the owner's answers in the interview (the question number is in brackets). D84–D95 came out of the design sections, and D98–D103 out of the check of this document; they have no question number. D104 and D105 are the owner's answers to questions of the M1 build, which numbers its questions from Q50. D106–D123 are the owner's answers in the design session of M2, on 22 December 2026 (Q59–Q82 and Q87–Q94); D124–D127 came out of its design sections, which the owner approved as a whole. D128–D140 are the owner's answers at the review of M1, also on 22 December 2026 (Q51, Q52, Q54–Q58, Q96 and Q97, the look and the amount of text). The owner approved M1 that day (D29), and no question of its build is open. D141–D143 are the owner's answers to the plan of the M2 build, on the same day (Q98–Q100).
+Decisions D40–D83, D96 and D97 are the owner's answers in the interview (the question number is in brackets). D84–D95 came out of the design sections, and D98–D103 out of the check of this document; they have no question number. D104 and D105 are the owner's answers to questions of the M1 build, which numbers its questions from Q50. D106–D123 are the owner's answers in the design session of M2, on 22 December 2026 (Q59–Q82 and Q87–Q94); D124–D127 came out of its design sections, which the owner approved as a whole. D128–D140 are the owner's answers at the review of M1, also on 22 December 2026 (Q51, Q52, Q54–Q58, Q96 and Q97, the look and the amount of text). The owner approved M1 that day (D29), and no question of its build is open. D141–D143 are the owner's answers to the plan of the M2 build, on the same day (Q98–Q100). D144 and later are the owner's answers to questions of that build, which numbers them from Q101.
 
 | No. | Decision | Changes or adds to |
 |---|---|---|
@@ -1020,6 +1020,7 @@ Decisions D40–D83, D96 and D97 are the owner's answers in the interview (the q
 | D141 [Q98] | A limit of section 28 that is met exactly counts as met. A Ridge therefore takes beads, a bevel and a step from 6.5 mm. | corrects the table of section 28 |
 | D142 [Q99, Q100] | A branch of M2 goes to GitHub at the end of a session, with a draft pull request. It is fine when a part of M2 goes live before the rest. | loosens section 36 |
 | D143 | The speed of M2 on the Pixel 6 is measured afterwards, not during build step 5. | D127 |
+| D144 [Q101] | The download limits of M2 rise once more: to 240 KB for the app's code and 40 KB for data and styles. | D127 |
 
 ### 24. Changes to the brief
 
@@ -1349,12 +1350,12 @@ All three have the header and the writer of section 16, and pass the same tests 
 
 **New modules** *(a starting layout)*: `core/details` (what fits), `core/relief` (the heights), `core/grain`, `core/testrings`, `ui/steps/details`. The import rules of section 20 do not change.
 
-**Budget** (D127). The limits rise with an estimate behind them, and every build step reports the real figures.
+**Budget** (D127, D144). The limits rise with an estimate behind them, and every build step reports the real figures.
 
 | First visit, compressed | M1 | M2 |
 |---|---|---|
-| App code | 200 KB (D105) | 215 KB |
-| Data and styles | 30 KB | 35 KB |
+| App code | 200 KB (D105) | 240 KB (D144) |
+| Data and styles | 30 KB | 40 KB (D144) |
 
 The rest of section 12 holds as it is, with one addition: the 60 frames a second while dragging hold with beads on both rings, and with sparkle on both. That is not tested yet. It is measured on the Pixel 6 afterwards (D143). If it is too slow, the spacing while dragging grows first; if that is not enough, the owner decides.
 

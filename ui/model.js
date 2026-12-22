@@ -151,7 +151,7 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
     restingView,
     /** The ring in hand: 0 for ring A, 1 for ring B. */
     ringInHand,
-    /** What the ring in hand shows: its shape, width, thickness, metal and finish. */
+    /** What the ring in hand shows: its shape, width, thickness, metal, edges, middle and surface. */
     ring: () => ringDesign(store.design(), ringInHand()),
     /**
      * The line above a shared control that changes ring A only, or null (section 3.5).
@@ -185,6 +185,7 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
     // ── To do ───────────────────────────────────────────────────────────────
 
     change: (operation, args) => store.change(operation, args),
+    /** One undo step: an operation with its arguments, or a list of `{ operation, args }`. */
     commit: (operation, args) => store.commit(operation, args),
     /**
      * Shows what a control is dragged to: on Shape, Width and Metal for both rings, or for ring A

@@ -4,10 +4,10 @@
 
 import { ringDesign } from './design.js';
 import { formatDate, formatDiameter, formatEuro, formatGrams, formatMm, formatNumber, say } from './describe.js';
-import { ownProperties } from './diff.js';
+import { isOwn } from './diff.js';
 import { findMetal } from './library.js';
 import { countedMetals } from './price.js';
-import { sizeIn } from './sizes.js';
+import { sizeIn, sizeInFile } from './sizes.js';
 
 const LETTERS = ['a', 'b'];
 
@@ -21,9 +21,6 @@ const LETTERS = ['a', 'b'];
 const stemOf = (name) => (name ?? '').normalize('NFC').toLowerCase()
   .replace(/[^\p{L}\p{M}\p{N}]+/gu, '-').replace(/^-|-$/g, '');
 
-/** The diameter as stored, with at least one decimal and always a decimal point: "17.5", "20.0", "18.14". */
-const diameterOf = (diameter) => (Number.isInteger(diameter) ? `${diameter}.0` : String(diameter));
-
 /**
  * The names of the 3D files, ring A first: "ring-a-size-17.5.stl", or with the ring's name.
  * @returns {string[]}
@@ -31,7 +28,7 @@ const diameterOf = (diameter) => (Number.isInteger(diameter) ? `${diameter}.0` :
 export function fileNames(design) {
   const stems = design.rings.map((ring, index) => stemOf(ring.name) || `ring-${LETTERS[index]}`);
   const same = stems.length > 1 && stems[0] === stems[1];
-  return design.rings.map((ring, index) => `${stems[index]}${same ? `-${LETTERS[index]}` : ''}-size-${diameterOf(ring.size.diameter)}.stl`);
+  return design.rings.map((ring, index) => `${stems[index]}${same ? `-${LETTERS[index]}` : ''}-size-${sizeInFile(ring.size.diameter)}.stl`);
 }
 
 // ── The scales ──────────────────────────────────────────────────────────────
@@ -78,7 +75,7 @@ function sizeLine(diameter, library, words) {
 }
 
 /** The property of the design behind a row that can carry the dot. */
-const PROPERTIES = { width: 'width', thickness: 'thickness', shape: 'profile', metal: 'metal', finish: 'finish' };
+const PROPERTIES = { width: 'width', thickness: 'thickness', shape: 'profile', metal: 'metal', finish: 'surface' };
 
 /**
  * The rows of one ring's table, from top to bottom.
@@ -89,14 +86,13 @@ const PROPERTIES = { width: 'width', thickness: 'thickness', shape: 'profile', m
  *   which ring B alone carries, and never for a size, a weight or a metal value
  */
 export function sheetRows(design, index, price, library, words) {
-  const { profile, width, thickness, metal, finish } = ringDesign(design, index);
+  const { profile, width, thickness, metal, surface } = ringDesign(design, index);
   const { diameter, method } = design.rings[index].size;
   const { weight, value } = price.rings[index];
-  const own = index === 1 ? ownProperties(design) : [];
   const mm = (text) => say(words, 'format.mm', { value: text });
   const about = (text) => say(words, 'frame.figure', { price: text });
   const row = (id, text, quiet = '', lines = []) => ({
-    id, label: say(words, `sheet.row.${id}`), value: text, about: quiet, lines, differs: own.includes(PROPERTIES[id]),
+    id, label: say(words, `sheet.row.${id}`), value: text, about: quiet, lines, differs: index === 1 && id in PROPERTIES && isOwn(design, PROPERTIES[id]),
   });
   return [
     row('size', mm(formatDiameter(diameter, words)), say(words, 'sheet.row.diameter'), [sizeLine(diameter, library, words), say(words, `method.${method}.sheet`)]),
@@ -104,7 +100,7 @@ export function sheetRows(design, index, price, library, words) {
     row('thickness', mm(formatMm(thickness, words)), say(words, 'sheet.row.centre')),
     row('shape', say(words, `shape.${profile.type}.sheet.term`), say(words, `shape.${profile.type}.sheet.line`)),
     row('metal', say(words, `metal.${metal}.sheet`)),
-    row('finish', say(words, `finish.${finish}.name`)),
+    row('finish', say(words, `surface.${surface.type}.name`)),
     row('details', say(words, 'sheet.row.none')),
     row('weight', about(formatGrams(weight, words))),
     row('value', about(formatEuro(value, words))),

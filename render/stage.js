@@ -560,7 +560,7 @@ export function createStage({ canvas, library, scene, meshes }) {
   // ── What the interface calls ──────────────────────────────────────────────
 
   const api = {
-    /** Shows this design: the rings in their shapes, sizes, metals and finishes. */
+    /** Shows this design: the rings in their shapes, sizes, metals and surfaces. */
     show(next) {
       design = next;
       rig.slots.forEach((slot, index) => {
@@ -569,7 +569,7 @@ export function createStage({ canvas, library, scene, meshes }) {
           return;
         }
         const look = ringDesign(design, index);
-        rig.setMaterial(slot, look.metal, look.finish);
+        rig.setMaterial(slot, look.metal, look.surface.type);
       });
       refresh();
       invalidate();

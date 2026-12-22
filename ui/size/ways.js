@@ -9,12 +9,13 @@ import { createKnown } from './known.js';
 import { createPrint } from './print.js';
 import { createRuler } from './ruler.js';
 import { createMeasuring, createSetUp } from './screen.js';
+import { createTestRings } from './testrings.js';
 
 /**
- * @param {{model: object, onSheet: (sheet: string | null) => void}} options ui/model.js; `onSheet`
- *   hears which sheet the page on show prints, or null
+ * @param {{model: object, files: object, onSheet: (sheet: string | null) => void}} options
+ *   ui/model.js and ui/files.js; `onSheet` hears which sheet the page on show prints, or null
  */
-export function createWays({ model, onSheet }) {
+export function createWays({ model, files, onSheet }) {
   const { library, words } = model;
   let trail = []; // the pages that were opened, the one on show last
   let forReal = false; // the set-up was asked for by Real size, and ends there
@@ -22,8 +23,10 @@ export function createWays({ model, onSheet }) {
   const ring = () => model.ringInHand();
   const present = () => pages[trail.at(-1)];
 
+  const keep = (diameter, method) => model.commit('setSize', { ring: ring(), diameter, method });
+
   function use(diameter, method) {
-    model.commit('setSize', { ring: ring(), diameter, method });
+    keep(diameter, method);
     element.close();
   }
 
@@ -34,6 +37,7 @@ export function createWays({ model, onSheet }) {
     screen: () => go(model.pixelsPerMm() ? 'measuring' : 'setUp'),
     ruler: () => go('ruler'),
     print: () => go('print'),
+    testring: () => go('testring'),
     average: () => use(averageSize(ring(), library), 'average'),
   };
   const items = library.sizes.methods.map((id) => {
@@ -58,6 +62,7 @@ export function createWays({ model, onSheet }) {
     known: createKnown({ model, use }),
     ruler: createRuler({ model, use }),
     print: createPrint({ model, use }),
+    testring: createTestRings({ model, files, ring, keep, use }),
     setUp: createSetUp({
       model,
       done() {

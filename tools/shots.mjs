@@ -18,6 +18,8 @@ const change = (...operations) => `
   for (const [name, args] of ${JSON.stringify(operations)}) app.store.commit(name, args);
 `;
 
+const MATTE = { type: 'matte', where: 'between' };
+
 const WIDE_B = change(['overrideRing', { ring: 1, property: 'width', value: 5 }]);
 
 // So many times Next.
@@ -33,7 +35,7 @@ const USE = (part) => `
 // On Each ring: chooses a ring and opens one of its properties, by a press as a visitor does.
 const PROP = (ring, property) => `
   app.model.setFront(${ring});
-  const at = ['size', 'width', 'thickness', 'shape', 'metal', 'finish'].indexOf('${property}');
+  const at = ['size', 'width', 'thickness', 'shape', 'metal', 'details'].indexOf('${property}');
   const chips = document.querySelectorAll('.each > .panel-body > .picks .pick');
   if (chips.length && chips[0].offsetParent) chips[at].click(); else document.querySelectorAll('.each .prop-head')[at - 1]?.click();
 `;
@@ -41,7 +43,7 @@ const PROP = (ring, property) => `
 const FIND = (ring, way) => `
   app.model.setFront(${ring});
   document.querySelector('.size-block .find').click();
-  ${way ? `document.querySelectorAll('.way-item')[${['known', 'screen', 'ruler', 'print'].indexOf(way)}].click();` : ''}
+  ${way ? `document.querySelectorAll('.way-item')[${['known', 'screen', 'ruler', 'print', 'testring'].indexOf(way)}].click();` : ''}
 `;
 const TYPE = (selector, ...values) => values.map((value, at) => `
   { const field = document.querySelectorAll('${selector}')[${at}]; field.value = '${value}'; field.dispatchEvent(new Event('input', { bubbles: true })); }
@@ -52,7 +54,7 @@ const SCREEN = (pixels) => `app.model.setScreen(${pixels});`;
 const NAMES = change(['overrideRing', { ring: 1, property: 'width', value: 5 }], ['setName', { ring: 0, name: 'Sam' }], ['setName', { ring: 1, name: 'Robin' }]);
 const FLAT_B = change(
   ['overrideRing', { ring: 1, property: 'profile', value: { type: 'flat', dome: 0, inside: 0, edge: 0.2 } }],
-  ['overrideRing', { ring: 1, property: 'metal', value: 'platinum-950' }], ['overrideRing', { ring: 1, property: 'finish', value: 'matte' }],
+  ['overrideRing', { ring: 1, property: 'metal', value: 'platinum-950' }], ['overrideRing', { ring: 1, property: 'surface', value: MATTE }],
 );
 
 // Both sizes measured, so that Done has no note; and Done scrolled to its end.
@@ -73,7 +75,7 @@ const LINK_OVER = (theirs, mine) => `${theirs} const link = await app.share.link
 `;
 
 const METALS = ['gold-yellow-14k', 'gold-yellow-18k', 'gold-white-14k', 'gold-white-18k', 'gold-rose-14k', 'gold-rose-18k', 'platinum-950', 'silver-925'];
-const FINISHES = ['polished', 'matte'];
+const SURFACES = [{ type: 'polished' }, MATTE];
 const DESIGNS = ['classic', 'slim', 'flat', 'soft', 'bold', 'ridge'];
 
 /**
@@ -98,12 +100,14 @@ export const SHOTS = [
   { name: 'step-shape', prepare: `app.model.toggleTag('classic'); app.model.toggleTag('comfortable'); ${GO(1)}` },
   { name: 'step-shape-nl', language: 'nl', prepare: GO(1) },
   { name: 'step-shape-none', prepare: `app.model.toggleTag('minimal'); app.model.toggleTag('substantial'); ${GO(1)}` },
-  { name: 'step-shape-platinum', prepare: `${change(['startFrom', { design: 'flat' }], ['setFinish', { finish: 'matte' }])} ${GO(1)}` },
+  { name: 'step-shape-platinum', prepare: `${change(['startFrom', { design: 'flat' }], ['setSurface', { surface: MATTE }])} ${GO(1)}` },
   { name: 'tune-court', prepare: `${GO(1)} app.model.tune('dome');` },
   { name: 'tune-court-nl', language: 'nl', prepare: `${GO(1)} app.model.tune('inside');` },
   { name: 'tune-ridge-nl', language: 'nl', prepare: `${change(['startFrom', { design: 'ridge' }])} ${GO(1)} app.model.tune('edge');` },
   { name: 'tune-flat', prepare: `${change(['startFrom', { design: 'flat' }], ['tuneProfile', { edge: 0 }])} ${GO(1)} app.model.tune('edge');` },
   { name: 'tune-capped', prepare: `${change(['setProfile', { profile: 'half-round' }], ['setWidth', { width: 2 }], ['setThickness', { thickness: 1.5 }])} ${GO(1)} app.model.tune('dome');` },
+  { name: 'tune-thin', prepare: `${change(['setProfile', { profile: 'half-round' }], ['setWidth', { width: 5 }], ['setThickness', { thickness: 1.5 }])} ${GO(1)} app.model.tune('dome');` },
+  { name: 'tune-thin-nl', language: 'nl', prepare: `${change(['setProfile', { profile: 'knife-edge' }], ['setThickness', { thickness: 0.8 }])} ${GO(1)} app.model.tune('dome');` },
   { name: 'tune-wide', prepare: `${change(['setWidth', { width: 10 }], ['setThickness', { thickness: 0.8 }])} ${GO(1)} app.model.tune('inside');` },
   { name: 'step-width', prepare: `${GO(2)} ${USE('thickness')}` },
   { name: 'step-width-nl', language: 'nl', prepare: `${GO(2)} ${USE('width')}` },
@@ -112,7 +116,7 @@ export const SHOTS = [
   { name: 'step-width-own-nl', language: 'nl', prepare: `${change(['setThickness', { thickness: 2.4 }])} ${GO(2)} ${USE('thickness')}` },
   { name: 'step-width-narrow', prepare: `${change(['setWidth', { width: 1.5 }], ['setThickness', { thickness: 3 }])} ${GO(2)} ${USE('thickness')}` },
   { name: 'step-metal', prepare: `${change(['setMetal', { metal: 'gold-white-14k' }])} ${GO(3)}` },
-  { name: 'step-metal-nl', language: 'nl', prepare: `${change(['setMetal', { metal: 'gold-white-18k' }], ['setFinish', { finish: 'matte' }])} ${GO(3)}` },
+  { name: 'step-metal-nl', language: 'nl', prepare: `${change(['setMetal', { metal: 'gold-white-18k' }], ['setSurface', { surface: MATTE }])} ${GO(3)}` },
   { name: 'step-metal-one', prepare: `${change(['setRingCount', { count: 1 }], ['setMetal', { metal: 'platinum-950' }])} ${GO(3)}` },
   { name: 'small-shape-nl', language: 'nl', layouts: SMALL, prepare: GO(1) },
   { name: 'small-tune-nl', language: 'nl', layouts: SMALL, prepare: `${GO(1)} app.model.tune('inside');` },
@@ -127,7 +131,7 @@ export const SHOTS = [
   { name: 'each-shape-nl', language: 'nl', prepare: `${FLAT_B} ${GO(4)} ${PROP(1, 'shape')}` },
   { name: 'each-tune', prepare: `${FLAT_B} ${GO(4)} ${PROP(0, 'shape')} app.model.tune('dome');` },
   { name: 'each-metal', prepare: `${FLAT_B} ${GO(4)} ${PROP(1, 'metal')}` },
-  { name: 'each-finish-nl', language: 'nl', prepare: `${FLAT_B} ${GO(4)} ${PROP(1, 'finish')}` },
+  { name: 'each-finish-nl', language: 'nl', prepare: `${FLAT_B} ${GO(4)} ${PROP(1, 'details')}` },
   { name: 'each-one', prepare: `${change(['setRingCount', { count: 1 }])} ${GO(4)}` },
   { name: 'each-one-nl', language: 'nl', prepare: `${change(['setRingCount', { count: 1 }], ['setName', { ring: 0, name: 'Sam' }], ['setWidth', { width: 6 }])} app.model.setSystem('us'); ${GO(4)}` },
   { name: 'only-width', prepare: `${WIDE_B} ${GO(2)}` },
@@ -150,6 +154,12 @@ export const SHOTS = [
   { name: 'size-ruler-differ-nl', language: 'nl', prepare: `${GO(4)} ${FIND(0, 'ruler')} ${TYPE('.reading', '17', '18,5')}` },
   { name: 'size-print', prepare: `${GO(4)} ${FIND(0, 'print')}` },
   { name: 'size-print-nl', language: 'nl', prepare: `${GO(4)} ${FIND(0, 'print')}` },
+  // Test rings: the wide set first while the size is not measured, the fine one after that (M2, phase 1).
+  { name: 'size-testrings', prepare: `${GO(4)} ${FIND(0, 'testring')}` },
+  { name: 'size-testrings-nl', language: 'nl', prepare: `${GO(4)} ${FIND(1, 'testring')}` },
+  { name: 'size-testrings-fine', prepare: `${GO(4)} ${change(['setSize', { ring: 1, diameter: 18.14, method: 'known' }])} ${FIND(1, 'testring')}` },
+  { name: 'size-testrings-fine-nl', language: 'nl', prepare: `${NAMES} ${change(['setSize', { ring: 0, diameter: 17.25, method: 'screen' }])} ${GO(4)} ${FIND(0, 'testring')}` },
+  { name: 'size-found-testring', prepare: `${GO(4)} ${change(['setSize', { ring: 0, diameter: 17.25, method: 'testring' }])}` },
   { name: 'size-measured-nl', language: 'nl', prepare: `${GO(4)} ${change(['setSize', { ring: 0, diameter: 17.25, method: 'screen' }])}` },
   { name: 'real-pair', prepare: `${SCREEN(4.5)} app.model.toggleReal();` },
   { name: 'real-phone-nl', language: 'nl', prepare: `${SCREEN(6.18)} ${WIDE_B} ${GO(4)} app.model.toggleReal();` },
@@ -157,6 +167,7 @@ export const SHOTS = [
   { name: 'small-size-block', layouts: SMALL, prepare: `app.model.setSystem('us'); ${GO(4)}` },
   { name: 'small-size-list-nl', language: 'nl', layouts: SMALL, prepare: `${GO(4)} ${FIND(0)}` },
   { name: 'small-size-known-nl', language: 'nl', layouts: SMALL, prepare: `${GO(4)} ${FIND(0, 'known')}` },
+  { name: 'small-size-testrings-nl', language: 'nl', layouts: SMALL, prepare: `${GO(4)} ${FIND(0, 'testring')}` },
   { name: 'small-size-setup-nl', language: 'nl', layouts: SMALL, prepare: `${GO(4)} ${FIND(0, 'screen')}` },
   { name: 'small-size-ring-nl', language: 'nl', layouts: SMALL, prepare: `${GO(4)} ${SCREEN(6)} ${FIND(0, 'screen')}` },
   { name: 'small-real-nl', language: 'nl', layouts: SMALL, prepare: `${SCREEN(6)} app.model.toggleReal();` },
@@ -167,7 +178,7 @@ export const SHOTS = [
   { name: 'price-stale', prepare: `${STALE} ${DETAILS}` },
   { name: 'price-old-nl', language: 'nl', prepare: STALE },
   { name: 'link-over-own', prepare: LINK_OVER(`${change(['setMetal', { metal: 'gold-white-14k' }])} ${WIDE_B}`, change(['setMetal', { metal: 'gold-yellow-14k' }], ['linkRing', { ring: 1, property: 'width' }])) },
-  { name: 'link-over-own-nl', language: 'nl', prepare: LINK_OVER(`${NAMES} ${FLAT_B}`, change(['startFrom', { design: 'bold' }], ['setFinish', { finish: 'matte' }], ['setRingCount', { count: 1 }])) },
+  { name: 'link-over-own-nl', language: 'nl', prepare: LINK_OVER(`${NAMES} ${FLAT_B}`, change(['startFrom', { design: 'bold' }], ['setSurface', { surface: MATTE }], ['setRingCount', { count: 1 }])) },
   { name: 'link-copied-nl', language: 'nl', prepare: "app.model.notice(app.model.words.t('message.copied'));" },
   { name: 'link-by-hand', prepare: "navigator.clipboard.writeText = () => Promise.reject(new Error('blocked')); await app.share.press(false);" },
   { name: 'link-damaged-nl', language: 'nl', prepare: "location.hash = '#z.kapot'; while (!document.querySelector('.notice.on')) await new Promise((done) => { setTimeout(done, 20); });" },
@@ -192,10 +203,10 @@ export const SHOTS = [
   { name: 'start-cut-open', prepare: 'app.model.toggleCut();' },
   { name: 'small-start-nl', language: 'nl', layouts: SMALL, prepare: '' },
   { name: 'small-each-nl', language: 'nl', layouts: SMALL, prepare: `${WIDE_B} for (let step = 0; step < 4; step += 1) app.model.next();` },
-  // The pair in every metal and both finishes (build step 4a).
-  ...METALS.flatMap((metal) => FINISHES.map((finish) => ({
-    name: `metal-${metal}-${finish}`,
-    prepare: change(['setMetal', { metal }], ['setFinish', { finish }]),
+  // The pair in every metal, polished and matte (build step 4a).
+  ...METALS.flatMap((metal) => SURFACES.map((surface) => ({
+    name: `metal-${metal}-${surface.type}`,
+    prepare: change(['setMetal', { metal }], ['setSurface', { surface }]),
   }))),
   // The six starting designs, and one ring alone.
   ...DESIGNS.filter((design) => design !== 'classic').map((design) => ({

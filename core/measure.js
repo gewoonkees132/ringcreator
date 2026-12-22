@@ -63,7 +63,7 @@ export function ringSizes(ring, library) {
     width: shape.width,
     thickness: shape.thickness,
     dome: shape.dome,
-    side: shape.thickness - shape.dome - shape.inside,
+    side: shape.side,
     inside: shape.inside,
     rounding: Math.max(...rounding),
     ridge: shape.outside === 'ridge',

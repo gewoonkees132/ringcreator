@@ -12,6 +12,7 @@
  * @returns {{
  *   mesh: (slot: string, ring: import('../core/profile.js').Ring, detail: 'rest'|'drag', cut?: {from: number, to: number}) => Promise<object | null>,
  *   stl: (ring: import('../core/profile.js').Ring) => Promise<Uint8Array>,
+ *   testRings: (ring: import('../core/profile.js').Ring, sizes: number[]) => Promise<Uint8Array>,
  *   dispose: () => void,
  * }} `mesh` resolves with what buildBand gives, or with what buildCutBand gives when `cut`
  *   names the part of the circle to keep; null when a newer request for the same slot overtook this one
@@ -75,6 +76,7 @@ export function createMeshClient({ library, worker = new Worker(new URL('./engin
   return {
     mesh: (slot, ring, detail, cut) => request({ type: 'mesh', slot, ring, detail, ...(cut ? { cut } : {}) }),
     stl: (ring) => request({ type: 'stl', ring }),
+    testRings: (ring, sizes) => request({ type: 'testrings', ring, sizes }),
     dispose() {
       if (disposed) return;
       disposed = true;

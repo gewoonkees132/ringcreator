@@ -1,0 +1,711 @@
+// What fits (design document, sections 27, 28, 32 and 33). The expected values come from the
+// tables of those sections, or from a calculation written out beside them.
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { copyOf, loadLibrary } from './helpers/library.js';
+import { randomSource } from './helpers/random.js';
+import { firstDesign, ringDesign, writeDesign } from '../core/design.js';
+import { fitDetails, makeRoom } from '../core/details.js';
+import { PLACES, PLAIN, settingsOf, standardDetail, standardProfile } from '../core/library.js';
+import { applyOperation } from '../core/ops.js';
+import { suggestThickness } from '../core/suggest.js';
+
+const library = loadLibrary();
+const SHAPES = ['court', 'd-shape', 'flat-court', 'flat', 'half-round', 'knife-edge'];
+const SURFACES = library.details.surface.map(({ id }) => id).filter((id) => id !== 'polished');
+
+const NONE = { type: 'none' };
+const POLISHED = { type: 'polished' };
+const beads = (size = 0.5) => ({ type: 'beads', size });
+const bevel = (width = 0.8) => ({ type: 'bevel', width });
+const step = (width = 0.8) => ({ type: 'step', width });
+const groove = (width = 0.5, place = 0.5) => ({ type: 'groove', width, place });
+const grooves = (width = 0.5) => ({ type: 'grooves', width });
+const matte = (where = 'between') => ({ type: 'matte', where });
+const hammered = (where = 'between') => ({ type: 'hammered', size: 1.25, where });
+
+/** A ring as `ringDesign` gives it: plain but for the details named, at the standard fine-tuning but for the parts named. */
+const ringOf = (shape, width, thickness, details = {}, tuning = {}) => ({
+  profile: { ...standardProfile(library, shape), ...tuning }, width, thickness, metal: 'gold-yellow-14k',
+  edges: NONE, middle: NONE, surface: POLISHED, ...details,
+});
+const fit = (shape, width, thickness, details, tuning) => fitDetails(ringOf(shape, width, thickness, details, tuning), library);
+/** What is left off, and why: { edges: 'narrow' }. */
+const leftOff = (answer) => Object.fromEntries(answer.leftOff.map(({ place, reason }) => [place, reason]));
+/** A design after these operations, each as [name, arguments]. */
+const apply = (design, ...steps) => steps.reduce((d, [name, args]) => applyOperation(d, name, args, library).design, design);
+const near = (value, expected, within, message) => assert.ok(Math.abs(value - expected) <= within, `${message ?? ''} ${value}, not ${expected} ± ${within}`);
+
+/** How far an arc through both ends of a band and its middle has gone at x: the drop of a dome, or the rise of an inside curve. */
+function onArc(width, height, x) {
+  if (height === 0) return 0;
+  const radius = ((width / 2) ** 2 + height ** 2) / (2 * height);
+  return radius - Math.sqrt(radius ** 2 - x ** 2);
+}
+
+// ── A ring without details ──────────────────────────────────────────────────
+
+test('a plain ring: nothing is built, nothing is left off, and the outside is one bright strip', () => {
+  assert.deepEqual(fit('court', 4, 1.7), {
+    edges: NONE, middle: NONE, surface: POLISHED, strips: [{ from: -2, to: 2, bright: true }], leftOff: [],
+  });
+});
+
+// ── The rules of section 28 ─────────────────────────────────────────────────
+
+test('section 28, the table: from which width each detail fits, alone, at the standard fine-tuning and the suggested thickness', () => {
+  const columns = [
+    [['edges', 'beads']], [['edges', 'bevel'], ['edges', 'step']], [['middle', 'groove']], [['middle', 'grooves'], ['middle', 'beads']],
+    SURFACES.map((id) => ['surface', id]),
+  ];
+  const table = {
+    court: [3, 2.5, 2.5, 4, 1.5],
+    'd-shape': [3, 2.5, 2.5, 4, 1.5],
+    'flat-court': [3, 2.5, 2.5, 4, 1.5],
+    flat: [3, 2.5, 2.5, 4, 1.5],
+    'half-round': [null, null, 2.5, 4, 1.5],
+    'knife-edge': [6.5, 6.5, null, null, 1.5],
+  };
+  const widths = Array.from({ length: 18 }, (_, k) => (15 + 5 * k) / 10); // the slider: 1.5 to 10
+  assert.deepEqual(Object.keys(table), SHAPES);
+  for (const shape of SHAPES) {
+    columns.forEach((details, column) => {
+      const from = table[shape][column];
+      for (const [place, id] of details) {
+        const fits = widths.filter((width) => {
+          const answer = fit(shape, width, suggestThickness(shape, width, library), { [place]: standardDetail(library, place, id) });
+          assert.equal(answer[place].type, answer.leftOff.length === 0 ? id : PLAIN[place]);
+          return answer.leftOff.length === 0;
+        });
+        assert.deepEqual(fits, widths.filter((width) => from !== null && width >= from), `${id} on ${shape}`);
+      }
+    });
+  }
+});
+
+test('section 28, every limit on both sides: it does not fit just under it, and does exactly on it (D141)', () => {
+  const rows = [
+    // "a band of 3.0 mm wide or more", "2.5 mm wide or more", "4.0 mm wide or more"
+    ['narrow', ['edges', beads()], ['flat', 2.9, 1.6], ['flat', 3, 1.6]],
+    ['narrow', ['edges', bevel()], ['flat', 2.4, 1.6], ['flat', 2.5, 1.6]],
+    ['narrow', ['edges', step()], ['flat', 2.4, 1.6], ['flat', 2.5, 1.6]],
+    ['narrow', ['middle', groove()], ['flat', 2.4, 1.6], ['flat', 2.5, 1.6]],
+    ['narrow', ['middle', grooves()], ['flat', 3.9, 1.6], ['flat', 4, 1.6]],
+    ['narrow', ['middle', beads()], ['flat', 3.9, 1.6], ['flat', 4, 1.6]],
+    // "0.6 mm of side". Rounded outside: the dome is 0.55 T, so the side 0.45 T: 0.585 and 0.63.
+    ...[beads(), bevel(), step()].flatMap((edges) => [
+      ['side', ['edges', edges], ['d-shape', 4, 1.3], ['d-shape', 4, 1.4]],
+      // Rounded all round: 1 − 0.36 − 0.22 = 0.42 T: 0.588 and 0.63.
+      ['side', ['edges', edges], ['court', 4, 1.4], ['court', 4, 1.5]],
+      // Ridge: 1 − 0.62 − 0.14 = 0.24 T: 0.576, and 0.6 exactly.
+      ['side', ['edges', edges], ['knife-edge', 6.5, 2.4], ['knife-edge', 6.5, 2.5]],
+      // High dome of 3.0 mm: a dome of half the width, 1.5, leaves 0.5, and 0.6 exactly.
+      ['side', ['edges', edges], ['half-round', 3, 2], ['half-round', 3, 2.1]],
+    ]),
+    // "0.8 mm of metal left underneath": a groove is at least 0.3 deep, the channel of the smallest beads 0.2.
+    ['thin', ['middle', groove()], ['flat', 4, 1], ['flat', 4, 1.1]],
+    ['thin', ['middle', grooves()], ['flat', 4, 1], ['flat', 4, 1.1]],
+    ['thin', ['middle', beads()], ['flat', 4, 0.9], ['flat', 4, 1]],
+    // "a band of 1.5 mm thick or more"
+    ['thin', ['surface', hammered()], ['flat', 4, 1.4], ['flat', 4, 1.5]],
+    ['thin', ['surface', { type: 'sparkle', where: 'between' }], ['flat', 4, 1.4], ['flat', 4, 1.5]],
+  ];
+  for (const [reason, [place, wish], under, on] of rows) {
+    const name = `${wish.type}, ${reason}, on ${under.join(' ')}`;
+    const before = fit(...under, { [place]: wish });
+    assert.deepEqual([before[place], before.leftOff], [{ type: PLAIN[place] }, [{ place, reason }]], name);
+    const after = fit(...on, { [place]: wish });
+    assert.deepEqual([after[place].type, after.leftOff], [wish.type, []], name);
+  }
+  // Why lengths are not simply compared: this is the side of the Ridge of 6.5 × 2.5 mm in plain arithmetic.
+  assert.ok(2.5 - 0.62 * 2.5 - 0.14 * 2.5 < 0.6);
+});
+
+test('section 28: too little side is said before too narrow', () => {
+  // A High dome of 2.0 × 1.5 mm is both, and no wider one has more side: "This shape has too little straight side for beads."
+  assert.deepEqual(leftOff(fit('half-round', 2, 1.5, { edges: beads() })), { edges: 'side' });
+  assert.deepEqual(leftOff(fit('knife-edge', 2, 1.6, { edges: bevel(), middle: beads() })), { edges: 'side', middle: 'ridge' });
+});
+
+test('section 28: nothing in the middle of a Ridge, and a fine surface on every band', () => {
+  for (const middle of [groove(), grooves(), beads()]) {
+    assert.deepEqual(leftOff(fit('knife-edge', 10, 3, { middle })), { middle: 'ridge' });
+  }
+  for (const shape of SHAPES) {
+    for (const type of ['matte', 'brushed', 'ice-matte', 'sandblasted']) {
+      const surface = standardDetail(library, 'surface', type);
+      const answer = fit(shape, 1.5, 0.8, { surface });
+      assert.deepEqual([answer.surface, answer.leftOff], [surface, []], `${type} on ${shape}`);
+    }
+  }
+});
+
+test('section 28: 0.3 mm of surface between two details, and beside the edge of the band', () => {
+  // Between two bevels of 0.8 on 2.5 mm lie 0.9 mm: a groove of 0.3 with 0.3 on both sides. Bevels of 0.85 leave 0.8.
+  assert.equal(fit('flat', 2.5, 1.8, { edges: bevel(0.8), middle: groove() }).middle.width, 0.3);
+  assert.deepEqual(leftOff(fit('flat', 2.5, 1.8, { edges: bevel(0.85), middle: groove() })), { middle: 'room' });
+  // At a quarter of 2.5 mm the middle of the groove lies 0.625 from the side: 0.65 wide leaves 0.3 exactly, 0.7 does not.
+  assert.equal(fit('flat', 2.5, 1.8, { middle: groove(0.65, 0.25) }).middle.place, 0.25);
+  assert.equal(fit('flat', 2.5, 1.8, { middle: groove(0.7, 0.25) }).middle.place, 0.26);
+  // The two edges are two details as well: 1.1 twice leaves 0.3 of 2.5 mm. No wider one can be chosen, so a tuned library shows the limit.
+  assert.equal(fit('flat', 2.5, 1.8, { edges: bevel(1.1) }).edges.width, 1.1);
+  const tuned = copyOf(library);
+  tuned.rules.fits.beside = 0.5;
+  assert.equal(fitDetails(ringOf('flat', 2.5, 1.8, { edges: bevel(1.1) }), tuned).edges.width, 1);
+  tuned.rules.fits.beside = 1.6;
+  assert.deepEqual(leftOff(fitDetails(ringOf('flat', 2.5, 1.8, { edges: bevel(1.1) }), tuned)), { edges: 'narrow' });
+});
+
+// ── The sizes of what is built (sections 27 and 33) ─────────────────────────
+
+test('section 33: a bevel is 0.6 deep, or what leaves 0.25 mm of side; a step 0.35', () => {
+  const depths = (...band) => [bevel(), step()].map((edges) => fit(...band, { edges }).edges.depth);
+  // "On a court of 4.0 × 1.7 mm that is 0.46 mm": 1.7 × 0.42 = 0.714 of side, less 0.25.
+  assert.deepEqual(depths('court', 4, 1.7), [0.464, 0.35]);
+  assert.deepEqual(depths('flat', 5, 1.8), [0.6, 0.35]);
+  // 0.8 − 0.25, then 0.63 − 0.25, then the least there can be: 0.6 − 0.25.
+  assert.deepEqual(depths('flat', 4, 0.8), [0.55, 0.35]);
+  assert.deepEqual(depths('d-shape', 4, 1.4), [0.38, 0.35]);
+  assert.deepEqual(depths('knife-edge', 6.5, 2.5), [0.35, 0.35]);
+  // The width of the edge changes nothing about its depth.
+  for (const width of [0.5, 1.1]) assert.deepEqual(fit('flat', 5, 1.8, { edges: bevel(width) }).edges, { type: 'bevel', width, depth: 0.6 });
+});
+
+test('section 33: a groove is as deep as it is wide, at least 0.3 and at most 0.5, and less where 0.8 mm would not remain', () => {
+  const middle = (thickness, width) => fit('flat', 5, thickness, { middle: groove(width) }).middle;
+  // "On the drawing: groove 0.5 × 0.5 · 1.3 left underneath", on 1.8 mm.
+  assert.deepEqual(middle(1.8, 0.5), { type: 'groove', width: 0.5, place: 0.5, depth: 0.5, at: [0], under: 1.3 });
+  assert.deepEqual([0.3, 0.35, 0.45, 0.5, 0.55, 1.2].map((width) => middle(1.8, width).depth), [0.3, 0.35, 0.45, 0.5, 0.5, 0.5]);
+  // 1.2 mm thick: 0.4 deep at most. 1.1 mm: 0.3, and 0.8 stays under it.
+  assert.deepEqual([0.35, 0.5, 1.2].map((width) => [middle(1.2, width).depth, middle(1.2, width).under]), [[0.35, 0.85], [0.4, 0.8], [0.4, 0.8]]);
+  assert.deepEqual([middle(1.1, 1.2).width, middle(1.1, 1.2).depth, middle(1.1, 1.2).under], [1.2, 0.3, 0.8]);
+});
+
+test('section 33: the channel of a row of beads is half a bead deep', () => {
+  assert.deepEqual(fit('flat', 5, 1.8, { edges: beads(0.6) }).edges, { type: 'beads', size: 0.6, depth: 0.3 });
+  assert.deepEqual(fit('flat', 5, 1.8, { middle: beads(0.4) }).middle, { type: 'beads', size: 0.4, depth: 0.2, at: [0], under: 1.6 });
+});
+
+test('section 28: the metal is measured where there is least of it, at the end of a groove that lies farthest out', () => {
+  // Rounded outside, 4.0 × 1.6: two grooves of 0.5 at 0.28 × 4 = 1.12 from the middle, so out to 1.37.
+  const dome = 0.55 * 1.6;
+  const metal = 1.6 - onArc(4, dome, 1.37);
+  near(metal, 1.2286, 0.0001, 'the sum');
+  const built = fit('d-shape', 4, 1.6, { middle: grooves() }).middle;
+  // The outline has straight stretches of 0.16 mm, which lie up to 0.0012 mm inside the arc.
+  near(built.depth, metal - 0.8, 0.0015, 'depth');
+  assert.deepEqual([built.width, built.under, built.at], [0.5, 0.8, [-1.12, 1.12]]);
+  // Rounded all round, 4.0 × 1.5: the inside curve takes its part too.
+  const both = 1.5 - onArc(4, 0.36 * 1.5, 1.37) - onArc(4, 0.22 * 1.5, 1.37);
+  near(both, 1.1038, 0.0001, 'the sum');
+  near(fit('court', 4, 1.5, { middle: grooves() }).middle.depth, both - 0.8, 0.0015, 'depth');
+  // And 4.0 × 1.3 leaves 1.0035 mm under the smallest pair of grooves: 0.3 deep is too much.
+  near(1.3 - onArc(4, 0.36 * 1.3, 1.27) - onArc(4, 0.22 * 1.3, 1.27), 1.0035, 0.0001, 'the sum');
+  assert.deepEqual(leftOff(fit('court', 4, 1.3, { middle: grooves() })), { middle: 'thin' });
+  // A row of beads: the floor of its channel runs out to 0.55 of a bead from the middle.
+  near(fit('d-shape', 4, 1.6, { middle: beads(0.6) }).middle.under, 1.6 - onArc(4, dome, 0.33) - 0.3, 0.0015, 'under the beads');
+});
+
+test('section 28: the metal is measured on the band as it is made, with its rounded edges', () => {
+  // Flat, 2.5 × 1.8 with the largest rounding: 45 % of 1.8 is 0.81 mm. A groove of 0.65 at a quarter ends 0.95 from the middle.
+  // The curve of section 16 from (1.25, 0.99) over the corner (1.25, 1.8) to (0.44, 1.8): x = 1.25 − 0.81 t², y = 1.8 − 0.81 (1 − t)².
+  const t = Math.sqrt((1.25 - 0.95) / 0.81);
+  const lower = 0.81 * (1 - t) ** 2;
+  near(lower, 0.1241, 0.0001, 'the sum');
+  const { under } = fit('flat', 2.5, 1.8, { middle: groove(0.65, 0.25) }, { edge: 1 }).middle;
+  // The inside is rounded the same way. The seven straight stretches of such a curve lie up to 0.007 mm from it.
+  near(under, 1.8 - 2 * lower - 0.5, 0.014, 'under the groove');
+  // 2.4 mm thick with half the rounding: 0.02 + 0.5 × (1.08 − 0.02) = 0.55, so the curve begins at 0.7. A groove of 0.5 at 0.32 of
+  // the width ends exactly there, on a point of the outline, and has all the metal under it.
+  const touching = fit('flat', 2.5, 2.4, { middle: groove(0.5, 0.32) }, { edge: 0.5 }).middle;
+  assert.deepEqual([touching.place, touching.under], [0.32, 1.9]);
+});
+
+// ── Smaller before nothing (section 28) ─────────────────────────────────────
+
+test('section 28: a detail that has no room at its size gets the largest size that fits', () => {
+  // The example of the slider: "This band has room for 0.35 mm." Beads of 0.5 reach 0.17 + 0.25 + 0.95 × 0.5 = 0.895 in from the
+  // side, so 4.0 mm leaves 2.21. The two grooves lie at 0.22 of that, 0.4862; less 0.3 on the outside, twice that is 0.3724.
+  const answer = fit('flat', 4, 1.6, { edges: beads(), middle: grooves() });
+  assert.deepEqual(answer.edges, { type: 'beads', size: 0.5, depth: 0.25 });
+  assert.deepEqual(answer.middle, { type: 'grooves', width: 0.35, depth: 0.35, at: [-0.6188, 0.6188], under: 1.25 });
+  assert.deepEqual(answer.leftOff, []);
+  // Without the beads: 0.88 − 0.3 = 0.58, so 1.16.
+  assert.equal(fit('flat', 4, 1.6, { middle: grooves(1.2) }).middle.width, 1.15);
+  assert.equal(fit('flat', 4, 1.6, { middle: grooves(1.1) }).middle.width, 1.1);
+  // A bead line for want of metal: 1.0 mm less 0.8 is half a bead of 0.4; 1.1 mm takes one of 0.6.
+  assert.deepEqual([1, 1.1].map((thickness) => fit('flat', 4, thickness, { middle: beads(0.6) }).middle.size), [0.4, 0.6]);
+});
+
+test('section 28: a groove off the middle moves towards the middle first, as far as it must', () => {
+  const middle = (wish, edges = NONE, width = 2.5) => {
+    const { width: wide, place, at } = fit('flat', width, 1.8, { edges, middle: wish }).middle;
+    return [wide, place, ...at];
+  };
+  // On 2.5 mm a groove of 1.2 needs 0.3 + 0.6 = 0.9 to its middle: 0.36 of the width.
+  assert.deepEqual(middle(groove(0.65, 0.25)), [0.65, 0.25, -0.625]);
+  assert.deepEqual(middle(groove(1.2, 0.25)), [1.2, 0.36, -0.35]);
+  assert.deepEqual(middle(groove(0.7, 0.75)), [0.7, 0.74, 0.6]);
+  assert.deepEqual(middle(groove(1.2, 0.75)), [1.2, 0.64, 0.35]);
+  assert.deepEqual(middle(groove(1.2, 0.45)), [1.2, 0.45, -0.125], 'where it has room it stays');
+  // Between bevels of 1.1 on 3.5 mm lie 1.3 mm. 0.5 wide: (0.3 + 0.25) ÷ 1.3 = 0.423. 0.65 wide: 0.481.
+  assert.deepEqual(middle(groove(0.5, 0.33), bevel(1.1), 3.5), [0.5, 0.43, -0.091]);
+  assert.deepEqual(middle(groove(0.65, 0.33), bevel(1.1), 3.5), [0.65, 0.49, -0.013]);
+  // Only then narrower: 1.3 − 0.6 = 0.7, in the middle.
+  assert.deepEqual(middle(groove(1.2, 0.33), bevel(1.1), 3.5), [0.7, 0.5, 0]);
+  assert.deepEqual(middle(groove(1.2, 0.67), bevel(1.1), 3.5), [0.7, 0.5, 0]);
+});
+
+test('section 28: for want of metal a groove gets shallower, then moves, then gets narrower', () => {
+  // Rounded outside, 4.0 × 1.2. A groove of 0.4 in the middle has 1.2 less a hair at 0.2: 0.39 deep instead of 0.4.
+  const metal = (width, x) => 1.2 - onArc(width, 0.55 * 1.2, x);
+  const centred = fit('d-shape', 4, 1.2, { middle: groove(0.4) }).middle;
+  near(centred.depth, metal(4, 0.2) - 0.8, 0.0015, 'depth');
+  assert.deepEqual([centred.width, centred.place], [0.4, 0.5]);
+  // 0.3 deep needs 1.1 mm. At 0.35 of 4.0 the groove ends at 0.8, at 0.34 at 0.84.
+  near(metal(4, 0.8), 1.1034, 0.0001, 'the sum');
+  near(metal(4, 0.84), 1.0933, 0.0001, 'the sum');
+  const moved = fit('d-shape', 4, 1.2, { middle: groove(0.4, 0.25) }).middle;
+  assert.deepEqual([moved.width, moved.place, moved.at], [0.4, 0.35, [-0.6]]);
+  // 2.5 mm wide, in the middle: 1.05 ends at 0.525, 1.1 at 0.55.
+  near(metal(2.5, 0.525), 1.106, 0.0001, 'the sum');
+  near(metal(2.5, 0.55), 1.0966, 0.0001, 'the sum');
+  assert.equal(fit('d-shape', 2.5, 1.2, { middle: groove(1.2) }).middle.width, 1.05);
+});
+
+test('section 28: the edges come first, then the middle, then the surface', () => {
+  const answer = fit('flat', 2.5, 1.4, { edges: bevel(1.1), middle: groove(), surface: hammered() });
+  assert.deepEqual(answer.edges, { type: 'bevel', width: 1.1, depth: 0.6 });
+  assert.deepEqual([answer.middle, answer.surface], [NONE, POLISHED]);
+  assert.deepEqual(answer.leftOff, [{ place: 'middle', reason: 'room' }, { place: 'surface', reason: 'thin' }]);
+  // An edge that is left off takes no room.
+  const free = fit('d-shape', 2.5, 1.3, { edges: bevel(1.1), middle: groove() });
+  assert.deepEqual([leftOff(free), free.middle.width], [{ edges: 'side' }, 0.5]);
+  // Everything at once that a small thin band has no place for.
+  const none = fit('flat', 2, 1, { edges: beads(), middle: grooves(), surface: hammered() });
+  assert.deepEqual(none, {
+    edges: NONE, middle: NONE, surface: POLISHED, strips: [{ from: -1, to: 1, bright: true }],
+    leftOff: [{ place: 'edges', reason: 'narrow' }, { place: 'middle', reason: 'narrow' }, { place: 'surface', reason: 'thin' }],
+  });
+});
+
+test('section 28: the design keeps what was asked for, and it shows again when there is room', () => {
+  const wide = apply(firstDesign(library), ['setProfile', { profile: 'flat' }], ['setWidth', { width: 5 }],
+    ['setEdges', { edges: beads(0.6) }], ['setMiddle', { middle: grooves(0.8) }], ['setSurface', { surface: matte() }]);
+  const before = fitDetails(ringDesign(wide, 0), library);
+  assert.deepEqual([before.edges.size, before.middle.width, before.leftOff], [0.6, 0.65, []]); // 5 − 2.08 = 2.92; 0.6424 − 0.3 = 0.3424, twice
+  // Narrower: first smaller, then nothing. 4 − 2.08 = 1.92; 0.4224 − 0.3 = 0.1224: too little for the smallest.
+  const narrow = apply(wide, ['setWidth', { width: 2.5 }]);
+  assert.deepEqual(leftOff(fitDetails(ringDesign(narrow, 0), library)), { edges: 'narrow', middle: 'narrow' });
+  assert.deepEqual(leftOff(fitDetails(ringDesign(apply(narrow, ['setWidth', { width: 4 }]), 0), library)), { middle: 'room' });
+  assert.deepEqual([narrow.base.edges, narrow.base.middle], [beads(0.6), grooves(0.8)]);
+  const again = apply(narrow, ['setWidth', { width: 5 }]);
+  assert.equal(writeDesign(again), writeDesign(wide));
+  assert.deepEqual(fitDetails(ringDesign(again, 0), library), before);
+});
+
+// ── What is bright and what carries the surface (section 27, D116) ──────────
+
+/** The strips as text: "-2.5 bright -1.7 matte 1.7 bright 2.5". */
+const strips = (answer) => answer.strips.reduce((text, { from, to, bright }, k) => {
+  assert.equal(from, k === 0 ? -answer.strips.at(-1).to : answer.strips[k - 1].to, 'each begins where the one before it ends');
+  return `${text} ${bright ? 'bright' : 'surface'} ${to}`;
+}, String(answer.strips[0].from));
+const bands = (details, width = 5) => strips(fit('flat', width, 1.8, details));
+
+test('section 27: a surface stops at the lines, and the lines stay bright', () => {
+  assert.equal(bands({ surface: matte() }), '-2.5 surface 2.5');
+  // "Beads, bevels, steps and grooves stay polished"; beads of 0.5 reach 0.895 in from the side.
+  assert.equal(bands({ surface: matte(), edges: bevel() }), '-2.5 bright -1.7 surface 1.7 bright 2.5');
+  assert.equal(bands({ surface: matte(), edges: step(1.1) }), '-2.5 bright -1.4 surface 1.4 bright 2.5');
+  assert.equal(bands({ surface: matte(), edges: beads() }), '-2.5 bright -1.605 surface 1.605 bright 2.5');
+  // "A single groove in the middle and a bead line have the surface on both sides." The channel runs out to 0.95 × 0.5.
+  assert.equal(bands({ surface: matte(), middle: groove() }), '-2.5 surface -0.25 bright 0.25 surface 2.5');
+  assert.equal(bands({ surface: matte(), middle: beads() }), '-2.5 surface -0.475 bright 0.475 surface 2.5');
+  // "so do the strips outside two grooves": at 0.28 × 5 = 1.4, 0.5 wide.
+  assert.equal(bands({ surface: matte(), middle: grooves() }), '-2.5 bright -1.15 surface 1.15 bright 2.5');
+  // "and the narrower side beside a groove that is off the middle": at 0.17 × 5 = 0.85.
+  assert.equal(bands({ surface: matte(), middle: groove(0.5, 0.33) }), '-2.5 bright -0.6 surface 2.5');
+  assert.equal(bands({ surface: matte(), middle: groove(0.5, 0.67) }), '-2.5 surface 0.6 bright 2.5');
+  // Between bevels of 0.8 lie 3.4 mm: the groove at 0.17 × 3.4 = 0.578, the pair at 0.28 × 3.4 = 0.952.
+  assert.equal(bands({ surface: matte(), edges: bevel(), middle: groove(0.5, 0.33) }), '-2.5 bright -0.328 surface 1.7 bright 2.5');
+  assert.equal(bands({ surface: matte(), edges: bevel(), middle: grooves() }), '-2.5 bright -0.702 surface 0.702 bright 2.5');
+  // It goes by where the groove is built: this one had to move to the middle.
+  assert.equal(strips(fit('flat', 3.5, 1.8, { surface: matte(), edges: bevel(1.1), middle: groove(1.2, 0.33) })),
+    '-1.75 bright -0.65 surface -0.35 bright 0.35 surface 0.65 bright 1.75');
+});
+
+test('section 27, "All of the outside": a fine surface covers all but the beads, a pattern leaves the lines as they are', () => {
+  const fine = SURFACES.filter((id) => !['hammered', 'sparkle'].includes(id));
+  assert.deepEqual(fine, ['matte', 'brushed', 'ice-matte', 'sandblasted']); // section 25
+  const lines = [{ edges: bevel() }, { edges: step() }, { middle: groove() }, { middle: groove(0.5, 0.33) }, { middle: grooves() }, { edges: bevel(), middle: grooves() }];
+  for (const type of fine) {
+    const surface = { ...standardDetail(library, 'surface', type), where: 'all' };
+    for (const details of lines) assert.equal(bands({ surface, ...details }), '-2.5 surface 2.5', type);
+    // "Beads are always bright."
+    assert.equal(bands({ surface, edges: beads() }), '-2.5 bright -1.605 surface 1.605 bright 2.5');
+    assert.equal(bands({ surface, middle: beads() }), '-2.5 surface -0.475 bright 0.475 surface 2.5');
+    assert.equal(bands({ surface, edges: beads(), middle: grooves() }), '-2.5 bright -1.605 surface 1.605 bright 2.5');
+  }
+  for (const type of ['hammered', 'sparkle']) {
+    const surface = { ...standardDetail(library, 'surface', type), where: 'all' };
+    assert.equal(bands({ surface, edges: bevel() }), '-2.5 bright -1.7 surface 1.7 bright 2.5');
+    assert.equal(bands({ surface, middle: grooves() }), '-2.5 surface -1.65 bright -1.15 surface 1.15 bright 1.65 surface 2.5');
+    assert.equal(bands({ surface, middle: groove(0.5, 0.33) }), '-2.5 surface -1.1 bright -0.6 surface 2.5');
+    assert.equal(bands({ surface, edges: step(), middle: grooves() }),
+      '-2.5 bright -1.7 surface -1.202 bright -0.702 surface 0.702 bright 1.202 surface 1.7 bright 2.5');
+  }
+});
+
+test('a detail that is left off has no strip of its own, and without a surface everything is bright', () => {
+  assert.equal(bands({ surface: matte(), edges: beads() }, 2.5), '-1.25 surface 1.25');
+  assert.equal(bands({ edges: bevel(), middle: grooves() }), '-2.5 bright 2.5');
+  const thin = fit('flat', 5, 1.4, { surface: hammered(), edges: bevel() });
+  assert.equal(strips(thin), '-2.5 bright 2.5');
+});
+
+// ── Every choice with every other ───────────────────────────────────────────
+
+/** Every value of one place at the ends and the start of its settings. */
+const valuesOf = (place) => library.details[place].flatMap((choice) => {
+  let values = [{ type: choice.id }];
+  for (const key of settingsOf(choice)) {
+    const { options, min, start, max } = choice[key];
+    const settings = options ?? [min, start, max];
+    values = values.flatMap((value) => settings.map((setting) => ({ ...value, [key]: setting })));
+  }
+  return values;
+});
+
+/** The lengths of section 33 that a choice takes up along the band, in millimetres: an edge from the side, a line to each side of its own middle. */
+const reachOf = ({ type, size, width }) => ({ none: 0, beads: 0.17 + size / 2 + 0.95 * size, bevel: width, step: width })[type];
+const halfOf = ({ type, size, width }) => ({ none: 0, beads: 0.95 * size, groove: width / 2, grooves: width / 2 })[type];
+
+const SLACK = 1e-7;
+
+function checkAnswer(ring, answer, name) {
+  const { width, thickness, profile } = ring;
+  for (const place of PLACES) {
+    const [wish, built] = [ring[place], answer[place]];
+    const reasons = answer.leftOff.filter((detail) => detail.place === place);
+    // Built, or left off with one reason.
+    assert.equal(built.type, reasons.length === 0 ? wish.type : PLAIN[place], name);
+    assert.ok(reasons.length < 2 && reasons.every(({ reason }) => ['ridge', 'side', 'narrow', 'room', 'thin'].includes(reason)), name);
+    for (const key of ['size', 'width']) {
+      if (built[key] === undefined) continue;
+      // On a step of its slider, and never larger than was asked for.
+      const setting = library.details[place].find(({ id }) => id === built.type)[key];
+      assert.ok(built[key] >= setting.min && built[key] <= wish[key], name);
+      assert.equal(Number((Math.round(built[key] / setting.step) * setting.step).toFixed(2)), built[key], name);
+    }
+  }
+  // 0.3 mm between all that lies on the band, the two sides included.
+  const { edges, middle, strips: parts } = answer;
+  const reach = reachOf(edges);
+  const half = halfOf(middle);
+  const zones = [[-width / 2, reach - width / 2], ...(middle.at ?? []).map((x) => [x - half, x + half]), [width / 2 - reach, width / 2]];
+  for (let k = 1; k < zones.length; k += 1) assert.ok(zones[k][0] - zones[k - 1][1] >= 0.3 - SLACK, `${name}: too close`);
+  // Never less than 0.25 mm of side under a bevel or a step, nor 0.8 mm of metal under a line.
+  if (edges.type === 'bevel' || edges.type === 'step') assert.ok(edges.depth >= 0.35 - SLACK && edges.depth <= 0.6, name);
+  if (middle.type !== 'none') {
+    assert.ok(middle.under >= 0.8, name);
+    const far = Math.max(...middle.at.map(Math.abs)) + (middle.type === 'beads' ? 0.55 * middle.size : half);
+    const inside = Math.min(profile.inside * thickness, width / 2);
+    const dome = Math.min(profile.dome * thickness, width / 2, thickness - inside - 0.25);
+    // No more than the arcs leave: the rounded edges only take away.
+    assert.ok(middle.under + middle.depth <= thickness - onArc(width, dome, far) - onArc(width, inside, far) + SLACK, name);
+  }
+  // The strips cover the outside, change in turn, and none that carries the surface is a sliver.
+  assert.deepEqual([parts[0].from, parts.at(-1).to], [-width / 2, width / 2], name);
+  for (const [k, part] of parts.entries()) {
+    assert.ok(part.to > part.from && (part.bright || part.to - part.from >= 0.3 - SLACK), name);
+    if (k > 0) assert.ok(part.from === parts[k - 1].to && part.bright !== parts[k - 1].bright, name);
+  }
+  assert.equal(parts.some(({ bright }) => !bright), answer.surface.type !== 'polished', name);
+}
+
+test('every choice with every other, on every shape: what is built keeps the rules, and what is built fits as it is', () => {
+  const [edges, middles, surfaces] = PLACES.map(valuesOf);
+  assert.deepEqual([edges.length, middles.length, surfaces.length], [10, 16, 21]);
+  const bandsOf = [[1.5, 0.8], [2.5, 1.1], [3, 2.1], [4, 1.5], [6.5, 2.5], [10, 3]];
+  let k = 0;
+  for (const shape of SHAPES) {
+    for (const [width, thickness] of bandsOf) {
+      for (const edge of edges) {
+        for (const middle of middles) {
+          // The surface has no say in the edges and the middle, so every third of them is enough here.
+          k += 1;
+          const surface = surfaces[(k * 5) % surfaces.length];
+          const ring = ringOf(shape, width, thickness, { edges: edge, middle, surface });
+          const name = `${shape} ${width} × ${thickness}, ${JSON.stringify([edge, middle, surface])}`;
+          const answer = fitDetails(ring, library);
+          checkAnswer(ring, answer, name);
+          // What is built is a wish that fits: nothing of it moves or shrinks any more.
+          const wish = (place) => Object.fromEntries(Object.entries(ring[place]).map(([key]) => [key, answer[place][key]]));
+          const built = Object.fromEntries(PLACES.map((place) => [place, answer[place].type === ring[place].type ? wish(place) : answer[place]]));
+          assert.deepEqual(fitDetails({ ...ring, ...built }, library), { ...answer, leftOff: [] }, name);
+        }
+      }
+    }
+  }
+});
+
+test('nothing smaller or nearer than it has to be: held against every size and every place, on random bands', () => {
+  const random = randomSource(28);
+  const tenth = (from, to) => (from + random.below(to - from + 1)) / 10;
+  let [sure, smaller, moved, off] = [0, 0, 0, 0];
+  for (let round = 0; round < 4000; round += 1) {
+    const shape = random.pick(SHAPES.filter((id) => id !== 'knife-edge'));
+    const standard = library.profiles.find(({ id }) => id === shape);
+    const tuning = Object.fromEntries(['dome', 'inside', 'edge'].map((part) => {
+      const range = standard[part] ?? { min: 0, max: 0 };
+      return [part, Math.round(100 * range.min + random.next() * 100 * (range.max - range.min)) / 100];
+    }));
+    const [width, thickness] = [tenth(25, random.chance(0.7) ? 45 : 100), tenth(8, 30)];
+    const type = random.pick(['groove', 'groove', 'grooves']);
+    const wish = { type, width: (6 + random.below(19)) / 20, ...(type === 'groove' ? { place: (25 + random.below(51)) / 100 } : {}) };
+    const ring = ringOf(shape, width, thickness, { edges: random.pick([NONE, beads(), bevel(), bevel(1.1), step(0.5)]), middle: wish }, tuning);
+    const answer = fitDetails(ring, library);
+
+    // The band of section 33 in whole hundredths of a micron, but for the metal.
+    const inside = Math.min(tuning.inside * thickness, width / 2);
+    const dome = Math.min(tuning.dome * thickness, width / 2, thickness - inside - 0.25);
+    const free = width - 2 * reachOf(answer.edges);
+    const rounding = 0.02 + tuning.edge * 0.45 * (thickness - dome - inside); // no corner reaches farther in than this (section 16)
+    /** Whether a groove fits there by the tables: yes, no, or null where the outline as made has the last word. */
+    const fits = (wide, place) => {
+      if (width < (type === 'groove' ? 2.5 : 4)) return false;
+      const x = Math.abs(place - 0.5) * free;
+      if (free / 2 - x - wide / 2 < 0.3 - SLACK || (type === 'grooves' && 2 * x - wide < 0.3 - SLACK)) return false;
+      const far = x + wide / 2;
+      const spare = thickness - onArc(width, dome, far) - onArc(width, inside, far) - 1.1;
+      if (spare < -SLACK) return false;
+      return far < width / 2 - rounding && (spare > 0.004 || dome + inside === 0) ? true : null;
+    };
+    const places = type === 'grooves' ? [0.22] : Array.from({ length: Math.round(Math.abs(wish.place - 0.5) * 100) + 1 },
+      (_, k) => Math.round(100 * wish.place + k * Math.sign(0.5 - wish.place)) / 100);
+    const widths = Array.from({ length: Math.round((wish.width - 0.3) * 20) + 1 }, (_, k) => Math.round(20 * wish.width - k) / 20);
+    const name = `${JSON.stringify(ring)} → ${JSON.stringify(answer.middle)}`;
+    const built = answer.middle.type === 'none' ? null : { wide: answer.middle.width, place: type === 'grooves' ? 0.22 : answer.middle.place };
+    if (built) assert.notEqual(fits(built.wide, built.place), false, name);
+    // In the order of the document: the widest first, and at each width the nearest to its place.
+    let certain = built === null || fits(built.wide, built.place) === true;
+    search: for (const wide of widths) {
+      for (const place of places) {
+        if (built && wide === built.wide && place === built.place) break search;
+        const verdict = fits(wide, place);
+        assert.notEqual(verdict, true, `${name}: ${wide} at ${place} fits`);
+        if (verdict === null) certain = false;
+      }
+    }
+    if (certain) sure += 1;
+    if (!built) off += 1;
+    else if (built.wide < wish.width) smaller += 1;
+    else if (type === 'groove' && built.place !== wish.place) moved += 1;
+  }
+  // The draw has enough of every kind, and the tables decide nearly all of it.
+  assert.ok(sure > 3500 && smaller > 200 && moved > 200 && off > 200, JSON.stringify({ sure, smaller, moved, off }));
+});
+
+// ── The numbers are the library's ───────────────────────────────────────────
+
+test('every limit and every figure is read from the library', () => {
+  const answer = (change, ...band) => {
+    const tuned = copyOf(library);
+    change(tuned.rules, Object.fromEntries(PLACES.map((place) => [place, Object.fromEntries(tuned.details[place].map((choice) => [choice.id, choice]))])));
+    return fitDetails(ringOf(...band), tuned);
+  };
+  const flat = (details, width = 5) => ['flat', width, 1.8, details];
+  // The limits: each raised over the band, one at a time.
+  const limits = (place, id) => (key, value) => (rules) => { rules.fits[place][id][key] = value; };
+  for (const edges of [beads(), bevel(), step()]) {
+    assert.deepEqual(leftOff(answer(limits('edges', edges.type)('width', 5.1), ...flat({ edges }))), { edges: 'narrow' });
+    assert.deepEqual(leftOff(answer(limits('edges', edges.type)('side', 1.9), ...flat({ edges }))), { edges: 'side' });
+  }
+  for (const middle of [groove(), grooves(), beads()]) {
+    assert.deepEqual(leftOff(answer(limits('middle', middle.type)('width', 5.1), ...flat({ middle }))), { middle: 'narrow' });
+    assert.deepEqual(leftOff(answer((rules) => { rules.fits.under = 1.7; }, ...flat({ middle }))), { middle: 'thin' });
+    assert.deepEqual(leftOff(answer(limits('middle', middle.type)('ridge', true), 'knife-edge', 10, 3, { middle })), {});
+  }
+  for (const type of ['hammered', 'sparkle']) {
+    const surface = standardDetail(library, 'surface', type);
+    assert.deepEqual(leftOff(answer(limits('surface', type)('thickness', 1.9), ...flat({ surface }))), { surface: 'thin' });
+  }
+  assert.deepEqual(leftOff(answer((rules) => { rules.fits.beside = 2.5; }, ...flat({ middle: groove() }))), { middle: 'narrow' });
+  assert.equal(answer((rules) => { rules.side.least = 1.3; }, ...flat({ edges: bevel() })).edges.depth, 0.5);
+  // The figures of section 33.
+  assert.equal(answer((_, { edges }) => { edges.bevel.depth = 0.7; }, ...flat({ edges: bevel() })).edges.depth, 0.7);
+  assert.equal(answer((_, { edges }) => { edges.step.depth = 0.4; }, ...flat({ edges: step() })).edges.depth, 0.4);
+  assert.equal(answer((_, { middle }) => { middle.groove.depth.max = 0.6; }, ...flat({ middle: groove(1.2) })).middle.depth, 0.6);
+  assert.equal(answer((_, { middle }) => { middle.groove.depth.min = 0.4; }, ...flat({ middle: groove(0.3) })).middle.depth, 0.4);
+  assert.deepEqual(answer((_, { middle }) => { middle.grooves.places = [0.3, 0.7]; }, ...flat({ middle: grooves() })).middle.at, [-1, 1]);
+  // Beads that lie 0.1 farther in, and channels that end at one bead from the middle of the row: 0.27 + 0.25 + 0.5 = 1.02.
+  assert.equal(strips(answer((_, { edges }) => { edges.beads.inset = 0.27; edges.beads.channel.rim = 1; }, ...flat({ edges: beads(), surface: matte() }))),
+    '-2.5 bright -1.48 surface 1.48 bright 2.5');
+  assert.equal(strips(answer((_, { middle }) => { middle.beads.channel.rim = 1; }, ...flat({ middle: beads(), surface: matte() }))),
+    '-2.5 surface -0.5 bright 0.5 surface 2.5');
+  // A floor that runs farther out reaches lower metal on a round band.
+  const under = (floor) => answer((_, { middle }) => { middle.beads.channel.floor = floor; }, 'd-shape', 4, 1.6, { middle: beads(0.6) }).middle.under;
+  near(under(0.9) - under(0.55), onArc(4, 0.88, 0.33) - onArc(4, 0.88, 0.54), 0.0015, 'metal');
+  // Which surface is a pattern.
+  assert.equal(strips(answer((_, { surface }) => { surface.matte.shaped = true; }, ...flat({ edges: bevel(), surface: matte('all') }))), '-2.5 bright -1.7 surface 1.7 bright 2.5');
+});
+
+// ── Making room (sections 28 and 32) ────────────────────────────────────────
+
+/** A pair of equal rings. Without a thickness it follows; with one it is set by hand. */
+const pairOf = (shape, width, thickness, details = {}) => apply(firstDesign(library), ['setProfile', { profile: shape }], ['setWidth', { width }],
+  ...(thickness === undefined ? [] : [['setThickness', { thickness: 3 }], ['setThickness', { thickness }]]),
+  ...PLACES.filter((place) => details[place]).map((place) => [`set${place[0].toUpperCase()}${place.slice(1)}`, { [place]: details[place] }]));
+const both = (design, place, value) => makeRoom(design, null, place, value, library);
+const wider = (value) => ({ property: 'width', value });
+const thicker = (value) => ({ property: 'thickness', value });
+
+test('makeRoom says nothing about a choice that fits, if need be smaller', () => {
+  assert.equal(both(pairOf('court', 4), 'edges', beads()), null);
+  assert.equal(both(pairOf('flat', 4, undefined, { edges: beads() }), 'middle', grooves(1.2)), null);
+  assert.equal(both(pairOf('flat', 2.5), 'middle', groove(1.2, 0.25)), null);
+  // Nor about taking a detail off, nor about a fine surface, on the smallest band there is.
+  for (const place of PLACES) assert.equal(both(pairOf('knife-edge', 1.5, 0.8), place, { type: PLAIN[place] }), null);
+  assert.equal(both(pairOf('knife-edge', 1.5, 0.8), 'surface', matte()), null);
+});
+
+test('makeRoom: the sentences of section 35', () => {
+  // "Beads need a band of at least 3.0 mm. Make it 3.0 mm wide"
+  assert.deepEqual(both(pairOf('court', 2.5), 'edges', beads()), { reason: 'narrow', change: wider(3) });
+  // "Hammered needs a band of at least 1.5 mm thick. Make it 1.5 mm thick"
+  assert.deepEqual(both(pairOf('court', 4, 1.2), 'surface', hammered()), { reason: 'thin', change: thicker(1.5) });
+  // "There is no room left between the edges. Make it 3.0 mm wide": bevels of 0.85 leave 0.8 of 2.5 mm, and 1.3 of 3.0.
+  assert.deepEqual(both(pairOf('flat', 2.5, undefined, { edges: bevel(0.85) }), 'middle', groove()), { reason: 'room', change: wider(3) });
+  // "This shape has too little straight side for beads. Choose another shape": from 3.0 mm on a High dome that follows is all dome,
+  // and at 6.0 mm no thickness up to 3.0 leaves more than 0.3 of side.
+  assert.deepEqual(both(pairOf('half-round', 6), 'edges', beads()), { reason: 'side', change: null });
+  // "The ridge leaves no room for a line in the middle. Choose another shape"
+  for (const middle of [groove(), grooves(), beads()]) assert.deepEqual(both(pairOf('knife-edge', 4), 'middle', middle), { reason: 'ridge', change: null });
+});
+
+test('makeRoom: the smallest change in the steps of the slider, 0.5 mm of width or 0.1 mm of thickness', () => {
+  // From any width to a mark of the slider.
+  for (const width of [1.5, 2, 2.4, 2.7, 2.9]) assert.deepEqual(both(pairOf('court', width), 'edges', beads()), { reason: 'narrow', change: wider(3) }, width);
+  for (const width of [2.5, 3.1, 3.9]) assert.deepEqual(both(pairOf('flat', width), 'middle', beads()), { reason: 'narrow', change: wider(4) }, width);
+  // A Ridge of 4.0 mm needs 0.6 ÷ 0.24 = 2.5 mm of thickness, or 6.5 mm of width for the same thickness: 0.5 mm is less than 2.5.
+  assert.deepEqual(both(pairOf('knife-edge', 4), 'edges', beads()), { reason: 'side', change: thicker(2.5) });
+  // The dome of a High dome of 3.0 mm is 1.5 high: 2.1 leaves 0.6. One of 4.0 mm is 2.0 high: 2.6.
+  assert.deepEqual(both(pairOf('half-round', 3), 'edges', bevel()), { reason: 'side', change: thicker(2.1) });
+  assert.deepEqual(both(pairOf('half-round', 4), 'edges', bevel()), { reason: 'side', change: thicker(2.6) });
+  // Counted in millimetres, not in steps. 4.0 × 2.3 by hand has 0.3 of side: 2.6 mm thick is 0.3 more, 3.0 mm wide 1.0 less.
+  assert.deepEqual(both(pairOf('half-round', 4, 2.3), 'edges', beads()), { reason: 'side', change: thicker(2.6) });
+  // 3.1 × 2.1 has 0.55. Either 2.2 mm thick, which leaves 0.65, or 3.0 mm wide, which leaves 0.6: between equals the thickness.
+  assert.deepEqual(both(pairOf('half-round', 3.1, 2.1), 'edges', beads()), { reason: 'side', change: thicker(2.2) });
+  // 0.8 mm under the smallest groove takes 1.1 mm, under the smallest beads 1.0.
+  assert.deepEqual(both(pairOf('flat', 5, 0.8), 'middle', groove()), { reason: 'thin', change: thicker(1.1) });
+  assert.deepEqual(both(pairOf('flat', 5, 0.8), 'middle', beads()), { reason: 'thin', change: thicker(1) });
+  // Bevels of 1.1 leave 0.8 of 3.0 mm and 1.3 of 3.5: the first with room for a groove.
+  assert.deepEqual(both(pairOf('flat', 2.5, undefined, { edges: bevel(1.1) }), 'middle', groove()), { reason: 'room', change: wider(3.5) });
+});
+
+test('makeRoom: a new width takes the thickness along where that follows, and only there', () => {
+  // Ring A of 6.0 × 2.4 mm. With 2.4 set by hand a dome of 3.5 mm is 1.75 high and leaves 0.65; one of 4.0 leaves 0.4.
+  assert.deepEqual(both(pairOf('half-round', 6, 2.4), 'edges', beads()), { reason: 'side', change: wider(3.5) });
+  // Following, 3.5 mm goes with 1.8, which leaves 0.25.
+  assert.equal(pairOf('half-round', 6).base.thickness, 2.4);
+  assert.deepEqual(both(pairOf('half-round', 6), 'edges', beads()), { reason: 'side', change: null });
+  // One change, not two: 2.0 × 1.0 mm by hand is too narrow and too thin for a groove. Following, the width mends both.
+  assert.deepEqual(both(pairOf('flat', 2, 1), 'middle', groove()), { reason: 'narrow', change: null });
+  assert.deepEqual(both(pairOf('flat', 2), 'middle', groove()), { reason: 'narrow', change: wider(2.5) });
+});
+
+test('makeRoom: together with everything else that is built', () => {
+  // A High dome of 3.0 × 2.1 mm has 0.6 of side. At 4.0, which a bead line needs, it has 0.25 left: the beads on the edges would go.
+  assert.deepEqual(both(pairOf('half-round', 3, 2.1), 'middle', beads()), { reason: 'narrow', change: wider(4) });
+  assert.deepEqual(both(pairOf('half-round', 3, 2.1, { edges: beads() }), 'middle', beads()), { reason: 'narrow', change: null });
+  // What is left off already does not stand in the way: two grooves need 4.0 mm, a bevel 2.5.
+  assert.deepEqual(both(pairOf('flat', 2, undefined, { middle: grooves() }), 'edges', bevel()), { reason: 'narrow', change: wider(2.5) });
+  // It is counted where it comes back. At 2.5 mm the bevel of 1.1 takes its place first, so a groove needs 3.5.
+  assert.deepEqual(both(pairOf('flat', 2, undefined, { edges: bevel(1.1) }), 'middle', groove()), { reason: 'narrow', change: wider(3.5) });
+  // What counts is what the band shows now. Beads that lie 0.5 in from the side reach 1.225, so 3.0 mm leaves 0.55 between them and
+  // 3.5 mm 1.05. A groove that a wide bevel keeps off now does not ask for the 3.5; one that is there does.
+  const deep = copyOf(library);
+  deep.details.edges[1].inset = 0.5;
+  const change = (width) => makeRoom(pairOf('flat', 2.5, undefined, { edges: bevel(width), middle: groove() }), null, 'edges', beads(), deep).change;
+  assert.deepEqual([change(1.1), change(0.8)], [wider(3), wider(3.5)]);
+  // Where the edges fit themselves they are chosen, also when they push out the middle: they come first.
+  assert.equal(both(pairOf('flat', 2.5, undefined, { middle: groove() }), 'edges', bevel(1.1)), null);
+});
+
+test('makeRoom: for both rings by ring A, or for one ring alone', () => {
+  // Ring B is 2.5 mm wide, ring A 4.0. "Only ring B has no room: … The button then changes ring B only."
+  const design = apply(pairOf('court', 4), ['overrideRing', { ring: 1, property: 'width', value: 2.5 }]);
+  assert.equal(both(design, 'edges', beads()), null);
+  assert.equal(makeRoom(design, 0, 'edges', beads(), library), null);
+  assert.deepEqual(makeRoom(design, 1, 'edges', beads(), library), { reason: 'narrow', change: wider(3) });
+  // The base of 2.5, ring B its own 4.0.
+  const other = apply(design, ['overrideRing', { ring: 0, property: 'width', value: 2.5 }], ['overrideRing', { ring: 1, property: 'width', value: 4 }]);
+  assert.deepEqual(both(other, 'edges', beads()), { reason: 'narrow', change: wider(3) });
+  assert.equal(makeRoom(other, 1, 'edges', beads(), library), null);
+  // One ring of a pair that gets a width of its own no longer follows: 2.4 stays, where both rings together would take 1.8.
+  const dome = pairOf('half-round', 6);
+  assert.deepEqual([makeRoom(dome, 1, 'edges', beads(), library).change, both(dome, 'edges', beads()).change], [wider(3.5), null]);
+  // A single ring is the whole design.
+  const single = apply(dome, ['setRingCount', { count: 1 }]);
+  assert.deepEqual([makeRoom(single, 0, 'edges', beads(), library).change, both(single, 'edges', beads()).change], [null, null]);
+});
+
+test('makeRoom changes nothing, and what it says works as two operations in one step', () => {
+  const design = pairOf('court', 2.5, undefined, { surface: matte() });
+  const text = writeDesign(design);
+  const { change } = both(design, 'edges', beads());
+  assert.equal(writeDesign(design), text);
+  const made = apply(design, ['setWidth', { width: change.value }], ['setEdges', { edges: beads() }]);
+  assert.deepEqual([made.base.width, made.base.thickness, fitDetails(ringDesign(made, 0), library).leftOff], [3, 1.6, []]);
+  // The same for a detail that the band had and lost: "They come back from 3.0 mm."
+  const lost = apply(made, ['setWidth', { width: 2 }]);
+  assert.deepEqual(both(lost, 'edges', lost.base.edges), { reason: 'narrow', change: wider(3) });
+});
+
+test('makeRoom against every width and every thickness', () => {
+  const random = randomSource(32);
+  const values = Object.fromEntries(PLACES.map((place) => [place, valuesOf(place)]));
+  const widths = Array.from({ length: 18 }, (_, k) => (15 + 5 * k) / 10);
+  const thicknesses = Array.from({ length: 23 }, (_, k) => (8 + k) / 10);
+  const isBuilt = (design, index, place) => fitDetails(ringDesign(design, index), library)[place].type !== PLAIN[place];
+  const seen = { null: 0, width: 0, thickness: 0, narrower: 0, none: 0 };
+  for (let round = 0; round < 1200; round += 1) {
+    let design = pairOf(random.pick(SHAPES), (15 + random.below(random.chance(0.6) ? 31 : 86)) / 10, random.chance(0.5) ? (8 + random.below(23)) / 10 : undefined,
+      Object.fromEntries(PLACES.map((place) => [place, random.pick(values[place])])));
+    if (random.chance(0.3)) design = apply(design, ['overrideRing', { ring: 1, property: 'width', value: (15 + random.below(86)) / 10 }]);
+    const ring = random.pick([null, 0, 1]);
+    const index = ring ?? 0;
+    const place = random.pick(PLACES);
+    const value = random.pick(values[place]);
+    const set = (from, property, to) => (ring === null
+      ? apply(from, [`set${property[0].toUpperCase()}${property.slice(1)}`, { [property]: to }])
+      : apply(from, ['overrideRing', { ring, property, value: to }]));
+    const chosen = set(design, place, value);
+    const answer = makeRoom(design, ring, place, value, library);
+    const name = `${writeDesign(design)} ring ${ring}, ${JSON.stringify(value)}: ${JSON.stringify(answer)}`;
+    const [missing] = fitDetails(ringDesign(chosen, index), library).leftOff.filter((detail) => detail.place === place);
+    if (!missing) {
+      assert.equal(answer, null, name);
+      seen.null += 1;
+      continue;
+    }
+    assert.equal(answer.reason, missing.reason, name);
+    const keep = [place, ...PLACES.filter((other) => other !== place && isBuilt(design, index, other))];
+    const works = (property, to) => keep.every((one) => isBuilt(set(chosen, property, to), index, one));
+    const present = ringDesign(design, index);
+    // Every change that works, and the smallest of them in millimetres.
+    const all = [
+      ...thicknesses.filter((to) => works('thickness', to)).map((to) => ({ property: 'thickness', value: to })),
+      ...widths.filter((to) => works('width', to)).map((to) => ({ property: 'width', value: to })),
+    ].map((change) => ({ change, by: Math.round(10 * Math.abs(change.value - present[change.property])) }));
+    const least = Math.min(...all.map(({ by }) => by));
+    const best = all.filter(({ by }) => by === least).map(({ change }) => JSON.stringify(change));
+    if (best.length === 0) assert.equal(answer.change, null, name);
+    else assert.ok(best.includes(JSON.stringify(answer.change)), `${name}, not ${best}`);
+    seen[answer.change?.property ?? 'none'] += 1;
+    if (answer.change?.property === 'width' && answer.change.value < present.width) seen.narrower += 1;
+  }
+  assert.ok(Object.values(seen).every((count) => count > 0), JSON.stringify(seen));
+});

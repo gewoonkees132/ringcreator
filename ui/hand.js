@@ -1,18 +1,18 @@
-// What a control changes (design document, sections 3.5 and 15 "Base and own"). On Shape,
+// What a control changes (design document, sections 3.5, 15 "Base and own" and 29). On Shape,
 // Width and Metal a control changes both rings through a base setter, or ring A alone where
 // ring B had its own value when the step was opened. On Each ring it changes the chosen ring.
 // Pure: this module only says which operation that is.
 
 import { ringDesign } from '../core/design.js';
-import { ownProperties } from '../core/diff.js';
-import { standardProfile } from '../core/library.js';
+import { isOwn } from '../core/diff.js';
+import { PLACES, standardProfile } from '../core/library.js';
 import { suggestThickness } from '../core/suggest.js';
 
-/** What the controls of a shared step change. */
-const ON_STEP = { shape: ['profile'], width: ['width', 'thickness'], metal: ['metal', 'finish'] };
+/** What the controls of a shared step change. Edges, middle and surface each stand by themselves. */
+const ON_STEP = { shape: ['profile'], width: ['width', 'thickness'], metal: ['metal', ...PLACES] };
 
 /** The properties a shared step opens on with a value of ring B's own: their controls change ring A only. */
-export const ownOnStep = (step, design) => ownProperties(design).filter((property) => ON_STEP[step]?.includes(property));
+export const ownOnStep = (step, design) => (ON_STEP[step] ?? []).filter((property) => isOwn(design, property));
 
 /**
  * What a control can do: the property it changes; the base setter, for both rings; and the
@@ -34,7 +34,9 @@ const ACTIONS = {
     one: (_, shown, library) => suggestThickness(shown.profile.type, shown.width, library),
   },
   metal: { property: 'metal', both: (metal) => ['setMetal', { metal }], one: (metal) => metal },
-  finish: { property: 'finish', both: (finish) => ['setFinish', { finish }], one: (finish) => finish },
+  edges: { property: 'edges', both: (edges) => ['setEdges', { edges }], one: (edges) => edges },
+  middle: { property: 'middle', both: (middle) => ['setMiddle', { middle }], one: (middle) => middle },
+  surface: { property: 'surface', both: (surface) => ['setSurface', { surface }], one: (surface) => surface },
 };
 
 /** The property an action changes. */
@@ -42,8 +44,9 @@ export const propertyOf = (action) => ACTIONS[action].property;
 
 /**
  * The operation behind a control.
- * @param {'shape'|'tuning'|'standard'|'width'|'thickness'|'suggestion'|'metal'|'finish'} action
- * @param {*} value what the control was set to: an id, millimetres, or `{ dome: 0.4 }`
+ * @param {'shape'|'tuning'|'standard'|'width'|'thickness'|'suggestion'|'metal'|'edges'|'middle'|'surface'} action
+ * @param {*} value what the control was set to: an id, millimetres, `{ dome: 0.4 }`, or a whole
+ *   choice for one of the three places, as the design holds it
  * @param {{design: object, ring: 0|1|null, library: object}} on `ring` is null for both rings
  * @returns {{operation: string, args: object} | null} null where the control does nothing: a
  *   card of the shape the ring already has leaves its fine-tuning alone

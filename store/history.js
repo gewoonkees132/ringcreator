@@ -19,11 +19,17 @@ export function startHistory(text) {
 /** The text of the design on show. */
 export const presentText = (history) => history.texts[history.at];
 
-/** The history without its oldest steps, down to `limit` of them. @returns {History} */
+/**
+ * The history with at most `limit` steps. The oldest go first, but never the present text or
+ * anything after it; what is still too many goes from the steps that were undone, the last
+ * ones first. The owner may lower the limit, so the present text can stand anywhere.
+ * @returns {History}
+ */
 export function trimHistory(history, limit) {
   const extra = history.steps.length - limit;
   if (extra <= 0) return history;
-  return { texts: history.texts.slice(extra), steps: history.steps.slice(extra), at: history.at - extra };
+  const first = Math.min(extra, history.at);
+  return { texts: history.texts.slice(first, first + limit + 1), steps: history.steps.slice(first, first + limit), at: history.at - first };
 }
 
 /**

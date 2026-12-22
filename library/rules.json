@@ -5,6 +5,22 @@
   "tuning": { "step": 0.01, "recommendedShare": 0.2 },
   "widthForSize": { "min": 0.16, "max": 0.32, "step": 0.5 },
   "sameLook": { "step": 0.5 },
+  "side": { "least": 0.25 },
+  "fits": {
+    "beside": 0.3,
+    "under": 0.8,
+    "edges": {
+      "beads": { "width": 3, "side": 0.6 },
+      "bevel": { "width": 2.5, "side": 0.6 },
+      "step": { "width": 2.5, "side": 0.6 }
+    },
+    "middle": {
+      "groove": { "width": 2.5, "ridge": false },
+      "grooves": { "width": 4, "ridge": false },
+      "beads": { "width": 4, "ridge": false }
+    },
+    "surface": { "hammered": { "thickness": 1.5 }, "sparkle": { "thickness": 1.5 } }
+  },
   "edge": { "least": 0.02, "share": 0.45 },
   "ridge": { "rise": 0.02 },
   "outline": {

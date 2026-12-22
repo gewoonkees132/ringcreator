@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { loadLibrary } from './helpers/library.js';
-import { PROFILE_PARTS } from '../core/library.js';
+import { PLACES, PROFILE_PARTS, findDetail } from '../core/library.js';
 
 const read = (file) => readFileSync(new URL(`../i18n/${file}`, import.meta.url), 'utf8');
 const en = JSON.parse(read('en.json'));
@@ -82,7 +82,10 @@ test('every id of the library has its words', () => {
     for (const symbol of Object.keys(metal.shares)) keys.push(`counted.${symbol}.name`, `counted.${symbol}.inline`);
   }
   for (const family of families) keys.push(`metal.${family}.name`, `metal.${family}.inline`, `metal.${family}.short`, `metal.${family}.sentence`);
-  for (const finish of library.finishes) keys.push(`finish.${finish.id}.name`, `finish.${finish.id}.inline`);
+  for (const place of PLACES) {
+    keys.push(`property.${place}`);
+    for (const { id } of library.details[place]) keys.push(`${place}.${id}.name`, `${place}.${id}.inline`);
+  }
   for (const system of library.sizes.systems) keys.push(`system.${system.id}.short`, `system.${system.id}.name`);
   for (const id of library.sizes.methods) keys.push(`method.${id}.found`, `method.${id}.sheet`, `way.${id}.title`, `way.${id}.line`);
 
@@ -105,6 +108,7 @@ test('every id the words name is an id of the library', () => {
     if ((match = /^design\.([a-z]+)\./.exec(key))) assert.ok(designs.has(match[1]), key);
     if ((match = /^metal\.([a-z0-9-]+)\.sheet$/.exec(key))) assert.ok(metals.has(match[1]), key);
     if ((match = /^metal\.([a-z-]+)\.(?:name|inline|short|sentence)$/.exec(key))) assert.ok(families.has(match[1]), key);
+    if ((match = /^(edges|middle|surface)\.([a-z-]+)\.(?:name|inline)$/.exec(key))) assert.ok(findDetail(library, match[1], match[2]), key);
   }
 });
 
@@ -155,6 +159,55 @@ test('copied from section 13', () => {
   same('ring.named.inline', "{name}'s ring", 'de ring van {name}');
   same('frame.value.one', '≈ {price} metal value, without the goldsmith\'s work',
     '≈ {price} metaalwaarde, zonder het werk van de goudsmid');
+});
+
+test('copied from section 35: the names of the choices for the edges, the middle and the surface', () => {
+  const names = {
+    edges: { none: ['None', 'Geen'], beads: ['Beads', 'Bolletjes'], bevel: ['Bevel', 'Schuine rand'], step: ['Step', 'Verlaagde rand'] },
+    middle: { none: ['Nothing', 'Niets'], groove: ['Groove', 'Groef'], grooves: ['Two grooves', 'Twee groeven'], beads: ['Bead line', 'Rij bolletjes'] },
+    surface: {
+      polished: ['Polished', 'Gepolijst'], matte: ['Matte', 'Mat'], brushed: ['Brushed', 'Geborsteld'], 'ice-matte': ['Ice matte', 'IJsmat'],
+      sandblasted: ['Sandblasted', 'Gezandstraald'], hammered: ['Hammered', 'Hamerslag'], sparkle: ['Sparkle', 'Fonkeling'],
+    },
+  };
+  for (const place of PLACES) {
+    assert.deepEqual(Object.keys(names[place]), library.details[place].map(({ id }) => id));
+    for (const [id, [english, dutch]] of Object.entries(names[place])) {
+      assert.deepEqual([en[`${place}.${id}.name`], nl[`${place}.${id}.name`]], [english, dutch], `${place}.${id}`);
+      // In a sentence the same words without a capital.
+      assert.deepEqual([en[`${place}.${id}.inline`], nl[`${place}.${id}.inline`]], [english.toLowerCase(), dutch.toLowerCase()], `${place}.${id}`);
+    }
+  }
+});
+
+test('copied from section 35: test rings', () => {
+  const same = (key, english, dutch) => {
+    assert.equal(en[key], english, `en ${key}`);
+    assert.equal(nl[key], dutch, `nl ${key}`);
+  };
+  same('way.testring.title', 'Print test rings in plastic', 'Testringen printen in kunststof');
+  same('way.testring.line', 'If you have a 3D printer.', 'Als je een 3D-printer hebt.');
+  same('size.testring.flat', 'Print the file lying flat, at 100 %.', 'Print het bestand plat liggend, op 100 %.');
+  same('size.testring.coin',
+    'Drop a 10 cent coin through the ring marked 10 ct. If it falls through, the print is true to size. If it sticks, the holes came out too tight: print again with your slicer\'s correction for holes.',
+    'Laat een munt van 10 cent door de ring met "10 ct" vallen. Valt hij erdoor, dan kloppen de maten. Blijft hij steken, dan zijn de gaten te krap: print opnieuw met de gatcorrectie van je slicer.');
+  same('size.testring.try', 'Try the rings. Which one fits?', 'Pas de ringen. Welke past?');
+  same('size.ring.use', 'Use {size} mm', 'Gebruik {size} mm');
+  same('method.testring.found', 'Measured with test rings', 'Gemeten met testringen');
+  same('method.testring.sheet', 'Found with printed test rings. Please check the finger.', 'Bepaald met geprinte testringen. Graag de vinger controleren.');
+  // The figures of the sets come from the library, and the offer is a question and a button.
+  same('size.testring.fine', 'Fine set: {rings} rings, {step} mm apart', 'Fijne set: {rings} ringen, {step} mm verschil');
+  same('size.testring.wide', 'Wide set: {rings} rings, {step} mm apart', 'Ruime set: {rings} ringen, {step} mm verschil');
+  same('size.testring.finer', 'Want it finer?', 'Liever preciezer?');
+  same('size.testring.finer.action', 'Print the fine set round {size} mm.', 'Print de fijne set rond {size} mm.');
+  // The mark on the check ring is the one the sentence names, in both languages.
+  for (const words of [en, nl]) assert.ok(words['size.testring.coin'].includes(library.sizes.testRings.check.mark));
+});
+
+test('copied from sections 3.2 and 35: why a dome goes no higher', () => {
+  // The two reasons of tuningCap.
+  assert.deepEqual([en['shape.too-narrow'], nl['shape.too-narrow']], ['This band is too narrow for a higher curve.', 'Deze ring is te smal voor een hogere bolling.']);
+  assert.deepEqual([en['shape.too-thin'], nl['shape.too-thin']], ['This band is too thin for a higher curve.', 'Deze ring is te dun voor een hogere bolling.']);
 });
 
 test('the codes without words of their own have no keys', () => {

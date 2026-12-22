@@ -1,0 +1,57 @@
+{
+  "about": "The Classic pair as a first visit starts with it. Nothing was changed, so the history has one text and no steps.",
+  "presses": [
+    "EN",
+    "Next: Shape",
+    "Next: Width",
+    "Next: Metal",
+    "Next: Each ring",
+    "Next: Done"
+  ],
+  "document": "{\"schema\":\"ringcreator.design\",\"version\":1,\"base\":{\"profile\":{\"type\":\"court\",\"dome\":0.36,\"inside\":0.22,\"edge\":0.6},\"width\":4,\"thickness\":1.7,\"thicknessFollows\":true,\"metal\":\"gold-yellow-14k\",\"finish\":\"polished\",\"details\":[]},\"rings\":[{\"size\":{\"diameter\":17.5,\"method\":\"average\"}},{\"size\":{\"diameter\":20,\"method\":\"average\"}}]}",
+  "link": "#z.bY_BbsIwEET_Zc5LRCgFaT-gP1FxcOMlXuHYkdeAaJR_r-JTD9zeaEajmQU2BJkcGEXTOBRxNZfOi-mYQHhIMc0J3BN-nAl4wVzyVWPD-poFjCHfSwXB50nA--7jRNBk6ps6HAjix8anlfBUXwP4SKhBh1sSM3Dfnf_prxxjfhq4lrsQJqkugjHm6Hcv2bxdf7yBcNWkFsCYc1QL4rcVUp1GA39fVmq3Nl5g-ttGe3WTVCng_tx9tvaQPRjuIcWNgnWld-nD_m32sv4B",
+  "rings": [
+    {
+      "diameter": 17.5,
+      "width": 4,
+      "thickness": 1.7,
+      "dome": 0.612,
+      "side": 0.7140000000000001,
+      "inside": 0.374,
+      "rounding": 0.20078,
+      "volume": 330.44471300834874,
+      "grams": 4.527092568214378,
+      "weight": 4.5,
+      "file": {
+        "name": "ring-a-size-17.5.stl",
+        "bytes": 3456084,
+        "sha256": "ea2ca081fdfbb1d09bb537d510ff826c6aebc2cd92975b2e2b8e66354f589861"
+      }
+    },
+    {
+      "diameter": 20,
+      "width": 4,
+      "thickness": 1.7,
+      "dome": 0.612,
+      "side": 0.7140000000000001,
+      "inside": 0.374,
+      "rounding": 0.20078,
+      "volume": 373.6023979818509,
+      "grams": 5.118352852351357,
+      "weight": 5.1,
+      "file": {
+        "name": "ring-b-size-20.0.stl",
+        "bytes": 3456084,
+        "sha256": "373f99aa224a0906f75c9555aa9619cf246aedfb609cd06b27e224978e8a34b0"
+      }
+    }
+  ],
+  "storage": {
+    "ringcreator.design": "{\"version\":1,\"texts\":[\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":1,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"court\\\",\\\"dome\\\":0.36,\\\"inside\\\":0.22,\\\"edge\\\":0.6},\\\"width\\\":4,\\\"thickness\\\":1.7,\\\"thicknessFollows\\\":true,\\\"metal\\\":\\\"gold-yellow-14k\\\",\\\"finish\\\":\\\"polished\\\",\\\"details\\\":[]},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"}},{\\\"size\\\":{\\\"diameter\\\":20,\\\"method\\\":\\\"average\\\"}}]}\"],\"steps\":[],\"at\":0}",
+    "ringcreator.ui": "{\"step\":\"done\",\"tags\":[],\"system\":null,\"language\":\"en\",\"karat\":14,\"ringB\":null,\"screen\":null}"
+  },
+  "undo": {
+    "back": [],
+    "forward": []
+  }
+}

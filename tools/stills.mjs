@@ -27,7 +27,7 @@ const BUDGET = 40_000;
 
 /**
  * What the picture depends on, as a checksum: the scene, and the Classic pair with its
- * metal and finish. The code of the stage is not in it.
+ * metal and surface. The code of the stage is not in it.
  */
 export function madeFrom() {
   const library = loadLibrary();

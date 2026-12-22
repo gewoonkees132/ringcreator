@@ -25,11 +25,11 @@ export function createThumbs({ library, scene, meshes, rig, draw, paint, ratio }
   const kept = new Map(); // what was asked, as text → the picture
   let line = Promise.resolve(); // one picture is made at a time
 
-  /** The rings of a request with their metals and finishes. */
+  /** The rings of a request with their metals and surfaces. */
   function subjects(request) {
     const { design } = request;
     if (request.view === 'shapeCard') {
-      // "The standard shape at 5 mm wide and its suggested thickness", in the metal and finish of ring A.
+      // "The standard shape at 5 mm wide and its suggested thickness", in the metal and surface of ring A.
       const { width } = scene.views.shapeCard;
       const ring = {
         profile: standardProfile(library, request.shape),
@@ -79,7 +79,7 @@ export function createThumbs({ library, scene, meshes, rig, draw, paint, ratio }
     const canvas = await draw(() => {
       rig.slots.forEach((slot) => rig.clear(slot));
       for (const { slot, ring, look, whole, cut } of made) {
-        rig.setMaterial(slot, look.metal, look.finish);
+        rig.setMaterial(slot, look.metal, look.surface.type);
         rig.put(slot, whole, ring, 'rest');
         if (cut) rig.put(slot, cut, ring, 'rest');
       }

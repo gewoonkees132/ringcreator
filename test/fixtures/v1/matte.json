@@ -1,0 +1,65 @@
+{
+  "about": "A pair in matte: Flat, in platinum. The thickness still follows.",
+  "presses": [
+    "EN",
+    "card Flat",
+    "Next: Shape",
+    "Next: Width",
+    "Next: Metal",
+    "Matte",
+    "Next: Each ring",
+    "Next: Done"
+  ],
+  "document": "{\"schema\":\"ringcreator.design\",\"version\":1,\"base\":{\"profile\":{\"type\":\"flat\",\"dome\":0,\"inside\":0,\"edge\":0.2},\"width\":5,\"thickness\":1.6,\"thicknessFollows\":true,\"metal\":\"platinum-950\",\"finish\":\"matte\",\"details\":[]},\"rings\":[{\"size\":{\"diameter\":17.5,\"method\":\"average\"}},{\"size\":{\"diameter\":20,\"method\":\"average\"}}]}",
+  "link": "#z.bY9LboNAEETvUusJAks4Sh8gl4i8aDMNtDIfNNO2lSDubkE2WXj3SirVZ0UdZokMQtE0DUXYcmm8VJ0SHO5SquYE6hyuXAW0Yil51HCg_SwCwhjY4OBzFFDroKmq_0Px0w7NaXN4qLcZ1DvYrMN3klpBXXP-pz9zCPlRQVZu4hDFOICwBDZNt_j20bdwGDVpnUGIbCZ7sxhrqKCvy-aOJzuvqPp77PTKUUwKqHtv-iN3zh4EvkvhSbBt7pX71L70XrYn",
+  "rings": [
+    {
+      "diameter": 17.5,
+      "width": 5,
+      "thickness": 1.6,
+      "dome": 0,
+      "side": 1.6,
+      "inside": 0,
+      "rounding": 0.16,
+      "volume": 478.96948304214135,
+      "grams": 9.914668298972325,
+      "weight": 9.9,
+      "file": {
+        "name": "ring-a-size-17.5.stl",
+        "bytes": 3456084,
+        "sha256": "103ad7c6fc380181eb14eb71a1c8855e7aa3874344f23970f92040674c3735bc"
+      }
+    },
+    {
+      "diameter": 20,
+      "width": 5,
+      "thickness": 1.6,
+      "dome": 0,
+      "side": 1.6,
+      "inside": 0,
+      "rounding": 0.16,
+      "volume": 541.6618237544635,
+      "grams": 11.212399751717394,
+      "weight": 11.2,
+      "file": {
+        "name": "ring-b-size-20.0.stl",
+        "bytes": 3456084,
+        "sha256": "0caffc6f5fc5117cc1f35bd86f43943823440b8fbcf2400cd25c47bbbbdc4d07"
+      }
+    }
+  ],
+  "storage": {
+    "ringcreator.design": "{\"version\":1,\"texts\":[\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":1,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"court\\\",\\\"dome\\\":0.36,\\\"inside\\\":0.22,\\\"edge\\\":0.6},\\\"width\\\":4,\\\"thickness\\\":1.7,\\\"thicknessFollows\\\":true,\\\"metal\\\":\\\"gold-yellow-14k\\\",\\\"finish\\\":\\\"polished\\\",\\\"details\\\":[]},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"}},{\\\"size\\\":{\\\"diameter\\\":20,\\\"method\\\":\\\"average\\\"}}]}\",\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":1,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"flat\\\",\\\"dome\\\":0,\\\"inside\\\":0,\\\"edge\\\":0.2},\\\"width\\\":5,\\\"thickness\\\":1.6,\\\"thicknessFollows\\\":true,\\\"metal\\\":\\\"platinum-950\\\",\\\"finish\\\":\\\"polished\\\",\\\"details\\\":[]},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"}},{\\\"size\\\":{\\\"diameter\\\":20,\\\"method\\\":\\\"average\\\"}}]}\",\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":1,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"flat\\\",\\\"dome\\\":0,\\\"inside\\\":0,\\\"edge\\\":0.2},\\\"width\\\":5,\\\"thickness\\\":1.6,\\\"thicknessFollows\\\":true,\\\"metal\\\":\\\"platinum-950\\\",\\\"finish\\\":\\\"matte\\\",\\\"details\\\":[]},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"}},{\\\"size\\\":{\\\"diameter\\\":20,\\\"method\\\":\\\"average\\\"}}]}\"],\"steps\":[{\"operation\":\"startFrom\",\"args\":{\"design\":\"flat\"}},{\"operation\":\"setFinish\",\"args\":{\"finish\":\"matte\"}}],\"at\":2}",
+    "ringcreator.ui": "{\"step\":\"done\",\"tags\":[],\"system\":null,\"language\":\"en\",\"karat\":14,\"ringB\":{\"size\":{\"diameter\":20,\"method\":\"average\"}},\"screen\":null}"
+  },
+  "undo": {
+    "back": [
+      "Undone: finish back to polished",
+      "Undone: your design is back"
+    ],
+    "forward": [
+      "Redone: the new design",
+      "Redone: finish matte"
+    ]
+  }
+}

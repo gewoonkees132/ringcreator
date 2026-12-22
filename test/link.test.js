@@ -7,23 +7,31 @@ import assert from 'node:assert/strict';
 import { deflateRawSync, inflateRawSync } from 'node:zlib';
 import { loadLibrary } from './helpers/library.js';
 import { randomSource } from './helpers/random.js';
+import { VERSION } from '../core/fields.js';
 import { firstDesign, normaliseDesign, writeDesign } from '../core/design.js';
 import { isLink, readLink, writeLink } from '../store/link.js';
 
 const library = loadLibrary();
 const classic = firstDesign(library);
-// The example of section 14.
-const example = normaliseDesign({
+/** The pair of section 14 with two short names, and what is given put into its base and into ring B's own values. */
+const named = (base, own) => normaliseDesign({
   schema: 'ringcreator.design',
-  version: 1,
+  version: 2,
   base: {
-    profile: { type: 'court', dome: 0.36, inside: 0.22, edge: 0.6 }, width: 4, thickness: 1.7, thicknessFollows: false, metal: 'gold-yellow-14k', finish: 'polished', details: [],
+    profile: { type: 'court', dome: 0.36, inside: 0.22, edge: 0.6 }, width: 4, thickness: 1.7, thicknessFollows: false, metal: 'gold-yellow-14k',
+    edges: { type: 'none' }, middle: { type: 'none' }, surface: { type: 'polished' }, ...base,
   },
   rings: [
     { size: { diameter: 17.5, method: 'screen' }, name: 'Sam' },
-    { size: { diameter: 20, method: 'average' }, own: { width: 5 } },
+    { size: { diameter: 20, method: 'average' }, name: 'Robin', own },
   ],
 }, library).design;
+const plain = named({}, {});
+const detailed = named({ edges: { type: 'bevel', width: 0.8 }, middle: { type: 'groove', width: 0.5, place: 0.33 }, surface: { type: 'matte', where: 'between' } }, {});
+const example = named({ edges: { type: 'bevel', width: 0.8 }, middle: { type: 'groove', width: 0.5, place: 0.33 }, surface: { type: 'matte', where: 'between' } }, {
+  profile: { type: 'd-shape', dome: 0.45, inside: 0, edge: 0.35 }, width: 5.5, thickness: 2.1, metal: 'platinum-950',
+  edges: { type: 'beads', size: 0.6 }, middle: { type: 'grooves', width: 0.8 }, surface: { type: 'brushed', direction: 'slanted', where: 'all' },
+});
 
 /** A link with any text in it, packed by Node's own zlib and not by the code under test. */
 const linkOf = (text) => `#z.${deflateRawSync(Buffer.from(text)).toString('base64url')}`;
@@ -35,22 +43,25 @@ const changed = (change) => {
 const status = async (hash) => (await readLink(hash, library)).status;
 
 test('a link is #z. and the text of the design, deflated, in base64url', async () => {
-  for (const design of [classic, example]) {
+  for (const design of [classic, plain, detailed, example]) {
     const link = await writeLink(design);
     assert.match(link, /^#z\.[A-Za-z0-9_-]+$/);
     assert.equal(inflateRawSync(Buffer.from(link.slice(3), 'base64url')).toString(), writeDesign(design));
   }
-  // Section 18: about 270 characters for the Classic pair, about 300 for the example.
-  assert.ok(Math.abs((await writeLink(classic)).length - 270) < 25);
-  assert.ok(Math.abs((await writeLink(example)).length - 300) < 25);
+  // Section 32, with two short names: 306 characters for a plain pair, 358 with a detail in
+  // all three places, 463 where everything differs. Another choice of values gives a few more or less.
+  for (const [design, length] of [[plain, 306], [detailed, 358], [example, 463]]) {
+    const { length: found } = await writeLink(design);
+    assert.ok(Math.abs(found - length) < 25, `${found} characters, not about ${length}`);
+  }
 });
 
 test('round trip: the same design comes back, byte for byte', async () => {
   const names = normaliseDesign({ ...JSON.parse(writeDesign(example)), rings: [
     { size: { diameter: 18.14, method: 'known' }, name: 'Zoë 💍 & <b>' },
-    { size: { diameter: 24, method: 'print' }, name: '李小龍', own: { metal: 'platinum-950', finish: 'matte' } },
+    { size: { diameter: 24, method: 'print' }, name: '李小龍', own: { metal: 'platinum-950', surface: { type: 'hammered', size: 1.6, where: 'all' } } },
   ] }, library).design;
-  for (const design of [classic, example, names, firstDesign(library, 1)]) {
+  for (const design of [classic, plain, detailed, example, names, firstDesign(library, 1)]) {
     const result = await readLink(await writeLink(design), library);
     assert.equal(result.status, 'ok');
     assert.equal(result.corrected, false);
@@ -87,7 +98,7 @@ test('a damaged link is damaged, whatever is wrong with it', async () => {
 });
 
 test('a link of a newer version says so', async () => {
-  assert.equal(await status(changed((design) => { design.version = 2; })), 'newer');
+  assert.equal(await status(changed((design) => { design.version = VERSION + 1; })), 'newer');
   assert.equal(await status(linkOf('{"schema":"ringcreator.design","version":7,"all":"different"}')), 'newer');
 });
 

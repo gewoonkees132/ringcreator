@@ -55,6 +55,11 @@ test('a curve held at half the width is drawn as built', () => {
   rowsNear(sizesOnCut(ringWith('half-round', 2, 1.5), library).rows, [['dome', 0.5, 1.5], ['side', 0, 0.5]]);
 });
 
+test('a dome that gives way to the side is drawn as built', () => {
+  // Bold, a High dome of 6.0 × 2.3 mm: 0.90 × 2.3 = 2.07 would leave 0.23 mm of side; it keeps 0.25 (D112).
+  rowsNear(sizesOnCut(ringWith('half-round', 6, 2.3), library).rows, [['dome', 0.25, 2.3], ['side', 0, 0.25]]);
+});
+
 test('labels that would touch move apart about their middle, and keep their order', () => {
   assert.deepEqual(spread([10, 50, 90], 20), [10, 50, 90]);
   // 10, 14 and 18 with 20 between them: about their middle, 14.

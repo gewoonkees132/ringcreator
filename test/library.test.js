@@ -8,13 +8,15 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import { loadLibrary } from './helpers/library.js';
+import { firstDesign, normaliseDesign } from '../core/design.js';
+import { applyOperation } from '../core/ops.js';
 import {
-  LIBRARY_FILES, PROFILE_PARTS, defaultDesign, findDesign, findFinish, findMetal, findProfile,
-  standardProfile, tuningRange,
+  LIBRARY_FILES, PLACES, PLAIN, PROFILE_PARTS, SETTINGS, defaultDesign, findDesign, findDetail, findFinish, findMetal,
+  findProfile, settingsOf, standardDetail, standardProfile, tuningRange,
 } from '../core/library.js';
 
 const library = loadLibrary();
-const { profiles, metals, finishes, designs, tags, rules, sizes, priceConfig, prices } = library;
+const { profiles, metals, details, finishes, designs, tags, rules, sizes, priceConfig, prices } = library;
 
 const isNumber = (v) => typeof v === 'number' && Number.isFinite(v);
 const unique = (list) => new Set(list).size === list.length;
@@ -97,7 +99,41 @@ test('every metal can be weighed, priced and shown', () => {
   for (const metal of golds) assert.equal(karatsOf(metal.family), karatsOf(golds[0].family), metal.family);
 });
 
-test('every finish has a roughness', () => {
+test('every choice of a detail can be stored', () => {
+  assert.deepEqual(Object.keys(details), PLACES);
+  for (const place of PLACES) {
+    const ids = details[place].map((choice) => choice.id);
+    assert.ok(unique(ids), `${place}: an id occurs twice`);
+    for (const id of ids) assert.match(id, /^[a-z0-9]+(-[a-z0-9]+)*$/, `${place}: ${id}`);
+    assert.equal(ids[0], PLAIN[place], `${place}: the first card is the plain one`);
+    assert.deepEqual(Object.keys(details[place][0]), ['id'], `${place}: the plain one has nothing to set`);
+    for (const choice of details[place]) {
+      for (const key of settingsOf(choice)) {
+        const [name, setting] = [`${place}.${choice.id}.${key}`, choice[key]];
+        if (setting.options) {
+          assert.ok(unique(setting.options) && setting.options.includes(setting.start), name);
+          for (const id of setting.options) assert.match(id, /^[a-z0-9]+(-[a-z0-9]+)*$/, name);
+          continue;
+        }
+        const { min, max, step, start, marks } = setting;
+        assert.ok(0 < step && 0 < min && min < max, `${name}: a range`);
+        for (const value of [min, start, max]) assert.ok(onStep(value, step), `${name}: ${value} is off its step`);
+        assert.ok(min <= start && start <= max, `${name}: the start value lies in the range`);
+        // The marks a slider catches at (D114), from small to large.
+        assert.ok(unique(marks.map((mark) => mark.id)) && marks.length > 0, name);
+        marks.forEach(({ id, value }, k) => {
+          assert.match(id, /^[a-z0-9]+(-[a-z0-9]+)*$/, name);
+          assert.ok(min <= value && value <= max && onStep(value, step), `${name}: the mark ${id}`);
+          assert.ok(k === 0 || marks[k - 1].value < value, `${name}: the marks rise`);
+        });
+      }
+    }
+  }
+});
+
+test('every surface has a roughness', () => {
+  // The picture needs one for every design that can be opened, and a link can hold any of them.
+  assert.deepEqual(finishes.map(({ id }) => id), details.surface.map(({ id }) => id));
   for (const finish of finishes) assert.ok(finish.roughness >= 0 && finish.roughness <= 1, finish.id);
 });
 
@@ -106,13 +142,16 @@ test('every starting design can be made', () => {
   for (const design of designs.designs) {
     assert.ok(profiles.some((profile) => profile.id === design.profile), `${design.id}: shape`);
     assert.ok(metals.some((metal) => metal.id === design.metal), `${design.id}: metal`);
-    assert.ok(finishes.some((finish) => finish.id === design.finish), `${design.id}: finish`);
     for (const width of [design.width, design.own?.width].filter((v) => v !== undefined)) {
       assert.ok(width >= rules.width.min && width <= rules.width.max && onStep(width, rules.width.step), `${design.id}: width`);
     }
     assert.ok(design.thickness >= rules.thickness.min && design.thickness <= rules.thickness.max
       && onStep(design.thickness, rules.thickness.step), `${design.id}: thickness`);
-    for (const key of Object.keys(design.own ?? {})) assert.ok(['profile', 'width', 'thickness', 'metal', 'finish'].includes(key), `${design.id}: own ${key}`);
+    for (const key of Object.keys(design)) assert.ok(['id', 'tags', 'profile', 'width', 'thickness', 'metal', ...PLACES, 'own'].includes(key), `${design.id}: ${key}`);
+    for (const key of Object.keys(design.own ?? {})) assert.ok(['profile', 'width', 'thickness', 'metal', ...PLACES].includes(key), `${design.id}: own ${key}`);
+    // Started from, it is a design in normal form: nothing of it has to be moved or left out.
+    const started = applyOperation(firstDesign(library), 'startFrom', { design: design.id }, library);
+    assert.deepEqual([started.notes, normaliseDesign(started.design, library).notes], [[], []], design.id);
   }
 });
 
@@ -138,6 +177,36 @@ test('the rules are in order', () => {
   for (const row of rules.value.rounding) assert.ok(row.to > 0);
 });
 
+test('what fits is in order', () => {
+  const { fits, side } = rules;
+  for (const place of PLACES) {
+    // A limit belongs to a choice, and every choice with a shape of its own has limits (section 25).
+    const shaped = details[place].filter((choice) => (place === 'surface' ? choice.shaped : choice.id !== PLAIN[place])).map(({ id }) => id);
+    assert.deepEqual(Object.keys(fits[place]), shaped, place);
+    for (const [id, limits] of Object.entries(fits[place])) {
+      for (const key of ['width', 'thickness']) {
+        if (limits[key] === undefined) continue;
+        assert.ok(limits[key] >= rules[key].min && limits[key] <= rules[key].max && onStep(limits[key], rules[key].step), `${place}.${id}.${key}`);
+      }
+    }
+  }
+  // Every shape keeps the least side on every band: under the highest inside curve something is left for the outside.
+  for (const { id, inside } of profiles) assert.ok(rules.thickness.min * (1 - (inside?.max ?? 0)) > side.least, id);
+  // Section 28: "0.25 mm of side always stays under them", under a step at its full depth and under a bevel at any.
+  const [bevel, step] = ['bevel', 'step'].map((id) => ({ ...fits.edges[id], depth: findDetail(library, 'edges', id).depth }));
+  assert.ok(bevel.side > side.least && bevel.depth > 0 && step.side - step.depth >= side.least - 1e-9);
+  for (const id of ['groove', 'grooves']) {
+    const { depth } = findDetail(library, 'middle', id);
+    assert.ok(0 < depth.min && depth.min <= depth.max, id);
+  }
+  const [left, right] = findDetail(library, 'middle', 'grooves').places;
+  assert.ok(left < right && Math.abs(left + right - 1) < 1e-9, 'the two grooves mirror each other');
+  for (const place of ['edges', 'middle']) {
+    const { floor, rim } = findDetail(library, place, 'beads').channel;
+    assert.ok(0.5 <= floor && floor < rim, `${place}: the channel holds the beads, and rises beside them`);
+  }
+});
+
 test('the size systems are in order', () => {
   const { diameter } = sizes;
   assert.ok(diameter.min < diameter.max && onStep(diameter.grid, diameter.step));
@@ -149,6 +218,25 @@ test('the size systems are in order', () => {
   assert.ok(ids.includes(sizes.defaultSystem));
   for (const [language, system] of Object.entries(sizes.systemByLanguage)) assert.ok(ids.includes(system), language);
   for (const system of sizes.systems) assert.ok(['diameter', 'circumference', 'scale', 'letters'].includes(system.kind), system.id);
+});
+
+test('the test rings can be made', () => {
+  const { sets, thickness, around, check, tab, digits, overlap, perRow } = sizes.testRings;
+  const { min, max, step } = sizes.diameter;
+  assert.deepEqual(sets.map(({ id }) => id), ['fine', 'wide'], 'the two sets the screen has words for');
+  for (const set of sets) {
+    assert.ok(Number.isInteger(set.rings) && set.rings % 2 === 1, `${set.id}: one ring is in the middle`);
+    assert.ok(onStep(set.step, step) && onStep(set.nearest, step), `${set.id}: every size can be stored`);
+    assert.ok((set.rings - 1) * set.step <= max - min, `${set.id} fits in the range of sizes`);
+  }
+  assert.ok(Number.isInteger(around) && around >= 3 && Number.isInteger(perRow) && perRow >= 1);
+  assert.ok(check.diameter > 0 && check.width > 0 && /^[0-9 .ct]+$/.test(check.mark), 'the characters that have strokes');
+  // What overlaps does so by enough: the digits in the tab, the strokes in each other, the tab in the ring.
+  assert.ok(digits.below >= overlap && digits.below < tab.thickness);
+  assert.ok(digits.stroke / 2 >= overlap && tab.reach >= overlap && tab.reach < thickness);
+  assert.ok(tab.depth - tab.reach > digits.height, 'the digits stand on the tab, outside the ring');
+  // Between the strokes of a digit stays more open than half a stroke, or it prints as a blot.
+  assert.ok(digits.width > 2.5 * digits.stroke && (digits.height - 3 * digits.stroke) / 2 > 0.5 * digits.stroke);
 });
 
 test('margin, VAT and the bundled prices are numbers that make sense', () => {
@@ -184,6 +272,53 @@ test('the standard shape: its standard proportions, and 0 for a value the shape 
   assert.deepEqual(standardProfile(library, 'd-shape'), { type: 'd-shape', dome: 0.55, inside: 0, edge: 0.45 });
   assert.deepEqual(Object.keys(standardProfile(library, 'flat')), ['type', 'dome', 'inside', 'edge']);
   assert.equal(standardProfile(library, 'nothing-of-the-kind'), undefined);
+});
+
+test('a finder of the details gives the choice of that place, or nothing', () => {
+  assert.equal(findDetail(library, 'edges', 'bevel'), details.edges[2]);
+  assert.equal(findDetail(library, 'surface', 'ice-matte').id, 'ice-matte');
+  // A choice belongs to its place: there are beads on the edges and in the middle, and no groove on an edge.
+  assert.notEqual(findDetail(library, 'edges', 'beads'), findDetail(library, 'middle', 'beads'));
+  assert.equal(findDetail(library, 'edges', 'groove'), undefined);
+  assert.equal(findDetail(library, 'middle', 'polished'), undefined);
+  for (const place of PLACES) {
+    for (const id of ['nothing-of-the-kind', '', undefined, null, 7, ['matte'], 'constructor', '__proto__']) {
+      assert.equal(findDetail(library, place, id), undefined, `${place}: ${JSON.stringify(id)}`);
+    }
+  }
+});
+
+test('the settings of a choice, in the order the document writes them', () => {
+  // Section 32: "The keys come in the order shown".
+  const table = Object.fromEntries(PLACES.map((place) => [place, Object.fromEntries(details[place].map((choice) => [choice.id, settingsOf(choice)]))]));
+  assert.deepEqual(table, {
+    edges: { none: [], beads: ['size'], bevel: ['width'], step: ['width'] },
+    middle: { none: [], groove: ['width', 'place'], grooves: ['width'], beads: ['size'] },
+    surface: {
+      polished: [], matte: ['where'], brushed: ['direction', 'where'], 'ice-matte': ['where'],
+      sandblasted: ['where'], hammered: ['size', 'where'], sparkle: ['where'],
+    },
+  });
+  // Whatever else a choice holds, such as a depth, is no setting.
+  assert.deepEqual(settingsOf({ id: 'x', where: {}, depth: 0.6, size: {} }), ['size', 'where']);
+  assert.deepEqual(SETTINGS, ['size', 'width', 'place', 'direction', 'where']);
+});
+
+test('a choice at its start values, as the document stores it', () => {
+  // Section 32, the table of the fields: every value of it, letter for letter.
+  const texts = Object.fromEntries(PLACES.map((place) => [place, details[place].map(({ id }) => JSON.stringify(standardDetail(library, place, id)))]));
+  assert.deepEqual(texts, {
+    edges: ['{"type":"none"}', '{"type":"beads","size":0.5}', '{"type":"bevel","width":0.8}', '{"type":"step","width":0.8}'],
+    middle: ['{"type":"none"}', '{"type":"groove","width":0.5,"place":0.5}', '{"type":"grooves","width":0.5}', '{"type":"beads","size":0.5}'],
+    surface: [
+      '{"type":"polished"}', '{"type":"matte","where":"between"}', '{"type":"brushed","direction":"along","where":"between"}',
+      '{"type":"ice-matte","where":"between"}', '{"type":"sandblasted","where":"between"}',
+      '{"type":"hammered","size":1.25,"where":"between"}', '{"type":"sparkle","where":"between"}',
+    ],
+  });
+  assert.equal(standardDetail(library, 'edges', 'nothing-of-the-kind'), undefined);
+  // Every call makes a new one, so nobody can change the start values by accident.
+  assert.notEqual(standardDetail(library, 'edges', 'beads'), standardDetail(library, 'edges', 'beads'));
 });
 
 test('the range of a fine-tuning value: the slider\'s, and 0 to 0 for a value the shape does not use', () => {
@@ -222,16 +357,18 @@ test('section 3.3: the thickness formulas', () => {
 });
 
 test('section 3.1: the six starting designs', () => {
-  const row = ({ profile, width, thickness, metal, finish, tags: t, own }) => [profile, width, thickness, metal, finish, t, own];
+  // Every one of them is polished, without lines: nothing is written down for the three places (section 32).
+  for (const design of designs.designs) for (const place of [...PLACES, 'finish']) assert.equal(design[place], undefined, `${design.id}: ${place}`);
+  const row = ({ profile, width, thickness, metal, tags: t, own }) => [profile, width, thickness, metal, t, own];
   const table = Object.fromEntries(designs.designs.map((design) => [design.id, row(design)]));
   assert.deepEqual(Object.keys(table), ['classic', 'slim', 'flat', 'soft', 'bold', 'ridge']);
   assert.equal(designs.default, 'classic');
-  assert.deepEqual(table.classic, ['court', 4, 1.7, 'gold-yellow-14k', 'polished', ['classic', 'comfortable'], undefined]);
-  assert.deepEqual(table.slim, ['court', 2.5, 1.5, 'gold-rose-14k', 'polished', ['minimal', 'classic', 'slim'], undefined]);
-  assert.deepEqual(table.flat, ['flat', 5, 1.6, 'platinum-950', 'polished', ['modern', 'minimal', 'comfortable'], undefined]);
-  assert.deepEqual(table.soft, ['d-shape', 3, 1.7, 'gold-yellow-14k', 'polished', ['classic', 'vintage', 'comfortable'], { width: 5 }]);
-  assert.deepEqual(table.bold, ['half-round', 6, 2.3, 'gold-yellow-14k', 'polished', ['vintage', 'substantial'], undefined]);
-  assert.deepEqual(table.ridge, ['knife-edge', 4, 2, 'gold-white-14k', 'polished', ['modern', 'substantial'], undefined]);
+  assert.deepEqual(table.classic, ['court', 4, 1.7, 'gold-yellow-14k', ['classic', 'comfortable'], undefined]);
+  assert.deepEqual(table.slim, ['court', 2.5, 1.5, 'gold-rose-14k', ['minimal', 'classic', 'slim'], undefined]);
+  assert.deepEqual(table.flat, ['flat', 5, 1.6, 'platinum-950', ['modern', 'minimal', 'comfortable'], undefined]);
+  assert.deepEqual(table.soft, ['d-shape', 3, 1.7, 'gold-yellow-14k', ['classic', 'vintage', 'comfortable'], { width: 5 }]);
+  assert.deepEqual(table.bold, ['half-round', 6, 2.3, 'gold-yellow-14k', ['vintage', 'substantial'], undefined]);
+  assert.deepEqual(table.ridge, ['knife-edge', 4, 2, 'gold-white-14k', ['modern', 'substantial'], undefined]);
 });
 
 test('section 13: the chips, in order', () => {
@@ -262,8 +399,67 @@ test('sections 9, 14 and 19: the eight metals', () => {
   ]);
 });
 
-test('section 9: polished and matte', () => {
-  assert.deepEqual(finishes, [{ id: 'polished', roughness: 0.07 }, { id: 'matte', roughness: 0.34 }]);
+test('section 27: the choices for the edges and the middle, with their sliders and marks', () => {
+  // The rows of the table: slider, marks, start. The step of a slider is 0.05 mm, of the place 0.01 (D114).
+  const row = (setting) => [setting.min, setting.max, setting.step, Object.fromEntries(setting.marks.map(({ id, value }) => [id, value])), setting.start];
+  const beads = [0.4, 0.6, 0.05, { small: 0.4, medium: 0.5, large: 0.6 }, 0.5];
+  const cut = [0.5, 1.1, 0.05, { small: 0.5, medium: 0.8, large: 1.1 }, 0.8];
+  const groove = [0.3, 1.2, 0.05, { fine: 0.5, medium: 0.8, wide: 1.2 }, 0.5];
+  assert.deepEqual(details.edges.map(({ id }) => id), ['none', 'beads', 'bevel', 'step']);
+  assert.deepEqual(row(findDetail(library, 'edges', 'beads').size), beads);
+  assert.deepEqual(row(findDetail(library, 'edges', 'bevel').width), cut);
+  assert.deepEqual(row(findDetail(library, 'edges', 'step').width), cut);
+  assert.deepEqual(details.middle.map(({ id }) => id), ['none', 'groove', 'grooves', 'beads']);
+  assert.deepEqual(row(findDetail(library, 'middle', 'groove').width), groove);
+  // Section 32: "one third is 0.33 and two thirds 0.67".
+  assert.deepEqual(row(findDetail(library, 'middle', 'groove').place), [0.25, 0.75, 0.01, { 'one-third': 0.33, middle: 0.5, 'two-thirds': 0.67 }, 0.5]);
+  assert.deepEqual(row(findDetail(library, 'middle', 'grooves').width), groove);
+  assert.deepEqual(row(findDetail(library, 'middle', 'beads').size), beads);
+});
+
+test('section 27: the seven surfaces and what can be set on them', () => {
+  assert.deepEqual(details.surface.map(({ id }) => id), ['polished', 'matte', 'brushed', 'ice-matte', 'sandblasted', 'hammered', 'sparkle']);
+  // "direction: along · across · slanted; starts on along"
+  assert.deepEqual(findDetail(library, 'surface', 'brushed').direction, { options: ['along', 'across', 'slanted'], start: 'along' });
+  // "size of the marks 1.00–1.60 mm: small 1.0 · medium 1.25 · large 1.6; starts on medium"
+  assert.deepEqual(findDetail(library, 'surface', 'hammered').size, {
+    min: 1, max: 1.6, step: 0.05, start: 1.25, marks: [{ id: 'small', value: 1 }, { id: 'medium', value: 1.25 }, { id: 'large', value: 1.6 }],
+  });
+  // "A switch [Between the edges | All of the outside]", on every surface but polished.
+  for (const { id, where } of details.surface.slice(1)) assert.deepEqual(where, { options: ['between', 'all'], start: 'between' }, id);
+});
+
+test('section 28: the limits of what fits', () => {
+  assert.deepEqual(rules.side, { least: 0.25 }); // "every shape: at least 0.25 mm of side between the two curves"
+  const edge = (width) => ({ width, side: 0.6 });
+  const line = (width) => ({ width, ridge: false }); // "not on Ridge"
+  assert.deepEqual(rules.fits, {
+    beside: 0.3, under: 0.8,
+    edges: { beads: edge(3), bevel: edge(2.5), step: edge(2.5) },
+    middle: { groove: line(2.5), grooves: line(4), beads: line(4) },
+    surface: { hammered: { thickness: 1.5 }, sparkle: { thickness: 1.5 } },
+  });
+});
+
+test('sections 27 and 33: how deep the details are cut, and where beads and two grooves lie', () => {
+  const figure = (place, id, key) => findDetail(library, place, id)[key];
+  assert.deepEqual([figure('edges', 'bevel', 'depth'), figure('edges', 'step', 'depth')], [0.6, 0.35]);
+  // "as deep as it is wide, at least 0.3 and at most 0.5", "the same groove twice, at 0.22 and 0.78 of the free outside"
+  for (const id of ['groove', 'grooves']) assert.deepEqual(figure('middle', id, 'depth'), { min: 0.3, max: 0.5 }, id);
+  assert.deepEqual(figure('middle', 'grooves', 'places'), [0.22, 0.78]);
+  // "The row lies 0.17 mm + s/2 from the side"; the channel lies at −s/2 "out to 0.55 s", and "rises smoothly to 0 at 0.95 s"
+  assert.equal(figure('edges', 'beads', 'inset'), 0.17);
+  for (const place of ['edges', 'middle']) assert.deepEqual(figure(place, 'beads', 'channel'), { floor: 0.55, rim: 0.95 }, place);
+  // Section 25: "A shaped detail has a shape of its own in the metal: … hammered and sparkle."
+  assert.deepEqual(details.surface.filter(({ shaped }) => shaped).map(({ id }) => id), ['hammered', 'sparkle']);
+});
+
+test('section 34: the roughness of the seven surfaces', () => {
+  // Polished and matte as section 9 had them.
+  assert.deepEqual(finishes, [
+    { id: 'polished', roughness: 0.07 }, { id: 'matte', roughness: 0.34 }, { id: 'brushed', roughness: 0.3 }, { id: 'ice-matte', roughness: 0.2 },
+    { id: 'sandblasted', roughness: 0.46 }, { id: 'hammered', roughness: 0.07 }, { id: 'sparkle', roughness: 0.07 },
+  ]);
 });
 
 test('sections 3.3, 3.5, 5, 7 and 15: limits, bands, thresholds and rounding', () => {
@@ -298,7 +494,7 @@ test('section 5: sizes', () => {
   assert.deepEqual(sizes.diameter, { min: 14, max: 24, step: 0.01, grid: 0.25 });
   assert.deepEqual(sizes.average, [17.5, 20]);
   // The ways of "Find my size", in the order of the list.
-  assert.deepEqual(sizes.methods, ['known', 'screen', 'ruler', 'print', 'average']);
+  assert.deepEqual(sizes.methods, ['known', 'screen', 'ruler', 'print', 'testring', 'average']); // the test rings stand after the sheet (section 31)
   assert.deepEqual(sizes.systems.map((s) => s.id), ['nl', 'eu', 'us', 'uk']);
   const us = sizes.systems[2];
   assert.deepEqual([us.inch, us.zero, us.perSize, us.step], [25.4, 0.458, 0.032, 0.25]);
@@ -318,6 +514,17 @@ test('sections 5 and 6: the numbers of the ways of measuring', () => {
   // The screen set-up starts from a guess inside the range its slider has.
   const { least, most, start } = sizes.screen;
   for (const layout of ['phone', 'laptop']) assert.ok(least < start[layout] && start[layout] < most, layout);
+});
+
+test('sections 31 and 33: the numbers of the test rings', () => {
+  const { sets, thickness, around, check, tab, digits, overlap, perRow, apart } = sizes.testRings;
+  assert.deepEqual(sets.map(({ rings, step }) => [rings, step]), [[5, 0.25], [9, 0.5]]);
+  assert.equal(sets[0].nearest, sizes.diameter.step, 'the fine set goes round the size as it is');
+  assert.equal(sets[1].nearest, 0.5, 'the wide one round the nearest half millimetre');
+  assert.deepEqual({ thickness, around, overlap, perRow, apart }, { thickness: 2, around: 180, overlap: 0.3, perRow: 3, apart: 3 });
+  assert.deepEqual(check, { diameter: 20, width: 3, mark: '10 ct' });
+  assert.deepEqual(tab, { thickness: 1.5, depth: 8, reach: 1, wider: 3 });
+  assert.deepEqual([digits.height, digits.stroke, digits.above], [5, 0.9, 0.6]);
 });
 
 test('sections 7 and 19: margin 0, VAT 21 %', () => {

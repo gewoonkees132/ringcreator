@@ -4,6 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadLibrary, copyOf } from './helpers/library.js';
+import { standardProfile } from '../core/library.js';
 import {
   suggestThickness,
   recommendedThickness,
@@ -197,27 +198,61 @@ test('section 13: narrow and light is rare, only a Ridge of 2.3 to 2.9 mm', () =
   assert.equal(Math.max(...widths), 2.9);
 });
 
-test('tuningCap: the first step at which a curve is half as high as the band is wide', () => {
+/** A ring for tuningCap: a shape at its standard fine-tuning, but for what is given. */
+const band = (type, width, thickness, tuning = {}) => ({ profile: { ...standardProfile(library, type), ...tuning }, width, thickness });
+
+test('tuningCap: the first step at which a curve is half as high as the band is wide (D99)', () => {
   // Section 3.2: a High dome of 2.0 × 1.5 mm: 1.0 / 1.5 = 0.667, so 0.67; that lies under the lowest value, 0.75.
-  assert.equal(tuningCap('half-round', 'dome', 2, 1.5, library), 0.67);
+  assert.deepEqual(tuningCap(band('half-round', 2, 1.5), 'dome', library), { value: 0.67, why: 'narrow' });
   // Court of 1.5 × 3.0 mm: 0.75 / 3.0 = 0.25 exactly, for the dome and for the inside curve.
-  assert.equal(tuningCap('court', 'dome', 1.5, 3, library), 0.25);
-  assert.equal(tuningCap('court', 'inside', 1.5, 3, library), 0.25);
+  assert.deepEqual(tuningCap(band('court', 1.5, 3), 'dome', library), { value: 0.25, why: 'narrow' });
+  assert.deepEqual(tuningCap(band('court', 1.5, 3), 'inside', library), { value: 0.25, why: 'narrow' });
   // Court of 1.6 × 2.9 mm: 0.8 / 2.9 = 0.2759, so 0.28.
-  assert.equal(tuningCap('court', 'dome', 1.6, 2.9, library), 0.28);
+  assert.deepEqual(tuningCap(band('court', 1.6, 2.9), 'dome', library), { value: 0.28, why: 'narrow' });
+});
+
+test('tuningCap: the first step at which a dome leaves 0.25 mm of side (D112)', () => {
+  // High dome of 5.0 × 1.5 mm: (1.5 − 0.25) / 1.5 = 0.8333, so 0.84.
+  assert.deepEqual(tuningCap(band('half-round', 5, 1.5), 'dome', library), { value: 0.84, why: 'thin' });
+  // Of 6.0 × 2.2 mm: 1.95 / 2.2 = 0.8864, so 0.89, one step under the end of the slider.
+  assert.deepEqual(tuningCap(band('half-round', 6, 2.2), 'dome', library), { value: 0.89, why: 'thin' });
+  // The inside curve takes its share. Court of 4.0 × 1.7 mm with the inside at 0.35:
+  // (1.7 − 0.595 − 0.25) / 1.7 = 0.5029, so 0.51.
+  assert.deepEqual(tuningCap(band('court', 4, 1.7, { inside: 0.35 }), 'dome', library), { value: 0.51, why: 'thin' });
+  // Of 4.0 × 1.0 mm: 1 − 0.35 − 0.25 = 0.40 exactly, a step of the slider itself.
+  assert.deepEqual(tuningCap(band('court', 4, 1, { inside: 0.35 }), 'dome', library), { value: 0.4, why: 'thin' });
+  // An inside curve that is held at half the width takes no more than that. Court of 1.5 × 3.0 mm in a
+  // library with 1.6 mm of side: (3.0 − 0.75 − 1.6) / 3.0 = 0.2167, so 0.22.
+  const tuned = copyOf(library);
+  tuned.rules.side.least = 1.6;
+  assert.deepEqual(tuningCap(band('court', 1.5, 3, { inside: 0.35 }), 'dome', tuned), { value: 0.22, why: 'thin' });
+  // The ridge has this cap and not the other. Ridge of 4.0 × 0.8 mm: (0.8 − 0.112 − 0.25) / 0.8 = 0.5475, so 0.55.
+  assert.deepEqual(tuningCap(band('knife-edge', 4, 0.8), 'dome', library), { value: 0.55, why: 'thin' });
+});
+
+test('tuningCap: of the two the lower one says why', () => {
+  // High dome of 3.0 × 1.7 mm: 1.45 / 1.7 = 0.853 for the side is under 1.5 / 1.7 = 0.882 for the width.
+  assert.deepEqual(tuningCap(band('half-round', 3, 1.7), 'dome', library), { value: 0.86, why: 'thin' });
+  // Of 2.8 × 1.7 mm it is the width: 1.4 / 1.7 = 0.824.
+  assert.deepEqual(tuningCap(band('half-round', 2.8, 1.7), 'dome', library), { value: 0.83, why: 'narrow' });
+  // Of 3.5 × 2.0 mm both are 1.75 / 2.0 = 0.875: it is called narrow.
+  assert.deepEqual(tuningCap(band('half-round', 3.5, 2), 'dome', library), { value: 0.88, why: 'narrow' });
 });
 
 test('tuningCap: null where the whole slider can be used', () => {
-  // Court of 4.0 × 1.7 mm: 2.0 / 1.7 is over 1, and the slider ends at 0.55.
-  assert.equal(tuningCap('court', 'dome', 4, 1.7, library), null);
-  // The ridge has no cap; its inside curve has, but 0.25 lies above its highest value, 0.20.
-  assert.equal(tuningCap('knife-edge', 'dome', 1.5, 3, library), null);
-  assert.equal(tuningCap('knife-edge', 'inside', 1.5, 3, library), null);
-  // Half-round of 2.7 × 1.5 mm: 1.35 / 1.5 = 0.90, the highest value itself.
-  assert.equal(tuningCap('half-round', 'dome', 2.7, 1.5, library), null);
+  // Court of 4.0 × 1.7 mm: 2.0 / 1.7 is over 1 and (1.7 − 0.374 − 0.25) / 1.7 = 0.63; the slider ends at 0.55.
+  assert.equal(tuningCap(band('court', 4, 1.7), 'dome', library), null);
+  // The ridge is not held at half the width, and (3.0 − 0.42 − 0.25) / 3.0 = 0.78 is over its 0.70;
+  // its inside curve is held there, but 0.25 lies above its highest value, 0.20.
+  assert.equal(tuningCap(band('knife-edge', 1.5, 3), 'dome', library), null);
+  assert.equal(tuningCap(band('knife-edge', 1.5, 3), 'inside', library), null);
+  // Half-round of 4.6 × 2.5 mm: 2.25 / 2.5 = 0.90 for the side, the highest value itself. And Bold,
+  // 6.0 × 2.3 mm, first reaches its 2.05 mm at the last step: 2.05 / 2.3 = 0.891.
+  assert.equal(tuningCap(band('half-round', 4.6, 2.5), 'dome', library), null);
+  assert.equal(tuningCap(band('half-round', 6, 2.3), 'dome', library), null);
   // Edges is no curve, and a value the shape does not use has no slider.
-  assert.equal(tuningCap('court', 'edge', 1.5, 3, library), null);
-  assert.equal(tuningCap('flat', 'dome', 1.5, 3, library), null);
+  assert.equal(tuningCap(band('court', 1.5, 3), 'edge', library), null);
+  assert.equal(tuningCap(band('flat', 1.5, 3), 'dome', library), null);
 });
 
 test('sameLookOffer: the examples of section 3.5', () => {

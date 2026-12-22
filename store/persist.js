@@ -9,6 +9,7 @@
 import { isCorrected, readDesign, writeDesign } from '../core/design.js';
 import { changeOf } from '../core/diff.js';
 import { undoLine, redoLine } from '../core/describe.js';
+import { upgradeStep } from '../core/migrate.js';
 import { OPERATIONS } from '../core/ops.js';
 import { cleanPrices } from '../core/price.js';
 import { cleanInterface, firstInterface } from './interface.js';
@@ -24,7 +25,10 @@ const ENVELOPE_VERSION = 1;
 const KNOWN_OPERATIONS = [...OPERATIONS.map((entry) => entry.name), 'open'];
 const IMAGE_START = ['data:image/webp;base64,', 'data:image/png;base64,'];
 
-/** Words for the undo and redo lines that say nothing: enough to see whether a line can be made. */
+/**
+ * Words for the undo and redo lines that say nothing: enough to see whether a line can be made.
+ * They answer to every key, so it is the lines that refuse a ring or a property that is not there.
+ */
 const NO_WORDS = new Proxy({}, { get: () => 'x' });
 
 const isObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -44,8 +48,9 @@ function walkable(step, before, after, library) {
 }
 
 /**
- * The saved history, cleaned: the present design through the cleaner, and the history cut
- * off on each side at the first snapshot or step that cannot be used.
+ * The saved history, cleaned: every design through the cleaner and every step upgraded with
+ * them (section 32), and the history cut off on each side of the present design at the first
+ * snapshot or step that cannot be used.
  * @returns {{saved: import('./history.js').History, corrected: boolean} | null} null when the
  *   present design cannot be read, or the envelope is damaged or newer
  */
@@ -57,18 +62,20 @@ function readHistory(raw, library) {
     return null;
   }
   if (!isObject(parsed) || parsed.version !== ENVELOPE_VERSION) return null;
-  const { texts, steps, at } = parsed;
-  if (!Array.isArray(texts) || !Array.isArray(steps) || !Number.isInteger(at) || at < 0 || at >= texts.length) return null;
+  const { texts, at } = parsed;
+  if (!Array.isArray(texts) || !Array.isArray(parsed.steps) || !Number.isInteger(at) || at < 0 || at >= texts.length) return null;
 
+  const steps = parsed.steps.map(upgradeStep);
   const results = texts.map((text) => readDesign(text, library));
   if (results[at].status !== 'ok') return null;
   const designs = results.map((result) => (result.status === 'ok' ? result.design : null));
-  const usable = (index) => designs[index] !== null && walkable(steps[index], designs[index], designs[index + 1], library);
+  /** Whether a step can stay: the designs on both sides of it can be read, and it can be walked. */
+  const usable = (index) => Boolean(designs[index] && designs[index + 1]) && walkable(steps[index], designs[index], designs[index + 1], library);
 
   let low = at;
-  while (low > 0 && designs[low - 1] !== null && walkable(steps[low - 1], designs[low - 1], designs[low], library)) low -= 1;
+  while (low > 0 && usable(low - 1)) low -= 1;
   let high = at;
-  while (high < steps.length && high + 1 < texts.length && usable(high)) high += 1;
+  while (usable(high)) high += 1;
 
   return {
     saved: {

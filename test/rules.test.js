@@ -36,6 +36,33 @@ test('warning: a thickness under 1.5 mm, in every metal (D56)', () => {
   }
 });
 
+test('warning: a detail that is left off, with the ring, the place and the reason (section 32)', () => {
+  const leftOff = (design, lib = library) => at(checkDesign(design, lib), 'warning').filter(({ code }) => code === 'left-off');
+  // Beads need 3.0 mm; the thickness follows, so nothing else is wrong.
+  const narrow = after(pair(), ['setEdges', { edges: { type: 'beads', size: 0.5 } }], ['setWidth', { width: 2.9 }]);
+  assert.deepEqual(at(check(narrow), 'warning'), [
+    { level: 'warning', code: 'left-off', ring: 0, property: 'edges', reason: 'narrow' },
+    { level: 'warning', code: 'left-off', ring: 1, property: 'edges', reason: 'narrow' },
+  ]);
+  assert.deepEqual(leftOff(after(narrow, ['setWidth', { width: 3 }])), []);
+  // Only ring B has no room (section 28).
+  const other = after(narrow, ['setWidth', { width: 4 }], ['overrideRing', { ring: 1, property: 'width', value: 2.5 }]);
+  assert.deepEqual(leftOff(other).map(({ ring, property, reason }) => [ring, property, reason]), [[1, 'edges', 'narrow']]);
+  // In the order of the places, after what there is to say about the thickness. A court of 1.0 mm has 0.42 mm of side.
+  const thin = after(pair(), ['setRingCount', { count: 1 }], ['setThickness', { thickness: 1 }], ['setEdges', { edges: { type: 'bevel', width: 0.8 } }],
+    ['setMiddle', { middle: { type: 'groove', width: 0.5, place: 0.5 } }], ['setSurface', { surface: { type: 'hammered', size: 1.25, where: 'between' } }]);
+  assert.deepEqual(at(check(thin), 'warning').map(({ code, property, reason }) => [code, property, reason]), [
+    ['thin', 'thickness', undefined], ['left-off', 'edges', 'side'], ['left-off', 'middle', 'thin'], ['left-off', 'surface', 'thin'],
+  ]);
+  // What is built smaller than asked for is built: two grooves of 1.2 on 4.0 mm become 1.15 (0.22 × 4 = 0.88, less 0.3, twice).
+  const smaller = after(pair(), ['setMiddle', { middle: { type: 'grooves', width: 1.2 } }]);
+  assert.deepEqual(leftOff(smaller), []);
+  // The limit is the library's.
+  const tuned = copyOf(library);
+  tuned.rules.fits.middle.grooves.width = 4.5;
+  assert.deepEqual(leftOff(smaller, tuned).map(({ ring, reason }) => [ring, reason]), [[0, 'narrow'], [1, 'narrow']]);
+});
+
 test('a finding names the ring it is about', () => {
   // Ring B alone is thin, wide and silver.
   const design = after(pair(),

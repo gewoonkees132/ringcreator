@@ -2,17 +2,23 @@
 // of section 2, the starting designs of 3.1, Done of 3.6, the link dialog of section 8, the
 // screen-reader sentence of section 11, the sentence for the two numbers of 3.3). Every
 // expected value is a sentence copied from the document, in English and in Dutch.
+//
+// Edges, middle and surface (sections 26 and 35) come in the order in which a design holds
+// them. Until the panel of Details is built, the surface and the three together keep the word
+// a visitor knows: finish, afwerking.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { loadLibrary } from './helpers/library.js';
+import { randomSource } from './helpers/random.js';
 import { firstDesign } from '../core/design.js';
+import { ROW_ORDER, changeOf, compareDesigns } from '../core/diff.js';
 import { applyOperation } from '../core/ops.js';
-import { standardProfile } from '../core/library.js';
+import { PLACES, standardDetail, standardProfile } from '../core/library.js';
 import {
   fill, formatNumber, formatMm, formatShort, formatDiameter, formatRounding, formatGrams, formatEuro, formatDate,
-  ringName, metalName, railLines, designCardLine, designCardLines, doneLines, otherRingLine, readerSentence,
+  ringName, metalName, detailsName, railLines, designCardLine, designCardLines, doneLines, otherRingLine, readerSentence,
   linkCardLines, alsoLine, undoLine, redoLine, feelSentence, onlyLine, worthSentence, perGramLine,
 } from '../core/describe.js';
 
@@ -34,7 +40,7 @@ const everything = (() => {
   let design = own(pair, 'thickness', 2);
   design = own(design, 'profile', standardProfile(library, 'flat'));
   design = own(design, 'metal', 'platinum-950');
-  return own(design, 'finish', 'matte');
+  return own(design, 'surface', { type: 'matte', where: 'between' });
 })();
 // Ring B wider, flat and platinum, as in the screen-reader sentence and the link dialog.
 const flatPlatinum = own(own(pair, 'profile', standardProfile(library, 'flat')), 'metal', 'platinum-950');
@@ -117,6 +123,21 @@ test('a ring with a name: "Sam" on a label, "Sam\'s ring" in a sentence (section
   assert.equal(ringName(sam, 1, nl, 'label'), 'Ring B');
 });
 
+test('a ring that the design does not have has no name, whatever a list answers to it', () => {
+  // The steps of a saved history can ask for anything, and a list has a length, a prototype and
+  // a function under the name of everything it can do, each of which has a name of its own.
+  for (const design of [classic, single, named(classic, 1, 'Robin')]) {
+    for (const ring of ['length', '__proto__', 'constructor', 'map', 2, -1, 0.5, '', null, undefined]) {
+      for (const form of ['label', 'inline', 'start']) {
+        assert.throws(() => ringName(design, ring, en, form), { name: 'RangeError', message: /^There is no ring / }, String(ring));
+      }
+    }
+  }
+  assert.throws(() => ringName(single, 1, en, 'inline'), { name: 'RangeError', message: 'There is no ring 1 in this design' });
+  // So there is no line about such a ring either.
+  for (const line of [undoLine, redoLine]) assert.throws(() => line({ property: 'width', ring: 'constructor' }, classic, library, en), RangeError);
+});
+
 test('one ring without a name is "the ring" in a sentence', () => {
   assert.equal(ringName(single, 0, en, 'inline'), 'the ring');
   assert.equal(ringName(single, 0, nl, 'inline'), 'de ring');
@@ -165,7 +186,7 @@ test('Each ring on the rail: the sizes, then what differs', () => {
   const two = own(pair, 'metal', 'platinum-950');
   assert.equal(railLines(two, library, en).each, '17.5 and 20.0 mm · width and metal differ');
   assert.equal(railLines(two, library, nl).each, '17,5 en 20,0 mm · breedte en metaal verschillen');
-  const three = own(two, 'finish', 'matte');
+  const three = own(two, 'surface', { type: 'matte', where: 'between' });
   assert.equal(railLines(three, library, en).each, '17.5 and 20.0 mm · 3 things differ');
   assert.equal(railLines(three, library, nl).each, '17,5 en 20,0 mm · 3 dingen verschillen');
   assert.equal(railLines(single, library, en).each, '17.5 mm');
@@ -181,7 +202,8 @@ test('Shape, Width and Metal give ring A\'s value and add "B differs" where ring
   assert.equal(railLines(pair, library, nl).width, '4,0 × 1,7 mm · B wijkt af');
   // A thickness of its own counts on Width, a finish on Metal, a fine-tuning on Shape.
   assert.equal(railLines(own(classic, 'thickness', 2), library, en).width, '4.0 × 1.7 mm · B differs');
-  assert.equal(railLines(own(classic, 'finish', 'matte'), library, en).metal, 'Yellow gold, 14 karat · B differs');
+  assert.equal(railLines(own(classic, 'surface', { type: 'matte', where: 'between' }), library, en).metal, 'Yellow gold, 14 karat · B differs');
+  assert.equal(railLines(own(classic, 'edges', { type: 'bevel', width: 0.8 }), library, en).metal, 'Yellow gold, 14 karat · B differs');
   assert.equal(railLines(tunedB, library, en).shape, 'Rounded all round · B differs');
   assert.equal(railLines(tunedB, library, en).width, '4.0 × 1.7 mm');
 });
@@ -257,7 +279,7 @@ test('Done with a name for ring B: as section 13 writes the same line with a nam
 // ── Each ring: the other ring's value (sections 3.5 and 13) ─────────────────
 
 test('the other ring\'s value in an open row', () => {
-  const lines = (design, language) => ['width', 'thickness', 'profile', 'metal', 'finish']
+  const lines = (design, language) => ['width', 'thickness', 'profile', 'metal', 'details']
     .map((property) => otherRingLine(design, 0, property, library, language));
   assert.deepEqual(lines(everything, en), [
     'Ring A: 4.0 mm wide', 'Ring A: 1.7 mm thick', 'Ring A: Rounded all round',
@@ -282,6 +304,31 @@ test('a shape that differs in its fine-tuning only says so, not the name both ri
   assert.equal(otherRingLine(tunedB, 1, 'profile', library, nl), 'Ring B: vorm anders verfijnd');
 });
 
+test('what a ring has in the three places: edges, middle, surface, and polished only when nothing else is chosen (section 26)', () => {
+  const ring = (edges, middle, surface) => ({ edges: { type: edges }, middle: { type: middle }, surface: { type: surface } });
+  // Section 26: "it names the choices in the order edges, middle, surface ("Bevel, matte")".
+  assert.equal(detailsName(ring('bevel', 'none', 'matte'), en, true), 'Bevel, matte');
+  assert.equal(detailsName(ring('bevel', 'none', 'matte'), en), 'bevel, matte');
+  assert.equal(detailsName(ring('none', 'none', 'polished'), en, true), 'Polished');
+  assert.equal(detailsName(ring('step', 'none', 'polished'), en, true), 'Step');
+  assert.equal(detailsName(ring('beads', 'groove', 'sandblasted'), en, true), 'Beads, groove, sandblasted');
+  // The names of section 35. A capital is a name of its own: "IJsmat", not "Ijsmat".
+  assert.equal(detailsName(ring('none', 'none', 'ice-matte'), nl, true), 'IJsmat');
+  assert.equal(detailsName(ring('step', 'beads', 'ice-matte'), nl, true), 'Verlaagde rand, rij bolletjes, ijsmat');
+  assert.equal(detailsName(ring('none', 'grooves', 'hammered'), nl), 'twee groeven, hamerslag');
+});
+
+test('Done, the open row and the picture for screen readers name all that ring B has in the three places', () => {
+  let design = apply(pair, 'setEdges', { edges: { type: 'bevel', width: 0.8 } });
+  design = own(design, 'edges', { type: 'beads', size: 0.5 });
+  design = own(design, 'surface', { type: 'brushed', direction: 'along', where: 'between' });
+  assert.equal(doneLines(design, library, en)[1], 'Ring B: 5.0 mm wide · beads, brushed');
+  assert.equal(doneLines(design, library, nl)[1], 'Ring B: 5,0 mm breed · bolletjes, geborsteld');
+  assert.equal(otherRingLine(design, 0, 'details', library, en), 'Ring A: bevel');
+  assert.equal(otherRingLine(design, 1, 'details', library, nl), 'Ring B: bolletjes, geborsteld');
+  assert.equal(readerSentence(design, library, en), 'Two rings, rounded all round, 4 mm wide, yellow gold. Ring B: 5 mm wide, beads, brushed.');
+});
+
 // ── A shared control that changes ring A only (sections 3.5 and 13) ─────────
 
 const line = (design, property, control, language = en) => {
@@ -297,7 +344,7 @@ test('ring B has its own value: the line says it, and which ring the control cha
   assert.equal(line(everything, 'profile', 'sliders'), 'Ring B has its own shape: Flat. These sliders change ring A. Make them the same');
   assert.equal(line(tunedB, 'profile', 'cards'), 'Ring B has its own fine-tuning of this shape. These cards change ring A. Make them the same');
   assert.equal(line(everything, 'metal', 'rows'), 'Ring B has its own metal: platinum. These rows change ring A. Make them the same');
-  assert.equal(line(everything, 'finish', 'switch', nl), 'Ring B heeft een eigen afwerking: mat. Deze schakelaar verandert ring A. Maak ze gelijk');
+  assert.equal(line(everything, 'surface', 'switch', nl), 'Ring B heeft een eigen afwerking: mat. Deze schakelaar verandert ring A. Maak ze gelijk');
   assert.equal(onlyLine(everything, 'width', 'slider', library, en).differs, true);
 });
 
@@ -310,7 +357,9 @@ test('ring A has come to ring B\'s value: the control still changes ring A only'
   assert.equal(line(classic, 'thickness', 'slider'), 'Both rings are 1.7 mm thick now. This slider still changes ring A only. Change both');
   assert.equal(line(classic, 'profile', 'cards'), 'Both rings have the same shape now. These cards still change ring A only. Change both');
   assert.equal(line(classic, 'metal', 'rows'), 'Both rings are the same metal now. These rows still change ring A only. Change both');
-  assert.equal(line(classic, 'finish', 'switch'), 'Both rings have the same finish now. This switch still changes ring A only. Change both');
+  assert.equal(line(classic, 'surface', 'switch'), 'Both rings have the same finish now. This switch still changes ring A only. Change both');
+  // "D102 holds for each place by itself" (section 29): own edges are no own surface.
+  assert.equal(onlyLine(own(classic, 'edges', { type: 'bevel', width: 0.8 }), 'surface', 'switch', library, en).differs, false);
 });
 
 test('with names: "Robin\'s ring has its own width: 5.0 mm. This slider changes Sam\'s ring."', () => {
@@ -354,10 +403,10 @@ test('the three lines of a card, with two values where the rings differ', () => 
 });
 
 test('the fourth line: whatever else differs', () => {
-  const all = ['thickness', 'tuning', 'finish', 'sizes', 'names', 'count'];
+  const all = ['thickness', 'tuning', 'details', 'sizes', 'names', 'count'];
   assert.equal(alsoLine(all, en), 'also different: thickness, fine-tuning, finish, sizes, names, number of rings');
   assert.equal(alsoLine(all, nl), 'ook anders: dikte, verfijning, afwerking, maten, namen, aantal ringen');
-  assert.equal(alsoLine(['finish', 'sizes'], en), 'also different: finish, sizes');
+  assert.equal(alsoLine(['details', 'sizes'], en), 'also different: finish, sizes');
 });
 
 // ── Undo and redo (sections 8 and 13) ───────────────────────────────────────
@@ -371,9 +420,19 @@ test('undo names the property, the ring when it was one ring\'s, and the value i
   assert.equal(undoLine({ property: 'width', ring: null }, pair, library, en), 'Undone: width back to 4.0 mm');
   assert.equal(undoLine({ property: 'thickness', ring: null }, classic, library, en), 'Undone: thickness back to 1.7 mm');
   assert.equal(undoLine({ property: 'metal', ring: null }, classic, library, en), 'Undone: metal back to yellow gold, 14 karat');
-  assert.equal(undoLine({ property: 'finish', ring: 1 }, everything, library, en), 'Undone: finish of ring B back to matte');
+  assert.equal(undoLine({ property: 'surface', ring: 1 }, everything, library, en), 'Undone: finish of ring B back to matte');
   assert.equal(undoLine({ property: 'profile', ring: 1 }, everything, library, en), 'Undone: shape of ring B back to Flat');
   assert.equal(undoLine({ property: 'size', ring: 1 }, classic, library, en), 'Undone: size of ring B back to 20.0 mm');
+});
+
+test('undo and redo of the edges, the middle and the three together', () => {
+  const edged = apply(classic, 'setEdges', { edges: { type: 'bevel', width: 0.8 } });
+  assert.equal(undoLine({ property: 'edges', ring: null }, edged, library, en), 'Undone: edges back to bevel');
+  assert.equal(undoLine({ property: 'middle', ring: 1 }, edged, library, en), 'Undone: middle of ring B back to nothing');
+  assert.equal(redoLine({ property: 'edges', ring: null }, edged, library, nl), 'Opnieuw gedaan: randen schuine rand');
+  // "Match ring A" on the row that holds all three: the line names what the ring has in them.
+  const both = own(edged, 'surface', { type: 'matte', where: 'between' });
+  assert.equal(undoLine({ property: 'details', ring: 1 }, both, library, en), 'Undone: finish of ring B back to bevel, matte');
 });
 
 test('undo: fine-tuning and a name get no value; the number of rings and a whole design', () => {
@@ -503,4 +562,47 @@ test('perGramLine gives each counted metal once, in the order gold, palladium, p
   assert.equal(line(en, 'platinum-950', 'gold-yellow-14k'), 'Gold €109.47 and platinum €39.98 per gram before VAT, 21 December 2026.');
   assert.equal(line(en, 'platinum-950', 'gold-white-14k'), 'Gold €109.47, palladium €27.79 and platinum €39.98 per gram before VAT, 21 December 2026.');
   assert.equal(line(nl, 'platinum-950', 'gold-white-14k'), 'Goud € 109,47, palladium € 27,79 en platina € 39,98 per gram zonder btw, 21 december 2026.');
+});
+
+// ── Whatever stands in the three places ─────────────────────────────────────
+
+test('every sentence can be made for every choice of section 27, in both languages', () => {
+  // A link can hold any of them, so none may be without its words anywhere.
+  const random = randomSource(35);
+  const valueFor = (place) => standardDetail(library, place, random.pick(library.details[place]).id);
+  const step = () => {
+    const place = random.pick(PLACES);
+    return random.pick([
+      () => [{ edges: 'setEdges', middle: 'setMiddle', surface: 'setSurface' }[place], { [place]: valueFor(place) }],
+      () => ['overrideRing', { ring: random.below(2), property: place, value: valueFor(place) }],
+      () => ['linkRing', { ring: random.below(2), property: random.pick([place, 'details']) }],
+      () => ['overrideRing', { ring: 1, property: 'width', value: random.pick([4, 5]) }],
+    ])();
+  };
+  const said = { en: new Set(), nl: new Set() };
+  let design = classic;
+  for (let round = 0; round < 1000; round += 1) {
+    const [name, args] = step();
+    const next = apply(design, name, args);
+    const change = changeOf(name, args, design, next);
+    const { also } = compareDesigns(design, next);
+    for (const [language, words] of [['en', en], ['nl', nl]]) {
+      const lines = [
+        ...Object.values(railLines(next, library, words)), ...doneLines(next, library, words), readerSentence(next, library, words), ...linkCardLines(next, library, words),
+        ...ROW_ORDER.flatMap((property) => [0, 1].map((ring) => otherRingLine(next, ring, property, library, words))),
+        onlyLine(next, 'surface', 'switch', library, words).text, undoLine(change, design, library, words), redoLine(change, next, library, words),
+        ...(also.length ? [alsoLine(also, words)] : []),
+      ];
+      for (const text of lines) {
+        assert.ok(text.length > 0 && !/[{}]|undefined|\[object/.test(text), `${name}: ${text}`);
+        said[language].add(text);
+      }
+    }
+    design = next;
+  }
+  // The draw came past every choice.
+  for (const [language, words] of [['en', en], ['nl', nl]]) {
+    const all = [...said[language]].join('\n');
+    for (const place of PLACES) for (const { id } of library.details[place]) assert.ok(all.includes(words[`${place}.${id}.inline`]), `${language} ${place}.${id}`);
+  }
 });

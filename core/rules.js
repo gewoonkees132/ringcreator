@@ -1,6 +1,6 @@
-// The rules (design document, section 15): what cannot be made, what is unusual and what
-// is worth knowing. checkDesign only finds; the words come from the language files by code,
-// and the numbers from the library.
+// The rules (design document, sections 15 and 32): what cannot be made, what is unusual and
+// what is worth knowing. checkDesign only finds; the words come from the language files by
+// code, and the numbers from the library.
 //
 //   block    cannot be made. The operations and the cleaner never store such a value (D91),
 //            so a clean design has none; the rule is the net under them.
@@ -8,17 +8,19 @@
 //   note     information.
 
 import { ringDesign } from './design.js';
+import { fitDetails } from './details.js';
 import { limitsOf } from './fields.js';
 import { PROFILE_PARTS, findMetal } from './library.js';
 
 /**
  * Everything the rules have to say about a design.
- * @returns {{level: 'block'|'warning'|'note', code: string, ring: number, property: string}[]}
+ * @returns {{level: 'block'|'warning'|'note', code: string, ring: number, property: string, reason?: string}[]}
  *   by ring, and within a ring block before warning before note. Codes of a block:
  *   `width-min`, `width-max`, `thickness-min`, `thickness-max`, `tuning-min`, `tuning-max`
  *   (the property is the fine-tuning value), `size-min`, `size-max`, `name-long`. Of a
- *   warning: `thin`. Of a note: `wide-ring`, the notes of the metal (`silver-soft`,
- *   `plating-wears`) and `size-not-measured`.
+ *   warning: `thin`, and `left-off` for a detail the band has no room for (the property is its
+ *   place, and `reason` says why, as `fitDetails` does). Of a note: `wide-ring`, the notes of
+ *   the metal (`silver-soft`, `plating-wears`) and `size-not-measured`.
  */
 export function checkDesign(design, library) {
   const findings = [];
@@ -37,6 +39,7 @@ export function checkDesign(design, library) {
     if (ring.name !== undefined && Array.from(ring.name).length > library.rules.nameLength) add('block', 'name-long', 'name');
 
     if (shown.thickness < library.rules.thickness.warnBelow) add('warning', 'thin', 'thickness');
+    for (const { place, reason } of fitDetails(shown, library).leftOff) findings.push({ level: 'warning', code: 'left-off', ring: index, property: place, reason });
 
     if (shown.width >= library.rules.wideRingFrom) add('note', 'wide-ring', 'width');
     for (const code of findMetal(library, shown.metal)?.notes ?? []) add('note', code, 'metal');

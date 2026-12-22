@@ -3,10 +3,11 @@
 //
 //   profiles     the six shapes: tags, thickness formula, sliders with their ranges
 //   metals       per metal: family, karat, fineness, density, counted shares, colour, tent, notes
-//   finishes     per finish: roughness
+//   details      per place (edges, middle, surface): the choices, each with its settings and figures
+//   finishes     per surface of details.json: roughness
 //   designs      { default, designs }: the starting designs
 //   tags         the Look and Feel chips, in order
-//   rules        limits, recommended bands, thresholds, rounding
+//   rules        limits, what fits on which band, recommended bands, thresholds, rounding
 //   sizes        the size range, the average sizes, the ways of measuring, the size systems
 //   priceConfig  margin and VAT
 //   prices       the bundled, dated prices
@@ -15,6 +16,7 @@
 export const LIBRARY_FILES = {
   profiles: 'profiles.json',
   metals: 'metals.json',
+  details: 'details.json',
   finishes: 'finishes.json',
   designs: 'designs.json',
   tags: 'tags.json',
@@ -27,14 +29,29 @@ export const LIBRARY_FILES = {
 /** The three fine-tuning values of a shape, in the order of the design document. */
 export const PROFILE_PARTS = ['dome', 'inside', 'edge'];
 
+/** The three places of Details, in the order in which a design holds and names them. */
+export const PLACES = ['edges', 'middle', 'surface'];
+/** What stands in each place on a plain ring. */
+export const PLAIN = { edges: 'none', middle: 'none', surface: 'polished' };
+/**
+ * Everything that can be set on a choice, in the order in which the document writes it. In
+ * the library a setting is a range with a start value and marks, or a list of options.
+ */
+export const SETTINGS = ['size', 'width', 'place', 'direction', 'where'];
+
 const byId = (list, id) => list.find((item) => item.id === id);
 
 /** @returns the shape with this id, or undefined */
 export const findProfile = (library, id) => byId(library.profiles, id);
 /** @returns the metal with this id, or undefined */
 export const findMetal = (library, id) => byId(library.metals, id);
-/** @returns the finish with this id, or undefined */
+/** @returns how the surface with this id looks, or undefined */
 export const findFinish = (library, id) => byId(library.finishes, id);
+/**
+ * @param {'edges'|'middle'|'surface'} place
+ * @returns the choice with this id in that place, or undefined
+ */
+export const findDetail = (library, place, id) => byId(library.details[place], id);
 /** @returns the starting design with this id, or undefined */
 export const findDesign = (library, id) => byId(library.designs.designs, id);
 /** @returns the starting design a first visit opens with */
@@ -59,5 +76,21 @@ export function standardProfile(library, profileId) {
   if (!profile) return undefined;
   const value = { type: profile.id };
   for (const part of PROFILE_PARTS) value[part] = profile[part] === null ? 0 : profile[part].standard;
+  return value;
+}
+
+/** @returns {string[]} what can be set on a choice of `details.json`, in the order of the document */
+export const settingsOf = (choice) => SETTINGS.filter((key) => choice[key] !== undefined);
+
+/**
+ * A choice at its start values, as the design document stores it.
+ * @param {'edges'|'middle'|'surface'} place
+ * @returns {object | undefined} such as {type: 'groove', width: 0.5, place: 0.5}
+ */
+export function standardDetail(library, place, id) {
+  const choice = findDetail(library, place, id);
+  if (!choice) return undefined;
+  const value = { type: choice.id };
+  for (const key of settingsOf(choice)) value[key] = choice[key].start;
   return value;
 }

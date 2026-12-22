@@ -1,0 +1,21 @@
+{
+  "schema": "ringcreator.design",
+  "version": 2,
+  "base": {
+    "profile": { "type": "court", "dome": 0.36, "inside": 0.22, "edge": 0.6 },
+    "width": 4,
+    "thickness": 1.7,
+    "thicknessFollows": false,
+    "metal": "gold-yellow-14k",
+    "edges": { "type": "beads", "size": 0.5 },
+    "middle": { "type": "groove", "width": 0.5, "place": 0.33 },
+    "surface": { "type": "brushed", "direction": "along", "where": "between" }
+  },
+  "rings": [
+    { "size": { "diameter": 17.5, "method": "screen" }, "name": "Sam" },
+    {
+      "size": { "diameter": 20, "method": "average" },
+      "own": { "width": 5, "edges": { "type": "step", "width": 0.8 }, "surface": { "type": "hammered", "size": 1.25, "where": "all" } }
+    }
+  ]
+}

@@ -23,25 +23,28 @@ import { datan2, dcos, dsin } from './math.js';
 /**
  * The shape in millimetres. The dome height and the inside rise are the stored proportions
  * times the thickness, each at most half the width (D99); the ridge of a knife-edge has no
- * such cap. The stored proportions are left as they are.
+ * such cap. A dome and a ridge also leave the band its least side (D112). The stored
+ * proportions are left as they are.
  * @param {Ring} ring
- * @returns {{type: string, outside: 'curve'|'ridge', width: number, thickness: number, dome: number, inside: number, edge: number, domeCapped: boolean, insideCapped: boolean}}
- *   `dome` is the height of the outside curve, or of the ridge; `inside` the rise of the inside curve
+ * @returns {{type: string, outside: 'curve'|'ridge', width: number, thickness: number, dome: number, side: number, inside: number, edge: number, domeCapped: boolean, insideCapped: boolean}}
+ *   `dome` is the height of the outside curve, or of the ridge; `side` the straight part of the
+ *   band's side before rounding; `inside` the rise of the inside curve
  */
 export function resolveProfile(ring, library) {
   const profile = findProfile(library, ring.profile.type);
   if (!profile) throw new RangeError(`Unknown shape: ${ring.profile.type}`);
-  const half = ring.width / 2;
-  const ridge = profile.outside === 'ridge';
-  let dome = ring.profile.dome * ring.thickness;
-  let inside = ring.profile.inside * ring.thickness;
-  const domeCapped = !ridge && dome > half;
-  const insideCapped = inside > half;
-  if (domeCapped) dome = half;
-  if (insideCapped) inside = half;
+  const { width, thickness } = ring;
+  const { least } = library.rules.side;
+  const half = width / 2;
+  const [domeAsked, insideAsked] = [ring.profile.dome * thickness, ring.profile.inside * thickness];
+  const inside = Math.min(insideAsked, half);
+  const room = thickness - inside - least;
+  const dome = Math.min(domeAsked, room, profile.outside === 'ridge' ? room : half);
   return {
-    type: profile.id, outside: profile.outside, width: ring.width, thickness: ring.thickness,
-    dome, inside, edge: ring.profile.edge, domeCapped, insideCapped,
+    type: profile.id, outside: profile.outside, width, thickness, dome,
+    // Written down as such where it is the least: what is left of the thickness can be a hair off.
+    side: dome === room ? least : thickness - dome - inside,
+    inside, edge: ring.profile.edge, domeCapped: dome < domeAsked, insideCapped: inside < insideAsked,
   };
 }
 

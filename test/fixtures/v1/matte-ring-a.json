@@ -1,0 +1,85 @@
+{
+  "about": "The other way round: only ring A is matte. The base is matte then, and ring B has \"polished\" of its own. Ridge, in white gold of 18 karat, with the sizes from the ruler and from the printed sheet.",
+  "presses": [
+    "EN",
+    "card Ridge",
+    "Next: Shape",
+    "Next: Width",
+    "Next: Metal",
+    "18 karat",
+    "Next: Each ring",
+    "row Finish",
+    "Matte",
+    "Find my size",
+    "Measure a ring with a ruler",
+    "First reading: 16.8",
+    "Second reading: 17",
+    "Use 17.0 mm",
+    "Ring B",
+    "Find my size",
+    "Print a sheet",
+    "Ring size: more",
+    "Ring size: more",
+    "Ring size: more",
+    "Use 20.75 mm",
+    "Next: Done"
+  ],
+  "document": "{\"schema\":\"ringcreator.design\",\"version\":1,\"base\":{\"profile\":{\"type\":\"knife-edge\",\"dome\":0.62,\"inside\":0.14,\"edge\":0.7},\"width\":4,\"thickness\":2,\"thicknessFollows\":true,\"metal\":\"gold-white-18k\",\"finish\":\"matte\",\"details\":[]},\"rings\":[{\"size\":{\"diameter\":17,\"method\":\"ruler\"}},{\"size\":{\"diameter\":20.75,\"method\":\"print\"},\"own\":{\"finish\":\"polished\"}}]}",
+  "link": "#z.bY9LboQwEETvUmuDAE1C1AfIJaJZOLjBLYyNbE9Qgnz3CC-iWWRXJT3V50SaLG8ahCh-mSLrHGJrOMniofDFMUnwoF7hUycGndhjmMVVmb93BmH1MnPDZmEomLAxqGtfBwXxSUx1_U2hAtS1Y1E4xGQLuilkK9PqOSXQ8OTeg3PhSKAcH6ywcdYOhCU40xxWMjf92wqFWbwkC8Kmc679nLW4BPq4F1VfXfpEkp-62YjeOHME9WPNtcFc9x-OI0pR_5FD144vT_AexWcUhXD4i_wbsQcnybJBKffyCw",
+  "rings": [
+    {
+      "diameter": 17,
+      "width": 4,
+      "thickness": 2,
+      "dome": 1.24,
+      "side": 0.48,
+      "inside": 0.28,
+      "rounding": 0.15719999999999998,
+      "volume": 301.92709371126574,
+      "grams": 4.830833499380252,
+      "weight": 4.8,
+      "file": {
+        "name": "ring-a-size-17.0.stl",
+        "bytes": 3456084,
+        "sha256": "39d655cd6a5ac31c9099fbac3b60f94950fe9fdf848470e765b7186a0ba05ec5"
+      }
+    },
+    {
+      "diameter": 20.75,
+      "width": 4,
+      "thickness": 2,
+      "dome": 1.24,
+      "side": 0.48,
+      "inside": 0.28,
+      "rounding": 0.15719999999999998,
+      "volume": 362.86264458184843,
+      "grams": 5.805802313309575,
+      "weight": 5.8,
+      "file": {
+        "name": "ring-b-size-20.75.stl",
+        "bytes": 3456084,
+        "sha256": "f78fd392b7ff3ce36473849829accfb297f49a5dd751fe8554accceafb709153"
+      }
+    }
+  ],
+  "storage": {
+    "ringcreator.design": "{\"version\":1,\"texts\":[\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":1,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"court\\\",\\\"dome\\\":0.36,\\\"inside\\\":0.22,\\\"edge\\\":0.6},\\\"width\\\":4,\\\"thickness\\\":1.7,\\\"thicknessFollows\\\":true,\\\"metal\\\":\\\"gold-yellow-14k\\\",\\\"finish\\\":\\\"polished\\\",\\\"details\\\":[]},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"}},{\\\"size\\\":{\\\"diameter\\\":20,\\\"method\\\":\\\"average\\\"}}]}\",\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":1,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"knife-edge\\\",\\\"dome\\\":0.62,\\\"inside\\\":0.14,\\\"edge\\\":0.7},\\\"width\\\":4,\\\"thickness\\\":2,\\\"thicknessFollows\\\":true,\\\"metal\\\":\\\"gold-white-14k\\\",\\\"finish\\\":\\\"polished\\\",\\\"details\\\":[]},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"}},{\\\"size\\\":{\\\"diameter\\\":20,\\\"method\\\":\\\"average\\\"}}]}\",\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":1,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"knife-edge\\\",\\\"dome\\\":0.62,\\\"inside\\\":0.14,\\\"edge\\\":0.7},\\\"width\\\":4,\\\"thickness\\\":2,\\\"thicknessFollows\\\":true,\\\"metal\\\":\\\"gold-white-18k\\\",\\\"finish\\\":\\\"polished\\\",\\\"details\\\":[]},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"}},{\\\"size\\\":{\\\"diameter\\\":20,\\\"method\\\":\\\"average\\\"}}]}\",\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":1,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"knife-edge\\\",\\\"dome\\\":0.62,\\\"inside\\\":0.14,\\\"edge\\\":0.7},\\\"width\\\":4,\\\"thickness\\\":2,\\\"thicknessFollows\\\":true,\\\"metal\\\":\\\"gold-white-18k\\\",\\\"finish\\\":\\\"matte\\\",\\\"details\\\":[]},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"}},{\\\"size\\\":{\\\"diameter\\\":20,\\\"method\\\":\\\"average\\\"},\\\"own\\\":{\\\"finish\\\":\\\"polished\\\"}}]}\",\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":1,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"knife-edge\\\",\\\"dome\\\":0.62,\\\"inside\\\":0.14,\\\"edge\\\":0.7},\\\"width\\\":4,\\\"thickness\\\":2,\\\"thicknessFollows\\\":true,\\\"metal\\\":\\\"gold-white-18k\\\",\\\"finish\\\":\\\"matte\\\",\\\"details\\\":[]},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17,\\\"method\\\":\\\"ruler\\\"}},{\\\"size\\\":{\\\"diameter\\\":20,\\\"method\\\":\\\"average\\\"},\\\"own\\\":{\\\"finish\\\":\\\"polished\\\"}}]}\",\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":1,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"knife-edge\\\",\\\"dome\\\":0.62,\\\"inside\\\":0.14,\\\"edge\\\":0.7},\\\"width\\\":4,\\\"thickness\\\":2,\\\"thicknessFollows\\\":true,\\\"metal\\\":\\\"gold-white-18k\\\",\\\"finish\\\":\\\"matte\\\",\\\"details\\\":[]},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17,\\\"method\\\":\\\"ruler\\\"}},{\\\"size\\\":{\\\"diameter\\\":20.75,\\\"method\\\":\\\"print\\\"},\\\"own\\\":{\\\"finish\\\":\\\"polished\\\"}}]}\"],\"steps\":[{\"operation\":\"startFrom\",\"args\":{\"design\":\"ridge\"}},{\"operation\":\"setMetal\",\"args\":{\"metal\":\"gold-white-18k\"}},{\"operation\":\"overrideRing\",\"args\":{\"ring\":0,\"property\":\"finish\",\"value\":\"matte\"}},{\"operation\":\"setSize\",\"args\":{\"ring\":0,\"diameter\":17,\"method\":\"ruler\"}},{\"operation\":\"setSize\",\"args\":{\"ring\":1,\"diameter\":20.75,\"method\":\"print\"}}],\"at\":5}",
+    "ringcreator.ui": "{\"step\":\"done\",\"tags\":[],\"system\":null,\"language\":\"en\",\"karat\":18,\"ringB\":{\"size\":{\"diameter\":20.75,\"method\":\"print\"}},\"screen\":null}"
+  },
+  "undo": {
+    "back": [
+      "Undone: size of ring B back to 20.0 mm",
+      "Undone: size of ring A back to 17.5 mm",
+      "Undone: finish of ring A back to polished",
+      "Undone: metal back to white gold, 14 karat",
+      "Undone: your design is back"
+    ],
+    "forward": [
+      "Redone: the new design",
+      "Redone: metal white gold, 18 karat",
+      "Redone: finish of ring A matte",
+      "Redone: size of ring A 17.0 mm",
+      "Redone: size of ring B 20.75 mm"
+    ]
+  }
+}

@@ -1,5 +1,5 @@
 // The store: the history, the three verbs, undo and redo, and where the visitor was (design
-// document, sections 3.1, 8, 14, 15 and 18, and D87). Expected values come from those
+// document, sections 3.1, 8, 14, 15, 18 and 32, and D87). Expected values come from those
 // sections or are written out here.
 
 import { test } from 'node:test';
@@ -22,9 +22,11 @@ const library = loadLibrary();
 const en = JSON.parse(readFileSync(new URL('../i18n/en.json', import.meta.url), 'utf8'));
 const classic = firstDesign(library);
 const single = firstDesign(library, 1);
-// The Classic pair in normal form, as section 14 writes it.
-const CLASSIC = '{"schema":"ringcreator.design","version":1,"base":{"profile":{"type":"court","dome":0.36,"inside":0.22,"edge":0.6},"width":4,"thickness":1.7,"thicknessFollows":true,"metal":"gold-yellow-14k","finish":"polished","details":[]},"rings":[{"size":{"diameter":17.5,"method":"average"}},{"size":{"diameter":20,"method":"average"}}]}';
+// The Classic pair in normal form, as section 32 writes it.
+const CLASSIC = '{"schema":"ringcreator.design","version":2,"base":{"profile":{"type":"court","dome":0.36,"inside":0.22,"edge":0.6},"width":4,"thickness":1.7,"thicknessFollows":true,"metal":"gold-yellow-14k","edges":{"type":"none"},"middle":{"type":"none"},"surface":{"type":"polished"}},"rings":[{"size":{"diameter":17.5,"method":"average"}},{"size":{"diameter":20,"method":"average"}}]}';
 const run = (design, name, args) => applyOperation(design, name, args, library).design;
+/** The library as the owner may tune it: another number of steps is kept. */
+const keeping = (undoSteps) => ({ ...library, rules: { ...library.rules, store: { ...library.rules.store, undoSteps } } });
 
 function deepFreeze(value) {
   if (value && typeof value === 'object') {
@@ -76,6 +78,31 @@ test('history: at most the limit of steps, the oldest dropped', () => {
   assert.equal(h.texts.length, h.steps.length + 1);
   const long = { texts: ['a', 'b', 'c', 'd'], steps: [{ operation: 'p', args: {} }, { operation: 'q', args: {} }, { operation: 'r', args: {} }], at: 3 };
   assert.deepEqual(trimHistory(long, 2), { texts: ['b', 'c', 'd'], steps: [{ operation: 'q', args: {} }, { operation: 'r', args: {} }], at: 2 });
+});
+
+test('history: one that is too long never loses the present text: the oldest steps go first, then the last ones that were undone', () => {
+  // Six steps, from a to g, and room for three. At most the steps before the present text come
+  // off the front, and what is still too many comes off the end.
+  const texts = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
+  const steps = ['ab', 'bc', 'cd', 'de', 'ef', 'fg'].map((operation) => ({ operation, args: {} }));
+  const left = ({ texts: kept, steps: between, at }) => [kept.join(''), between.map(({ operation }) => operation).join(' '), at];
+  const expected = [
+    ['abcd', 'ab bc cd', 0],
+    ['bcde', 'bc cd de', 0],
+    ['cdef', 'cd de ef', 0],
+    ['defg', 'de ef fg', 0],
+    ['defg', 'de ef fg', 1],
+    ['defg', 'de ef fg', 2],
+    ['defg', 'de ef fg', 3],
+  ];
+  texts.forEach((present, at) => {
+    const history = deepFreeze({ texts, steps, at });
+    assert.deepEqual(left(trimHistory(history, 3)), expected[at], `at ${present}`);
+    assert.equal(presentText(trimHistory(history, 3)), present);
+    // Room for none leaves the design without a step, and room for all six leaves everything.
+    assert.deepEqual(trimHistory(history, 0), { texts: [present], steps: [], at: 0 });
+    assert.equal(trimHistory(history, 6), history);
+  });
 });
 
 test('history: replacing the present text writes no step and keeps the redo steps', () => {
@@ -210,6 +237,92 @@ test('a commit that changes more than thicknessFollows is a step', () => {
   store.commit('setThickness', { thickness: 2.1 });
   store.commit('followThickness', {}); // 2.1 back to 1.7 and following on: more than the flag
   assert.equal(store.state().steps.length, 2);
+});
+
+// "Make it 3.0 mm wide" for beads on a band of 2.5 mm (section 28): a width and a detail.
+const ROOM = [{ operation: 'setWidth', args: { width: 3 } }, { operation: 'setEdges', args: { edges: { type: 'beads', size: 0.5 } } }];
+const undoing = (store) => { const { change, design } = store.undo(); return undoLine(change, design, library, en); };
+const redoing = (store) => { const { change, design } = store.redo(); return redoLine(change, design, library, en); };
+
+test('commit takes a list of operations: applied in order, as one undo step (section 32)', () => {
+  const { store, events } = newStore();
+  store.commit('startFrom', { design: 'slim' });
+  const slim = writeDesign(store.design());
+  events.length = 0;
+  store.commit(ROOM);
+  // The thickness still follows: 1.3 + 0.1 × 3 = 1.6 mm for this shape (section 3.3).
+  const wide = store.design();
+  assert.deepEqual([wide.base.width, wide.base.thickness, wide.base.edges], [3, 1.6, { type: 'beads', size: 0.5 }]);
+  assert.deepEqual(events.map(({ kind, design }) => [kind, writeDesign(design)]), [['commit', writeDesign(wide)]]);
+  assert.equal(store.state().steps.length, 2);
+  // One Undo takes both back and one Redo gives both, with the line of the choice that was asked for.
+  assert.equal(undoing(store), 'Undone: edges back to none');
+  assert.equal(writeDesign(store.design()), slim);
+  assert.equal(redoing(store), 'Redone: edges beads');
+  assert.equal(writeDesign(store.design()), writeDesign(wide));
+  // Each works on what the one before it made: by hand and then following again, and the other way round.
+  const [hand, follow] = [{ operation: 'setThickness', args: { thickness: 2 } }, { operation: 'followThickness' }];
+  const after = (...list) => { const { store: fresh } = newStore(); fresh.commit(list); const { thickness, thicknessFollows } = fresh.design().base; return [thickness, thicknessFollows]; };
+  assert.deepEqual(after(hand, follow), [1.7, true]);
+  assert.deepEqual(after(follow, hand), [2, false]);
+});
+
+test('the step of a list goes by the last operation that changed something', () => {
+  const one = (property, value) => ({ operation: 'overrideRing', args: { ring: 1, property, value } });
+  const lineOf = (saved, ...list) => { const { store } = newStore(); for (const each of saved) store.commit(each.operation, each.args); store.commit(list); return undoing(store); };
+  const slim = [{ operation: 'startFrom', args: { design: 'slim' } }];
+  assert.equal(lineOf(slim, one('width', 3), one('edges', { type: 'beads', size: 0.5 })), 'Undone: edges of ring B back to none');
+  // An operation that changes nothing is not what the line is about.
+  assert.equal(lineOf(slim, ROOM[0], { operation: 'setEdges', args: { edges: { type: 'none' } } }), 'Undone: width back to 2.5 mm');
+  // One that only lets the thickness follow again changes nothing the couple can see.
+  assert.equal(lineOf([{ operation: 'setThickness', args: { thickness: 2 } }], { operation: 'setThickness', args: { thickness: 1.7 } }, { operation: 'followThickness' }), 'Undone: thickness back to 2.0 mm');
+  // A whole design and the number of rings are more than what comes after them; and the ring
+  // that is named afterwards need not be there before.
+  assert.equal(lineOf([], { operation: 'startFrom', args: { design: 'flat' } }, { operation: 'setMetal', args: { metal: 'silver-925' } }), 'Undone: your design is back');
+  assert.equal(lineOf([{ operation: 'setRingCount', args: { count: 1 } }], { operation: 'setRingCount', args: { count: 2 } }, { operation: 'setName', args: { ring: 1, name: 'Robin' } }), 'Undone: one ring again');
+});
+
+test('a list keeps to what a commit of one operation does: the snapshot, the notes, no step for nothing', () => {
+  const { store, events } = newStore();
+  store.change('setWidth', { width: 9 });
+  // Applied to the design as it was before the drag, and what was moved is told of both, in order.
+  const notes = store.commit([{ operation: 'setMetal', args: { metal: 'silver-925' } }, { operation: 'setWidth', args: { width: 0.5 } }, { operation: 'setEdges', args: { edges: { type: 'beads', size: 5 } } }]);
+  assert.deepEqual(notes.map(({ code }) => code), ['width-min', 'edges-max']);
+  assert.deepEqual(events.at(-1).notes, notes);
+  assert.deepEqual([store.design().base.width, store.design().base.edges, store.state().steps.length], [1.5, { type: 'beads', size: 0.6 }, 1]);
+
+  // Nothing, or there and back again, is no step; it does end a drag.
+  const state = store.state();
+  for (const list of [[], [{ operation: 'setWidth', args: { width: 1.5 } }], [{ operation: 'setWidth', args: { width: 7 } }, { operation: 'setWidth', args: { width: 1.5 } }]]) {
+    store.change('setWidth', { width: 8 });
+    assert.deepEqual(store.commit(list), []);
+    assert.equal(events.at(-1).kind, 'commit');
+    assert.equal(store.design().base.width, 1.5);
+    assert.deepEqual(store.state(), state);
+  }
+
+  // The following of the thickness and nothing else is no step either, and the redo steps stay.
+  const { store: other } = newStore();
+  other.commit('setThickness', { thickness: 2.1 });
+  other.commit('setThickness', { thickness: 1.7 });
+  other.commit('setWidth', { width: 4.5 });
+  other.undo();
+  other.commit([{ operation: 'setMetal', args: { metal: 'gold-yellow-14k' } }, { operation: 'followThickness' }]);
+  assert.deepEqual([other.design().base.thicknessFollows, other.state().steps.length, other.canRedo()], [true, 3, true]);
+});
+
+test('a list of which one operation throws changes nothing at all', () => {
+  const { store, events } = newStore();
+  store.commit('setWidth', { width: 5 });
+  store.change('setWidth', { width: 7 });
+  const [state, shown, count] = [store.state(), writeDesign(store.design()), events.length];
+  for (const bad of [{ operation: 'setEdges', args: { edges: { type: 'rope' } } }, { operation: 'noSuchOperation', args: {} }, null]) {
+    assert.throws(() => store.commit([ROOM[0], bad]));
+    assert.throws(() => store.commit([bad, ROOM[0]]));
+  }
+  assert.deepEqual(store.state(), state);
+  assert.equal(writeDesign(store.design()), shown);
+  assert.equal(events.length, count);
 });
 
 test('a new step drops the redo steps', () => {
@@ -421,6 +534,40 @@ test('a store made from a saved history walks it', () => {
   assert.equal(undoLine(back.change, back.design, library, en), 'Undone: width back to 4.0 mm');
   const forward = again.redo();
   assert.equal(redoLine(forward.change, forward.design, library, en), 'Redone: width 5.0 mm');
+});
+
+test('a saved history with more steps than are kept opens at the design it was left at, and goes on from there', () => {
+  // Section 8: "A returning visitor lands in their design", with the last steps. The owner may
+  // lower their number in library/rules.json, and the design can stand anywhere in the history.
+  const widths = [4, 4.5, 5, 5.5, 6, 6.5, 7];
+  const made = newStore().store;
+  for (const width of widths.slice(1)) made.commit('setWidth', { width });
+  const { texts, steps } = made.state();
+  assert.equal(steps.length, 6);
+  for (let at = 0; at <= 6; at += 1) {
+    const open = () => createStore({ library: keeping(3), saved: { texts, steps, at } });
+    const first = Math.min(at, 3); // of the three too many, no more than there are before the design
+    const store = open();
+    assert.equal(writeDesign(store.design()), texts[at], `at ${at}`);
+    assert.deepEqual(store.state(), { texts: texts.slice(first, first + 4), steps: steps.slice(first, first + 3), at: at - first });
+    // Back to the first step that is left, and forward to the last.
+    const walked = (walk) => { const seen = []; for (let step = walk(); step; step = walk()) seen.push(step.design.base.width); return seen; };
+    assert.deepEqual(walked(store.undo), widths.slice(first, at).reverse());
+    assert.deepEqual(walked(store.redo), widths.slice(first + 1, first + 4));
+
+    // Something new, and an undo afterwards.
+    const later = open();
+    later.commit('setMetal', { metal: 'platinum-950' });
+    const { texts: kept, steps: between, at: present } = later.state();
+    assert.equal(kept.length, between.length + 1);
+    assert.equal(present, between.length);
+    assert.ok(between.length <= 3);
+    assert.equal(kept[present], texts[at].replace('gold-yellow-14k', 'platinum-950'));
+    const { change, design } = later.undo();
+    assert.equal(undoLine(change, design, library, en), 'Undone: metal back to yellow gold, 14 karat');
+    assert.equal(writeDesign(later.design()), texts[at]);
+    assert.equal(later.redo().design.base.metal, 'platinum-950');
+  }
 });
 
 // ── Where the visitor was ───────────────────────────────────────────────────

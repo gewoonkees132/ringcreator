@@ -1,18 +1,26 @@
-// The design document: its normal form and its cleaner (design document, section 14).
+// The design document: its normal form and its cleaner (design document, sections 14 and 32).
 //
 // One JSON document describes a design completely. The base is ring A's design; ring B
 // shares it wherever it has no value of its own (D102). In normal form the same design
-// always gives the same text, byte for byte.
+// always gives the same text, byte for byte. What stands at the edges, in the middle and on
+// the surface is the wish of the couple: whether it fits the band is not looked at here.
 
 import {
   SCHEMA, VERSION, MAX_RINGS, OWN_KEYS, FOLLOW_KEYS, bareName, cutName, idsOf, isNumber, limitsOf, onStep,
 } from './fields.js';
-import { PROFILE_PARTS, defaultDesign, findDesign, standardProfile } from './library.js';
+import {
+  PLACES, PLAIN, PROFILE_PARTS, SETTINGS, defaultDesign, findDesign, findDetail, settingsOf, standardProfile,
+} from './library.js';
 import { upgradeDesign } from './migrate.js';
 
 const isObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
-const copyProfile = (profile) => ({ type: profile.type, dome: profile.dome, inside: profile.inside, edge: profile.edge });
-const copyValue = (value) => (isObject(value) ? copyProfile(value) : value);
+const plain = (place) => ({ type: PLAIN[place] });
+
+/** What a value of more than one part can hold, in the order it is written: a shape, or a choice for one of the three places. */
+const VALUE_KEYS = ['type', ...PROFILE_PARTS, ...SETTINGS];
+const copyValue = (value) => (isObject(value)
+  ? Object.fromEntries(VALUE_KEYS.filter((key) => value[key] !== undefined).map((key) => [key, value[key]]))
+  : value);
 
 function deepFreeze(value) {
   if (typeof value === 'object' && value !== null) {
@@ -23,11 +31,11 @@ function deepFreeze(value) {
 }
 
 /**
- * Whether two values of one property are the same: numbers and ids when they are equal,
- * a shape when its type and all three proportions are.
+ * Whether two values of one property are the same: numbers and ids when they are equal, a
+ * shape or a choice for one of the three places when its type and every setting is.
  */
 export function sameValue(a, b) {
-  if (isObject(a) && isObject(b)) return a.type === b.type && PROFILE_PARTS.every((part) => a[part] === b[part]);
+  if (isObject(a) && isObject(b)) return VALUE_KEYS.every((key) => a[key] === b[key]);
   return a === b;
 }
 
@@ -37,20 +45,21 @@ export function stopsFollowing(own) {
 }
 
 /**
- * Writes a design down in normal form: keys in the order of section 14, own values on
+ * Writes a design down in normal form: keys in the order of sections 14 and 32, own values on
  * ring B only and never equal to the base, an empty `own` and an empty name left out.
  * The values themselves must already be clean. The result cannot be changed.
  * @param {{base: object, rings: object[]}} parts
  */
 export function composeDesign({ base, rings }) {
   const cleanBase = {
-    profile: copyProfile(base.profile),
+    profile: copyValue(base.profile),
     width: base.width,
     thickness: base.thickness,
     thicknessFollows: base.thicknessFollows,
     metal: base.metal,
-    finish: base.finish,
-    details: [],
+    edges: copyValue(base.edges),
+    middle: copyValue(base.middle),
+    surface: copyValue(base.surface),
   };
   const cleanRings = rings.map((ring, index) => {
     const out = { size: { diameter: ring.size.diameter, method: ring.size.method } };
@@ -69,7 +78,8 @@ export function composeDesign({ base, rings }) {
 }
 
 /**
- * What a starting design sets: the base values, and what ring B gets of its own.
+ * What a starting design sets: the base values, and what ring B gets of its own. A place it
+ * says nothing about is plain.
  * @returns {{base: object, own: object} | undefined} undefined for an unknown id
  */
 export function startValues(library, designId) {
@@ -80,7 +90,7 @@ export function startValues(library, designId) {
     width: start.width,
     thickness: start.thickness,
     metal: start.metal,
-    finish: start.finish,
+    ...Object.fromEntries(PLACES.map((place) => [place, start[place] ?? plain(place)])),
   };
   const own = {};
   for (const key of OWN_KEYS) {
@@ -108,7 +118,7 @@ export function firstDesign(library, ringCount = MAX_RINGS) {
 /**
  * What one ring shows: the base, with ring B's own values over it.
  * @param {number} index 0 for ring A, 1 for ring B
- * @returns {{profile: object, width: number, thickness: number, metal: string, finish: string}}
+ * @returns {{profile: object, width: number, thickness: number, metal: string, edges: object, middle: object, surface: object}}
  */
 export function ringDesign(design, index) {
   const own = design.rings[index].own ?? {};
@@ -157,9 +167,9 @@ export function isCorrected(result) {
  *   A correction means the design differs from what came in; tidying means the same
  *   design written down the normal way. Codes of a correction: `default` (something
  *   unknown, missing or of the wrong type), `moved` (into its range or onto its step),
- *   `name-cut`, `ring-dropped`, `details-emptied`, `own-dropped`, `average-moved`. Of
- *   tidying: `key-dropped`, `own-folded`, `own-equal`, `name-empty`,
- *   `name-bared`, `follows-off`, `upgraded`.
+ *   `name-cut`, `ring-dropped`, `own-dropped`, `average-moved`. Of tidying:
+ *   `key-dropped`, `own-folded`, `own-equal`, `name-empty`, `name-bared`,
+ *   `follows-off`, `upgraded`.
  */
 export function normaliseDesign(input, library) {
   if (!isObject(input) || input.schema !== SCHEMA || !Number.isInteger(input.version) || input.version < 1) {
@@ -212,14 +222,35 @@ export function normaliseDesign(input, library) {
     return profile;
   };
 
+  // What stands in one of the three places, with every setting its choice has. Undefined for
+  // a value that names no choice of that place: what comes instead is for the caller to say.
+  const cleanDetail = (value, place, path) => {
+    const choice = isObject(value) ? findDetail(library, place, value.type) : undefined;
+    if (!choice) return undefined;
+    const settings = settingsOf(choice);
+    dropUnknown(value, ['type', ...settings], path);
+    const detail = { type: choice.id };
+    for (const key of settings) {
+      const setting = choice[key];
+      const at = `${path}.${key}`;
+      if (!setting.options) detail[key] = cleanNumber(value[key], setting.start, setting, at);
+      else if (setting.options.includes(value[key])) detail[key] = value[key];
+      else {
+        correction('default', at);
+        detail[key] = setting.start;
+      }
+    }
+    return detail;
+  };
+
   // The base. The defaults are the values of the design a first visit starts with.
   const defaults = firstDesign(library).base;
   const cleanBase = (value) => {
     if (!isObject(value)) {
       correction('default', 'base');
-      return { ...defaults, profile: copyProfile(defaults.profile), thicknessFollows: false };
+      return { ...defaults, thicknessFollows: false };
     }
-    dropUnknown(value, ['profile', 'width', 'thickness', 'thicknessFollows', 'metal', 'finish', 'details'], 'base');
+    dropUnknown(value, ['profile', 'width', 'thickness', 'thicknessFollows', 'metal', ...PLACES], 'base');
     const base = {};
     if (isObject(value.profile)) {
       dropUnknown(value.profile, ['type', ...PROFILE_PARTS], 'base.profile');
@@ -227,7 +258,7 @@ export function normaliseDesign(input, library) {
       base.profile = cleanParts(value.profile, type, defaults.profile, 'base.profile');
     } else {
       correction('default', 'base.profile');
-      base.profile = copyProfile(defaults.profile);
+      base.profile = defaults.profile;
     }
     base.width = cleanNumber(value.width, defaults.width, limitsOf('width', library), 'base.width');
     base.thickness = cleanNumber(value.thickness, defaults.thickness, limitsOf('thickness', library), 'base.thickness');
@@ -238,14 +269,17 @@ export function normaliseDesign(input, library) {
       base.thicknessFollows = false;
     }
     base.metal = cleanId(value.metal, 'metal', defaults.metal, 'base.metal');
-    base.finish = cleanId(value.finish, 'finish', defaults.finish, 'base.finish');
-    if (!Array.isArray(value.details)) correction('default', 'base.details');
-    else if (value.details.length > 0) correction('details-emptied', 'base.details');
+    for (const place of PLACES) {
+      base[place] = cleanDetail(value[place], place, `base.${place}`);
+      if (base[place] !== undefined) continue;
+      correction('default', isObject(value[place]) ? `base.${place}.type` : `base.${place}`);
+      base[place] = plain(place);
+    }
     return base;
   };
 
-  // Own values. One that is of the wrong type, or names an unknown shape, metal or
-  // finish, is dropped; a number moves into its range like any other.
+  // Own values. One that is of the wrong type, or names an unknown shape, metal or choice, is
+  // dropped; a number moves into its range like any other.
   const cleanOwn = (value, path) => {
     const own = {};
     if (value === undefined) return own;
@@ -266,6 +300,10 @@ export function normaliseDesign(input, library) {
         } else correction('own-dropped', at);
       } else if (key === 'width' || key === 'thickness') {
         if (isNumber(given)) own[key] = cleanNumber(given, undefined, limitsOf(key, library), at);
+        else correction('own-dropped', at);
+      } else if (PLACES.includes(key)) {
+        const detail = cleanDetail(given, key, at);
+        if (detail) own[key] = detail;
         else correction('own-dropped', at);
       } else if (idsOf(key, library).includes(given)) own[key] = given;
       else correction('own-dropped', at);

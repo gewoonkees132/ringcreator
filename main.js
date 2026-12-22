@@ -109,7 +109,7 @@ async function start() {
       : returning && saved.corrected ? words.t('message.corrected.saved') : null,
     link,
     layout: layoutNow,
-    stl: (ring) => engine.stl(ring),
+    engine,
   });
   Object.assign(app, { library, store, model, share, setNo3d });
   prices.start();

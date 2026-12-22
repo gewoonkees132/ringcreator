@@ -1,4 +1,4 @@
-// What differs: between the two rings of a design (sections 2, 3.5 and 4), between two
+// What differs: between the two rings of a design (sections 2, 3.5, 4 and 29), between two
 // designs (section 8, "A link over an own design") and between the design before and after
 // one step (section 13, the undo line). Expected values are read from those sections.
 
@@ -7,13 +7,20 @@ import assert from 'node:assert/strict';
 import { loadLibrary } from './helpers/library.js';
 import { firstDesign } from '../core/design.js';
 import { applyOperation } from '../core/ops.js';
-import { ownProperties, fineTuningOnly, compareDesigns, changeOf } from '../core/diff.js';
+import { isOwn, ownProperties, fineTuningOnly, compareDesigns, changeOf } from '../core/diff.js';
 
 const library = loadLibrary();
 const classic = firstDesign(library);
 const single = firstDesign(library, 1);
 const apply = (design, name, args) => applyOperation(design, name, args, library).design;
 const own = (design, property, value) => apply(design, 'overrideRing', { ring: 1, property, value });
+/** Something other than plain in each of the three places, and the operation that sets it. */
+const DETAILS = {
+  edges: ['setEdges', { type: 'bevel', width: 0.8 }],
+  middle: ['setMiddle', { type: 'groove', width: 0.5, place: 0.33 }],
+  surface: ['setSurface', { type: 'matte', where: 'between' }],
+};
+const MATTE = DETAILS.surface[1];
 
 // ── The two rings of one design ─────────────────────────────────────────────
 
@@ -21,15 +28,34 @@ test('what ring B has of its own, in the order of the rows of Each ring', () => 
   assert.deepEqual(ownProperties(classic), []);
   assert.deepEqual(ownProperties(single), []);
   assert.deepEqual(ownProperties(own(classic, 'width', 5)), ['width']);
-  // Section 3.5: "Width, Thickness, Shape, Metal, Finish", whatever the order they were set in.
-  let all = own(classic, 'finish', 'matte');
+  // Section 3.5: "Width, Thickness, Shape, Metal, Finish", whatever the order they were set in,
+  // and section 29: "The row Details takes the place of the row Finish".
+  let all = own(classic, 'surface', MATTE);
   all = own(all, 'metal', 'platinum-950');
   all = own(all, 'profile', { type: 'flat', dome: 0, inside: 0, edge: 0.2 });
   all = own(all, 'thickness', 2);
   all = own(all, 'width', 5);
-  assert.deepEqual(ownProperties(all), ['width', 'thickness', 'profile', 'metal', 'finish']);
+  assert.deepEqual(ownProperties(all), ['width', 'thickness', 'profile', 'metal', 'details']);
   // The mark follows the values (D84): made the same by hand, it is the same.
   assert.deepEqual(ownProperties(own(own(classic, 'width', 5), 'width', 4)), []);
+});
+
+test('edges, middle and surface are one thing that can differ, and each of them can be asked for by itself', () => {
+  // Section 29: "there are still five things that can differ", and "It is the same when edges,
+  // middle and surface are all three equal". On Metal "D102 holds for each place by itself".
+  const places = Object.keys(DETAILS);
+  for (const place of places) {
+    const design = own(classic, place, DETAILS[place][1]);
+    assert.deepEqual(ownProperties(design), ['details'], place);
+    assert.equal(isOwn(design, 'details'), true, place);
+    assert.deepEqual(places.filter((other) => isOwn(design, other)), [place]);
+    assert.deepEqual(['width', 'thickness', 'profile', 'metal'].filter((other) => isOwn(design, other)), []);
+  }
+  const all = places.reduce((design, place) => own(design, place, DETAILS[place][1]), own(classic, 'width', 5));
+  assert.deepEqual(ownProperties(all), ['width', 'details'], 'the three count once');
+  assert.equal(isOwn(all, 'width'), true);
+  // Nothing differs in the Classic pair, and a single ring has nothing to differ from.
+  for (const design of [classic, single]) for (const property of ['width', 'details', ...places]) assert.equal(isOwn(design, property), false);
 });
 
 test('a shape that differs in its fine-tuning only', () => {
@@ -57,13 +83,21 @@ test('the three lines of a card: metal, widths, shape', () => {
   });
 });
 
-test('whatever else differs, in the order of section 13: thickness, fine-tuning, finish, sizes, names, number of rings', () => {
+test('whatever else differs, in the order of section 13: thickness, fine-tuning, details, sizes, names, number of rings', () => {
   const also = (other) => compareDesigns(classic, other).also;
   assert.deepEqual(also(apply(classic, 'setThickness', { thickness: 2 })), ['thickness']);
   assert.deepEqual(also(own(classic, 'thickness', 2)), ['thickness']);
   assert.deepEqual(also(apply(classic, 'tuneProfile', { dome: 0.4 })), ['tuning']);
   assert.deepEqual(also(own(classic, 'profile', { type: 'court', dome: 0.36, inside: 0.22, edge: 0.9 })), ['tuning']);
-  assert.deepEqual(also(apply(classic, 'setFinish', { finish: 'matte' })), ['finish']);
+  // Since section 32 the finish is one of three places, which count as one thing (section 29).
+  for (const [place, [setter, value]] of Object.entries(DETAILS)) {
+    assert.deepEqual(also(apply(classic, setter, { [place]: value })), ['details'], place);
+    assert.deepEqual(also(own(classic, place, value)), ['details'], place);
+  }
+  // Another size of the same choice is another design.
+  const bevel = apply(classic, 'setEdges', { edges: { type: 'bevel', width: 0.8 } });
+  assert.deepEqual(compareDesigns(bevel, apply(classic, 'setEdges', { edges: { type: 'bevel', width: 0.85 } })).also, ['details']);
+  assert.deepEqual(compareDesigns(bevel, apply(classic, 'setEdges', { edges: { type: 'bevel', width: 0.8 } })), { same: true, lines: nothing, also: [] });
   assert.deepEqual(also(apply(classic, 'setSize', { ring: 1, diameter: 19, method: 'ruler' })), ['sizes']);
   // The same diameter found another way is another size: the sheet says how it was found.
   assert.deepEqual(also(apply(classic, 'setSize', { ring: 0, diameter: 17.5, method: 'known' })), ['sizes']);
@@ -71,11 +105,12 @@ test('whatever else differs, in the order of section 13: thickness, fine-tuning,
 
   let other = apply(classic, 'setName', { ring: 1, name: 'Robin' });
   other = apply(other, 'setSize', { ring: 0, diameter: 18, method: 'screen' });
-  other = apply(other, 'setFinish', { finish: 'matte' });
+  other = apply(other, 'setSurface', { surface: MATTE });
+  other = apply(other, 'setEdges', { edges: { type: 'step', width: 1 } });
   other = apply(other, 'tuneProfile', { edge: 0.3 });
   other = apply(other, 'setThickness', { thickness: 2.2 });
   assert.deepEqual(compareDesigns(classic, other), {
-    same: false, lines: nothing, also: ['thickness', 'tuning', 'finish', 'sizes', 'names'],
+    same: false, lines: nothing, also: ['thickness', 'tuning', 'details', 'sizes', 'names'],
   });
 });
 
@@ -94,10 +129,11 @@ test('one ring against a pair: the number of rings, and every line that shows so
   // Ring A's size is compared; ring B's has nothing to be compared with.
   assert.deepEqual(compareDesigns(classic, apply(single, 'setSize', { ring: 0, diameter: 18, method: 'known' })).also, ['sizes', 'count']);
   assert.deepEqual(compareDesigns(own(classic, 'thickness', 2), single).also, ['thickness', 'count']);
+  assert.deepEqual(compareDesigns(own(classic, 'surface', MATTE), single).also, ['details', 'count']);
 });
 
 test('the order of the two designs does not matter', () => {
-  const other = own(apply(classic, 'setFinish', { finish: 'matte' }), 'width', 5);
+  const other = own(apply(classic, 'setSurface', { surface: MATTE }), 'width', 5);
   assert.deepEqual(compareDesigns(other, classic), compareDesigns(classic, other));
 });
 
@@ -119,7 +155,7 @@ test('a step on a shared control names its property and no ring', () => {
   assert.deepEqual(change('tuneProfile', { dome: 0.4 }), { property: 'tuning', ring: null });
   assert.deepEqual(change('resetProfile', {}, apply(classic, 'tuneProfile', { dome: 0.4 })), { property: 'tuning', ring: null });
   assert.deepEqual(change('setMetal', { metal: 'platinum-950' }), { property: 'metal', ring: null });
-  assert.deepEqual(change('setFinish', { finish: 'matte' }), { property: 'finish', ring: null });
+  for (const [place, [setter, value]] of Object.entries(DETAILS)) assert.deepEqual(change(setter, { [place]: value }), { property: place, ring: null });
 });
 
 test('a step on one ring names the ring', () => {
@@ -129,6 +165,12 @@ test('a step on one ring names the ring', () => {
   assert.deepEqual(change('linkRing', { ring: 1, property: 'width' }, own(classic, 'width', 5)), { property: 'width', ring: 1 });
   assert.deepEqual(change('setSize', { ring: 1, diameter: 19, method: 'ruler' }), { property: 'size', ring: 1 });
   assert.deepEqual(change('setName', { ring: 0, name: 'Sam' }), { property: 'name', ring: 0 });
+  // One of the three places by itself, and the three together, as "Match ring A" gives them (section 29).
+  for (const [place, [, value]] of Object.entries(DETAILS)) {
+    assert.deepEqual(change('overrideRing', { ring: 0, property: place, value }), { property: place, ring: 0 });
+    assert.deepEqual(change('linkRing', { ring: 1, property: place }, own(classic, place, value)), { property: place, ring: 1 });
+    assert.deepEqual(change('linkRing', { ring: 1, property: 'details' }, own(classic, place, value)), { property: 'details', ring: 1 });
+  }
 });
 
 test('a shape for one ring is a shape when its type changes, and fine-tuning when only the proportions do', () => {

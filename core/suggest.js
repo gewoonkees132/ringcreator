@@ -145,19 +145,27 @@ export function recommendedTuning(profileId, part, library) {
 }
 
 /**
- * Where a curve stops growing: no curve is higher than half the width (section 3.2, D99),
- * so a slider beyond this step changes nothing.
+ * Where a curve stops growing, so that a slider beyond this step changes nothing. No curve
+ * but the ridge is higher than half the width (section 3.2, D99), and a dome and a ridge
+ * leave the band its least side (section 33, D112).
+ * @param {{profile: object, width: number, thickness: number}} ring
  * @param {'dome'|'inside'|'edge'} part
- * @returns {number | null} the first step that reaches the cap, which may lie under the
- *   slider's lowest value; null when the whole slider can be used
+ * @returns {{value: number, why: 'narrow'|'thin'} | null} the first step that reaches the cap,
+ *   which may lie under the slider's lowest value, and what the band is too small in; null
+ *   when the whole slider can be used
  */
-export function tuningCap(profileId, part, width, thickness, library) {
-  const profile = profileOf(profileId, library);
+export function tuningCap(ring, part, library) {
+  const profile = profileOf(ring.profile.type, library);
   const slider = profile[part];
-  if (slider === null || part === 'edge' || (part === 'dome' && profile.outside === 'ridge')) return null;
-  // share × thickness = width / 2, in hundredths of a share.
-  const cap = Math.ceil((50 * Math.round(width * 10)) / Math.round(thickness * 10));
-  return cap < Math.round(slider.max * 100) ? cap / 100 : null;
+  if (slider === null || part === 'edge') return null;
+  // In thousandths of a millimetre. A hundredth of the thickness is as many as it has tenths.
+  const share = Math.round(ring.thickness * 10);
+  const half = 50 * Math.round(ring.width * 10);
+  const inside = Math.min(Math.round(ring.profile.inside * 100) * share, half);
+  const narrow = part === 'dome' && profile.outside === 'ridge' ? Infinity : half;
+  const thin = part === 'dome' ? 100 * share - inside - Math.round(library.rules.side.least * 1000) : Infinity;
+  const cap = Math.ceil(Math.min(narrow, thin) / share);
+  return cap < Math.round(slider.max * 100) ? { value: cap / 100, why: thin < narrow ? 'thin' : 'narrow' } : null;
 }
 
 /**

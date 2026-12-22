@@ -1,0 +1,75 @@
+{
+  "about": "A starting design whose rings differ in width, with names, and ring A in the size US 8, which is 18.14 mm.",
+  "presses": [
+    "EN",
+    "card Soft",
+    "Next: Shape",
+    "Next: Width",
+    "Next: Metal",
+    "Next: Each ring",
+    "Find my size",
+    "I know my size",
+    "US",
+    "Size: 8",
+    "Use this size",
+    "Next: Done",
+    "Name on the sheet of ring A: Sam",
+    "Name on the sheet of ring B: Robin"
+  ],
+  "document": "{\"schema\":\"ringcreator.design\",\"version\":1,\"base\":{\"profile\":{\"type\":\"d-shape\",\"dome\":0.55,\"inside\":0,\"edge\":0.45},\"width\":3,\"thickness\":1.7,\"thicknessFollows\":false,\"metal\":\"gold-yellow-14k\",\"finish\":\"polished\",\"details\":[]},\"rings\":[{\"size\":{\"diameter\":18.14,\"method\":\"known\"},\"name\":\"Sam\"},{\"size\":{\"diameter\":20,\"method\":\"average\"},\"name\":\"Robin\",\"own\":{\"width\":5}}]}",
+  "link": "#z.bVBBasMwEPzLnBUTtzYt-4A-oD2WHJRoYy2RJaMVManR34sMhRx6m9llhpnZoBfPswUhS5wumW1JuXOsMkUY3DmrpAjqDc5WGbRhyekqYYflsTAI7qDeLgwDl2YGHbtxNJCo4hozYDft52GsBqu44kGvBsXL5RZZFdR3b0_8I4WQVgVdbVA2mLnYAMKUgjs8uD0P_XCDwVWiqAdhSUHUs2shuFgJCvo-VbP3aniDys-e2omduXAG9e9dP-z2PjkQbjGtEdUg2tYDX3ZGNf8pX45PMnvnbCd-En6ms7T9mh1tf5XHWk_1Fw",
+  "rings": [
+    {
+      "diameter": 18.14,
+      "width": 3,
+      "thickness": 1.7,
+      "dome": 0.935,
+      "side": 0.7649999999999999,
+      "inside": 0,
+      "rounding": 0.16591249999999996,
+      "volume": 264.25232512551673,
+      "grams": 3.620256854219579,
+      "weight": 3.6,
+      "file": {
+        "name": "sam-size-18.14.stl",
+        "bytes": 3456084,
+        "sha256": "d845833b28b2510b8faf08a6fd74878cf0d4a93a91bc9f31399572c26c225e36"
+      }
+    },
+    {
+      "diameter": 20,
+      "width": 5,
+      "thickness": 1.7,
+      "dome": 0.935,
+      "side": 0.7649999999999999,
+      "inside": 0,
+      "rounding": 0.16591249999999996,
+      "volume": 472.32840055419604,
+      "grams": 6.470899087592485,
+      "weight": 6.5,
+      "file": {
+        "name": "robin-size-20.0.stl",
+        "bytes": 3456084,
+        "sha256": "18ce5035d514ffee1209a623c1633d8692c5e48008f7d46e842e41df03033190"
+      }
+    }
+  ],
+  "storage": {
+    "ringcreator.design": "{\"version\":1,\"texts\":[\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":1,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"court\\\",\\\"dome\\\":0.36,\\\"inside\\\":0.22,\\\"edge\\\":0.6},\\\"width\\\":4,\\\"thickness\\\":1.7,\\\"thicknessFollows\\\":true,\\\"metal\\\":\\\"gold-yellow-14k\\\",\\\"finish\\\":\\\"polished\\\",\\\"details\\\":[]},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"}},{\\\"size\\\":{\\\"diameter\\\":20,\\\"method\\\":\\\"average\\\"}}]}\",\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":1,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"d-shape\\\",\\\"dome\\\":0.55,\\\"inside\\\":0,\\\"edge\\\":0.45},\\\"width\\\":3,\\\"thickness\\\":1.7,\\\"thicknessFollows\\\":false,\\\"metal\\\":\\\"gold-yellow-14k\\\",\\\"finish\\\":\\\"polished\\\",\\\"details\\\":[]},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"}},{\\\"size\\\":{\\\"diameter\\\":20,\\\"method\\\":\\\"average\\\"},\\\"own\\\":{\\\"width\\\":5}}]}\",\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":1,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"d-shape\\\",\\\"dome\\\":0.55,\\\"inside\\\":0,\\\"edge\\\":0.45},\\\"width\\\":3,\\\"thickness\\\":1.7,\\\"thicknessFollows\\\":false,\\\"metal\\\":\\\"gold-yellow-14k\\\",\\\"finish\\\":\\\"polished\\\",\\\"details\\\":[]},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":18.14,\\\"method\\\":\\\"known\\\"}},{\\\"size\\\":{\\\"diameter\\\":20,\\\"method\\\":\\\"average\\\"},\\\"own\\\":{\\\"width\\\":5}}]}\",\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":1,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"d-shape\\\",\\\"dome\\\":0.55,\\\"inside\\\":0,\\\"edge\\\":0.45},\\\"width\\\":3,\\\"thickness\\\":1.7,\\\"thicknessFollows\\\":false,\\\"metal\\\":\\\"gold-yellow-14k\\\",\\\"finish\\\":\\\"polished\\\",\\\"details\\\":[]},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":18.14,\\\"method\\\":\\\"known\\\"},\\\"name\\\":\\\"Sam\\\"},{\\\"size\\\":{\\\"diameter\\\":20,\\\"method\\\":\\\"average\\\"},\\\"own\\\":{\\\"width\\\":5}}]}\",\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":1,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"d-shape\\\",\\\"dome\\\":0.55,\\\"inside\\\":0,\\\"edge\\\":0.45},\\\"width\\\":3,\\\"thickness\\\":1.7,\\\"thicknessFollows\\\":false,\\\"metal\\\":\\\"gold-yellow-14k\\\",\\\"finish\\\":\\\"polished\\\",\\\"details\\\":[]},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":18.14,\\\"method\\\":\\\"known\\\"},\\\"name\\\":\\\"Sam\\\"},{\\\"size\\\":{\\\"diameter\\\":20,\\\"method\\\":\\\"average\\\"},\\\"name\\\":\\\"Robin\\\",\\\"own\\\":{\\\"width\\\":5}}]}\"],\"steps\":[{\"operation\":\"startFrom\",\"args\":{\"design\":\"soft\"}},{\"operation\":\"setSize\",\"args\":{\"ring\":0,\"diameter\":18.14,\"method\":\"known\"}},{\"operation\":\"setName\",\"args\":{\"ring\":0,\"name\":\"Sam\"}},{\"operation\":\"setName\",\"args\":{\"ring\":1,\"name\":\"Robin\"}}],\"at\":4}",
+    "ringcreator.ui": "{\"step\":\"done\",\"tags\":[],\"system\":\"us\",\"language\":\"en\",\"karat\":14,\"ringB\":{\"size\":{\"diameter\":20,\"method\":\"average\"},\"name\":\"Robin\"},\"screen\":null}"
+  },
+  "undo": {
+    "back": [
+      "Undone: the name of ring B is as it was",
+      "Undone: the name of ring A is as it was",
+      "Undone: size of ring A back to 17.5 mm",
+      "Undone: your design is back"
+    ],
+    "forward": [
+      "Redone: the new design",
+      "Redone: size of ring A 18.14 mm",
+      "Redone: the name of Sam's ring",
+      "Redone: the name of Robin's ring"
+    ]
+  }
+}
