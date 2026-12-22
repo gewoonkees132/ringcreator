@@ -4,14 +4,14 @@ Decisions from the scoping session of 2026-12-21. These are settled: reopen one 
 
 ## What it is
 
-A free web app where a couple designs their pair of traditional wedding bands in a 3D scene. They know nothing about rings, and they leave with a spec sheet for a jeweller and a solid STL file for each ring.
+A free web app where a couple designs their pair of traditional wedding bands in a 3D scene. They know nothing about rings, and they leave with a spec sheet for a jeweller and solid STL files of each ring (D117).
 
 It is a sister project of [Vasecreator](https://github.com/gewoonkees132/Vasecreator) ([vasecreator.com](https://vasecreator.com)), by the same owner: the same stack and rules, with v1's small scope and v2's step rail.
 
 ## Product
 
 - **D1 Audience.** Couples designing their own wedding bands, with no prior knowledge of rings, profiles or metals.
-- **D2 Outcome.** A spec sheet the couple takes to a jeweller, and one solid STL file per ring.
+- **D2 Outcome.** A spec sheet the couple takes to a jeweller, and solid STL files: one per ring in M1, three per ring from M2 (D117).
 - **D3 Free and open.** GPL-3.0, public repository, no accounts, no paywall, nothing held back from export.
 - **D4 One metal per ring.** The choices are yellow gold, white gold, rose gold, platinum and silver. No stones, and no two-tone within one ring. The two rings of a pair may differ (D9).
 - **D5 Traditional.** Profiles are fixed types with parameters: flat, court, D-shape, flat-court, half-round and knife-edge. Their parameters include doming, edge rounding and comfort fit. There is no free profile editing.
