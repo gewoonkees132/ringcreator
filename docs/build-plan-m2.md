@@ -168,15 +168,27 @@ Rewritten at the end of every phase. The next phase starts here.
 
 - Done and live since 22 December 2026, with pull request 1: phase 1, test rings; phase 2a, version 2 of the document; phase 2b, what fits. In the live app the eleven stored links and saved designs opened with the same rings as before; only Bold's are the new ones, on purpose.
 - Done and live since 22 December 2026, with pull request 2: phase 3, the seven surfaces. Every saved design with a matte ring has its new look, on purpose (D116); everything else looks as it did, and no file changed.
-- **Next: phase 4a,** the panel, on the branch `m2-panel`.
+- Done on the branch `m2-panel`, not live: phase 4a, the panel. It goes live together with 4b.
+- **Next: phase 4b,** Each ring and the info button, on the same branch.
 - The next free decision is D146, the next question Q103. No question is open.
 - Cloudflare's preview builds are off. The owner, on 22 December 2026: "it no longer builds preview branches". The first push of `m2-document` got no check from Cloudflare, and the live app went on serving `main`.
-- State: `npm test` gives 856 tests, 856 pass, 0 fail, in 6 to 10 s. 99.6 % of the lines of `core/` are covered, and no hash moved. `tools/shots.mjs` has 353 pictures, 48 of them new; of the 305 of before, those without a matte ring show what they showed. Every check script in `.scratch/` passes. Download: code 205.0 of 240 KB, data and styles 31.4 of 40 KB (Brotli; D144).
+- State: `npm test` gives 871 tests, 871 pass, 0 fail, in 6 to 10 s. 99.6 % of the lines of `core/` are covered, and no hash moved. `tools/shots.mjs` has 399 pictures, 46 of them new. Of the 353 of before, these show something else, all on purpose: Metal, Done with a detail, the second line on the rail, and the word "details" in the dialog of a link. Every check script in `.scratch/` passes. Download: code 210.0 of 240 KB, data and styles 32.3 of 40 KB (Brotli; D144).
 - A fresh reader compared phases 1 to 2b with the design document and found no fault in the code. What came out of it is D145, and the camera of the cut-open view, below under "5c".
 
 **D145, not built yet:** the parts on the drawing do not add up everywhere. A High dome of 4.0 × 2.0 mm reads "dome 1.8" and "side 0.3" beside "thickness 2.0", while fine-tuning and on the jeweller's sheet. The file, the weight and the price are right. The owner's answer to Q102, on 22 December 2026, was two decimals where they are needed: 1.75 and 0.25. Phase 4b builds it; its notes say how.
 
 - The address of the live app stays out of this public repository. The orchestrator has it.
+
+**The row Details and its panel** (sections 26, 27 and 34), how they are put together:
+
+- *Which place is open* is `model.place()`: `edges`, `middle` or `surface`, and null while the metals show. `model.openPlace(place)` opens it, `model.openPlace(null)` goes back. `goTo` always clears it, so the rail leads to the metals, also when Metal is pressed with the panel open. The next visit does not remember it.
+- *`createDetails({ model })`* in `ui/steps/details.js` makes the row, and the `body` and the `foot` of the panel. `ui/steps/metal.js` has them in its own step, and hides the metals while the panel is open. Opening it gives the focus to the headline, going back gives it to the row.
+- *`createPlace({ model, place })`* in `ui/values/details.js` is one place as a control: its `cards`, the `sentence` of the choice, its `settings`, and `draw`, `reveal` and `update`. It shows and changes the ring in hand, so it can serve an open row of Each ring as it is. It takes the choices from `library/details.json`, but for those that are `shaped`. Sentences and terms are in `i18n/` as `<place>.<choice>.sentence` and `.term`; hammered and sparkle have theirs already.
+- *The words of the row* are `detailsRow(design, words)` in `core/describe.js`: `text`, `other` ("B differs", or null) and `action`. They come apart, because on a narrow phone only the first may be cut off.
+- *The views* `details` and `detailCard` are in `library/scene.json`. `pairLayout` and `pairShot` in `render/views.js` take the numbers of a view, so another way to turn the pair is one more entry there. On Done the pair stands turned when `hasDetail(ring)` in `core/library.js` says so of one of its rings (`restingView` in `ui/model.js`), and the still for the next visit is made that way too.
+- *On a phone* the dock is 262 px high for every choice: a line of 42 px for the sentence, the film strip, a row of 50 px (`.settings`) for what can be set, which stays when there is nothing to set, and the foot. Only the line about ring B can make it higher, as on the other steps.
+- *A film strip* brings the chosen card back in sight after a tap on half of it, and after Undo: `reveal(id, true)` in `ui/controls/cards.js`. The shapes and the starting designs do not do that.
+- *In a low window* the row Details stays in sight at the bottom of the list, and the metals pass behind it.
 
 **The seven surfaces** (sections 27, 30 and 34), how they are put together:
 
@@ -214,9 +226,15 @@ Rewritten at the end of every phase. The next phase starts here.
 
 **For later phases:**
 
-- 4a and 4b: for a visitor nothing was to change, so six words still say "finish" and "afwerking": `property.surface`, `property.details`, `line.also.details`, `each.chip.details`, `each.own.surface` and `each.now.surface`. The first two are in the undo lines, which `test/v1.test.js` compares with those of version 1: write the new ones there by hand. The switch that goes is `createFinish` in `ui/values/metal.js`.
-- 4a: `detailsName` gets the wish now. That is right while only the five surfaces without a shape can be chosen, because these fit every band. From 5c on the rail, the rows and the sheet have to get what is built (section 28).
-- 4a: the cards of the surfaces can ask `stage.picture` as it is: it waits for the grain, and keeps a picture by the whole design, the direction of the lines included. Hammered and sparkle look polished until 6. The first time in a visit the five cards took 0.2 s together on this machine, and 0.4 to 0.5 s with the page held four times slower. The big picture uses the same grain, so a surface whose card is there shows within 0.01 s of the choice. While the worker draws a grain no new mesh comes in: a ring that was being dragged stood still for 0.07 s (`.scratch/3/cards.mjs`).
+- 4b, *the info button* goes into the `sentence` of `createPlace`, behind the term. On a phone that line has room for two lines of text. "Geborsteld. Fijne lijntjes in één richting." leaves 83 px free on either side at 412 px wide, and 37 px at 320 px.
+- 4b, *the row Details of Each ring:* `details` in `controls` of `ui/steps/each.js` gets the parts of `createPlace({ model, place: 'surface' })` in the place of `createFinish`, with `draw` and `reveal` when it opens, as the shapes have. Then these go: `createFinish` in `ui/values/metal.js`, `metal.finish` and `each.chip.details` ("Finish"). The styles of `.details .sentence` hold there too, because its body is `.prop-body.details`. "Finish" on the sheet (`sheet.*`) is for 7b.
+- 4b, *the chosen ring at 62°* while that row is open: `eachShot` in `render/views.js` turns both rings by `views.each.turn`. The 62 is `views.details.turn`.
+- 4b: two rings that are both brushed, each in its own direction, differ, and every line says "brushed" of both. The open row is where a couple can see why.
+- 5c, *the three places:* make `edges` and `middle` beside `surface` in `ui/steps/details.js`, each a `createPlace` with a `createOnly` of its own, and show the parts of the one that `model.place()` names. The row of three goes above the line about ring B. On a phone the chips take the place of the way back in the foot, because section 26 has the icon in the bar for that. In English they have 251 px at 412 px wide and 173 px at 320 px; in Dutch 10 px more, because Next is narrower. `open()` then opens Edges the first time, and after that the place that was open last. New words: `details.edges` and `details.middle`, the sentences and terms of their choices, and `each.own` and `each.now` for both. The core fills those in already.
+- 5c, *sliders and "where":* `SWITCHES` in `ui/values/details.js` has `direction`. `where` goes beside it, and shows only where something could stay bright; the sliders are a second list. All of them go into `settings`, which has its place in both layouts. A ruler is 64 px high and that row 50, so the cards on a phone get a little lower.
+- 5c: the line under the headline (`details.intro`) becomes the one of section 35. With the row of places above them, the cards on a laptop go to three columns, as in the picture: `.choices` in `app.css`.
+- 5c: `detailsName` and `hasDetail` go by the wish, and with them the row, the rail and the view on Done. That is right while only the five surfaces without a shape can be chosen, because these fit every band. From 5c on they have to get what is built (section 28).
+- 5a to 6, *the cards:* each asks `stage.picture` for its picture, which waits for the grain and is kept by the whole design. While the worker draws a grain no new mesh comes in: a ring that was being dragged stood still for 0.07 s (`.scratch/3/cards.mjs`).
 - 5a, *the picture:* `pictureRing` leaves the edges and the middle out, because no line is drawn yet and a link made by hand can hold one. Take that out when the lines come. `carried` and `placeGrain` in `core/band.js` find the edges and the middle of the outside by the fixed numbers of points in `rules.outline`: with a line in the outline they have to come from the outline itself. A bright strip in the middle of the outside is tested already.
 - 5a: `fitDetails` measures the metal on the plain outline that `buildOutline` gives, and `core/details.js` imports `core/profile.js`. So keep that outline as a function of its own, and hand what fits to the one with the lines: an import the other way round is a cycle. `depth` is the e of a bevel, the 0.35 of a step and the g of a groove. The 96 points lie up to 0.002 mm inside the true curve, so a groove may leave that much more than `under` says.
 - 5b: `buildPicture` takes the number of steps round the ring from `rules.mesh`, as `buildBand` does by itself. With the finer grid both have to get the same number.
@@ -224,10 +242,10 @@ Rewritten at the end of every phase. The next phase starts here.
 - 5c, *a dimmed card:* `makeRoom` of its start value is not null. On Metal `ring` is null, also where ring B has its own choice; on Each ring it is 0 or 1. The button is `commit` with two operations, made by `operationFor` of `ui/hand.js` with the same `ring`: first the change, then the choice.
 - 5c, *the sentences:* `thin` is also said where a line would leave less than 0.8 mm of metal, and `side` can come with a change of thickness. Take the figure in the sentence from `change`. Where a band is too narrow and set too thin by hand as well, no single change helps. On a band of 1.0 mm or thinner it can be that no other shape helps either, and then "Choose another shape" leads nowhere.
 - 5c, *a slider* ends at what `fitDetails` builds of its highest value, with the rest of the ring as it is.
-- 4a and 5c, *left is left:* `place` counts from the left of the cross-section as it is drawn (section 32). The core, the sheet and Each ring agree on that. The cut-open view looks from the other side, so there a groove at one third stands at two thirds, and a couple that drags it to the left would see it go right. `way` in `ui/draw.js` turns only the labels, not the metal. So the camera of the cut-open view has to change sides, before the panel shows a groove in it. `.scratch/spec-1/` has the sum.
+- 5c, *left is left:* `place` counts from the left of the cross-section as it is drawn (section 32). The core, the sheet and Each ring agree on that. The cut-open view looks from the other side, so there a groove at one third stands at two thirds, and a couple that drags it to the left would see it go right. `way` in `ui/draw.js` turns only the labels, not the metal. So the camera of the cut-open view has to change sides, before the panel shows a groove in it. `.scratch/spec-1/` has the sum.
 - 5c, *the figures on the drawing* follow D145 from 4b on. Those of the lines, such as a bead of 0.45 mm, have to as well.
 - 5c: an undo line names a choice and not its size. After a bevel of 0.8 is made 1.1 it reads "Undone: edges back to bevel".
-- 6: hammered and sparkle already come in two parts, both with the look of polished metal. The strips that carry the pattern are those without `bright`.
+- 6: hammered and sparkle are on no card yet: `createPlace` leaves out what is `shaped`. They already come in two parts, both with the look of polished metal. The strips that carry the pattern are those without `bright`.
 - 7a: a pair has a shaped detail when `fitDetails` builds an edge, a line or a surface with `shaped`.
 - 7b: `sheetRows` in `core/sheet.js` writes "None" in the row Details, whatever the design holds, and names the surface of the wish in the row Finish. For a matte ring that row has the sentence of section 30 (`sheet.row.matte`), which holds as long as there is no page 2.
 - 8a: a starting design names only the places that are not plain, each with its whole value. A saved history with a step from Flat, Bold or Ridge still works without those designs (tried with the eleven examples). The hashes no longer hang on `library/designs.json`: `test/golden.test.js` has the six pairs written out. All eight designs of section 31 are built as they are asked for, nothing is left off (`.scratch/2b/section32.mjs`).
@@ -270,6 +288,7 @@ Rewritten at the end of every phase. The next phase starts here.
 
 **Watch out:**
 
+- After a change to the row or the panel, run `node .scratch/4a/check-panel.mjs laptop` and `phone` side by side (20 s). It goes through them with real keys, mouse and touch, and holds what Chrome gives a screen reader against the words. `.scratch/4a/cards.mjs` draws the cards of all seven surfaces on eight bands (3 s), `.scratch/4a/mutate.mjs 1/2` and `2/2` put 50 faults in the words, the views and their numbers (25 s), and all of them are noticed.
 - After a change to `core/details.js` or its numbers, run `node .scratch/2b/mutate.mjs 1/2` and `2/2` side by side (half a minute). It puts one fault at a time into a copy of the module and names each one that the tests do not notice.
 - `test/golden/` is guarded, and 7a is the only phase that still writes in it.
 - After any change to the cleaner, the upgrade step or `readHistory`, run `node .scratch/2a/differential.mjs`. It gives the same random documents, histories and links to version 1 (unpacked in `.scratch/2a/old/`) and to the app of today, and prints a line DIFFERENT for whatever is not the same. `.scratch/2a/check-history.mjs` walks an edited history, and one that is too long, in the real app.
@@ -302,6 +321,8 @@ Phase 3 tuned the numbers of section 34, which says "to tune first, in build ste
 
 Chosen in phase 3, because section 34 leaves them open: a brushed line is 0.025 mm wide and 1.5 to 8 mm long, 14,000 of them lie in one picture, and they lean at most 1 degree to either side; a scratch of ice matte is 0.05 mm wide and 0.1 to 0.5 mm long, 15,000 in a picture; a grain of sandblasted is 0.04 mm wide. And in `library/rules.json`: beside a surface 0.7 of the rounding of the edge stays bright (`edge.bright`).
 
+Chosen in phase 4a, because section 34 leaves them open, for the card of a choice (`detailCard` in `library/scene.json`): a field of view of 20°, the camera at the left of the ring, so that the band ends inside the picture at the right as in the mockup, and aimed no higher than 2.5 mm, so that the lower edge of a wide band stays in view. The other numbers of the two views are those of section 34.
+
 Chosen in phase 1, because section 33 leaves them open: a digit of the test rings is 3.0 mm wide, two characters stand 0.9 mm apart, and the digits start 0.5 mm deep in the tab (`testRings.digits` in `library/sizes.json`). Phase 2a chose none: `library/details.json` has the values of sections 27 and 32, `library/finishes.json` those of section 34. Phase 2b chose none: the limits in `library/rules.json` are those of section 28, the figures it added to `library/details.json` those of sections 27 and 33.
 
 ### Strings added
@@ -314,6 +335,11 @@ Section 35 gives every other string; these it does not give.
 | `size.testring.set` | Set of test rings | Set testringen | the name of the switch between the two sets, for a screen reader |
 | `property.edges`, `property.middle` | edges · middle | randen · midden | the undo line, once these can be chosen: "Undone: edges back to none", "Ongedaan gemaakt: randen terug naar geen" |
 | the `.inline` of every choice | the names of section 35 with a small letter: "none", "nothing", "bead line" | "geen", "niets", "rij bolletjes" | the same line, and after the first choice in "Bevel, matte" |
+| `details.intro` | Plain is a fine choice. Or choose another surface. | Glad is een prima keuze. Of kies een ander oppervlak. | under the headline of the panel, on a laptop; 5c brings the line of section 35 |
+| `each.own.surface`, `each.changes.choice` | Ring B has its own surface: matte. This changes ring A. | Ring B heeft een eigen oppervlak: mat. Dit verandert ring A. | in the panel, after the example of section 35 for the edges |
+| `each.now.surface`, `each.still.choice` | Both rings have the same surface now. This still changes ring A only. | Beide ringen hebben nu hetzelfde oppervlak. Dit verandert nog steeds alleen ring A. | the same, once ring A has come to the surface of ring B |
+| `property.surface` | surface (was: finish) | oppervlak (was: afwerking) | the undo line: "Undone: surface back to polished" |
+| `property.details`, `line.also.details` | details (was: finish) | details (was: afwerking) | the undo line of "Match ring A", and "also different: thickness, details" in the dialog of a link |
 
 Phase 3 added `sheet.row.matte`, the new sentence of the row Finish. Its texts are those of sections 30 and 35.
 
@@ -331,8 +357,8 @@ Phase 3 added `sheet.row.matte`, the new sentence of the row Finish. Its texts a
 - **Version 2 of the document, where section 32 can be read in two ways** or says nothing, took these readings:
   - *An old document that somebody changed by hand.* `details` that are missing or not empty go without a word, like the rest of the upgrade; version 1 told the visitor that something was corrected. A finish that version 1 did not know, "hammered" too, becomes polished, or is dropped where it is ring B's own, and the visitor is told.
   - *The undo line of two operations in one step* names the last one that changed something: after "Make it 3.0 mm wide" it reads "Undone: edges back to none". A whole new design, or the number of rings, goes before anything else in the step.
-  - *The undo line of "Match ring A"* names the three places together: "Undone: finish of ring B back to bevel, matte". The word "finish" there changes with the screens, in 4a and 4b.
-  - *Until 4a* the switch [Polished | Matte] shows neither of the two for a design with another surface, which only a link made by hand can bring.
+  - *The undo line of "Match ring A"* names the three places together: "Undone: details of ring B back to bevel, matte".
+  - *Until 4b* the row Finish of Each ring keeps its switch [Polished | Matte], which shows neither of the two when the ring has another surface.
 - **What fits, where sections 27, 28, 32 and 33 can be read in two ways** or say nothing, took these readings:
   - *"The largest size that fits"* is a step of the slider: 0.05 mm, and 0.01 for the place of a groove. So the thumb can stand on it.
   - *Too little metal under a groove.* It first gets shallower, down to 0.3 mm (section 33). Then it moves towards the middle, and only then it gets narrower (section 28).
@@ -360,10 +386,23 @@ Phase 3 added `sheet.row.matte`, the new sentence of the row Finish. Its texts a
   - *Ice matte glitters while the ring turns,* more than a polished ring does. Section 35 calls it "Coarse and sparkling"; when it was softened further it looked like sandblasted.
   - *At real size* on a laptop sandblasted comes close to matte, because its grain is finer than a pixel there. On a phone, and with the whole pair in view, it does not.
 
+- **The row Details and its panel, where sections 26, 27 and 34 can be read in two ways** or say nothing, took these readings:
+  - *"Add" and "Change"* are a plus and a pencil at the end of the row (D138). The word is in the name that a screen reader gets, and shows when the mouse is on the symbol. The chip on a phone has no symbol, as in the picture. The way back reads "Metal" with an arrow, like every other way back, and its name is "Back to Metal".
+  - *"Both lines add · B differs"* are the row and the line on the rail: "Polished, no extras · B differs" and "Polished · B differs". The line of the metal says it of the metal alone. Without a detail in either ring the rail has no second line.
+  - *Two columns of cards* on a laptop, where the picture has three. Until 5c there are five cards and no row of places, and on a larger card the surface is easier to see. In the lowest windows, such as a phone held sideways, there are three, without the line under the headline.
+  - *On a phone* the line "Plain is a fine choice" is left out (D131). "Metal" with its arrow stands in the foot, although the icon in the bar does the same, because the places that will stand there come in 5c.
+  - *The row Details stays in sight* at the bottom of the list where the window is too low for the five metals. Otherwise nobody who does not scroll would find it on a small laptop.
+  - *The picture on the row* is ring A from close by, as it is now. Section 26 does not name one; the picture has it.
+  - *"ijsmat"* stands in italics behind "Ice matte. Coarse and sparkling." Section 27 gives that term, the table of section 35 leaves it out. In Dutch it is the name itself, so it is not said twice.
+  - *On Done* the turned pair sways after a moment of rest, as every pair does there.
+  - *What Done says of ring A* on a phone, and the sentence that describes the picture to a screen reader, name its details now. In M1 a matte pair was described as if it were polished.
+
 ### Not done
 
 - **The surfaces were judged on this screen,** not beside a real matte, brushed, ice matte or sandblasted ring.
 - **The limits of section 28 wait for a goldsmith,** as that section says. One thing it does not limit is the metal under beads along the edges and under a step. On a flat band of 0.8 mm, the thinnest there is, 0.5 and 0.45 mm stay.
+- **The panel has no lasting test,** like the other screens. It was checked in Chrome with real keys, mouse and touch, and with what Chrome gives a screen reader (`.scratch/4a/check-panel.mjs`, 81 checks on the laptop and 101 on the phone), but not with a screen reader itself.
+- **On a phone of 320 px wide** ring B just touches the button "Cut open" while the pair stands turned.
 - **No test ring was printed in plastic.** Cura's own engine (4.12.1, layers of 0.2 mm) sliced four sets: Classic fine and wide, the deepest inside curve and the narrowest band. Up to the top of the tab every ring is one outline with its tab, nothing sticks out into a hole, and every digit stands above it. By its count a set takes 20 to 57 minutes. Worth trying at the review: one fine set, with the 10 cent coin.
 - **The page of the test rings has no lasting test.** It was checked in Chrome with real input, on both layouts (45 of the 129 checks of `check-size.mjs`): both files, byte for byte against the core, with the worker and without it; both sets, − and + to the end, the line that offers the fine set, what is stored and when, ring B in Dutch, the keys, and every target at 44 px on a phone.
 - **The QR code of the longest links was not read from paper,** which section 32 asks for. It takes the owner's printer and the Pixel 6, and stands on the list of the review (point 12 of the build prompt). Of 400 random pairs that differ in everything, with names of 24 letters, the largest code was version 16, as section 32 expects; with Greek and Cyrillic names it was version 18. The one read in M1 was version 15. All are printed 26 mm wide, so the dots get smaller: 0.34 mm in M1, 0.32 and 0.29 mm now. `test/qr.test.js` reads every version back.
@@ -372,8 +411,9 @@ Phase 3 added `sheet.row.matte`, the new sentence of the row Finish. Its texts a
 
 | What | Budget | Measured | How |
 |---|---|---|---|
-| App code, download | at most 240 KB (D144) | 205.0 KB with Brotli (M1 185.3, phase 1 191.1, phase 2a 195.9, phase 2b 199.8) | 22 December 2026 (phase 3) |
-| Data and styles, download | at most 40 KB (D144) | 31.4 KB with Brotli (M1 29.0, phase 1 29.7, phase 2a 31.1, phase 2b 31.3) | the same |
+| App code, download | at most 240 KB (D144) | 210.0 KB with Brotli (M1 185.3, phase 1 191.1, phase 2a 195.9, phase 2b 199.8, phase 3 205.0) | 22 December 2026 (phase 4a) |
+| Data and styles, download | at most 40 KB (D144) | 32.3 KB with Brotli (M1 29.0, phase 1 29.7, phase 2a 31.1, phase 2b 31.3, phase 3 31.4) | the same |
+| The panel Details, from the press on its row to the last of the five cards | no budget; the picture within 50 ms of a touch | the panel itself in the next frame. The cards after 0.21 s the first time in a visit, 0.29 s with the page held four times slower, and at once after that. A choice shows on the rings after 0.01 s, 0.02 s when held back. No frame over 9 ms, 22 ms when held back, and no task over 50 ms | headless Chrome on this machine, laptop as it is and the phone layout held back, 22 December 2026 (phase 4a) |
 | A surface, from the choice to the first frame that has it | the picture within 50 ms, for 95 % of the touches | matte 0.02 s the first time. The other three wait for their grain the first time in a visit, which is over the 50 ms: sandblasted 0.06, ice matte 0.08, brushed 0.12 s. After that 0.01 s for all four. With the page held four times slower 0.03, 0.09, 0.10 and 0.16 s, then 0.01 to 0.03 s; the worker cannot be held back. No frame over 9 ms, 32 ms when held back. On the main thread it takes what it took before phase 3: 1 ms, and 4 when held back | headless Chrome on this machine, 22 December 2026 (phase 3) |
 | Dragging the width, and turning, with a surface on both rings | at least 60 frames a second | 144, as before phase 3: what the screen can show. Without that limit a frame of the width drag on the phone layout takes 0.28 ms polished and 0.31 to 0.34 ms with a surface | the same |
 | 3D takes over | within 1 s from cache | 0.26 to 0.27 s, before phase 3 0.25 to 0.26 s. A visitor who comes back to a matte pair 0.18 to 0.19 s, as before; to a brushed one 0.23 s | the same, without a network in between |
@@ -381,6 +421,6 @@ Phase 3 added `sheet.row.matte`, the new sentence of the row Finish. Its texts a
 | Reading the fullest saved history of version 1, 50 steps, at the start of a visit | no budget | 6 ms (version 1 itself 4 ms) | the first time in Node on this machine, both while other work was going on, 22 December 2026 (phase 2a) |
 | A set of test rings, from the press to the file | no budget | fine 0.02 s, wide 0.03 to 0.05 s; with the page held four times slower 0.03 and 0.07 s. No task of the page over 50 ms | headless Chrome on this machine, phone layout, 22 December 2026 (phase 1) |
 
-Left for phases 4a to 8b, with the limits of D144: 35.0 KB of code, and 8.6 KB of data and styles. Phase 3 took 5.2 and 0.1 KB; phases 1 to 3 together 19.7 and 2.4 KB.
+Left for phases 4b to 8b, with the limits of D144: 30.0 KB of code, and 7.7 KB of data and styles. Phase 4a took 5.0 and 0.9 KB; phases 1 to 4a together 24.7 and 3.3 KB.
 
-To measure on the Pixel 6 afterwards (D143): dragging with beads on both rings, and with sparkle on both, at 60 frames a second or more. Also how long the cards of the surfaces take the first time in a visit, once 4a has them, and whether turning a pair in ice matte stays smooth.
+To measure on the Pixel 6 afterwards (D143): dragging with beads on both rings, and with sparkle on both, at 60 frames a second or more. Also how long the cards of the surfaces take the first time in a visit, and whether turning a pair in ice matte stays smooth.
