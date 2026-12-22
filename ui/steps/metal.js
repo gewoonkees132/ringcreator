@@ -19,7 +19,7 @@ export function createMetal({ model }) {
   const finishRow = el('div.finish', {}, finishName, finish.element);
   const only = {
     metal: createOnly({ model, property: 'metal', control: () => 'rows' }),
-    surface: createOnly({ model, property: 'surface', control: () => 'switch' }),
+    surface: createOnly({ model, property: 'surface', control: () => 'choice' }),
   };
   const [metalText, metalLine] = [el('b'), el('span')];
   const sentence = el('p.sentence', { 'aria-live': 'polite' }, el('span', {}, metalText, ' ', metalLine));

@@ -155,7 +155,7 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
     ring: () => ringDesign(store.design(), ringInHand()),
     /**
      * The line above a shared control that changes ring A only, or null (section 3.5).
-     * @param {'slider'|'cards'|'sliders'|'rows'|'switch'} control what the line calls it
+     * @param {'slider'|'cards'|'sliders'|'rows'|'choice'} control what the line calls it
      */
     onlyLine: (property, control) => (only.has(property) ? onlyLine(store.design(), property, control, library, words.all) : null),
     /** The design a tap on a control would give. */

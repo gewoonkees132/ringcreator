@@ -14,6 +14,9 @@ import { createPrice } from './price.js';
 /** A line on the rail may break after a middle dot, not before it, nor inside a size. */
 const railText = (line) => (line ?? '').replace(/ (?=[·×]|mm)|(?<=×) /g, '\u00a0');
 
+/** The lines of railLines under a step, where it is not the one of its own name: the details stand under the metal (section 26). */
+const LINES = { metal: ['metal', 'details'] };
+
 /**
  * @param {{
  *   model: object, canvas: HTMLCanvasElement, steps: object[], ways: object, say: (text: string) => void,
@@ -45,13 +48,20 @@ export function createFrame({ model, canvas, steps, ways, share, no3d, say, noti
 
   const tabs = STEPS.map((step) => {
     const name = el('span.step-name');
-    const line = el('span.step-line');
+    const lines = (LINES[step] ?? [step]).map((key) => ({ key, element: el('span.step-line') }));
     const button = el('button.step', {
       role: 'tab', id: `step-${step}`, 'aria-controls': 'panel', on: { click: () => model.goTo(step) },
-    }, icon(step), name, line);
-    return { step, button, name, line };
+    }, icon(step), name, ...lines.map((line) => line.element));
+    return { step, button, name, lines };
   });
   const rail = el('div.rail', { role: 'tablist' }, ...tabs.map((tab) => tab.button));
+  /** The words under every step that has been reached. */
+  function writeRail() {
+    const texts = railLines(model.design(), model.library, words.all);
+    for (const { step, lines } of tabs) {
+      for (const { key, element } of lines) setText(element, model.isReached(step) ? railText(texts[key]) : '');
+    }
+  }
   listenToArrows(rail, () => tabs.filter((tab) => model.isReached(tab.step)).map((tab) => tab.button),
     (button) => model.goTo(tabs.find((tab) => tab.button === button).step));
 
@@ -147,14 +157,12 @@ export function createFrame({ model, canvas, steps, ways, share, no3d, say, noti
     update() {
       const design = model.design();
       const present = model.step();
-      const lines = railLines(design, model.library, words.all);
-      for (const { step, button, name, line } of tabs) {
-        const reached = model.isReached(step);
+      for (const { step, button, name } of tabs) {
         setText(name, model.stepName(step));
-        setText(line, reached ? railText(lines[step]) : '');
         setAttribute(button, 'aria-selected', String(step === present));
-        setAttribute(button, 'aria-disabled', reached ? null : 'true');
+        setAttribute(button, 'aria-disabled', model.isReached(step) ? null : 'true');
       }
+      writeRail();
       setTabStop(tabs.map((tab) => tab.button), tabs.find((tab) => tab.step === present).button);
       setAttribute(rail, 'aria-label', words.t('frame.steps'));
       setAttribute(panel, 'aria-labelledby', `step-${present}`);
@@ -203,8 +211,7 @@ export function createFrame({ model, canvas, steps, ways, share, no3d, say, noti
 
     /** While something is dragged: the figure, the rail and the step, and nothing else. */
     updateLive() {
-      const lines = railLines(model.design(), model.library, words.all);
-      for (const { step, line } of tabs) if (model.isReached(step)) setText(line, railText(lines[step]));
+      writeRail();
       price.update(pill);
       steps.find((step) => step.id === model.step()).update();
     },

@@ -86,6 +86,11 @@ test('every id of the library has its words', () => {
     keys.push(`property.${place}`);
     for (const { id } of library.details[place]) keys.push(`${place}.${id}.name`, `${place}.${id}.inline`);
   }
+  // The surfaces that can be chosen have their sentence, and what can be set on one its words.
+  for (const { id, shaped, direction } of library.details.surface) {
+    if (!shaped) keys.push(`surface.${id}.sentence`);
+    if (direction) keys.push('direction', ...direction.options.map((option) => `direction.${option}`));
+  }
   for (const system of library.sizes.systems) keys.push(`system.${system.id}.short`, `system.${system.id}.name`);
   for (const id of library.sizes.methods) keys.push(`method.${id}.found`, `method.${id}.sheet`, `way.${id}.title`, `way.${id}.line`);
 
@@ -108,7 +113,7 @@ test('every id the words name is an id of the library', () => {
     if ((match = /^design\.([a-z]+)\./.exec(key))) assert.ok(designs.has(match[1]), key);
     if ((match = /^metal\.([a-z0-9-]+)\.sheet$/.exec(key))) assert.ok(metals.has(match[1]), key);
     if ((match = /^metal\.([a-z-]+)\.(?:name|inline|short|sentence)$/.exec(key))) assert.ok(families.has(match[1]), key);
-    if ((match = /^(edges|middle|surface)\.([a-z-]+)\.(?:name|inline)$/.exec(key))) assert.ok(findDetail(library, match[1], match[2]), key);
+    if ((match = /^(edges|middle|surface)\.([a-z-]+)\.(?:name|inline|sentence|term)$/.exec(key))) assert.ok(findDetail(library, match[1], match[2]), key);
   }
 });
 
@@ -178,6 +183,29 @@ test('copied from section 35: the names of the choices for the edges, the middle
       assert.deepEqual([en[`${place}.${id}.inline`], nl[`${place}.${id}.inline`]], [english.toLowerCase(), dutch.toLowerCase()], `${place}.${id}`);
     }
   }
+});
+
+test('copied from section 35: the row Details and the panel behind it', () => {
+  const same = (key, english, dutch) => assert.deepEqual([en[key], nl[key]], [english, dutch], key);
+  same('details.title', 'Details', 'Details');
+  same('details.plain', 'Polished, no extras', "Gepolijst, geen extra's");
+  same('details.add', 'Add', 'Toevoegen');
+  same('details.change', 'Change', 'Wijzigen');
+  same('details.back', 'Back to Metal', 'Terug naar Metaal');
+  same('surface.polished.sentence', 'Mirror bright.', 'Glanzend als een spiegel.');
+  same('surface.matte.sentence', 'Soft and even.', 'Zacht en egaal.');
+  same('surface.brushed.sentence', 'Fine lines in one direction.', 'Fijne lijntjes in één richting.');
+  same('surface.ice-matte.sentence', 'Coarse and sparkling.', 'Grof en glinsterend.');
+  same('surface.sandblasted.sentence', 'A fine, frosted grain.', 'Een fijne korrel, als rijp.');
+  same('direction', 'Direction', 'Richting');
+  same('direction.along', 'Along', 'In de lengte');
+  same('direction.across', 'Across', 'Overdwars');
+  same('direction.slanted', 'Slanted', 'Schuin');
+  // Until the panel has its three places, its line is the one of docs/build-plan-m2.md.
+  assert.equal(en['details.intro'], 'Plain is a fine choice. Or choose another surface.');
+  assert.ok(nl['details.intro'].startsWith('Glad is een prima keuze. Of '), 'the first half is that of section 35');
+  // Section 27: "Ice matte (ijsmat)".
+  same('surface.ice-matte.term', 'ijsmat', 'ijsmat');
 });
 
 test('copied from section 35: test rings', () => {

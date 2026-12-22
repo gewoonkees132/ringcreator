@@ -52,6 +52,13 @@ const CHANGED = {
     { dome: 2.05, side: 0.25, rounding: 0.0755, volume, grams: volume * 0.0137, sha256, within: 0.02 })),
 };
 
+/**
+ * The one word of the undo lines that is another today: since the row Details (section 26) the
+ * finish is called the surface. Every other word, and every value, is the one version 1 gave.
+ */
+const lineToday = (line) => line.replace(/^(Undone|Redone): finish /, '$1: surface ')
+  .replace(/^(Ongedaan gemaakt|Opnieuw gedaan): afwerking /, '$1: oppervlak ');
+
 /** Whether two sizes in millimetres, volumes or weights are the same: but for the last digits of a number, or `within` a figure. */
 const near = (found, expected, what, within = 1e-9 * Math.max(1, Math.abs(expected))) => assert.ok(Math.abs(found - expected) <= within, `${what}: ${found} and not ${expected}`);
 
@@ -158,9 +165,9 @@ for (const example of examples) {
       for (let step = walk(); step; step = walk()) lines.push(line(step.change, step.design, library, words[ui.language]));
       return lines;
     };
-    assert.deepEqual(said(store.undo, undoLine), example.undo.back);
+    assert.deepEqual(said(store.undo, undoLine), example.undo.back.map(lineToday));
     assert.equal(writeDesign(store.design()), today(kept.texts[0]));
-    assert.deepEqual(said(store.redo, redoLine), example.undo.forward);
+    assert.deepEqual(said(store.redo, redoLine), example.undo.forward.map(lineToday));
     assert.equal(writeDesign(store.design()), today(kept.texts.at(-1)));
   });
 

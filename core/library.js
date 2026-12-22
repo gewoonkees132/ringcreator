@@ -33,6 +33,8 @@ export const PROFILE_PARTS = ['dome', 'inside', 'edge'];
 export const PLACES = ['edges', 'middle', 'surface'];
 /** What stands in each place on a plain ring. */
 export const PLAIN = { edges: 'none', middle: 'none', surface: 'polished' };
+/** Whether a ring has a detail: any choice other than none and polished (section 26). */
+export const hasDetail = (ring) => PLACES.some((place) => ring[place].type !== PLAIN[place]);
 /**
  * Everything that can be set on a choice, in the order in which the document writes it. In
  * the library a setting is a range with a start value and marks, or a list of options.
