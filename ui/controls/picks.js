@@ -6,6 +6,8 @@
 import { listenToArrows, setTabStop } from '../a11y.js';
 import { el, setAttribute, setText } from '../dom.js';
 
+const rightOf = (node) => node.getBoundingClientRect().right;
+
 /** @param {{options: string[], onChoose: (option: string) => void}} settings */
 export function createPicks({ options, onChoose }) {
   const picks = options.map((option) => {
@@ -16,15 +18,20 @@ export function createPicks({ options, onChoose }) {
   const element = el('div.picks', { role: 'radiogroup' }, ...picks.map((pick) => pick.button));
   const shown = () => picks.filter((pick) => !pick.button.hidden);
   listenToArrows(element, () => shown().map((pick) => pick.button), (button) => onChoose(picks.find((pick) => pick.button === button).option));
+  /** Scrolls the row so that a pick is in sight, where there are more than fit. */
+  const reveal = (option) => picks.find((pick) => pick.option === option).button.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   return {
     element,
-    /** Scrolls the row so that a pick is in sight, where there are more than fit. */
-    reveal: (option) => picks.find((pick) => pick.option === option).button.scrollIntoView({ block: 'nearest', inline: 'nearest' }),
+    reveal,
     /**
      * @param {{name: string, items: {[option: string]: {name: string, value?: string, dot?: string | null}}, chosen: string}} state
      *   an option without an item is not on show; `dot` is what its blue dot means, in words
      */
     update({ name, items, chosen }) {
+      const inHand = picks.find((pick) => pick.option === chosen)?.button;
+      // Longer words do not push the pick in hand off the side. A row that was swiped away from it stays there.
+      const next = picks.map(({ option }) => `${items[option]?.name ?? ''}${items[option]?.value ?? ''}`).join('');
+      const held = inHand && next.length > element.textContent.length && rightOf(inHand) <= rightOf(element);
       setAttribute(element, 'aria-label', name);
       for (const pick of picks) {
         const item = items[pick.option];
@@ -36,7 +43,8 @@ export function createPicks({ options, onChoose }) {
         setAttribute(pick.button, 'aria-label', item?.dot ? `${item.name}, ${item.value ?? ''}, ${item.dot}` : null);
         setAttribute(pick.button, 'aria-checked', String(pick.option === chosen));
       }
-      setTabStop(shown().map((pick) => pick.button), picks.find((pick) => pick.option === chosen)?.button);
+      setTabStop(shown().map((pick) => pick.button), inHand);
+      if (held) reveal(chosen);
     },
   };
 }
