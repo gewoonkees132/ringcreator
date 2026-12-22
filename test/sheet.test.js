@@ -123,6 +123,19 @@ test('the row Finish says where a matte ring is matte, and what stays polished',
   assert.equal(rowsOf(apply(classic, ['setSurface', { surface: { type: 'ice-matte', where: 'between' } }]), 0).finish.value, 'Ice matte');
 });
 
+test('the row Finish names the direction of a brushed ring: the goldsmith reads it nowhere else', () => {
+  // The words of section 35: Brushed, with Along, Across or Slanted.
+  const brushed = (direction) => ({ type: 'brushed', where: 'between', direction });
+  const across = apply(classic, ['setSurface', { surface: brushed('across') }]);
+  assert.equal(rowsOf(across, 0).finish.value, 'Brushed, across');
+  assert.equal(rowsOf(across, 1, nl).finish.value, 'Geborsteld, overdwars');
+  // Two rings that differ in the direction alone: the dot has something to point at.
+  const two = apply(classic, ['setSurface', { surface: brushed('along') }], own('surface', brushed('slanted')));
+  const said = (language) => [0, 1].map((ring) => [rowsOf(two, ring, language).finish.value, rowsOf(two, ring, language).finish.differs]);
+  assert.deepEqual(said(en), [['Brushed, along', false], ['Brushed, slanted', true]]);
+  assert.deepEqual(said(nl), [['Geborsteld, in de lengte', false], ['Geborsteld, schuin', true]]);
+});
+
 test('the rows of ring B, in Dutch', () => {
   const rows = rowsOf(apply(pair, size(1, 22.1, 'ruler')), 1, nl);
   assert.equal(rows.size.value, '22,1 mm');
