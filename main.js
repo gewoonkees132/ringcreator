@@ -17,7 +17,7 @@ import { createMeshClient } from './worker/client.js';
 const stageModule = import('./render/stage.js');
 stageModule.catch(() => {}); // told where it is awaited
 
-const asked = new URLSearchParams(location.search); // ?speed and ?light
+const asked = new URLSearchParams(location.search); // ?speed
 
 async function loadJson(path, options) {
   const answer = await fetch(path, options);
@@ -146,8 +146,7 @@ async function start() {
   }
   let stage;
   try {
-    // ?light=one-tent shows the experiment of section 17, for the review pictures only.
-    stage = createStage({ canvas, library, scene, meshes: engine, light: asked.get('light') });
+    stage = createStage({ canvas, library, scene, meshes: engine });
   } catch (error) {
     giveUp(error);
     return;

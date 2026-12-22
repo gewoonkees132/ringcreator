@@ -248,8 +248,8 @@ test('sections 9, 14 and 19: the eight metals', () => {
   };
   assert.deepEqual(metals.map((m) => m.id), ['gold-yellow-14k', 'gold-yellow-18k', 'gold-white-14k', 'gold-white-18k',
     'gold-rose-14k', 'gold-rose-18k', 'platinum-950', 'silver-925']);
-  assert.deepEqual(row('gold-yellow-14k'), ['gold-yellow', 14, 585, 13.7, { au: 0.585 }, [0.971, 0.777, 0.512], 'warm']);
-  assert.deepEqual(row('gold-yellow-18k'), ['gold-yellow', 18, 750, 15.5, { au: 0.75 }, [0.968, 0.706, 0.459], 'warm']);
+  assert.deepEqual(row('gold-yellow-14k'), ['gold-yellow', 14, 585, 13.7, { au: 0.585 }, [0.976, 0.759, 0.446], 'warm']);
+  assert.deepEqual(row('gold-yellow-18k'), ['gold-yellow', 18, 750, 15.5, { au: 0.75 }, [0.98, 0.74, 0.38], 'warm']);
   assert.deepEqual(row('gold-white-14k'), ['gold-white', 14, 585, 14.4, { au: 0.585, pd: 0.14 }, [0.797, 0.762, 0.737], 'neutral']);
   assert.deepEqual(row('gold-white-18k'), ['gold-white', 18, 750, 16, { au: 0.75, pd: 0.13 }, [0.797, 0.762, 0.737], 'neutral']);
   assert.deepEqual(row('gold-rose-14k'), ['gold-rose', 14, 585, 13.3, { au: 0.585 }, [0.945, 0.648, 0.48], 'warm']);

@@ -1,6 +1,6 @@
 [
-  { "id": "gold-yellow-14k", "family": "gold-yellow", "karat": 14, "fineness": 585, "density": 13.7, "shares": { "au": 0.585 }, "colour": [0.971, 0.777, 0.512], "tent": "warm", "notes": [] },
-  { "id": "gold-yellow-18k", "family": "gold-yellow", "karat": 18, "fineness": 750, "density": 15.5, "shares": { "au": 0.75 }, "colour": [0.968, 0.706, 0.459], "tent": "warm", "notes": [] },
+  { "id": "gold-yellow-14k", "family": "gold-yellow", "karat": 14, "fineness": 585, "density": 13.7, "shares": { "au": 0.585 }, "colour": [0.976, 0.759, 0.446], "tent": "warm", "notes": [] },
+  { "id": "gold-yellow-18k", "family": "gold-yellow", "karat": 18, "fineness": 750, "density": 15.5, "shares": { "au": 0.75 }, "colour": [0.98, 0.74, 0.38], "tent": "warm", "notes": [] },
   { "id": "gold-white-14k", "family": "gold-white", "karat": 14, "fineness": 585, "density": 14.4, "shares": { "au": 0.585, "pd": 0.14 }, "colour": [0.797, 0.762, 0.737], "tent": "neutral", "notes": ["plating-wears"] },
   { "id": "gold-white-18k", "family": "gold-white", "karat": 18, "fineness": 750, "density": 16, "shares": { "au": 0.75, "pd": 0.13 }, "colour": [0.797, 0.762, 0.737], "tent": "neutral", "notes": ["plating-wears"] },
   { "id": "gold-rose-14k", "family": "gold-rose", "karat": 14, "fineness": 585, "density": 13.3, "shares": { "au": 0.585 }, "colour": [0.945, 0.648, 0.48], "tent": "warm", "notes": [] },

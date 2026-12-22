@@ -54,7 +54,6 @@
     "idle": { "after": 6, "sway": 8, "period": 12, "stopAfter": 60 },
     "lostWait": 5
   },
-  "experiment": { "oneTent": { "tent": "neutral", "occlusion": 1 } },
   "quality": {
     "pixelRatio": { "rest": 2, "moving": 1.5, "least": 1 },
     "slow": { "frames": 10, "over": 20, "drop": 0.25, "pause": 250 },

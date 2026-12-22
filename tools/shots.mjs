@@ -18,7 +18,6 @@ const change = (...operations) => `
   for (const [name, args] of ${JSON.stringify(operations)}) app.store.commit(name, args);
 `;
 
-const ONE_TENT = '?light=one-tent';
 const WIDE_B = change(['overrideRing', { ring: 1, property: 'width', value: 5 }]);
 
 // So many times Next.
@@ -216,14 +215,4 @@ export const SHOTS = [
   // Real size, on a screen of 6 pixels to the millimetre.
   { name: 'view-real', prepare: `${WIDE_B} app.stage.setView('real', { pixelsPerMm: 6 });` },
   { name: 'view-real-one', prepare: `${change(['setRingCount', { count: 1 }])} app.stage.setView('real', { pixelsPerMm: 6 });` },
-  // The one-tent experiment of section 17: the pair in every metal, polished and matte, in
-  // one neutral tent with the reflections darkened where the ring faces itself. To be laid
-  // next to the metal- shots, which have the two tents.
-  ...METALS.flatMap((metal) => FINISHES.map((finish) => ({
-    name: `onetent-${metal}-${finish}`,
-    query: ONE_TENT,
-    prepare: change(['setMetal', { metal }], ['setFinish', { finish }]),
-  }))),
-  { name: 'onetent-view-cut', query: ONE_TENT, prepare: "app.stage.setView('cut');" },
-  { name: 'onetent-view-each', query: ONE_TENT, prepare: `${WIDE_B} app.stage.setView('each', { front: 1 });` },
 ];

@@ -233,7 +233,7 @@ A4, in the language of the interface. Top: title and "Print at 100 % ("actual si
 - **Cut open.** By the button it stays, from step to step, until the button is pressed again or Real size is switched on. By a shape or size control it returns 1.5 s after release; while fine-tuning is open it stays. While Real size is on, a control does not cut the band open: the true-size view stays and follows the values. The sizes are drawn only in the pose the app sets, nearly square-on to the cut; turning hides them.
 - **Idle motion.** On Start and Done only, after 6 s of rest, the pair sways 8° each way, once in 12 s *(starting values)*. It stops at any touch, after 60 s, in a hidden tab, and never runs with "reduce motion".
 - **Light and material.** Tone mapping Khronos PBR Neutral (D49). A light tent built in code (D50): warm for yellow and rose gold, neutral for white gold, platinum and silver. Two soft shadows under each ring. The canvas is transparent over the page backdrop. Polished has roughness 0.07 and matte 0.34 *(starting values)*.
-- **Metal colours** (D51), linear sRGB, starting from measured values and tuned at the M1 review: yellow 14 k 0.971, 0.777, 0.512 · yellow 18 k 0.968, 0.706, 0.459 · rose 18 k 0.962, 0.679, 0.470 · rose 14 k 0.945, 0.648, 0.480 *(the measured value of red gold, standing in: the research found none for 14 karat rose)* · white gold (rhodium) 0.797, 0.762, 0.737 · platinum 0.759, 0.718, 0.668 · silver 0.965, 0.955, 0.925 *(by eye)*. The look-development renders used a richer yellow (0.98, 0.74, 0.38); the review decides between measured and rich.
+- **Metal colours** (D51, D132), linear sRGB, measured values but for yellow gold, which was tuned at the M1 review: yellow 14 k 0.976, 0.759, 0.446 · yellow 18 k 0.980, 0.740, 0.380 · rose 18 k 0.962, 0.679, 0.470 · rose 14 k 0.945, 0.648, 0.480 *(the measured value of red gold, standing in: the research found none for 14 karat rose)* · white gold (rhodium) 0.797, 0.762, 0.737 · platinum 0.759, 0.718, 0.668 · silver 0.965, 0.955, 0.925 *(by eye)*. The yellow of 18 karat is the one of the look-development renders and the mockups; with the measured one (0.968, 0.706, 0.459) it could hardly be told from rose. 14 karat lies halfway between that yellow and its own measured value (0.971, 0.777, 0.512).
 - **Quality.** A frame is drawn only when something changes. While dragging, the pixel ratio drops and a lighter mesh is used; full quality is back within 0.3 s of letting go (section 17).
 
 ### 10. Visual identity (D18, D52)
@@ -715,7 +715,7 @@ A point at the share t between two points A and B is A + (B − A) × t; on an a
 ### 17. Rendering (D16, D49–D52, D92)
 
 - **Renderer.** three.js r188, `WebGLRenderer` on WebGL 2, vendored unminified. `MeshPhysicalMaterial` with metalness 1; colour and roughness per metal and finish from the library. Tone mapping Khronos PBR Neutral. The canvas is transparent over the page backdrop.
-- **Light.** A tent built in code (a bright dome, four soft-box cards, three narrow dark cards) is turned into an environment map once at start. Two tents: warm for yellow and rose gold, neutral for white gold, platinum and silver. One half-day experiment in M1: r188 can darken reflections where the ring faces itself, through an occlusion map. The build makes the review pictures both ways, with the two tents and with one neutral tent plus that darkening, and the owner decides at the M1 review. Until then the two tents stay.
+- **Light.** A tent built in code (a bright dome, four soft-box cards, three narrow dark cards) is turned into an environment map once at start. Two tents: warm for yellow and rose gold, neutral for white gold, platinum and silver. An experiment in M1 with one neutral tent for every metal, and reflections darkened where the ring faces itself, turned gold paler and greyer; the owner kept the two tents (D133).
 - **Shadows.** Two soft blobs under each ring. No shadow maps.
 - **The cut face** is drawn unlit: the cut colour of section 10, blue hatching, a blue outline. The sizes on it are an SVG layer, drawn by the interface (`ui/draw`) from the places on screen that the stage reports, and shown only in the pose the app sets.
 - **One 3D context** for everything. Small pictures (starting designs, shape cards, metal rows) are drawn by the same scene at the size of their slot times the pixel ratio (at most 2), copied to 2D canvases and kept by content, one per frame. The six starting-design pictures and the last stage still are kept in the browser for the next visit.
@@ -914,7 +914,7 @@ Build order:
 
 ### 23. Decisions
 
-Decisions D40–D83, D96 and D97 are the owner's answers in the interview (the question number is in brackets). D84–D95 came out of the design sections, and D98–D103 out of the check of this document; they have no question number. D104 and D105 are the owner's answers to questions of the M1 build, which numbers its questions from Q50. D106–D123 are the owner's answers in the design session of M2, on 22 December 2026 (Q59–Q82 and Q87–Q94); D124–D127 came out of its design sections, which the owner approved as a whole. D128–D131 are the owner's answers at the review of M1, also on 22 December 2026 (Q51, Q52, Q57 and Q58). The questions Q54–Q56 of the M1 build are still open. They are in the Handover of `docs/build-plan.md`, and their answers get the next free numbers.
+Decisions D40–D83, D96 and D97 are the owner's answers in the interview (the question number is in brackets). D84–D95 came out of the design sections, and D98–D103 out of the check of this document; they have no question number. D104 and D105 are the owner's answers to questions of the M1 build, which numbers its questions from Q50. D106–D123 are the owner's answers in the design session of M2, on 22 December 2026 (Q59–Q82 and Q87–Q94); D124–D127 came out of its design sections, which the owner approved as a whole. D128–D133 are the owner's answers at the review of M1, also on 22 December 2026 (Q51, Q52, Q57 and Q58, and the look of the metals). The questions Q54–Q56 of the M1 build are still open. They are in the Handover of `docs/build-plan.md`, and their answers get the next free numbers.
 
 | No. | Decision | Changes or adds to |
 |---|---|---|
@@ -1010,6 +1010,8 @@ Decisions D40–D83, D96 and D97 are the owner's answers in the interview (the q
 | D129 [Q52] | On Each ring both rings are whole in the picture: the chosen one in front, right of and below the middle; the other behind it. | adds to D17 |
 | D130 [Q57] | When the rings are dragged up or down, the picture follows the hand. | – |
 | D131 [Q58] | On a phone the sentence that says what to do is left out on every step but Done. | – |
+| D132 | Yellow gold is richer than the measured colour: 18 karat has the gold of the mockups, 14 karat lies halfway between that and its measured value. The other metals and both finishes keep their starting values. | D51 |
+| D133 | The two light tents stay, warm for yellow and rose gold and neutral for the white metals. The experiment with one tent is removed. | – |
 
 ### 24. Changes to the brief
 

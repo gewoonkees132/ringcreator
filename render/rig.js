@@ -8,16 +8,14 @@
 import {
   BufferAttribute, BufferGeometry, DynamicDrawUsage, Group, Mesh,
 } from '../vendor/three-r188/three.module.js';
-import { occlusionOf } from './occlusion.js';
 
 const SLOTS = ['a', 'b'];
 
 /**
- * @param {{name: string, materials: object, shadows: object, cutFaces: object, keep: number[], occlusion?: number | null}} options
- *   `name` tells the rigs apart for the worker; `keep` is the part of the circle a cut ring keeps;
- *   `occlusion` is the strength of the darkening of the one-tent experiment, or null without it
+ * @param {{name: string, materials: object, shadows: object, cutFaces: object, keep: number[]}} options
+ *   `name` tells the rigs apart for the worker; `keep` is the part of the circle a cut ring keeps
  */
-export function createRig({ name, materials, shadows, cutFaces, keep, occlusion = null }) {
+export function createRig({ name, materials, shadows, cutFaces, keep }) {
   // What turns when the user turns the picture: the light stays where it is.
   const group = new Group();
 
@@ -59,9 +57,8 @@ export function createRig({ name, materials, shadows, cutFaces, keep, occlusion 
     slot.faces.visible = cut;
   }
 
-  function fill(slot, key, mesh, drawn, ring) {
+  function fill(slot, key, mesh, drawn) {
     let geometry = slot.geometries.get(key);
-    const places = occlusion === null ? null : occlusionOf(mesh, ring, occlusion);
     if (!geometry || geometry.getAttribute('position').array.length !== mesh.positions.length) {
       geometry?.dispose();
       geometry = new BufferGeometry();
@@ -69,13 +66,8 @@ export function createRig({ name, materials, shadows, cutFaces, keep, occlusion 
       geometry.setAttribute('position', new BufferAttribute(mesh.positions, 3).setUsage(DynamicDrawUsage));
       geometry.setAttribute('normal', new BufferAttribute(mesh.normals, 3).setUsage(DynamicDrawUsage));
       geometry.setIndex(new BufferAttribute(mesh.indices, 1));
-      if (places) geometry.setAttribute('uv', new BufferAttribute(places, 2).setUsage(DynamicDrawUsage));
       slot.geometries.set(key, geometry);
     } else {
-      if (places) {
-        geometry.getAttribute('uv').array.set(places);
-        geometry.getAttribute('uv').needsUpdate = true;
-      }
       for (const [attribute, array] of [['position', mesh.positions], ['normal', mesh.normals]]) {
         const target = geometry.getAttribute(attribute);
         target.array.set(array);
@@ -95,13 +87,13 @@ export function createRig({ name, materials, shadows, cutFaces, keep, occlusion 
     /** Puts a mesh from the worker on show: what buildBand gives, or buildCutBand. */
     put(slot, mesh, ring, detail) {
       if (mesh.capStart === undefined) {
-        slot.whole = fill(slot, `whole ${detail}`, mesh, mesh.indices.length, ring);
+        slot.whole = fill(slot, `whole ${detail}`, mesh, mesh.indices.length);
         slot.ring = ring;
         slot.body.position.z = -ring.width / 2;
         slot.twinMesh.position.z = -ring.width / 2;
       } else {
         // The caps have their own look: only the band is drawn in the metal.
-        slot.cut = fill(slot, `cut ${detail}`, mesh, mesh.capStart, ring);
+        slot.cut = fill(slot, `cut ${detail}`, mesh, mesh.capStart);
         cutFaces.fill(slot.faces, mesh, keep);
       }
       dress(slot);
