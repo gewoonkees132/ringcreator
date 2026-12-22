@@ -165,11 +165,42 @@ All of Part 4, and point 12 of the build prompt.
 
 Rewritten at the end of every phase. The next phase starts here.
 
-- Done: the plan. The owner's answers to it are D141 to D143 in the design document.
-- **Next: phase 1,** on the branch `m2-document`, which starts from `main`.
+- Done: phase 1, test rings, on the branch `m2-document`. Both sets download from Find my size. None of it may go live before 2b: the live app is version 1 and does not know the method `testring`.
+- **Next: phase 2a,** on the same branch.
 - The next free decision is D144, the next question Q101. No question is open.
-- State: `npm test` gives 646 tests, 646 pass, 0 fail. Download: code 185 KB, data and styles 29 KB (Brotli).
+- State: `npm test` gives 721 tests, 721 pass, 0 fail, in 6 s. 99 % of the lines of `core/` are covered. All 301 pictures of `tools/shots.mjs` are taken with no page problem. Download: code 191 of 215 KB, data and styles 30 of 35 KB (Brotli).
 - The address of the live app stays out of this public repository. The orchestrator has it.
+
+**What version 1 made** (`test/fixtures/v1/` and `test/v1.test.js`), for 2a and 2b:
+
+- Eleven designs, made by pressing the buttons of the live app. The README beside them says what is in a file. Never change them: once the live app writes version 2, nobody can make them again.
+- The test opens each one as a document, as a link and as the browser kept it. It compares the text of the design, every undo and redo line, and of each ring the sizes, the volume, the weight and the file.
+- 2a: `today(text)` in the test says what a document of version 1 looks like in the app of today. It gives the text itself now. Make it give the version 2 text of section 32, worked out there and not with the upgrade step that is being tested. The first test reads the examples as version 1 wrote them, `finish` included, so it stays.
+- 2b: `bold` changes on purpose, because its side is 0.23 mm: its dome, side, volume, weight and both files. Write that in the test, by hand. No other example may change.
+
+**The test rings:**
+
+- `core/testrings.js` has all of it. *Sets:* `offeredSet(method)`, `setSizes(id, diameter, library)`, `nearestIn(sizes, diameter)`, `testRingsName(index, sizes)`. *Solids:* `buildTestRings(ring, sizes, library)`, `testRingsStl(ring, sizes, library)`.
+- A test ring is a `flat-court` from the ordinary `buildOutline` and `buildBand`. A change to that outline, or to the rounding of its corners, changes these files too.
+- Its numbers are `testRings` in `library/sizes.json`. A character on a tab is a list of strokes (`STROKES`).
+- The page is `ui/size/testrings.js`. The worker's request is `testrings`, and `testRings(ring, sizes)` in `worker/client.js` asks for it.
+- The method `testring` is in `library/sizes.json` and in the schema already, so that line of section 32 is done.
+- 2b pins one fine and one wide set. For the Classic pair the SHA-256 was, at the end of phase 1: `test-rings-a-17.0-to-18.0.stl` e47136082f10a4113b0d37673dd4f9ee0029881c5c54ed3dc5f2c4a7862f787e and `test-rings-b-18.0-to-22.0.stl` a6962cd1c6d3fa9df099417528a8dbcecf4bfb14aab6bf4c34193f06616c3faf. When 2b finds others, look first for what changed them.
+
+**Changed since the Handover of M1** (`docs/build-plan.md`):
+
+- `createFiles({ model, engine })` in `ui/files.js` takes the whole client of the worker instead of `stl`. Done and the ways share it: `save(index)` and `saveTestRings(index, sizes)`. The worker keeps its kinds of files in the table `FILES` of `worker/engine.js`. 7a adds its files in these two places.
+- `createWays({ model, files, onSheet })`. In it `keep(diameter, method)` stores a size, and `use` closes the dialog as well.
+- `buildBand(ring, detail, library, around)` takes the number of steps round. Left out, it is that of the level of detail.
+- `sizeInFile(diameter)` in `core/sizes.js` writes a size for a file: "17.0", "17.25". `whileBusy(button, job)` in `ui/dom.js` is for a button that is at work. `createSizeChoice({ onStep })` in `ui/size/fields.js` is − and + over a few sizes. `piecesOf(positions, indices)` in `test/helpers/solid.js` takes a file apart into its solids.
+
+**Watch out:**
+
+- Two runs of the same code do not give the same pictures to the pixel: now and then up to 1,600 pixels are off by up to 10 %. Take the picture of the old commit once more before you blame a change.
+- `boot.js` starts a worker of its own to see whether the browser knows modules. A stand-in for `Worker` in a check has to read the option `type`, or the page says that the browser is too old.
+- Do not compare whole files with `assert.deepEqual`. When it fails, it writes out the difference and takes minutes. `Buffer.compare` does not.
+- Tests of numbers that the owner may tune need a library with other numbers. One test here claimed to cover a tab wider than its ring, and with the numbers of today there is none. `tuned(…)` in `test/testrings.test.js` shows how.
+- The check scripts are in `.scratch/` of this checkout, with a README. New since phase 1: the test rings in `check-size.mjs`, and `slice/`, which slices a file with Cura's own engine and checks every solid without the app's code. 8b can use both.
 
 ## For the M2 review
 
@@ -177,27 +208,40 @@ Kept up during the build, so that the review does not depend on memory.
 
 ### Starting values changed
 
-None yet.
+None changed. Chosen in phase 1, because section 33 leaves them open: a digit of the test rings is 3.0 mm wide, two characters stand 0.9 mm apart, and the digits start 0.5 mm deep in the tab (`testRings.digits` in `library/sizes.json`).
 
 ### Strings added
 
 Section 35 gives every other string; these it does not give.
 
-None yet.
+| Key | English | Dutch | Where it shows |
+|---|---|---|---|
+| `size.testring.action` | Download the file | Bestand downloaden | the one button of "Print test rings in plastic" (section 31 asks for it without a text) |
+| `size.testring.set` | Set of test rings | Set testringen | the name of the switch between the two sets, for a screen reader |
 
 ### Differs from the design document
 
-None yet.
+- **The tab of a test ring** (section 33) starts less than 1.0 mm inside the ring where the inside curve leaves less plastic than that on the bed: from about 0.83 mm of inside curve. Otherwise it would stick out into the hole. At least 0.3 mm stays.
+- **Test rings, where the document can be read in two ways** (section 31), took these readings:
+  - *A set moves no further than it has to.* Near 14.0 and 24.0 mm the present size can then lie between two rings of the fine set. Round 14.14 mm the set is 14.0 to 15.0, and the page starts at the nearest ring, 14.25.
+  - *A set that is chosen by hand* goes round the present size of the ring too, like the one that is offered.
+  - *"One line offers the fine set round the size that was found"*: pressing it stores that size with the method `testring`, and the page stays open with the fine set round it. The other reading stores nothing before "Use 17.5 mm".
+  - *The switch* shows the whole line of section 35 for each set, with the figures from the library. On a phone it is two lines high.
+  - *The check ring is flat* on the inside as well as the outside, and has the 2.0 mm of plastic of the others.
+  - *"Between two sizes? Take the larger one."* is not on this page. Section 5 names the screen, the ruler and the printed sheet.
+- **The outline of a test ring** has the 96 points of section 16, as section 33 gives only the 180 steps round. A fine set is 10.4 MB and a wide one 17.4 MB.
 
 ### Not done
 
-None yet.
+- **No test ring was printed in plastic.** Cura's own engine (4.12.1, layers of 0.2 mm) sliced four sets: Classic fine and wide, the deepest inside curve and the narrowest band. Up to the top of the tab every ring is one outline with its tab, nothing sticks out into a hole, and every digit stands above it. By its count a set takes 20 to 57 minutes. Worth trying at the review: one fine set, with the 10 cent coin.
+- **The page of the test rings has no lasting test.** It was checked in Chrome with real input, on both layouts (45 of the 129 checks of `check-size.mjs`): both files, byte for byte against the core, with the worker and without it; both sets, − and + to the end, the line that offers the fine set, what is stored and when, ring B in Dutch, the keys, and every target at 44 px on a phone.
 
 ### Speed (section 12, with the limits of section 34)
 
 | What | Budget | Measured | How |
 |---|---|---|---|
-| App code, download | at most 215 KB (D127) | 185 KB with Brotli | the app of M1, 22 December 2026 |
-| Data and styles, download | at most 35 KB (D127) | 29 KB with Brotli | the same |
+| App code, download | at most 215 KB (D127) | 191.1 KB with Brotli (185.3 in M1) | 22 December 2026 (phase 1) |
+| Data and styles, download | at most 35 KB (D127) | 29.7 KB with Brotli (29.0 in M1) | the same |
+| A set of test rings, from the press to the file | no budget | fine 0.02 s, wide 0.03 to 0.05 s; with the page held four times slower 0.03 and 0.07 s. No task of the page over 50 ms | headless Chrome on this machine, phone layout, 22 December 2026 (phase 1) |
 
 To measure on the Pixel 6 afterwards (D143): dragging with beads on both rings, and with sparkle on both, at 60 frames a second or more.
