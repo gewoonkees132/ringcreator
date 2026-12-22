@@ -1,5 +1,5 @@
 // The store: the design on show, its undo history and the three verbs that change it
-// (design document, section 18, "Store", section 8 and D87). Pure of the browser: it knows
+// (design document, section 18, "Store", section 8, section 32 and D87). Pure of the browser: it knows
 // no storage and no timer; `store/persist.js` keeps what `state()` gives.
 //
 // A drag is `change`, `change`, ... and one `commit`. Every call of either applies its
@@ -24,6 +24,9 @@ function designOf(text, library) {
 function withoutFollowing(design) {
   return writeDesign({ ...design, base: { ...design.base, thicknessFollows: false } });
 }
+
+/** The operations that change more than any other one of the same step. */
+const WHOLE = ['startFrom', 'setRingCount'];
 
 /**
  * @param {{library: object, saved?: import('./history.js').History | null}} options
@@ -55,11 +58,6 @@ export function createStore({ library, saved }) {
     for (const listener of [...listeners]) listener(event);
   };
 
-  /** One verb of the drag: the operation on the present snapshot, then the history. */
-  function apply(operation, args) {
-    return applyOperation(present, operation, args, library);
-  }
-
   function walk(direction) {
     const before = shown();
     dragged = null;
@@ -88,7 +86,7 @@ export function createStore({ library, saved }) {
      * @returns {object[]} the notes of the operation
      */
     change(operation, args) {
-      const result = apply(operation, args);
+      const result = applyOperation(present, operation, args, library);
       const before = writeDesign(shown());
       dragged = result.design;
       if (writeDesign(dragged) !== before) tell('change', result.notes);
@@ -99,23 +97,39 @@ export function createStore({ library, saved }) {
      * One undo step, and the end of a drag. A commit that leaves the text as it was writes
      * no step; one that changes the following of the thickness and nothing else replaces the
      * present text without one.
-     * @returns {object[]} the notes of the operation
+     *
+     * A list, `commit([{ operation, args }, …])`, is applied in order and is one step
+     * together: "Make it 3.0 mm wide" sets a width and chooses a detail. If one of the
+     * operations throws, nothing has changed. The history keeps the one that Undo and Redo
+     * name: the last that changed something, so what was asked for comes after what makes room
+     * for it. A whole design and the number of rings go before any other.
+     * @param {string | {operation: string, args?: object}[]} operation
+     * @param {object} [args] the arguments of a single operation
+     * @returns {object[]} the notes of the operations
      */
     commit(operation, args) {
-      const result = apply(operation, args);
+      const list = Array.isArray(operation) ? operation : [{ operation, args }];
+      const notes = [];
+      const changed = [];
+      let design = present;
+      for (const each of list) {
+        const result = applyOperation(design, each.operation, each.args, library);
+        if (withoutFollowing(result.design) !== withoutFollowing(design)) changed.push(each);
+        design = result.design;
+        notes.push(...result.notes);
+      }
       dragged = null;
-      const before = presentText(history);
-      const text = writeDesign(result.design);
-      if (text !== before) {
-        if (withoutFollowing(present) === withoutFollowing(result.design)) {
-          setHistory(replacePresent(history, text), result.design);
-        } else {
-          const step = { operation, args: JSON.parse(JSON.stringify(args ?? {})) };
-          setHistory(pushStep(history, step, text, limit), result.design);
+      const text = writeDesign(design);
+      if (text !== presentText(history)) {
+        if (withoutFollowing(present) === withoutFollowing(design)) setHistory(replacePresent(history, text), design);
+        else {
+          const named = changed.find((each) => WHOLE.includes(each.operation)) ?? changed.at(-1);
+          const step = { operation: named.operation, args: JSON.parse(JSON.stringify(named.args ?? {})) };
+          setHistory(pushStep(history, step, text, limit), design);
         }
       }
-      tell('commit', result.notes);
-      return result.notes;
+      tell('commit', notes);
+      return notes;
     },
 
     /** Takes back what a drag showed: the design is again as it was when the drag began. */

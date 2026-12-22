@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs';
 import { loadLibrary } from './helpers/library.js';
 import { randomSource } from './helpers/random.js';
 import { VERSION } from '../core/fields.js';
+import { PLACES, standardDetail } from '../core/library.js';
 import { firstDesign, readDesign, writeDesign } from '../core/design.js';
 import { applyOperation } from '../core/ops.js';
 import { undoLine, redoLine } from '../core/describe.js';
@@ -273,6 +274,50 @@ test('the real undo lines never throw for a history that persist let through', (
   assert.equal(undoLine(back.change, back.design, library, en), 'Undone: width back to 4.5 mm');
 });
 
+test('whatever is committed, by itself or in a list, the history comes back whole after a reload', () => {
+  const random = randomSource(3260);
+  const draw = {
+    startFrom: () => ({ design: random.pick(library.designs.designs).id }),
+    setRingCount: () => ({ count: 1 + random.below(2) }),
+    setProfile: () => ({ profile: random.pick(library.profiles).id }),
+    tuneProfile: () => ({ edge: random.below(101) / 100 }),
+    setWidth: () => ({ width: random.pick([2.5, 3, 4]) }),
+    setThickness: () => ({ thickness: random.pick([1.5, 1.7, 2]) }),
+    followThickness: () => ({}),
+    setMetal: () => ({ metal: random.pick(library.metals).id }),
+    setEdges: () => ({ edges: detail('edges') }),
+    setSurface: () => ({ surface: detail('surface') }),
+    setSize: () => ({ ring: random.below(2), diameter: random.pick([17.5, 18.14, 20]), method: 'known' }),
+    setName: () => ({ ring: random.below(2), name: random.pick(['Sam', 'Robin', '']) }),
+    overrideRing: () => { const property = random.pick(PLACES); return { ring: random.below(2), property, value: detail(property) }; },
+    linkRing: () => ({ ring: random.below(2), property: random.pick([...PLACES, 'details', 'metal']) }),
+  };
+  const detail = (place) => standardDetail(library, place, random.pick(library.details[place]).id);
+  const any = () => { const operation = random.pick(Object.keys(draw)); return { operation, args: draw[operation]() }; };
+  let lists = 0;
+  for (let round = 0; round < 60; round += 1) {
+    const store = createStore({ library, saved: null });
+    for (let turn = 0; turn < 40; turn += 1) {
+      const list = Array.from({ length: 1 + random.below(3) }, any);
+      const steps = store.state().steps.length;
+      try {
+        if (list.length > 1) store.commit(list); else store.commit(list[0].operation, list[0].args);
+      } catch (error) {
+        assert.match(error.message, /There is no ring 1/); // there is one ring now
+      }
+      if (list.length > 1 && store.state().steps.length > steps) lists += 1;
+      if (random.chance(0.1)) store.undo();
+    }
+    const state = JSON.parse(JSON.stringify(store.state()));
+    const loaded = makePersist(fakeStorage({ data: { [DESIGN_KEY]: JSON.stringify({ version: 1, ...state }) } })).persist.loadDesign();
+    assert.deepEqual(loaded, { status: 'ok', saved: state, corrected: false });
+    const later = createStore({ library, saved: loaded.saved });
+    for (let walked = later.undo(); walked; walked = later.undo()) assert.match(undoLine(walked.change, walked.design, library, en), /^Undone: /);
+    for (let walked = later.redo(); walked; walked = later.redo()) assert.match(redoLine(walked.change, walked.design, library, en), /^Redone: /);
+  }
+  assert.ok(lists > 500, `only ${lists} lists became a step`);
+});
+
 // ── A history of version 1 (section 32) ─────────────────────────────────────
 
 // The Classic pair as version 1 wrote it (section 14), with another finish or an own one.
@@ -328,9 +373,9 @@ test('a step about the finish that cannot be walked cuts a history of version 1 
 
 test('random damage to a history of version 1 never breaks the reader, and whatever it keeps can be walked and saved again', () => {
   const random = randomSource(322);
-  const names = ['setFinish', 'overrideRing', 'linkRing', 'setWidth', 'startFrom', 'setRingCount', 'setSize', 'setName', 'open', 'setSurface', 'together', 'nope', '__proto__'];
+  const names = ['setFinish', 'overrideRing', 'linkRing', 'setWidth', 'startFrom', 'setRingCount', 'setSize', 'setName', 'open', 'setSurface', 'nope', '__proto__'];
   const junk = [undefined, null, 0, 1, 2, -1, 'matte', 'polished', 'hammered', 'finish', 'surface', 'details', 'width', [], {}, ['finish'], { type: 'matte' }, { finish: 'matte' }];
-  const anyStep = () => (random.chance(0.1) ? random.pick(junk) : { operation: random.pick(names), args: random.chance(0.1) ? random.pick(junk) : Object.fromEntries(['finish', 'ring', 'property', 'value', 'surface', 'steps'].filter(() => random.chance(0.6)).map((key) => [key, random.pick(junk)])) });
+  const anyStep = () => (random.chance(0.1) ? random.pick(junk) : { operation: random.pick(names), args: random.chance(0.1) ? random.pick(junk) : Object.fromEntries(['finish', 'ring', 'property', 'value', 'surface'].filter(() => random.chance(0.6)).map((key) => [key, random.pick(junk)])) });
   const single = JSON.stringify({ ...JSON.parse(old('matte')), rings: JSON.parse(old('matte')).rings.slice(0, 1) });
   const texts = [old('polished'), old('matte'), old('polished', 'matte'), old('matte', 'polished'), single, matte, 'junk', '{}', old('hammered'), old('polished', 'x')];
   let kept = 0;

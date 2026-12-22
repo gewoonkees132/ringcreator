@@ -185,6 +185,7 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
     // ── To do ───────────────────────────────────────────────────────────────
 
     change: (operation, args) => store.change(operation, args),
+    /** One undo step: an operation with its arguments, or a list of `{ operation, args }`. */
     commit: (operation, args) => store.commit(operation, args),
     /**
      * Shows what a control is dragged to: on Shape, Width and Metal for both rings, or for ring A
