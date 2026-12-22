@@ -10,7 +10,7 @@
 import {
   composeDesign, nearestAverage, ringDesign, sameValue, startValues, stopsFollowing, writeDesign,
 } from './design.js';
-import { MAX_RINGS, OWN_KEYS, cutName, idsOf, isNumber, limitsOf, onStep, toStep } from './fields.js';
+import { MAX_RINGS, OWN_KEYS, bareName, cutName, idsOf, isNumber, limitsOf, onStep, toStep } from './fields.js';
 import { PROFILE_PARTS, standardProfile } from './library.js';
 import { suggestThickness } from './suggest.js';
 
@@ -188,10 +188,12 @@ function sizeOf(diameter, method, library, notes, ring) {
 }
 
 function nameOf(name, library, notes, ring) {
-  if (name === undefined || name === null || name === '') return undefined;
+  if (name === undefined || name === null) return undefined;
   if (typeof name !== 'string') throw new TypeError(`A name must be text, not ${JSON.stringify(name)}`);
-  const cut = cutName(name, library);
-  if (cut !== name) notes.push(noteOf('name-cut', 'name', cut, ring));
+  const bare = bareName(name);
+  if (bare === '') return undefined;
+  const cut = cutName(bare, library);
+  if (cut !== bare) notes.push(noteOf('name-cut', 'name', cut, ring));
   return cut;
 }
 

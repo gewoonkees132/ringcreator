@@ -409,6 +409,12 @@ test('setName sets or clears one ring\'s name, up to 24 characters', () => {
   assert.equal(long.design.rings[1].name, 'Maximiliaan-Alexander va');
   assert.deepEqual(long.notes, [{ code: 'name-cut', ring: 1, property: 'name', value: 'Maximiliaan-Alexander va' }]);
   assert.throws(() => run(pair(), 'setName', { ring: 0, name: 7 }), TypeError);
+  // Signs that turn the text, and spaces at the ends, come off without a word (D136).
+  const bare = run(pair(), 'setName', { ring: 0, name: ' \u202eSam ' });
+  assert.equal(bare.design.rings[0].name, 'Sam');
+  assert.deepEqual(bare.notes, []);
+  const untouched = pair();
+  assert.equal(run(untouched, 'setName', { ring: 0, name: ' \u200f ' }).design, untouched);
 });
 
 // ── overrideRing ────────────────────────────────────────────────────────────

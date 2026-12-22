@@ -97,10 +97,13 @@ export function onStep(value, { min, max, step }) {
   return (stepped < min ? min : stepped > max ? max : stepped) + 0;
 }
 
+/** A name without the hidden signs that turn the direction of text, and without spaces at its ends (D136). */
+export const bareName = (name) => name.replace(/\p{Bidi_Control}/gu, '').trim();
+
 /** A name cut to its greatest length, counted in Unicode code points. */
 export function cutName(name, library) {
   const points = Array.from(name);
-  return points.length > library.rules.nameLength ? points.slice(0, library.rules.nameLength).join('') : name;
+  return points.length > library.rules.nameLength ? points.slice(0, library.rules.nameLength).join('').trimEnd() : name;
 }
 
 // ── The schema ──────────────────────────────────────────────────────────────

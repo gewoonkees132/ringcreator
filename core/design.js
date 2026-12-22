@@ -5,7 +5,7 @@
 // always gives the same text, byte for byte.
 
 import {
-  SCHEMA, VERSION, MAX_RINGS, OWN_KEYS, FOLLOW_KEYS, cutName, idsOf, isNumber, limitsOf, onStep,
+  SCHEMA, VERSION, MAX_RINGS, OWN_KEYS, FOLLOW_KEYS, bareName, cutName, idsOf, isNumber, limitsOf, onStep,
 } from './fields.js';
 import { PROFILE_PARTS, defaultDesign, findDesign, standardProfile } from './library.js';
 import { upgradeDesign } from './migrate.js';
@@ -158,7 +158,8 @@ export function isCorrected(result) {
  *   design written down the normal way. Codes of a correction: `default` (something
  *   unknown, missing or of the wrong type), `moved` (into its range or onto its step),
  *   `name-cut`, `ring-dropped`, `details-emptied`, `own-dropped`, `average-moved`. Of
- *   tidying: `key-dropped`, `own-folded`, `own-equal`, `name-empty`, `follows-off`, `upgraded`.
+ *   tidying: `key-dropped`, `own-folded`, `own-equal`, `name-empty`,
+ *   `name-bared`, `follows-off`, `upgraded`.
  */
 export function normaliseDesign(input, library) {
   if (!isObject(input) || input.schema !== SCHEMA || !Number.isInteger(input.version) || input.version < 1) {
@@ -308,10 +309,14 @@ export function normaliseDesign(input, library) {
     dropUnknown(value, ['size', 'name', 'own'], path);
     const ring = { size: cleanSize(value.size, index, `${path}.size`) };
     if (typeof value.name === 'string') {
-      const name = cutName(value.name, library);
-      if (name !== value.name) correction('name-cut', `${path}.name`);
+      const bare = bareName(value.name);
+      const name = cutName(bare, library);
+      if (name !== bare) correction('name-cut', `${path}.name`);
       if (name === '') tidying('name-empty', `${path}.name`);
-      else ring.name = name;
+      else {
+        if (bare !== value.name) tidying('name-bared', `${path}.name`);
+        ring.name = name;
+      }
     } else if (value.name !== undefined) correction('default', `${path}.name`);
     ring.own = cleanOwn(value.own, `${path}.own`);
     return ring;

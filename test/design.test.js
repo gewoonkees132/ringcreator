@@ -310,6 +310,37 @@ test('a name is cut to 24 characters, counted as Unicode code points', () => {
   assert.deepEqual(result.notes, []);
 });
 
+test('hidden signs that turn the text, and the spaces at both ends, come off a name (D136)', () => {
+  const nameOf = (name) => {
+    const result = clean(withChange((doc) => { doc.rings[0].name = name; }));
+    assert.equal(isCorrected(result), false, 'tidying, not a correction');
+    return result.design.rings[0].name;
+  };
+  // U+202E turns what follows around; U+2066 and U+2069 set a part apart; U+200E is a mark.
+  assert.equal(nameOf('\u202eSam'), 'Sam');
+  assert.equal(nameOf('Sam \u2066de\u2069 Wit\u200e'), 'Sam de Wit');
+  assert.equal(nameOf('  Sam\u00a0\n'), 'Sam');
+  // A name in Hebrew keeps its letters, and an emoji its joiner (U+200D).
+  assert.equal(nameOf('\u05e0\u05d5\u05e2\u05d4'), '\u05e0\u05d5\u05e2\u05d4');
+  assert.equal(nameOf('\u{1F469}\u200d\u{1F33E}'), '\u{1F469}\u200d\u{1F33E}');
+  // Nothing left is no name.
+  assert.equal(nameOf('   '), undefined);
+  assert.equal(nameOf('\u202e \u202c'), undefined);
+});
+
+test('signs and spaces come off before a name is cut, and a cut name does not end in a space', () => {
+  // 4 spaces and 24 letters: only the spaces go.
+  let result = clean(withChange((doc) => { doc.rings[0].name = `    ${'a'.repeat(24)}`; }));
+  assert.equal(result.design.rings[0].name, 'a'.repeat(24));
+  assert.equal(isCorrected(result), false);
+  // The 24th character is the space.
+  result = clean(withChange((doc) => { doc.rings[0].name = `${'a'.repeat(23)} bcd`; }));
+  assert.equal(result.design.rings[0].name, 'a'.repeat(23));
+  assert.deepEqual(codes(corrections(result)), ['name-cut rings[0].name']);
+  // What comes out goes in unchanged.
+  assert.deepEqual(clean(result.design).notes, []);
+});
+
 test('an empty name is no name', () => {
   const result = clean(withChange((doc) => { doc.rings[0].name = ''; }));
   assert.equal(writeDesign(result.design), CLASSIC);
