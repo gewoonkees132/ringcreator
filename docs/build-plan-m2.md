@@ -165,10 +165,10 @@ All of Part 4, and point 12 of the build prompt.
 
 Rewritten at the end of every phase. The next phase starts here.
 
-- Done: phase 1, test rings; phase 2a, version 2 of the document; phase 2b, what fits. All three are on the branch `m2-document`, and go live together after the check of 2b.
-- **Next: phase 3,** the seven surfaces, on a new branch `m2-surfaces`.
+- Done: phase 1, test rings; phase 2a, version 2 of the document; phase 2b, what fits. All three are live since 22 December 2026, with pull request 1. In the live app the eleven stored links and saved designs open with the same rings and the same pictures as before; only Bold's rings are the new ones, on purpose.
+- **Next: phase 3,** the seven surfaces, on the branch `m2-surfaces`.
 - The next free decision is D145, the next question Q103. **Open: Q102,** how the sizes on the drawing are rounded (below). It has to be answered before 5c.
-- Cloudflare's preview builds are off. The owner, on 22 December 2026: "it no longer builds preview branches". The first push of `m2-document` got no check from Cloudflare, and the live app went on serving `main`. Pull request 1 brings phases 1 to 2b into `main`.
+- Cloudflare's preview builds are off. The owner, on 22 December 2026: "it no longer builds preview branches". The first push of `m2-document` got no check from Cloudflare, and the live app went on serving `main`.
 - State: `npm test` gives 820 tests, 820 pass, 0 fail, in 10 s. 99.6 % of the lines of `core/` are covered. All 305 pictures of `tools/shots.mjs` are taken with no page problem. They show what they showed after 2a, but for the lower curve of High dome and the new line under its slider. Download: code 199.8 of 240 KB, data and styles 31.3 of 40 KB (Brotli; D144 raised the limits).
 - A fresh reader compared phases 1 to 2b with the design document and found no fault in the code. What came out of it is Q102, and the camera of the cut-open view, below under "5c".
 
@@ -227,7 +227,7 @@ Rewritten at the end of every phase. The next phase starts here.
 - *A ring.* `ringDesign(design, index)` gives its `edges`, `middle` and `surface` beside the rest. That is the wish of the couple, always whole and within its ranges.
 - *The choices* are in `library/details.json`, a list per place. A setting of a choice is a range with a step, a start value and marks, or a list of options with a start value. `core/library.js` reads them: `PLACES`, `PLAIN`, `findDetail(library, place, id)`, `settingsOf(choice)`, `standardDetail(library, place, id)`.
 - *The cleaner* is `normaliseDesign` in `core/design.js`. *The upgrade step* is `UPGRADES[1]` in `core/migrate.js`. `upgradeStep(step)` beside it does the same for a step of a saved undo history, for `readHistory` in `store/persist.js`. They take no value from the library on purpose: a start value that is tuned later must not change an old ring.
-- *Once this branch is live,* a change to the structure of the document takes a version 3, with an upgrade step of its own. In 2b the table, the keys and the Classic pair were held against section 32 once more: they agree.
+- *Version 2 is live,* so a change to the structure of the document takes a version 3, with an upgrade step of its own. In 2b the table, the keys and the Classic pair were held against section 32 once more: they agree.
 - *Operations.* `setEdges`, `setMiddle` and `setSurface` take one whole value. An unknown choice or a missing setting throws; a number outside its range moves to the end, with a note such as `edges-min`. `overrideRing` takes one of the three places; `linkRing` takes `details` as well, for all three.
 - *Two operations in one step:* `commit([{ operation, args }, …])`, of the store and of the model. When one throws, nothing has changed. The undo line names the last operation that changed something, so what makes room comes first and the choice last.
 - *Between the rings* the three places are one property, `details`: `ROW_ORDER`, `ownProperties(design)` and `isOwn(design, property)` in `core/diff.js`. `isOwn` answers for a single place too.
