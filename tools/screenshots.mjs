@@ -1,8 +1,9 @@
 // Takes pictures of the running app in the installed Chrome: every shot of
 // tools/shots.mjs at every layout. The screens are not unit-tested; these show the look.
 //
-//   node tools/screenshots.mjs [--out <folder>] [--only <text>] [--layout laptop|phone] [--headed]
+//   node tools/screenshots.mjs [--out <folder>] [--only <text>] [--layout laptop|phone] [--part 2/6] [--headed]
 //
+// All of them take minutes. Six runs side by side, --part 1/6 to 6/6, share them evenly.
 // The pictures go to .scratch/screenshots/. It exits with code 1 when a shot failed or
 // a page reported a problem.
 
@@ -19,6 +20,7 @@ const { values } = parseArgs({
     out: { type: 'string' },
     only: { type: 'string', default: '' },
     layout: { type: 'string' },
+    part: { type: 'string', default: '1/1' },
     headed: { type: 'boolean', default: false },
   },
 });
@@ -29,6 +31,10 @@ const shots = SHOTS.filter((shot) => shot.name.includes(values.only));
 if (!shots.length) throw new Error(`No shot has "${values.only}" in its name`);
 // A shot with windows of its own is taken in those, unless one layout is asked for.
 const layoutsOf = (shot) => (values.layout ? [[values.layout, LAYOUTS[values.layout]]] : Object.entries(shot.layouts ?? LAYOUTS));
+const [part, parts] = values.part.split('/').map(Number);
+if (!(Number.isInteger(part) && part >= 1 && part <= parts)) throw new Error(`No part "${values.part}": write 1/6 to 6/6`);
+const pictures = shots.flatMap((shot) => layoutsOf(shot).map(([layout, size]) => [shot, layout, size]))
+  .filter((_, index) => index % parts === part - 1);
 const out = values.out ? resolve(values.out) : fileURLToPath(new URL('../.scratch/screenshots/', import.meta.url));
 
 // The page's module, not one of this tool's: written apart so that the import rules,
@@ -78,7 +84,7 @@ const server = await serve({ port: 0 });
 try {
   const browser = await launchChrome({ headless: !values.headed });
   try {
-    for (const shot of shots) for (const [layout, size] of layoutsOf(shot)) await take(browser, server.url, shot, layout, size);
+    for (const picture of pictures) await take(browser, server.url, ...picture);
   } finally {
     await browser.close();
   }
