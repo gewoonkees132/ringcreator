@@ -4,10 +4,10 @@ Keep this under 2,000 characters and true. The full design is in `docs/design/ux
 
 ## Modules
 Plain JavaScript ES modules: no build step, no framework. Each imports only what its line names.
-- `core/`: the design document, operations, rules, suggestions, shape, mesh, STL, weight, price, sizes; pure. Itself.
+- `core/`: the design document, operations, rules, suggestions, shape, mesh, grain, STL, weight, price, sizes; pure. Itself.
 - `render/`: the three.js stage and every small picture. `core`, three.js.
 - `store/`: undo, autosave, share link, price fetch. `core`.
-- `worker/`: builds meshes and STL files in a Web Worker. `core`.
+- `worker/`: builds meshes, grain and STL files in a Web Worker. `core`.
 - `ui/`: steps, controls, sheets, drawings, words. `core`, `store`.
 - `main.js`: wires the app. All of the above.
 - `server/`: the Cloudflare Worker for `/api/prices`. `core`, `library/prices.json`.

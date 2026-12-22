@@ -165,20 +165,33 @@ All of Part 4, and point 12 of the build prompt.
 
 Rewritten at the end of every phase. The next phase starts here.
 
-- Done: phase 1, test rings; phase 2a, version 2 of the document; phase 2b, what fits. All three are live since 22 December 2026, with pull request 1. In the live app the eleven stored links and saved designs open with the same rings and the same pictures as before; only Bold's rings are the new ones, on purpose.
-- **Next: phase 3,** the seven surfaces, on the branch `m2-surfaces`.
+- Done and live since 22 December 2026, with pull request 1: phase 1, test rings; phase 2a, version 2 of the document; phase 2b, what fits. In the live app the eleven stored links and saved designs opened with the same rings as before; only Bold's are the new ones, on purpose.
+- Done: phase 3, the seven surfaces, on the branch `m2-surfaces`. It goes live by itself. Every saved design with a matte ring then gets its new look, on purpose (D116); everything else looks as it did.
+- **Next: phase 4a,** the panel, on the branch `m2-panel`.
 - The next free decision is D145, the next question Q103. **Open: Q102,** how the sizes on the drawing are rounded (below). It has to be answered before 5c.
 - Cloudflare's preview builds are off. The owner, on 22 December 2026: "it no longer builds preview branches". The first push of `m2-document` got no check from Cloudflare, and the live app went on serving `main`.
-- State: `npm test` gives 820 tests, 820 pass, 0 fail, in 10 s. 99.6 % of the lines of `core/` are covered. All 305 pictures of `tools/shots.mjs` are taken with no page problem. They show what they showed after 2a, but for the lower curve of High dome and the new line under its slider. Download: code 199.8 of 240 KB, data and styles 31.3 of 40 KB (Brotli; D144 raised the limits).
+- State: `npm test` gives 856 tests, 856 pass, 0 fail, in 6 to 10 s. 99.6 % of the lines of `core/` are covered, and no hash moved. `tools/shots.mjs` has 353 pictures, 48 of them new; of the 305 of before, those without a matte ring show what they showed. Every check script in `.scratch/` passes. Download: code 205.0 of 240 KB, data and styles 31.4 of 40 KB (Brotli; D144).
 - A fresh reader compared phases 1 to 2b with the design document and found no fault in the code. What came out of it is Q102, and the camera of the cut-open view, below under "5c".
 
 **Q102, open:** since D112 the parts of a High dome no longer add up on the drawing. A band of 4.0 × 2.0 mm reads "dome 1.8" and "side 0.3" beside "thickness 2.0", while fine-tuning and on the jeweller's sheet. The file, the weight and the price are right. Asked: two decimals where they are needed (1.75 and 0.25), as recommended; or one decimal, with the parts made to add up; or leave it.
 
 - The address of the live app stays out of this public repository. The orchestrator has it.
 
+**The seven surfaces** (sections 27, 30 and 34), how they are put together:
+
+- *What the picture gets.* `pictureRing(ring, diameter, library)` in `core/details.js` gives the shape and the sizes, the surface as it is built, and the `strips` of `fitDetails`. The stage and the small pictures both use it. The files still get `ringOf`.
+- *The mesh in two parts.* The worker makes every mesh of the screen with `buildPicture(ring, detail, library, arc)` in `core/band.js`. For a polished ring that is `buildBand` (or `buildCutBand`) to the byte. With a surface it is the same triangles, the polished ones first. `split` says where the others begin, `carries` which steps of the outline they are (as text, to compare), and `places` holds two numbers for every point: its place in the grain, in pictures. A whole ring then has its first row of points once more at the end, or the grain would run back in the last column.
+- *Where the surface ends:* on the rounded edge of the band, once the rounding has come 0.7 of its way from the side (`rules.edge.bright`), and at every bright strip.
+- *The way the lines run* is in the places, not in the grain: round the ring, along the finger, or at 45 degrees. A whole number of grain pictures lies round a ring, so that it closes.
+- *The grain* is `drawGrain(id, library)` in `core/grain.js`. Its numbers are in `library/finishes.json`: `strength`; `size`, how wide a line or a grain is, in millimetres; and `strokes` with their number, length and spread in degrees. Without `strokes` every dot gets a height of its own, which is then made as wide as `size`. The size of the picture is `rules.grain`.
+- *Tuning.* three.js r188 looks at the difference in height between two pixels of the screen, not per millimetre. So a grain is at its strongest when it is about as wide as a pixel, and gone when it is much finer. Look at every change with the whole pair in view on a laptop at 1x and 2x and on a phone, and from close by. 1 mm is about 12 pixels with the pair in view on a laptop, and 75 at the largest zoom at 2x.
+- *The materials.* `materials.of(metal, surface)` gives one material for a polished ring and a list of two otherwise. `materials.ready(surface)` resolves once the grain is there and the card has its program. It never fails: a surface whose grain does not come shows by its roughness alone.
+- *The stage* keeps the old picture until the mesh and the grain are both in. A mesh brings the surface it was made for, so a metal changes at once and a surface with its mesh.
+- *Kept pictures.* The stamp in `main.js` covers `finishes.json`, `rules.edge` and `rules.grain`: after a change there a browser draws the pictures it kept again. A change to `finishes.json` or the scene also asks for new first stills (`node tools/stills.mjs`).
+
 **What fits** (sections 28, 32 and 33), in `core/details.js`:
 
-- *`fitDetails(ring, library)`* takes what `ringDesign(design, index)` gives and says what is built. No screen, picture or file asks it yet; only `checkDesign` does. For a flat band of 5.0 × 1.8 mm with a bevel, a groove at one third and matte it gives:
+- *`fitDetails(ring, library)`* takes what `ringDesign(design, index)` gives and says what is built. The pictures ask it, through `pictureRing`, for the surface. No screen or file does yet. For a flat band of 5.0 × 1.8 mm with a bevel, a groove at one third and matte it gives:
 
   ```
   edges:   { type: 'bevel', width: 0.8, depth: 0.6 }
@@ -198,19 +211,14 @@ Rewritten at the end of every phase. The next phase starts here.
 
 **The 0.25 mm of side** (section 33) is `side.least` in `library/rules.json`. `resolveProfile` in `core/profile.js` holds the dome or the ridge down. `tuningCap(ring, part, library)` in `core/suggest.js` gives `{ value, why }`, where `why` is `narrow` or `thin`: the end of `shape.too-…` in `i18n/`. Of the shapes as they start, at the suggested thickness, only High dome from 3.0 to 6.0 mm gets lower, by at most 0.07 mm.
 
-**For 3:**
-
-- `strips` says where the outside is bright and where it carries the surface. A band without lines has one strip from side to side. Where on the rounded edge the surface ends is for phase 3 to decide: the two sides are always polished (D116).
-- Take the surface from `fitDetails`, not from the design: hammered or sparkle on a band under 1.5 mm is polished.
-- `ringOf(design, index)` in `core/profile.js`, which the geometry gets, still has the shape, width, thickness and diameter only.
-- Until 5a no line is drawn, but a link made by hand can hold one, and `strips` then has a bright place for it. Ask with `edges` and `middle` as `{ type: 'none' }` to leave it out.
-- `materials.of(metal, surface)` goes by the id of the surface, and `library/finishes.json` has the roughness of all seven. A matte ring is drawn matte all over until there are two materials. A change to `finishes.json` or the scene asks for new first stills (`node tools/stills.mjs`).
-
 **For later phases:**
 
 - 4a and 4b: for a visitor nothing was to change, so six words still say "finish" and "afwerking": `property.surface`, `property.details`, `line.also.details`, `each.chip.details`, `each.own.surface` and `each.now.surface`. The first two are in the undo lines, which `test/v1.test.js` compares with those of version 1: write the new ones there by hand. The switch that goes is `createFinish` in `ui/values/metal.js`.
 - 4a: `detailsName` gets the wish now. That is right while only the five surfaces without a shape can be chosen, because these fit every band. From 5c on the rail, the rows and the sheet have to get what is built (section 28).
+- 4a: the cards of the surfaces can ask `stage.picture` as it is: it waits for the grain, and keeps a picture by the whole design, the direction of the lines included. Hammered and sparkle look polished until 6. The first time in a visit the five cards took 0.2 s together on this machine, and 0.4 to 0.5 s with the page held four times slower. The big picture uses the same grain, so a surface whose card is there shows within 0.01 s of the choice. While the worker draws a grain no new mesh comes in: a ring that was being dragged stood still for 0.07 s (`.scratch/3/cards.mjs`).
+- 5a, *the picture:* `pictureRing` leaves the edges and the middle out, because no line is drawn yet and a link made by hand can hold one. Take that out when the lines come. `carried` and `placeGrain` in `core/band.js` find the edges and the middle of the outside by the fixed numbers of points in `rules.outline`: with a line in the outline they have to come from the outline itself. A bright strip in the middle of the outside is tested already.
 - 5a: `fitDetails` measures the metal on the plain outline that `buildOutline` gives, and `core/details.js` imports `core/profile.js`. So keep that outline as a function of its own, and hand what fits to the one with the lines: an import the other way round is a cycle. `depth` is the e of a bevel, the 0.35 of a step and the g of a groove. The 96 points lie up to 0.002 mm inside the true curve, so a groove may leave that much more than `under` says.
+- 5b: `buildPicture` takes the number of steps round the ring from `rules.mesh`, as `buildBand` does by itself. With the finer grid both have to get the same number.
 - 5b: a row of beads lies `inset` + half a bead from the side, its channel is half a bead deep. `channel.floor` and `channel.rim` are the 0.55 and 0.95 of section 33.
 - 5c, *a dimmed card:* `makeRoom` of its start value is not null. On Metal `ring` is null, also where ring B has its own choice; on Each ring it is 0 or 1. The button is `commit` with two operations, made by `operationFor` of `ui/hand.js` with the same `ring`: first the change, then the choice.
 - 5c, *the sentences:* `thin` is also said where a line would leave less than 0.8 mm of metal, and `side` can come with a change of thickness. Take the figure in the sentence from `change`. Where a band is too narrow and set too thin by hand as well, no single change helps. On a band of 1.0 mm or thinner it can be that no other shape helps either, and then "Choose another shape" leads nowhere.
@@ -218,8 +226,9 @@ Rewritten at the end of every phase. The next phase starts here.
 - 4a and 5c, *left is left:* `place` counts from the left of the cross-section as it is drawn (section 32). The core, the sheet and Each ring agree on that. The cut-open view looks from the other side, so there a groove at one third stands at two thirds, and a couple that drags it to the left would see it go right. `way` in `ui/draw.js` turns only the labels, not the metal. So the camera of the cut-open view has to change sides, before the panel shows a groove in it. `.scratch/spec-1/` has the sum.
 - 5c, *the figures on the drawing:* each is rounded by itself, as in M1: a High dome of 1.5 mm thick reads 1.3 and 0.3. The answer to Q102 says how it should be.
 - 5c: an undo line names a choice and not its size. After a bevel of 0.8 is made 1.1 it reads "Undone: edges back to bevel".
+- 6: hammered and sparkle already come in two parts, both with the look of polished metal. The strips that carry the pattern are those without `bright`.
 - 7a: a pair has a shaped detail when `fitDetails` builds an edge, a line or a surface with `shaped`.
-- 7b: `sheetRows` in `core/sheet.js` writes "None" in the row Details, whatever the design holds, and names the surface of the wish in the row Finish.
+- 7b: `sheetRows` in `core/sheet.js` writes "None" in the row Details, whatever the design holds, and names the surface of the wish in the row Finish. For a matte ring that row has the sentence of section 30 (`sheet.row.matte`), which holds as long as there is no page 2.
 - 8a: a starting design names only the places that are not plain, each with its whole value. A saved history with a step from Flat, Bold or Ridge still works without those designs (tried with the eleven examples). The hashes no longer hang on `library/designs.json`: `test/golden.test.js` has the six pairs written out. All eight designs of section 31 are built as they are asked for, nothing is left off (`.scratch/2b/section32.mjs`).
 
 **Version 2 of the document** (section 32), how it is put together:
@@ -265,6 +274,9 @@ Rewritten at the end of every phase. The next phase starts here.
 - After any change to the cleaner, the upgrade step or `readHistory`, run `node .scratch/2a/differential.mjs`. It gives the same random documents, histories and links to version 1 (unpacked in `.scratch/2a/old/`) and to the app of today, and prints a line DIFFERENT for whatever is not the same. `.scratch/2a/check-history.mjs` walks an edited history, and one that is too long, in the real app.
 - `readHistory` asks for the undo and redo line of a step with words that answer to every key. So a line that looks up its words by an argument of the step has to refuse by itself what is not there, as `ringName` does. `test/persist.test.js` tries every argument with the real words.
 - Two runs of the same code do not give the same pictures to the pixel: now and then up to 1,600 pixels are off by up to 10 %, and more where a notice is just coming or going. Take the picture of the old commit once more before you blame a change. All the pictures at once take five to six minutes: let them run in the background.
+- A shot of Start that ends with "no answer after 30 s" on a busy computer: the pair had begun to sway, as it does after six seconds of rest, and `whenStill` waits until that is over. The version of M1 does it too. Take the shot once more.
+- After a change to the grain, the two parts or the materials, run `node .scratch/3/mutate.mjs 1/6` to `6/6`, two side by side (half a minute each). It puts 91 faults in, one at a time. The tests notice all but one: lines that slant the other way, as good a slant as this one. `.scratch/3/states.mjs laptop` and `phone` do the lost 3D, the worker that fails and the browser without WebGL, with a grain in play.
+- A test that compares two whole meshes or grains with `deepEqual` needs minutes to write out how they differ, and seems to hang. Use `sameAnswer` as in `test/worker.test.js`, or `same` as in `test/picture.test.js`.
 - `boot.js` starts a worker of its own to see whether the browser knows modules. A stand-in for `Worker` in a check has to read the option `type`, or the page says that the browser is too old.
 - Do not compare whole files with `assert.deepEqual`. When it fails, it writes out the difference and takes minutes. `Buffer.compare` does not.
 - Tests of numbers that the owner may tune need a library with other numbers, because a rule can lie idle with the numbers of today. `tuned(…)` in `test/testrings.test.js` shows how, and "every limit and every figure is read from the library" in `test/details.test.js`.
@@ -276,7 +288,20 @@ Kept up during the build, so that the review does not depend on memory.
 
 ### Starting values changed
 
-None changed. Chosen in phase 1, because section 33 leaves them open: a digit of the test rings is 3.0 mm wide, two characters stand 0.9 mm apart, and the digits start 0.5 mm deep in the tab (`testRings.digits` in `library/sizes.json`). Phase 2a chose none: `library/details.json` has the values of sections 27 and 32, `library/finishes.json` those of section 34. Phase 2b chose none: the limits in `library/rules.json` are those of section 28, the figures it added to `library/details.json` those of sections 27 and 33.
+Phase 3 tuned the numbers of section 34, which says "to tune first, in build step 3". All are in `library/finishes.json`.
+
+| Surface | What | Document | Now | Why |
+|---|---|---|---|---|
+| Matte | roughness | 0.34 | 0.50 | on a flat band it looked like polished |
+| Brushed | roughness | 0.30 | 0.36 | nearer to matte, so that only the lines catch the light |
+| Brushed | stretch along the lines (`anisotropy`) | 0.55 | 0.20 | stretched further, a flat band that is brushed along was one dull tone, and no light moved over it |
+| Brushed | strength | 1.1 | 1.2 | to see the lines with the whole pair in view |
+| Ice matte | roughness | 0.20 | 0.26 | it flickered while the ring turned |
+| Sandblasted | strength | 1.6 | 3.4 | to see the grain with the whole pair in view |
+
+Chosen in phase 3, because section 34 leaves them open: a brushed line is 0.025 mm wide and 1.5 to 8 mm long, 14,000 of them lie in one picture, and they lean at most 1 degree to either side; a scratch of ice matte is 0.05 mm wide and 0.1 to 0.5 mm long, 15,000 in a picture; a grain of sandblasted is 0.04 mm wide. And in `library/rules.json`: beside a surface 0.7 of the rounding of the edge stays bright (`edge.bright`).
+
+Chosen in phase 1, because section 33 leaves them open: a digit of the test rings is 3.0 mm wide, two characters stand 0.9 mm apart, and the digits start 0.5 mm deep in the tab (`testRings.digits` in `library/sizes.json`). Phase 2a chose none: `library/details.json` has the values of sections 27 and 32, `library/finishes.json` those of section 34. Phase 2b chose none: the limits in `library/rules.json` are those of section 28, the figures it added to `library/details.json` those of sections 27 and 33.
 
 ### Strings added
 
@@ -288,6 +313,8 @@ Section 35 gives every other string; these it does not give.
 | `size.testring.set` | Set of test rings | Set testringen | the name of the switch between the two sets, for a screen reader |
 | `property.edges`, `property.middle` | edges · middle | randen · midden | the undo line, once these can be chosen: "Undone: edges back to none", "Ongedaan gemaakt: randen terug naar geen" |
 | the `.inline` of every choice | the names of section 35 with a small letter: "none", "nothing", "bead line" | "geen", "niets", "rij bolletjes" | the same line, and after the first choice in "Bevel, matte" |
+
+Phase 3 added `sheet.row.matte`, the new sentence of the row Finish. Its texts are those of sections 30 and 35.
 
 ### Differs from the design document
 
@@ -323,8 +350,18 @@ Section 35 gives every other string; these it does not give.
   - *`checkDesign`* reports a detail that is left off with the code `left-off`, the place, and the reason in a field of its own.
   - *"This band is too thin for a higher curve."* stands under the height of the ridge as well, because section 33 gives one line for both. Only the dome or the ridge is held down, never the curve of the inside.
 
+- **The surfaces, where sections 27 and 34 can be read in two ways** or say nothing, took these readings:
+  - *"A value per dot"* for sandblasted. A dot is 0.008 mm, finer than a pixel of every screen, and such a grain cannot be seen. Every dot still gets a value, but it is then spread over 0.04 mm, five dots. The lines of brushed are three dots wide and the scratches of ice matte six.
+  - *Strength* now means the same for every surface: it counts for heights of which three standard deviations fill the range. The research drew its pictures in another way, so its strengths cannot be compared one to one.
+  - *"Stretched along the lines"* is built as it is written. On real brushed metal the light spreads across the lines. With the weak stretch of now the lines themselves do the work.
+  - *Where the surface ends.* The two sides are always polished (D116), but nothing is said of the rounded edge between a side and the outside. A narrow part of it carries the surface and the rest is bright, so a fine bright line runs along both edges.
+  - *8 × 8 mm.* Round the ring the grain is stretched or shrunk until a whole number of pictures fits: by at most 8.3 %, and 12.5 % for slanted lines, which then run at 42 to 48 degrees.
+  - *Ice matte glitters while the ring turns,* more than a polished ring does. Section 35 calls it "Coarse and sparkling"; when it was softened further it looked like sandblasted.
+  - *At real size* on a laptop sandblasted comes close to matte, because its grain is finer than a pixel there. On a phone, and with the whole pair in view, it does not.
+
 ### Not done
 
+- **The surfaces were judged on this screen,** not beside a real matte, brushed, ice matte or sandblasted ring.
 - **The limits of section 28 wait for a goldsmith,** as that section says. One thing it does not limit is the metal under beads along the edges and under a step. On a flat band of 0.8 mm, the thinnest there is, 0.5 and 0.45 mm stay.
 - **No test ring was printed in plastic.** Cura's own engine (4.12.1, layers of 0.2 mm) sliced four sets: Classic fine and wide, the deepest inside curve and the narrowest band. Up to the top of the tab every ring is one outline with its tab, nothing sticks out into a hole, and every digit stands above it. By its count a set takes 20 to 57 minutes. Worth trying at the review: one fine set, with the 10 cent coin.
 - **The page of the test rings has no lasting test.** It was checked in Chrome with real input, on both layouts (45 of the 129 checks of `check-size.mjs`): both files, byte for byte against the core, with the worker and without it; both sets, − and + to the end, the line that offers the fine set, what is stored and when, ring B in Dutch, the keys, and every target at 44 px on a phone.
@@ -334,12 +371,15 @@ Section 35 gives every other string; these it does not give.
 
 | What | Budget | Measured | How |
 |---|---|---|---|
-| App code, download | at most 240 KB (D144) | 199.8 KB with Brotli (M1 185.3, phase 1 191.1, phase 2a 195.9) | 22 December 2026 (phase 2b) |
-| Data and styles, download | at most 40 KB (D144) | 31.3 KB with Brotli (M1 29.0, phase 1 29.7, phase 2a 31.1) | the same |
+| App code, download | at most 240 KB (D144) | 205.0 KB with Brotli (M1 185.3, phase 1 191.1, phase 2a 195.9, phase 2b 199.8) | 22 December 2026 (phase 3) |
+| Data and styles, download | at most 40 KB (D144) | 31.4 KB with Brotli (M1 29.0, phase 1 29.7, phase 2a 31.1, phase 2b 31.3) | the same |
+| A surface, from the choice to the first frame that has it | the picture within 50 ms, for 95 % of the touches | matte 0.02 s the first time. The other three wait for their grain the first time in a visit, which is over the 50 ms: sandblasted 0.06, ice matte 0.08, brushed 0.12 s. After that 0.01 s for all four. With the page held four times slower 0.03, 0.09, 0.10 and 0.16 s, then 0.01 to 0.03 s; the worker cannot be held back. No frame over 9 ms, 32 ms when held back. On the main thread it takes what it took before phase 3: 1 ms, and 4 when held back | headless Chrome on this machine, 22 December 2026 (phase 3) |
+| Dragging the width, and turning, with a surface on both rings | at least 60 frames a second | 144, as before phase 3: what the screen can show. Without that limit a frame of the width drag on the phone layout takes 0.28 ms polished and 0.31 to 0.34 ms with a surface | the same |
+| 3D takes over | within 1 s from cache | 0.26 to 0.27 s, before phase 3 0.25 to 0.26 s. A visitor who comes back to a matte pair 0.18 to 0.19 s, as before; to a brushed one 0.23 s | the same, without a network in between |
 | Which details fit a ring, and what makes room for one more | no budget | 0.02 to 0.06 ms; 0.2 ms, and 0.8 to 1.6 where nothing helps | in Node on this machine, 22 December 2026 (phase 2b) |
 | Reading the fullest saved history of version 1, 50 steps, at the start of a visit | no budget | 6 ms (version 1 itself 4 ms) | the first time in Node on this machine, both while other work was going on, 22 December 2026 (phase 2a) |
 | A set of test rings, from the press to the file | no budget | fine 0.02 s, wide 0.03 to 0.05 s; with the page held four times slower 0.03 and 0.07 s. No task of the page over 50 ms | headless Chrome on this machine, phone layout, 22 December 2026 (phase 1) |
 
-Left for phases 3 to 8b, with the limits of D144: 40.2 KB of code, and 8.7 KB of data and styles. Phases 1, 2a and 2b together took 14.5 and 2.3 KB.
+Left for phases 4a to 8b, with the limits of D144: 35.0 KB of code, and 8.6 KB of data and styles. Phase 3 took 5.2 and 0.1 KB; phases 1 to 3 together 19.7 and 2.4 KB.
 
-To measure on the Pixel 6 afterwards (D143): dragging with beads on both rings, and with sparkle on both, at 60 frames a second or more.
+To measure on the Pixel 6 afterwards (D143): dragging with beads on both rings, and with sparkle on both, at 60 frames a second or more. Also how long the cards of the surfaces take the first time in a visit, once 4a has them, and whether turning a pair in ice matte stays smooth.
