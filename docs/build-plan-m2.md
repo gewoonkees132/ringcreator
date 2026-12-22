@@ -165,19 +165,45 @@ All of Part 4, and point 12 of the build prompt.
 
 Rewritten at the end of every phase. The next phase starts here.
 
-- Done: phase 1, test rings, on the branch `m2-document`. Both sets download from Find my size. None of it may go live before 2b: the live app is version 1 and does not know the method `testring`.
-- **Next: phase 2a,** on the same branch.
+- Done: phase 1, test rings, and phase 2a, version 2 of the document, on the branch `m2-document`. Neither may go live before 2b.
+- **Next: phase 2b,** on the same branch.
 - The next free decision is D144, the next question Q101. No question about the design is open.
 - **Open point for the owner: are Cloudflare's preview builds off?** Until the owner has said so, no branch is pushed and no pull request opened ("Before the first push of a branch" in `docs/orchestrator-m2.md`). The commits of this branch exist only on this machine. The build goes on; going live after 2b waits for the answer.
-- State: `npm test` gives 721 tests, 721 pass, 0 fail, in 6 s. 99 % of the lines of `core/` are covered. All 301 pictures of `tools/shots.mjs` are taken with no page problem. Download: code 191 of 215 KB, data and styles 30 of 35 KB (Brotli).
+- State: `npm test` gives 771 tests, 771 pass, 0 fail, in 7 s. 99.6 % of the lines of `core/` are covered. All 301 pictures of `tools/shots.mjs` are taken with no page problem, and show what they showed before 2a, but for the text of a link, which is longer now. Download: code 196 of 215 KB, data and styles 31 of 35 KB (Brotli).
 - The address of the live app stays out of this public repository. The orchestrator has it.
 
-**What version 1 made** (`test/fixtures/v1/` and `test/v1.test.js`), for 2a and 2b:
+**Version 2 of the document** (section 32), how it is put together:
+
+- *A ring.* `ringDesign(design, index)` gives its `edges`, `middle` and `surface` beside the rest. That is the wish of the couple, always whole and within its ranges. Nothing looks yet at whether it fits.
+- *The choices* are in `library/details.json`, a list per place. A setting of a choice is a range with a step, a start value and marks, or a list of options with a start value. `core/library.js` reads them: `PLACES`, `PLAIN`, `findDetail(library, place, id)`, `settingsOf(choice)`, `standardDetail(library, place, id)`.
+- *The cleaner* is `normaliseDesign` in `core/design.js`. *The upgrade step* is `UPGRADES[1]` in `core/migrate.js`. `upgradeStep(step)` beside it does the same for a step of a saved undo history, for `readHistory` in `store/persist.js`. They take no value from the library on purpose: a start value that is tuned later must not change an old ring.
+- *Operations.* `setEdges`, `setMiddle` and `setSurface` take one whole value. An unknown choice or a missing setting throws; a number outside its range moves to the end, with a note such as `edges-min`. `overrideRing` takes one of the three places; `linkRing` takes `details` as well, for all three.
+- *Two operations in one step:* `commit([{ operation, args }, …])`, of the store and of the model. When one throws, nothing has changed. The undo line names the last operation that changed something, so what makes room comes first and the choice last.
+- *Between the rings* the three places are one property, `details`: `ROW_ORDER`, `ownProperties(design)` and `isOwn(design, property)` in `core/diff.js`. `isOwn` answers for a single place too.
+- *Words.* `detailsName(ring, words, capitalFirst)` in `core/describe.js` gives "Bevel, matte". Every choice has a `.name` and an `.inline` in `i18n/`.
+- *Controls.* `ui/hand.js` has the actions `edges`, `middle` and `surface`, with a whole value, and looks at each place by itself (section 29).
+
+**For 2b:**
+
+- Nobody has a design of version 2 yet. Until this branch is live, its structure can still change. After that a change takes a version 3, with an upgrade step of its own.
+- `ringOf(design, index)` in `core/profile.js`, which the geometry gets, still has the shape, width, thickness and diameter only.
+- The interface asks `checkDesign` for `wide-ring` and nothing else (`ui/size/block.js`). A new finding shows nowhere until a screen is made for it.
+- Room for ring B alone is a list too: two times `overrideRing`, first the width or thickness, then the place.
+
+**What version 1 made** (`test/fixtures/v1/` and `test/v1.test.js`):
 
 - Eleven designs, made by pressing the buttons of the live app. The README beside them says what is in a file. Never change them: once the live app writes version 2, nobody can make them again.
-- The test opens each one as a document, as a link and as the browser kept it. It compares the text of the design, every undo and redo line, and of each ring the sizes, the volume, the weight and the file.
-- 2a: `today(text)` in the test says what a document of version 1 looks like in the app of today. It gives the text itself now. Make it give the version 2 text of section 32, worked out there and not with the upgrade step that is being tested. The first test reads the examples as version 1 wrote them, `finish` included, so it stays.
+- The test opens each one as a document, as a link and as the browser kept it. It compares the text of the design, every undo and redo line, and of each ring the sizes, the volume, the weight and the file. `today(text)` in it gives the text in version 2, worked out from section 32 and not with the upgrade step.
 - 2b: `bold` changes on purpose, because its side is 0.23 mm: its dome, side, volume, weight and both files. Write that in the test, by hand. No other example may change.
+- `.scratch/check-v1.mjs` does it in the real app: it opens every saved design and link, and walks the whole history with the buttons.
+
+**For later phases:**
+
+- 3: `materials.of(metal, surface)` goes by the id of the surface, and `library/finishes.json` has the roughness of all seven. A matte ring is drawn matte all over until there are two materials. A change to `finishes.json` or the scene asks for new first stills (`node tools/stills.mjs`).
+- 4a and 4b: for a visitor nothing was to change, so six words still say "finish" and "afwerking": `property.surface`, `property.details`, `line.also.details`, `each.chip.details`, `each.own.surface` and `each.now.surface`. The first two are in the undo lines, which `test/v1.test.js` compares with those of version 1: write the new ones there by hand. The switch that goes is `createFinish` in `ui/values/metal.js`.
+- 5c: an undo line names a choice and not its size. After a bevel of 0.8 is made 1.1 it reads "Undone: edges back to bevel".
+- 7b: `sheetRows` in `core/sheet.js` writes "None" in the row Details, whatever the design holds.
+- 8a: a starting design names only the places that are not plain, each with its whole value. A saved history with a step from Flat, Bold or Ridge still works without those designs (tried with the eleven examples).
 
 **The test rings:**
 
@@ -185,7 +211,6 @@ Rewritten at the end of every phase. The next phase starts here.
 - A test ring is a `flat-court` from the ordinary `buildOutline` and `buildBand`. A change to that outline, or to the rounding of its corners, changes these files too.
 - Its numbers are `testRings` in `library/sizes.json`. A character on a tab is a list of strokes (`STROKES`).
 - The page is `ui/size/testrings.js`. The worker's request is `testrings`, and `testRings(ring, sizes)` in `worker/client.js` asks for it.
-- The method `testring` is in `library/sizes.json` and in the schema already, so that line of section 32 is done.
 - 2b pins one fine and one wide set. For the Classic pair the SHA-256 was, at the end of phase 1: `test-rings-a-17.0-to-18.0.stl` e47136082f10a4113b0d37673dd4f9ee0029881c5c54ed3dc5f2c4a7862f787e and `test-rings-b-18.0-to-22.0.stl` a6962cd1c6d3fa9df099417528a8dbcecf4bfb14aab6bf4c34193f06616c3faf. When 2b finds others, look first for what changed them.
 
 **Changed since the Handover of M1** (`docs/build-plan.md`):
@@ -194,14 +219,16 @@ Rewritten at the end of every phase. The next phase starts here.
 - `createWays({ model, files, onSheet })`. In it `keep(diameter, method)` stores a size, and `use` closes the dialog as well.
 - `buildBand(ring, detail, library, around)` takes the number of steps round. Left out, it is that of the level of detail.
 - `sizeInFile(diameter)` in `core/sizes.js` writes a size for a file: "17.0", "17.25". `whileBusy(button, job)` in `ui/dom.js` is for a button that is at work. `createSizeChoice({ onStep })` in `ui/size/fields.js` is − and + over a few sizes. `piecesOf(positions, indices)` in `test/helpers/solid.js` takes a file apart into its solids.
+- `readHistory` had two faults in M1, repaired in 2a. It kept a step about the name of a ring that is not there, and a step to a design that cannot be read. Pressing Undo or Redo there threw an error. Now the history ends at such a step. Only a damaged history has one.
 
 **Watch out:**
 
+- After any change to the cleaner, the upgrade step or `readHistory`, run `node .scratch/2a/differential.mjs`. It gives the same random documents, histories and links to version 1 (unpacked in `.scratch/2a/old/`) and to the app of today, and prints a line DIFFERENT for whatever is not the same.
 - Two runs of the same code do not give the same pictures to the pixel: now and then up to 1,600 pixels are off by up to 10 %. Take the picture of the old commit once more before you blame a change.
 - `boot.js` starts a worker of its own to see whether the browser knows modules. A stand-in for `Worker` in a check has to read the option `type`, or the page says that the browser is too old.
 - Do not compare whole files with `assert.deepEqual`. When it fails, it writes out the difference and takes minutes. `Buffer.compare` does not.
 - Tests of numbers that the owner may tune need a library with other numbers. One test here claimed to cover a tab wider than its ring, and with the numbers of today there is none. `tuned(…)` in `test/testrings.test.js` shows how.
-- The check scripts are in `.scratch/` of this checkout, with a README. New since phase 1: the test rings in `check-size.mjs`, and `slice/`, which slices a file with Cura's own engine and checks every solid without the app's code. 8b can use both.
+- The check scripts are in `.scratch/` of this checkout, with a README that says how to call them and what they give. They speak version 2 since 2a. `slice/` slices a file with Cura's own engine and checks every solid without the app's code; 8b can use it.
 
 ## For the M2 review
 
@@ -209,7 +236,7 @@ Kept up during the build, so that the review does not depend on memory.
 
 ### Starting values changed
 
-None changed. Chosen in phase 1, because section 33 leaves them open: a digit of the test rings is 3.0 mm wide, two characters stand 0.9 mm apart, and the digits start 0.5 mm deep in the tab (`testRings.digits` in `library/sizes.json`).
+None changed. Chosen in phase 1, because section 33 leaves them open: a digit of the test rings is 3.0 mm wide, two characters stand 0.9 mm apart, and the digits start 0.5 mm deep in the tab (`testRings.digits` in `library/sizes.json`). Phase 2a chose none: `library/details.json` has the values of sections 27 and 32, `library/finishes.json` those of section 34.
 
 ### Strings added
 
@@ -219,6 +246,8 @@ Section 35 gives every other string; these it does not give.
 |---|---|---|---|
 | `size.testring.action` | Download the file | Bestand downloaden | the one button of "Print test rings in plastic" (section 31 asks for it without a text) |
 | `size.testring.set` | Set of test rings | Set testringen | the name of the switch between the two sets, for a screen reader |
+| `property.edges`, `property.middle` | edges · middle | randen · midden | the undo line, once these can be chosen: "Undone: edges back to none", "Ongedaan gemaakt: randen terug naar geen" |
+| the `.inline` of every choice | the names of section 35 with a small letter: "none", "nothing", "bead line" | "geen", "niets", "rij bolletjes" | the same line, and after the first choice in "Bevel, matte" |
 
 ### Differs from the design document
 
@@ -231,18 +260,27 @@ Section 35 gives every other string; these it does not give.
   - *The check ring is flat* on the inside as well as the outside, and has the 2.0 mm of plastic of the others.
   - *"Between two sizes? Take the larger one."* is not on this page. Section 5 names the screen, the ruler and the printed sheet.
 - **The outline of a test ring** has the 96 points of section 16, as section 33 gives only the 180 steps round. A fine set is 10.4 MB and a wide one 17.4 MB.
+- **Version 2 of the document, where section 32 can be read in two ways** or says nothing, took these readings:
+  - *An old document that somebody changed by hand.* `details` that are missing or not empty go without a word, like the rest of the upgrade; version 1 told the visitor that something was corrected. A finish that version 1 did not know, "hammered" too, becomes polished, or is dropped where it is ring B's own, and the visitor is told.
+  - *The undo line of two operations in one step* names the last one that changed something: after "Make it 3.0 mm wide" it reads "Undone: edges back to none". A whole new design, or the number of rings, goes before anything else in the step.
+  - *The undo line of "Match ring A"* names the three places together: "Undone: finish of ring B back to bevel, matte". The word "finish" there changes with the screens, in 4a and 4b.
+  - *Until 4a* the switch [Polished | Matte] shows neither of the two for a design with another surface, which only a link made by hand can bring.
 
 ### Not done
 
 - **No test ring was printed in plastic.** Cura's own engine (4.12.1, layers of 0.2 mm) sliced four sets: Classic fine and wide, the deepest inside curve and the narrowest band. Up to the top of the tab every ring is one outline with its tab, nothing sticks out into a hole, and every digit stands above it. By its count a set takes 20 to 57 minutes. Worth trying at the review: one fine set, with the 10 cent coin.
 - **The page of the test rings has no lasting test.** It was checked in Chrome with real input, on both layouts (45 of the 129 checks of `check-size.mjs`): both files, byte for byte against the core, with the worker and without it; both sets, − and + to the end, the line that offers the fine set, what is stored and when, ring B in Dutch, the keys, and every target at 44 px on a phone.
+- **The QR code of the longest links was not read from paper,** which section 32 asks for. It takes the owner's printer and the Pixel 6, and stands on the list of the review (point 12 of the build prompt). Of 400 random pairs that differ in everything, with names of 24 letters, the largest code was version 16, as section 32 expects; with Greek and Cyrillic names it was version 18. The one read in M1 was version 15. All are printed 26 mm wide, so the dots get smaller: 0.34 mm in M1, 0.32 and 0.29 mm now. `test/qr.test.js` reads every version back.
 
 ### Speed (section 12, with the limits of section 34)
 
 | What | Budget | Measured | How |
 |---|---|---|---|
-| App code, download | at most 215 KB (D127) | 191.1 KB with Brotli (185.3 in M1) | 22 December 2026 (phase 1) |
-| Data and styles, download | at most 35 KB (D127) | 29.7 KB with Brotli (29.0 in M1) | the same |
+| App code, download | at most 215 KB (D127) | 195.6 KB with Brotli (M1 185.3, phase 1 191.1) | 22 December 2026 (phase 2a) |
+| Data and styles, download | at most 35 KB (D127) | 31.1 KB with Brotli (M1 29.0, phase 1 29.7) | the same |
+| Reading the fullest saved history of version 1, 50 steps, at the start of a visit | no budget | 6 ms (version 1 itself 4 ms) | the first time in Node on this machine, both while other work was going on, 22 December 2026 (phase 2a) |
 | A set of test rings, from the press to the file | no budget | fine 0.02 s, wide 0.03 to 0.05 s; with the page held four times slower 0.03 and 0.07 s. No task of the page over 50 ms | headless Chrome on this machine, phone layout, 22 December 2026 (phase 1) |
+
+Left for phases 2b to 8b: 19.4 KB of code, and 3.9 KB of data and styles. Phases 1 and 2a together took 10.3 and 2.1 KB.
 
 To measure on the Pixel 6 afterwards (D143): dragging with beads on both rings, and with sparkle on both, at 60 frames a second or more.
