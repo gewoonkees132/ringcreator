@@ -110,9 +110,17 @@ test('the rows of a ring, in the order of section 3.6', () => {
   assert.equal(metal.value, 'Yellow gold, 14 karat (585)');
   assert.equal(finish.value, 'Polished');
   assert.equal(details.value, 'None');
-  assert.equal(rowsOf(apply(classic, ['setSurface', { surface: { type: 'matte', where: 'between' } }]), 0, nl).finish.value, 'Mat');
   assert.equal(weight.value, '≈ 4.5 g');
   assert.equal(value.value, '≈ €350');
+});
+
+test('the row Finish says where a matte ring is matte, and what stays polished', () => {
+  // Section 30, "Page 1 without a page 2", and the Dutch of section 35.
+  const matte = apply(classic, ['setSurface', { surface: { type: 'matte', where: 'between' } }]);
+  assert.equal(rowsOf(matte, 0).finish.value, 'Matte on the outside; the sides and the inside polished');
+  assert.equal(rowsOf(matte, 1, nl).finish.value, 'Mat aan de buitenkant; de zijkanten en de binnenkant gepolijst');
+  // Page 2 comes in build step 7. Until then the row names every other surface.
+  assert.equal(rowsOf(apply(classic, ['setSurface', { surface: { type: 'ice-matte', where: 'between' } }]), 0).finish.value, 'Ice matte');
 });
 
 test('the rows of ring B, in Dutch', () => {

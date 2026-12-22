@@ -100,7 +100,7 @@ export function sheetRows(design, index, price, library, words) {
     row('thickness', mm(formatMm(thickness, words)), say(words, 'sheet.row.centre')),
     row('shape', say(words, `shape.${profile.type}.sheet.term`), say(words, `shape.${profile.type}.sheet.line`)),
     row('metal', say(words, `metal.${metal}.sheet`)),
-    row('finish', say(words, `surface.${surface.type}.name`)),
+    row('finish', say(words, surface.type === 'matte' ? 'sheet.row.matte' : `surface.${surface.type}.name`)),
     row('details', say(words, 'sheet.row.none')),
     row('weight', about(formatGrams(weight, words))),
     row('value', about(formatEuro(value, words))),

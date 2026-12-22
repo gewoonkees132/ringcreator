@@ -478,6 +478,7 @@
   "sheet.row.metal": "Metal",
   "sheet.row.finish": "Finish",
   "sheet.row.details": "Details",
+  "sheet.row.matte": "Matte on the outside; the sides and the inside polished",
   "sheet.row.none": "None",
   "sheet.row.weight": "Weight",
   "sheet.row.value": "Metal value",
