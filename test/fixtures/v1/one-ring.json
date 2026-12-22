@@ -1,0 +1,84 @@
+{
+  "about": "One ring: flat outside and rounded inside, in silver, matte, with a name of 24 signs and the interface in Dutch. The browser still has the note of the ring B that went.",
+  "presses": [
+    "NL",
+    "Verder: Vorm",
+    "Verder: Breedte",
+    "Verder: Metaal",
+    "Verder: Per ring",
+    "Namen toevoegen",
+    "Naam van ring B: Robin",
+    "Robin",
+    "Mijn maat bepalen",
+    "Ik weet mijn maat",
+    "EU",
+    "Maat: 66",
+    "Deze maat gebruiken",
+    "rail: start",
+    "Eén ring",
+    "Verder: Vorm",
+    "Vlak, zacht",
+    "Verder: Breedte",
+    "Breedte: 7,5",
+    "Verder: Metaal",
+    "Zilver",
+    "Mat",
+    "Verder: Ringmaat",
+    "Naam: abcdefghijklmnopqrstuvwxyz",
+    "Mijn maat bepalen",
+    "Ik weet mijn maat",
+    "Nederlands",
+    "Maat: 20,25",
+    "Deze maat gebruiken",
+    "Verder: Klaar"
+  ],
+  "document": "{\"schema\":\"ringcreator.design\",\"version\":1,\"base\":{\"profile\":{\"type\":\"flat-court\",\"dome\":0,\"inside\":0.26,\"edge\":0.3},\"width\":7.5,\"thickness\":1.8,\"thicknessFollows\":true,\"metal\":\"silver-925\",\"finish\":\"matte\",\"details\":[]},\"rings\":[{\"size\":{\"diameter\":20.25,\"method\":\"known\"},\"name\":\"abcdefghijklmnopqrstuvwx\"}]}",
+  "link": "#z.TY9LcoMwEETv0muZskk5nzlALpHyQkYDmlhIRDOYJC7unoJVdq833a8f0C7y6EGokoeusrdSm8AqQ4bDnatKyaCTw9Urgx6Yaukl7Wg_E4PQJ2-HrszV4BDKyKCjg2SVsGHTPjtwGHZ-Wh0WCRZBL83ZwaJ0t8yqoFPz-i-_l5TKoiCrMzuMbD6BoJLuXA9v7RkOvWTRCMLozXgbZ_OSFPRxWd1-aeMHVH534SB-ZOMKao9Ne95rYwkg3HJZMlaH7Dd_-GsXuB-ifN7SmMv0VdXm-_KN9bL-AQ",
+  "rings": [
+    {
+      "diameter": 20.25,
+      "width": 7.5,
+      "thickness": 1.8,
+      "dome": 0,
+      "side": 1.332,
+      "inside": 0.468,
+      "rounding": 0.19382,
+      "volume": 858.1746665348298,
+      "grams": 8.92501653196223,
+      "weight": 8.9,
+      "file": {
+        "name": "abcdefghijklmnopqrstuvwx-size-20.25.stl",
+        "bytes": 3456084,
+        "sha256": "5499fe24937f1800657500b0e0def9e1db8cfb61870a827eea761c70aa942892"
+      }
+    }
+  ],
+  "storage": {
+    "ringcreator.design": "{\"version\":1,\"texts\":[\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":1,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"court\\\",\\\"dome\\\":0.36,\\\"inside\\\":0.22,\\\"edge\\\":0.6},\\\"width\\\":4,\\\"thickness\\\":1.7,\\\"thicknessFollows\\\":true,\\\"metal\\\":\\\"gold-yellow-14k\\\",\\\"finish\\\":\\\"polished\\\",\\\"details\\\":[]},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"}},{\\\"size\\\":{\\\"diameter\\\":20,\\\"method\\\":\\\"average\\\"}}]}\",\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":1,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"court\\\",\\\"dome\\\":0.36,\\\"inside\\\":0.22,\\\"edge\\\":0.6},\\\"width\\\":4,\\\"thickness\\\":1.7,\\\"thicknessFollows\\\":true,\\\"metal\\\":\\\"gold-yellow-14k\\\",\\\"finish\\\":\\\"polished\\\",\\\"details\\\":[]},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"}},{\\\"size\\\":{\\\"diameter\\\":20,\\\"method\\\":\\\"average\\\"},\\\"name\\\":\\\"Robin\\\"}]}\",\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":1,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"court\\\",\\\"dome\\\":0.36,\\\"inside\\\":0.22,\\\"edge\\\":0.6},\\\"width\\\":4,\\\"thickness\\\":1.7,\\\"thicknessFollows\\\":true,\\\"metal\\\":\\\"gold-yellow-14k\\\",\\\"finish\\\":\\\"polished\\\",\\\"details\\\":[]},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"}},{\\\"size\\\":{\\\"diameter\\\":21.01,\\\"method\\\":\\\"known\\\"},\\\"name\\\":\\\"Robin\\\"}]}\",\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":1,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"court\\\",\\\"dome\\\":0.36,\\\"inside\\\":0.22,\\\"edge\\\":0.6},\\\"width\\\":4,\\\"thickness\\\":1.7,\\\"thicknessFollows\\\":true,\\\"metal\\\":\\\"gold-yellow-14k\\\",\\\"finish\\\":\\\"polished\\\",\\\"details\\\":[]},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"}}]}\",\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":1,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"flat-court\\\",\\\"dome\\\":0,\\\"inside\\\":0.26,\\\"edge\\\":0.3},\\\"width\\\":4,\\\"thickness\\\":1.6,\\\"thicknessFollows\\\":true,\\\"metal\\\":\\\"gold-yellow-14k\\\",\\\"finish\\\":\\\"polished\\\",\\\"details\\\":[]},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"}}]}\",\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":1,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"flat-court\\\",\\\"dome\\\":0,\\\"inside\\\":0.26,\\\"edge\\\":0.3},\\\"width\\\":7.5,\\\"thickness\\\":1.8,\\\"thicknessFollows\\\":true,\\\"metal\\\":\\\"gold-yellow-14k\\\",\\\"finish\\\":\\\"polished\\\",\\\"details\\\":[]},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"}}]}\",\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":1,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"flat-court\\\",\\\"dome\\\":0,\\\"inside\\\":0.26,\\\"edge\\\":0.3},\\\"width\\\":7.5,\\\"thickness\\\":1.8,\\\"thicknessFollows\\\":true,\\\"metal\\\":\\\"silver-925\\\",\\\"finish\\\":\\\"polished\\\",\\\"details\\\":[]},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"}}]}\",\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":1,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"flat-court\\\",\\\"dome\\\":0,\\\"inside\\\":0.26,\\\"edge\\\":0.3},\\\"width\\\":7.5,\\\"thickness\\\":1.8,\\\"thicknessFollows\\\":true,\\\"metal\\\":\\\"silver-925\\\",\\\"finish\\\":\\\"matte\\\",\\\"details\\\":[]},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"}}]}\",\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":1,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"flat-court\\\",\\\"dome\\\":0,\\\"inside\\\":0.26,\\\"edge\\\":0.3},\\\"width\\\":7.5,\\\"thickness\\\":1.8,\\\"thicknessFollows\\\":true,\\\"metal\\\":\\\"silver-925\\\",\\\"finish\\\":\\\"matte\\\",\\\"details\\\":[]},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"},\\\"name\\\":\\\"abcdefghijklmnopqrstuvwx\\\"}]}\",\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":1,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"flat-court\\\",\\\"dome\\\":0,\\\"inside\\\":0.26,\\\"edge\\\":0.3},\\\"width\\\":7.5,\\\"thickness\\\":1.8,\\\"thicknessFollows\\\":true,\\\"metal\\\":\\\"silver-925\\\",\\\"finish\\\":\\\"matte\\\",\\\"details\\\":[]},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":20.25,\\\"method\\\":\\\"known\\\"},\\\"name\\\":\\\"abcdefghijklmnopqrstuvwx\\\"}]}\"],\"steps\":[{\"operation\":\"setName\",\"args\":{\"ring\":1,\"name\":\"Robin\"}},{\"operation\":\"setSize\",\"args\":{\"ring\":1,\"diameter\":21.01,\"method\":\"known\"}},{\"operation\":\"setRingCount\",\"args\":{\"count\":1}},{\"operation\":\"setProfile\",\"args\":{\"profile\":\"flat-court\"}},{\"operation\":\"setWidth\",\"args\":{\"width\":7.5}},{\"operation\":\"setMetal\",\"args\":{\"metal\":\"silver-925\"}},{\"operation\":\"setFinish\",\"args\":{\"finish\":\"matte\"}},{\"operation\":\"setName\",\"args\":{\"ring\":0,\"name\":\"abcdefghijklmnopqrstuvwx\"}},{\"operation\":\"setSize\",\"args\":{\"ring\":0,\"diameter\":20.25,\"method\":\"known\"}}],\"at\":9}",
+    "ringcreator.ui": "{\"step\":\"done\",\"tags\":[],\"system\":\"nl\",\"language\":\"nl\",\"karat\":14,\"ringB\":{\"size\":{\"diameter\":21.01,\"method\":\"known\"},\"name\":\"Robin\"},\"screen\":null}"
+  },
+  "undo": {
+    "back": [
+      "Ongedaan gemaakt: maat van de ring van abcdefghijklmnopqrstuvwx terug naar 17,5 mm",
+      "Ongedaan gemaakt: de naam van de ring is weer zoals hij was",
+      "Ongedaan gemaakt: afwerking terug naar gepolijst",
+      "Ongedaan gemaakt: metaal terug naar geelgoud, 14 karaat",
+      "Ongedaan gemaakt: breedte terug naar 4,0 mm",
+      "Ongedaan gemaakt: vorm terug naar Rondom bol",
+      "Ongedaan gemaakt: de ring van Robin is terug",
+      "Ongedaan gemaakt: maat van de ring van Robin terug naar 20,0 mm",
+      "Ongedaan gemaakt: de naam van ring B is weer zoals hij was"
+    ],
+    "forward": [
+      "Opnieuw gedaan: de naam van de ring van Robin",
+      "Opnieuw gedaan: maat van de ring van Robin 21,01 mm",
+      "Opnieuw gedaan: één ring",
+      "Opnieuw gedaan: vorm Vlak, zacht van binnen",
+      "Opnieuw gedaan: breedte 7,5 mm",
+      "Opnieuw gedaan: metaal zilver",
+      "Opnieuw gedaan: afwerking mat",
+      "Opnieuw gedaan: de naam van de ring van abcdefghijklmnopqrstuvwx",
+      "Opnieuw gedaan: maat van de ring van abcdefghijklmnopqrstuvwx 20,25 mm"
+    ]
+  }
+}

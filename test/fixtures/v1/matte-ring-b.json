@@ -1,0 +1,67 @@
+{
+  "about": "A pair of which only ring B is matte: Slim, in rose gold. Ring B has its finish of its own and nothing else.",
+  "presses": [
+    "EN",
+    "card Slim",
+    "Next: Shape",
+    "Next: Width",
+    "Next: Metal",
+    "Next: Each ring",
+    "Ring B",
+    "row Finish",
+    "Matte",
+    "Next: Done"
+  ],
+  "document": "{\"schema\":\"ringcreator.design\",\"version\":1,\"base\":{\"profile\":{\"type\":\"court\",\"dome\":0.36,\"inside\":0.22,\"edge\":0.6},\"width\":2.5,\"thickness\":1.5,\"thicknessFollows\":true,\"metal\":\"gold-rose-14k\",\"finish\":\"polished\",\"details\":[]},\"rings\":[{\"size\":{\"diameter\":17.5,\"method\":\"average\"}},{\"size\":{\"diameter\":20,\"method\":\"average\"},\"own\":{\"finish\":\"matte\"}}]}",
+  "link": "#z.bY9BasMwEEXv8teKid02hTlAL1GyUK2JNUTSBI0S0xrfvdiLQiG7_-Hx580CGyNnD0KVMo2VfdPaBTaZChweXE20gHqHL28MWnCrepG0x_Z9YxBGvdcGh6CZQcfu5eQgxSTsbRgcOEx7Pq0Os4QWQUP35tCijNfCZqD-X__QlHQ2UKt3dsjcfAJh0hQOVY0P_esVDhcpYhGEmyaxyGGz4OYlGejzvLr9rS0vMPnZpYP4zI0rqH_fbmZuUQMI_sHVT4x1dc_o4fiMddC5bOCfSvatbSPn9Rc",
+  "rings": [
+    {
+      "diameter": 17.5,
+      "width": 2.5,
+      "thickness": 1.5,
+      "dome": 0.54,
+      "side": 0.6299999999999999,
+      "inside": 0.33,
+      "rounding": 0.17809999999999995,
+      "volume": 181.41977056625785,
+      "grams": 2.4128829485312293,
+      "weight": 2.4,
+      "file": {
+        "name": "ring-a-size-17.5.stl",
+        "bytes": 3456084,
+        "sha256": "7e839595ef9b5e4a134933798a4f4e6fc20ea6cef28c8c727c6476dd6c4c499e"
+      }
+    },
+    {
+      "diameter": 20,
+      "width": 2.5,
+      "thickness": 1.5,
+      "dome": 0.54,
+      "side": 0.6299999999999999,
+      "inside": 0.33,
+      "rounding": 0.17809999999999995,
+      "volume": 205.3496863932677,
+      "grams": 2.7311508290304607,
+      "weight": 2.7,
+      "file": {
+        "name": "ring-b-size-20.0.stl",
+        "bytes": 3456084,
+        "sha256": "fc47c263b051ba44b1a78a0e59c653440f36adae3992ef0e0fa07ce4ed0f3232"
+      }
+    }
+  ],
+  "storage": {
+    "ringcreator.design": "{\"version\":1,\"texts\":[\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":1,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"court\\\",\\\"dome\\\":0.36,\\\"inside\\\":0.22,\\\"edge\\\":0.6},\\\"width\\\":4,\\\"thickness\\\":1.7,\\\"thicknessFollows\\\":true,\\\"metal\\\":\\\"gold-yellow-14k\\\",\\\"finish\\\":\\\"polished\\\",\\\"details\\\":[]},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"}},{\\\"size\\\":{\\\"diameter\\\":20,\\\"method\\\":\\\"average\\\"}}]}\",\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":1,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"court\\\",\\\"dome\\\":0.36,\\\"inside\\\":0.22,\\\"edge\\\":0.6},\\\"width\\\":2.5,\\\"thickness\\\":1.5,\\\"thicknessFollows\\\":true,\\\"metal\\\":\\\"gold-rose-14k\\\",\\\"finish\\\":\\\"polished\\\",\\\"details\\\":[]},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"}},{\\\"size\\\":{\\\"diameter\\\":20,\\\"method\\\":\\\"average\\\"}}]}\",\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":1,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"court\\\",\\\"dome\\\":0.36,\\\"inside\\\":0.22,\\\"edge\\\":0.6},\\\"width\\\":2.5,\\\"thickness\\\":1.5,\\\"thicknessFollows\\\":true,\\\"metal\\\":\\\"gold-rose-14k\\\",\\\"finish\\\":\\\"polished\\\",\\\"details\\\":[]},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"}},{\\\"size\\\":{\\\"diameter\\\":20,\\\"method\\\":\\\"average\\\"},\\\"own\\\":{\\\"finish\\\":\\\"matte\\\"}}]}\"],\"steps\":[{\"operation\":\"startFrom\",\"args\":{\"design\":\"slim\"}},{\"operation\":\"overrideRing\",\"args\":{\"ring\":1,\"property\":\"finish\",\"value\":\"matte\"}}],\"at\":2}",
+    "ringcreator.ui": "{\"step\":\"done\",\"tags\":[],\"system\":null,\"language\":\"en\",\"karat\":14,\"ringB\":{\"size\":{\"diameter\":20,\"method\":\"average\"}},\"screen\":null}"
+  },
+  "undo": {
+    "back": [
+      "Undone: finish of ring B back to polished",
+      "Undone: your design is back"
+    ],
+    "forward": [
+      "Redone: the new design",
+      "Redone: finish of ring B matte"
+    ]
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "about": "The starting design Bold in matte. Its side is 0.23 mm, less than the 0.25 mm that build step 2b keeps, so these two files change then on purpose (D112). The document does not.",
+  "presses": [
+    "EN",
+    "card Bold",
+    "Next: Shape",
+    "Next: Width",
+    "Next: Metal",
+    "Matte",
+    "Next: Each ring",
+    "Next: Done"
+  ],
+  "document": "{\"schema\":\"ringcreator.design\",\"version\":1,\"base\":{\"profile\":{\"type\":\"half-round\",\"dome\":0.9,\"inside\":0,\"edge\":0.6},\"width\":6,\"thickness\":2.3,\"thicknessFollows\":true,\"metal\":\"gold-yellow-14k\",\"finish\":\"matte\",\"details\":[]},\"rings\":[{\"size\":{\"diameter\":17.5,\"method\":\"average\"}},{\"size\":{\"diameter\":20,\"method\":\"average\"}}]}",
+  "link": "#z.bY_BbsJADET_Zc5ORCilqj-gP4E4bLNO1mKzi9YLCKL8e5WceuA243myPTOsDzI5MIqmsS_iai6tF9MxgXCXYpoTuCP8OhPwjGvJg8ZN1udVwAguDk3Jt-RB8HkS8K79Jmgy9ashiB-36XEhPNTXAD4SatD-ksQMvG8__vmfHGN-GLiWmxAmqS6CMebom6esWdMdLiAMmtQCGJOrVdbzUp1GA5_OC22lVj3D9LW97NVNUqWAu6_2c1sdsgfD3aW4UbAs9I7e796y5-UP",
+  "rings": [
+    {
+      "diameter": 17.5,
+      "width": 6,
+      "thickness": 2.3,
+      "dome": 2.07,
+      "side": 0.22999999999999998,
+      "inside": 0,
+      "rounding": 0.0701,
+      "volume": 633.2132660700084,
+      "grams": 8.675021745159116,
+      "weight": 8.7,
+      "file": {
+        "name": "ring-a-size-17.5.stl",
+        "bytes": 3456084,
+        "sha256": "c4f73506f6255cf1607096d00419ece8e2650e9c3790eca1f4746f625e97153e"
+      }
+    },
+    {
+      "diameter": 20,
+      "width": 6,
+      "thickness": 2.3,
+      "dome": 2.07,
+      "side": 0.22999999999999998,
+      "inside": 0,
+      "rounding": 0.0701,
+      "volume": 714.7578969219805,
+      "grams": 9.792183187831133,
+      "weight": 9.8,
+      "file": {
+        "name": "ring-b-size-20.0.stl",
+        "bytes": 3456084,
+        "sha256": "123950762bd51c211a4f54e3275c92618378fc2b7e123a1543be231b7b22837e"
+      }
+    }
+  ],
+  "storage": {
+    "ringcreator.design": "{\"version\":1,\"texts\":[\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":1,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"court\\\",\\\"dome\\\":0.36,\\\"inside\\\":0.22,\\\"edge\\\":0.6},\\\"width\\\":4,\\\"thickness\\\":1.7,\\\"thicknessFollows\\\":true,\\\"metal\\\":\\\"gold-yellow-14k\\\",\\\"finish\\\":\\\"polished\\\",\\\"details\\\":[]},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"}},{\\\"size\\\":{\\\"diameter\\\":20,\\\"method\\\":\\\"average\\\"}}]}\",\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":1,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"half-round\\\",\\\"dome\\\":0.9,\\\"inside\\\":0,\\\"edge\\\":0.6},\\\"width\\\":6,\\\"thickness\\\":2.3,\\\"thicknessFollows\\\":true,\\\"metal\\\":\\\"gold-yellow-14k\\\",\\\"finish\\\":\\\"polished\\\",\\\"details\\\":[]},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"}},{\\\"size\\\":{\\\"diameter\\\":20,\\\"method\\\":\\\"average\\\"}}]}\",\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":1,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"half-round\\\",\\\"dome\\\":0.9,\\\"inside\\\":0,\\\"edge\\\":0.6},\\\"width\\\":6,\\\"thickness\\\":2.3,\\\"thicknessFollows\\\":true,\\\"metal\\\":\\\"gold-yellow-14k\\\",\\\"finish\\\":\\\"matte\\\",\\\"details\\\":[]},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"}},{\\\"size\\\":{\\\"diameter\\\":20,\\\"method\\\":\\\"average\\\"}}]}\"],\"steps\":[{\"operation\":\"startFrom\",\"args\":{\"design\":\"bold\"}},{\"operation\":\"setFinish\",\"args\":{\"finish\":\"matte\"}}],\"at\":2}",
+    "ringcreator.ui": "{\"step\":\"done\",\"tags\":[],\"system\":null,\"language\":\"en\",\"karat\":14,\"ringB\":{\"size\":{\"diameter\":20,\"method\":\"average\"}},\"screen\":null}"
+  },
+  "undo": {
+    "back": [
+      "Undone: finish back to polished",
+      "Undone: your design is back"
+    ],
+    "forward": [
+      "Redone: the new design",
+      "Redone: finish matte"
+    ]
+  }
+}
