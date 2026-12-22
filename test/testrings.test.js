@@ -422,15 +422,6 @@ test('the rings lie three to a row and 3 mm apart, the smallest first, from the 
   }
 });
 
-test('a tab wider than its ring counts for the distance too', () => {
-  // 14.36 is five characters; the ring is 18.36 mm across.
-  const { units } = readSet(testRingsStl(classic, [14.36, 14.46], library));
-  const [first, second] = units;
-  const right = Math.max(first.ring.box.max[0], first.tab.box.max[0]);
-  const left = Math.min(second.ring.box.min[0], second.tab.box.min[0]);
-  near(left - right, APART, 2 * HAIR);
-});
-
 test('the largest set goes on a small printer: 88.5 by 140.5 mm', () => {
   // Round 24.0 mm the wide set runs from 20.0 to 24.0. A ring is 4 mm wider than its size, and 7 mm of its tab sticks out.
   // Across: 27 + 27.5 + 28 and two gaps of 3 mm. From back to front: 25 + 26.5 + 28 + 24 for the largest ring of
@@ -439,6 +430,31 @@ test('the largest set goes on a small printer: 88.5 by 140.5 mm', () => {
   const [across, deep] = [0, 1].map((k) => positions.reduce((most, value, n) => (n % 3 === k && value > most ? value : most), 0));
   near(across, 27 + 27.5 + 28 + 2 * 3, HAIR, 'across:');
   near(deep, 25 + 26.5 + 28 + 24 + 4 * 7 + 3 * 3, HAIR, 'from back to front:');
+});
+
+// ── With other numbers in the library ───────────────────────────────────────
+
+/** The library after someone has tuned the numbers of the test rings. */
+const tuned = (changes) => ({ ...library, sizes: { ...library.sizes, testRings: { ...library.sizes.testRings, ...changes } } });
+
+test('with wider digits a tab can be wider than its ring, and then the distance counts from the tab', () => {
+  // 14.36 with digits of 4 mm: 0.9 + 4 + 0.9 + 4 + 4 and four gaps of 0.9 make 17.4 mm, and the tab is 3 mm
+  // wider. The ring is 18.36 mm across.
+  const wider = tuned({ digits: { ...library.sizes.testRings.digits, width: 4 } });
+  const { units: [first, second] } = readSet(testRingsStl(classic, [14.36, 14.46], wider));
+  near(first.tab.box.size[0], 20.4, HAIR, 'the tab:');
+  near(first.ring.box.size[0], 18.36, HAIR, 'the ring:');
+  near(first.tab.box.min[0], 0, HAIR, 'from the left:');
+  near(second.tab.box.min[0] - first.tab.box.max[0], APART, 2 * HAIR, 'between two neighbours:');
+});
+
+test('with less plastic the tab still reaches 0.3 mm into the ring', () => {
+  // Beside an inside curve of 1.2 mm, 1.5 mm of plastic leaves 0.3 mm, and the rounded edge takes some of that.
+  const deep = ring('flat-court', 10, 3, { inside: 0.4 });
+  const { units: [{ tab, points, centre }] } = readSet(testRingsStl(deep, [17.5], tuned({ thickness: 1.5 })));
+  const outside = Math.max(...points.map(({ radius }) => radius));
+  near(outside, 8.75 + 1.5, 1e-4, 'half of the ring:');
+  near(tab.box.max[1] - (centre[1] - outside), OVERLAP, HAIR, 'how far in the tab starts:');
 });
 
 test('the same ring and sizes give the same bytes, and the size of the ring itself plays no part', () => {
