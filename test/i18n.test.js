@@ -86,9 +86,10 @@ test('every id of the library has its words', () => {
     keys.push(`property.${place}`);
     for (const { id } of library.details[place]) keys.push(`${place}.${id}.name`, `${place}.${id}.inline`);
   }
-  // The surfaces that can be chosen have their sentence, and what can be set on one its words.
-  for (const { id, shaped, direction } of library.details.surface) {
-    if (!shaped) keys.push(`surface.${id}.sentence`);
+  // The panel Details names its place, says what each surface is, and what can be set on one.
+  keys.push('details.surface');
+  for (const { id, direction } of library.details.surface) {
+    keys.push(`surface.${id}.sentence`);
     if (direction) keys.push('direction', ...direction.options.map((option) => `direction.${option}`));
   }
   for (const system of library.sizes.systems) keys.push(`system.${system.id}.short`, `system.${system.id}.name`);

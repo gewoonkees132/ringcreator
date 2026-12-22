@@ -227,16 +227,16 @@ const BEVEL = { type: 'bevel', width: 0.8 };
 const matte = apply(classic, 'setSurface', { surface: MATTE });
 
 test('the row Details: "Polished, no extras" with "Add", and the choices with "Change" once there is one', () => {
-  assert.deepEqual(detailsRow(classic, en), { text: 'Polished, no extras', action: 'Add' });
-  assert.deepEqual(detailsRow(classic, nl), { text: "Gepolijst, geen extra's", action: 'Toevoegen' });
+  assert.deepEqual(detailsRow(classic, en), { text: 'Polished, no extras', other: null, action: 'Add' });
+  assert.deepEqual(detailsRow(classic, nl), { text: "Gepolijst, geen extra's", other: null, action: 'Toevoegen' });
   // "Once something is chosen it names the choices in the order edges, middle, surface ("Bevel, matte")".
   const both = apply(matte, 'setEdges', { edges: BEVEL });
-  assert.deepEqual(detailsRow(both, en), { text: 'Bevel, matte', action: 'Change' });
-  assert.deepEqual(detailsRow(both, nl), { text: 'Schuine rand, mat', action: 'Wijzigen' });
-  assert.deepEqual(detailsRow(matte, en), { text: 'Matte', action: 'Change' });
+  assert.deepEqual(detailsRow(both, en), { text: 'Bevel, matte', other: null, action: 'Change' });
+  assert.deepEqual(detailsRow(both, nl), { text: 'Schuine rand, mat', other: null, action: 'Wijzigen' });
+  assert.deepEqual(detailsRow(matte, en), { text: 'Matte', other: null, action: 'Change' });
   // "Polished is named only when nothing else is chosen."
-  assert.deepEqual(detailsRow(apply(classic, 'setEdges', { edges: BEVEL }), en), { text: 'Bevel', action: 'Change' });
-  assert.deepEqual(detailsRow(single, nl), { text: "Gepolijst, geen extra's", action: 'Toevoegen' });
+  assert.deepEqual(detailsRow(apply(classic, 'setEdges', { edges: BEVEL }), en), { text: 'Bevel', other: null, action: 'Change' });
+  assert.deepEqual(detailsRow(single, nl), { text: "Gepolijst, geen extra's", other: null, action: 'Toevoegen' });
 });
 
 test('on the rail the choices stand on a second line under the metal', () => {
@@ -249,23 +249,24 @@ test('on the rail the choices stand on a second line under the metal', () => {
 
 test('where ring B differs in its details, the row and the line on the rail say so, and the metal does not (section 26)', () => {
   const sandB = own(matte, 'surface', { type: 'sandblasted', where: 'between' });
-  assert.equal(detailsRow(sandB, en).text, 'Matte · B differs');
-  assert.equal(detailsRow(sandB, nl).text, 'Mat · B wijkt af');
+  // The row gives "Matte · B differs" in two parts: on a narrow screen only the first may be cut off.
+  assert.deepEqual(detailsRow(sandB, en), { text: 'Matte', other: 'B differs', action: 'Change' });
+  assert.deepEqual(detailsRow(sandB, nl), { text: 'Mat', other: 'B wijkt af', action: 'Wijzigen' });
   assert.equal(railLines(sandB, library, en).details, 'Matte · B differs');
   assert.equal(railLines(sandB, library, en).metal, 'Yellow gold, 14 karat');
   // A plain ring A beside a ring B with a detail: the line on the rail is there, and names what ring A has.
   const onlyB = own(classic, 'edges', BEVEL);
-  assert.deepEqual(detailsRow(onlyB, en), { text: 'Polished, no extras · B differs', action: 'Add' });
-  assert.deepEqual(detailsRow(onlyB, nl), { text: "Gepolijst, geen extra's · B wijkt af", action: 'Toevoegen' });
+  assert.deepEqual(detailsRow(onlyB, en), { text: 'Polished, no extras', other: 'B differs', action: 'Add' });
+  assert.deepEqual(detailsRow(onlyB, nl), { text: "Gepolijst, geen extra's", other: 'B wijkt af', action: 'Toevoegen' });
   assert.equal(railLines(onlyB, library, en).details, 'Polished · B differs');
   assert.equal(railLines(onlyB, library, nl).details, 'Gepolijst · B wijkt af');
   // A metal of ring B's own is no detail of its own.
   const metal = own(matte, 'metal', 'platinum-950');
-  assert.equal(detailsRow(metal, en).text, 'Matte');
+  assert.deepEqual(detailsRow(metal, en), { text: 'Matte', other: null, action: 'Change' });
   assert.equal(railLines(metal, library, en).details, 'Matte');
   assert.equal(railLines(own(classic, 'metal', 'platinum-950'), library, en).details, null);
   // With a name, as everywhere on the rail.
-  assert.equal(detailsRow(named(sandB, 1, 'Robin'), en).text, 'Matte · Robin differs');
+  assert.equal(detailsRow(named(sandB, 1, 'Robin'), en).other, 'Robin differs');
   assert.equal(railLines(named(sandB, 1, 'Robin'), library, nl).details, 'Mat · Robin wijkt af');
 });
 

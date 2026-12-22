@@ -34,10 +34,11 @@ export function createCards({ ids, onChoose }) {
      *   name: string,
      *   sorted: {matching: {id: string}[], others: {id: string}[], none: boolean},
      *   words: (id: string) => {title: string, lines: (string | Node)[]},
-     *   divider: string, none: string, chosen: string | null,
-     * }} state `sorted` is what core/tags.js gives; `words` are the words on a card
+     *   divider?: string, none?: string, chosen: string | null,
+     * }} state `sorted` is what core/tags.js gives; `words` are the words on a card; `divider`
+     *   and `none` belong to cards that chips can sort
      */
-    update({ name, sorted, words, divider: dividerText, none: noneText, chosen }) {
+    update({ name, sorted, words, divider: dividerText = '', none: noneText = '', chosen }) {
       setAttribute(element, 'aria-label', name);
       setText(divider, dividerText);
       setText(none, noneText);
@@ -81,12 +82,18 @@ export function createCards({ ids, onChoose }) {
       return width > 0 && height > 0 ? { width, height } : null;
     },
 
-    /** Scrolls a film strip so that a card is in sight. */
-    reveal(id) {
+    /**
+     * Brings a card to the middle of a film strip, as far as it goes: at once, or `following` a
+     * choice, when it moves only for a card of which a part is out of sight.
+     */
+    reveal(id, following = false) {
       const button = cards.get(id)?.button;
       if (!button || element.scrollWidth <= element.clientWidth) return;
-      const middle = button.offsetLeft - element.offsetLeft - (element.clientWidth - button.offsetWidth) / 2;
-      element.scrollLeft = Math.max(0, middle);
+      const room = element.clientWidth - button.offsetWidth;
+      const left = button.offsetLeft - element.offsetLeft;
+      const inSight = left >= element.scrollLeft && left <= element.scrollLeft + room;
+      if (following && inSight) return;
+      element.scrollTo({ left: Math.max(0, left - room / 2), behavior: following ? 'auto' : 'instant' });
     },
   };
 }

@@ -1,6 +1,6 @@
-// The metal and the finish as controls (design document, sections 3.4 and 3.5), for the Metal
-// step and for an open row of Each ring: the karat of the golds, five metals with a picture of
-// the ring in hand, and the finish. ui/hand.js decides which operation a tap is.
+// The metal as a control (design document, sections 3.4 and 3.5), for the Metal step and for an
+// open row of Each ring: the karat of the golds, and five metals with a picture of the ring in
+// hand. And the finish, for the row Finish of Each ring. ui/hand.js decides which operation a tap is.
 
 import { formatEuro, formatGrams, metalName } from '../../core/describe.js';
 import { findMetal, standardDetail } from '../../core/library.js';

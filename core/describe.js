@@ -193,10 +193,10 @@ const propertyWord = (property, words) => word(words, `property.${PROPERTY_WORD[
 
 // ── The rail (section 2) ────────────────────────────────────────────────────
 
-/** What stands about ring A, with "· B differs" behind it where ring B has one of these of its own. */
-const besideB = (text, properties, design, words) => (properties.some((property) => isOwn(design, property))
-  ? joinWith([text, say(words, 'frame.rail.ring', { ring: railName(design, 1, words) })], words)
-  : text);
+/** "B differs" where ring B has one of these of its own, otherwise null. */
+const bDiffers = (properties, design, words) => (properties.some((property) => isOwn(design, property))
+  ? say(words, 'frame.rail.ring', { ring: railName(design, 1, words) })
+  : null);
 
 /**
  * The words under each step on the rail.
@@ -207,7 +207,7 @@ export function railLines(design, library, words) {
   const pair = design.rings.length > 1;
   const a = ringDesign(design, 0);
   const owned = ownProperties(design);
-  const withB = (text, ...properties) => besideB(text, properties, design, words);
+  const withB = (text, ...properties) => joinWith([text, bDiffers(properties, design, words)].filter(Boolean), words);
 
   const startParts = [word(words, pair ? 'frame.rail.pair' : 'frame.rail.one')];
   const chosen = startingDesignOf(design, library);
@@ -236,13 +236,15 @@ export function railLines(design, library, words) {
 
 /**
  * The row Details on Metal (section 26): ring A's choices, or "Polished, no extras".
- * @returns {{text: string, action: string}} `action` is what its button does: "Add" or "Change"
+ * @returns {{text: string, other: string | null, action: string}} `other` is "B differs", which
+ *   stands behind the text; `action` is what its button does: "Add" or "Change"
  */
 export function detailsRow(design, words) {
   const a = ringDesign(design, 0);
   const chosen = hasDetail(a);
   return {
-    text: besideB(chosen ? detailsName(a, words, true) : word(words, 'details.plain'), ['details'], design, words),
+    text: chosen ? detailsName(a, words, true) : word(words, 'details.plain'),
+    other: bDiffers(['details'], design, words),
     action: word(words, chosen ? 'details.change' : 'details.add'),
   };
 }
