@@ -9,12 +9,12 @@ import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import { loadLibrary } from './helpers/library.js';
 import {
-  LIBRARY_FILES, PROFILE_PARTS, defaultDesign, findDesign, findFinish, findMetal, findProfile,
-  standardProfile, tuningRange,
+  LIBRARY_FILES, PLACES, PLAIN, PROFILE_PARTS, SETTINGS, defaultDesign, findDesign, findDetail, findFinish, findMetal,
+  findProfile, settingsOf, standardDetail, standardProfile, tuningRange,
 } from '../core/library.js';
 
 const library = loadLibrary();
-const { profiles, metals, finishes, designs, tags, rules, sizes, priceConfig, prices } = library;
+const { profiles, metals, details, finishes, designs, tags, rules, sizes, priceConfig, prices } = library;
 
 const isNumber = (v) => typeof v === 'number' && Number.isFinite(v);
 const unique = (list) => new Set(list).size === list.length;
@@ -95,6 +95,38 @@ test('every metal can be weighed, priced and shown', () => {
   const golds = metals.filter((metal) => metal.karat !== null);
   const karatsOf = (family) => golds.filter((metal) => metal.family === family).map((metal) => metal.karat).join();
   for (const metal of golds) assert.equal(karatsOf(metal.family), karatsOf(golds[0].family), metal.family);
+});
+
+test('every choice of a detail can be stored', () => {
+  assert.deepEqual(Object.keys(details), PLACES);
+  for (const place of PLACES) {
+    const ids = details[place].map((choice) => choice.id);
+    assert.ok(unique(ids), `${place}: an id occurs twice`);
+    for (const id of ids) assert.match(id, /^[a-z0-9]+(-[a-z0-9]+)*$/, `${place}: ${id}`);
+    assert.equal(ids[0], PLAIN[place], `${place}: the first card is the plain one`);
+    assert.deepEqual(Object.keys(details[place][0]), ['id'], `${place}: the plain one has nothing to set`);
+    for (const choice of details[place]) {
+      for (const key of settingsOf(choice)) {
+        const [name, setting] = [`${place}.${choice.id}.${key}`, choice[key]];
+        if (setting.options) {
+          assert.ok(unique(setting.options) && setting.options.includes(setting.start), name);
+          for (const id of setting.options) assert.match(id, /^[a-z0-9]+(-[a-z0-9]+)*$/, name);
+          continue;
+        }
+        const { min, max, step, start, marks } = setting;
+        assert.ok(0 < step && 0 < min && min < max, `${name}: a range`);
+        for (const value of [min, start, max]) assert.ok(onStep(value, step), `${name}: ${value} is off its step`);
+        assert.ok(min <= start && start <= max, `${name}: the start value lies in the range`);
+        // The marks a slider catches at (D114), from small to large.
+        assert.ok(unique(marks.map((mark) => mark.id)) && marks.length > 0, name);
+        marks.forEach(({ id, value }, k) => {
+          assert.match(id, /^[a-z0-9]+(-[a-z0-9]+)*$/, name);
+          assert.ok(min <= value && value <= max && onStep(value, step), `${name}: the mark ${id}`);
+          assert.ok(k === 0 || marks[k - 1].value < value, `${name}: the marks rise`);
+        });
+      }
+    }
+  }
 });
 
 test('every finish has a roughness', () => {
@@ -205,6 +237,53 @@ test('the standard shape: its standard proportions, and 0 for a value the shape 
   assert.equal(standardProfile(library, 'nothing-of-the-kind'), undefined);
 });
 
+test('a finder of the details gives the choice of that place, or nothing', () => {
+  assert.equal(findDetail(library, 'edges', 'bevel'), details.edges[2]);
+  assert.equal(findDetail(library, 'surface', 'ice-matte').id, 'ice-matte');
+  // A choice belongs to its place: there are beads on the edges and in the middle, and no groove on an edge.
+  assert.notEqual(findDetail(library, 'edges', 'beads'), findDetail(library, 'middle', 'beads'));
+  assert.equal(findDetail(library, 'edges', 'groove'), undefined);
+  assert.equal(findDetail(library, 'middle', 'polished'), undefined);
+  for (const place of PLACES) {
+    for (const id of ['nothing-of-the-kind', '', undefined, null, 7, ['matte'], 'constructor', '__proto__']) {
+      assert.equal(findDetail(library, place, id), undefined, `${place}: ${JSON.stringify(id)}`);
+    }
+  }
+});
+
+test('the settings of a choice, in the order the document writes them', () => {
+  // Section 32: "The keys come in the order shown".
+  const table = Object.fromEntries(PLACES.map((place) => [place, Object.fromEntries(details[place].map((choice) => [choice.id, settingsOf(choice)]))]));
+  assert.deepEqual(table, {
+    edges: { none: [], beads: ['size'], bevel: ['width'], step: ['width'] },
+    middle: { none: [], groove: ['width', 'place'], grooves: ['width'], beads: ['size'] },
+    surface: {
+      polished: [], matte: ['where'], brushed: ['direction', 'where'], 'ice-matte': ['where'],
+      sandblasted: ['where'], hammered: ['size', 'where'], sparkle: ['where'],
+    },
+  });
+  // Whatever else a choice holds, such as a depth, is no setting.
+  assert.deepEqual(settingsOf({ id: 'x', where: {}, depth: 0.6, size: {} }), ['size', 'where']);
+  assert.deepEqual(SETTINGS, ['size', 'width', 'place', 'direction', 'where']);
+});
+
+test('a choice at its start values, as the document stores it', () => {
+  // Section 32, the table of the fields: every value of it, letter for letter.
+  const texts = Object.fromEntries(PLACES.map((place) => [place, details[place].map(({ id }) => JSON.stringify(standardDetail(library, place, id)))]));
+  assert.deepEqual(texts, {
+    edges: ['{"type":"none"}', '{"type":"beads","size":0.5}', '{"type":"bevel","width":0.8}', '{"type":"step","width":0.8}'],
+    middle: ['{"type":"none"}', '{"type":"groove","width":0.5,"place":0.5}', '{"type":"grooves","width":0.5}', '{"type":"beads","size":0.5}'],
+    surface: [
+      '{"type":"polished"}', '{"type":"matte","where":"between"}', '{"type":"brushed","direction":"along","where":"between"}',
+      '{"type":"ice-matte","where":"between"}', '{"type":"sandblasted","where":"between"}',
+      '{"type":"hammered","size":1.25,"where":"between"}', '{"type":"sparkle","where":"between"}',
+    ],
+  });
+  assert.equal(standardDetail(library, 'edges', 'nothing-of-the-kind'), undefined);
+  // Every call makes a new one, so nobody can change the start values by accident.
+  assert.notEqual(standardDetail(library, 'edges', 'beads'), standardDetail(library, 'edges', 'beads'));
+});
+
 test('the range of a fine-tuning value: the slider\'s, and 0 to 0 for a value the shape does not use', () => {
   assert.deepEqual(tuningRange(library, 'court', 'dome'), { min: 0.2, max: 0.55 });
   assert.deepEqual(tuningRange(library, 'knife-edge', 'inside'), { min: 0, max: 0.2 });
@@ -279,6 +358,36 @@ test('sections 9, 14 and 19: the eight metals', () => {
   assert.deepEqual(metals.filter((m) => m.notes.length).map((m) => [m.id, m.notes]), [
     ['gold-white-14k', ['plating-wears']], ['gold-white-18k', ['plating-wears']], ['silver-925', ['silver-soft']],
   ]);
+});
+
+test('section 27: the choices for the edges and the middle, with their sliders and marks', () => {
+  // The rows of the table: slider, marks, start. The step of a slider is 0.05 mm, of the place 0.01 (D114).
+  const row = (setting) => [setting.min, setting.max, setting.step, Object.fromEntries(setting.marks.map(({ id, value }) => [id, value])), setting.start];
+  const beads = [0.4, 0.6, 0.05, { small: 0.4, medium: 0.5, large: 0.6 }, 0.5];
+  const cut = [0.5, 1.1, 0.05, { small: 0.5, medium: 0.8, large: 1.1 }, 0.8];
+  const groove = [0.3, 1.2, 0.05, { fine: 0.5, medium: 0.8, wide: 1.2 }, 0.5];
+  assert.deepEqual(details.edges.map(({ id }) => id), ['none', 'beads', 'bevel', 'step']);
+  assert.deepEqual(row(findDetail(library, 'edges', 'beads').size), beads);
+  assert.deepEqual(row(findDetail(library, 'edges', 'bevel').width), cut);
+  assert.deepEqual(row(findDetail(library, 'edges', 'step').width), cut);
+  assert.deepEqual(details.middle.map(({ id }) => id), ['none', 'groove', 'grooves', 'beads']);
+  assert.deepEqual(row(findDetail(library, 'middle', 'groove').width), groove);
+  // Section 32: "one third is 0.33 and two thirds 0.67".
+  assert.deepEqual(row(findDetail(library, 'middle', 'groove').place), [0.25, 0.75, 0.01, { 'one-third': 0.33, middle: 0.5, 'two-thirds': 0.67 }, 0.5]);
+  assert.deepEqual(row(findDetail(library, 'middle', 'grooves').width), groove);
+  assert.deepEqual(row(findDetail(library, 'middle', 'beads').size), beads);
+});
+
+test('section 27: the seven surfaces and what can be set on them', () => {
+  assert.deepEqual(details.surface.map(({ id }) => id), ['polished', 'matte', 'brushed', 'ice-matte', 'sandblasted', 'hammered', 'sparkle']);
+  // "direction: along · across · slanted; starts on along"
+  assert.deepEqual(findDetail(library, 'surface', 'brushed').direction, { options: ['along', 'across', 'slanted'], start: 'along' });
+  // "size of the marks 1.00–1.60 mm: small 1.0 · medium 1.25 · large 1.6; starts on medium"
+  assert.deepEqual(findDetail(library, 'surface', 'hammered').size, {
+    min: 1, max: 1.6, step: 0.05, start: 1.25, marks: [{ id: 'small', value: 1 }, { id: 'medium', value: 1.25 }, { id: 'large', value: 1.6 }],
+  });
+  // "A switch [Between the edges | All of the outside]", on every surface but polished.
+  for (const { id, where } of details.surface.slice(1)) assert.deepEqual(where, { options: ['between', 'all'], start: 'between' }, id);
 });
 
 test('section 9: polished and matte', () => {
