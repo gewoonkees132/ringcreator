@@ -10,8 +10,8 @@ One row is one phase. The numbers are the steps of section 36 of the design docu
 |---|---|---|---|---|---|---|
 | 1 Test rings | `m2-document` | both sets download from Find my size | **`test/fixtures/v1/`**, **`core/testrings.js`**, **`ui/size/testrings.js`**, `library/sizes.json`, `ui/size/ways.js`, `ui/files.js`, `worker/`, `ARCHITECTURE.md` | both sets, also near 14.0 and 24.0 mm; every piece closed; the sizes in section 33 | none | done, 22 December 2026 |
 | 2a Version 2 of the document | `m2-document` | every stored version 1 example opens with the same rings | **`library/details.json`**, `library/design.schema.json`; `core/`: fields, design, migrate, ops, diff, describe, sheet, library; `store/`: store, persist; `ui/`: model, hand, the Metal and Each ring steps | the Classic pair of section 32 byte for byte; the stored examples; random input; every operation; a saved undo history that still works after the upgrade | bug hunt (`/code-review`) on the cleaner and the upgrade step | done, 22 December 2026 |
-| 2b What fits | `m2-document` | **live**; an old link shows the same rings in the live app | **`core/details.js`**, `core/profile.js`, `core/suggest.js`, `core/rules.js`, `library/rules.json`, `ui/values/shape.js`, `test/golden/` | every rule of section 28 on both sides of its limit; the table of widths; `makeRoom` against trying every width and thickness; the reference volumes of section 33 | spec-check on steps 1 and 2 | next |
-| 3 The seven surfaces | `m2-surfaces` | every surface looked at in every metal, on a flat and a round band; **live** | **`core/grain.js`**, `core/band.js`, `library/finishes.json`, `library/scene.json`, `worker/`; `render/`: materials, rig, stage, thumbs, print | the grain repeats without a seam; the two parts of a ring together equal the old mesh; no hash moves | none | to do |
+| 2b What fits | `m2-document` | **live**; an old link shows the same rings in the live app | **`core/details.js`**, `core/profile.js`, `core/suggest.js`, `core/rules.js`, `library/rules.json`, `ui/values/shape.js`, `test/golden/` | every rule of section 28 on both sides of its limit; the table of widths; `makeRoom` against trying every width and thickness; the reference volumes of section 33 | spec-check on steps 1 and 2 | done, 22 December 2026 |
+| 3 The seven surfaces | `m2-surfaces` | every surface looked at in every metal, on a flat and a round band; **live** | **`core/grain.js`**, `core/band.js`, `library/finishes.json`, `library/scene.json`, `worker/`; `render/`: materials, rig, stage, thumbs, print | the grain repeats without a seam; the two parts of a ring together equal the old mesh; no hash moves | none | next |
 | 4a The panel | `m2-panel` | the five surfaces without a shape can be chosen on laptop and phone | **`ui/steps/details.js`**, **`ui/values/details.js`**, `ui/steps/metal.js`, `ui/model.js`, `core/describe.js`, `render/views.js`, `library/scene.json` | the words of the row and the rail; the new views | none | to do |
 | 4b Each ring and the info button | `m2-panel` | the plain route has as many taps as in M1; **live** | **`ui/controls/info.js`**, **`library/facts.json`**, `ui/steps/each.js`, `ui/hand.js`, the Shape and Width steps | every fact has both languages and a source; the taps, counted with real presses in M1 and in the new app | none | to do |
 | 5a Bevel, step and grooves | `m2-shapes` | every combination is a closed solid | `core/profile.js`, `core/band.js`, `core/measure.js` | widths and depths worked out in the test; nothing outside the plain band | none | to do |
@@ -29,7 +29,7 @@ One row is one phase. The numbers are the steps of section 36 of the design docu
 
 - `main` gets whole steps, by a pull request that the orchestrator merges once the tests are green here and on GitHub and `verify` has run.
 - A branch goes to GitHub at the end of every phase. The repository is public, so the unfinished code can be seen.
-- Cloudflare deploys `main` only, by its documentation. With its preview builds on, it would also write the address of the live app in every pull request. So no branch is pushed before the owner has said that they are off: see `docs/orchestrator-m2.md`.
+- Cloudflare deploys `main` only, by its documentation. With its preview builds on, it would also write the address of the live app in every pull request. They are off since 22 December 2026, and have to stay off.
 - A fault in the live app is repaired on `main` by itself. `main` is then merged into the branch.
 
 ### Where the plan differs from section 36 and the build prompt
@@ -167,9 +167,13 @@ Rewritten at the end of every phase. The next phase starts here.
 
 - Done: phase 1, test rings; phase 2a, version 2 of the document; phase 2b, what fits. All three are on the branch `m2-document`, and go live together after the check of 2b.
 - **Next: phase 3,** the seven surfaces, on a new branch `m2-surfaces`.
-- The next free decision is D144, the next question Q101. No question about the design is open.
-- **Open point for the owner: are Cloudflare's preview builds off?** Until the owner has said so, no branch is pushed and no pull request opened ("Before the first push of a branch" in `docs/orchestrator-m2.md`). The commits of this branch exist only on this machine. The build goes on; going live after 2b waits for the answer.
-- State: `npm test` gives 820 tests, 820 pass, 0 fail, in 10 s. 99.6 % of the lines of `core/` are covered. All 305 pictures of `tools/shots.mjs` are taken with no page problem. They show what they showed after 2a, but for the lower curve of High dome and the new line under its slider. Download: code 199.8 of 215 KB, data and styles 31.3 of 35 KB (Brotli).
+- The next free decision is D145, the next question Q103. **Open: Q102,** how the sizes on the drawing are rounded (below). It has to be answered before 5c.
+- Cloudflare's preview builds are off. The owner, on 22 December 2026: "it no longer builds preview branches". The first push of `m2-document` got no check from Cloudflare, and the live app went on serving `main`. Pull request 1 brings phases 1 to 2b into `main`.
+- State: `npm test` gives 820 tests, 820 pass, 0 fail, in 10 s. 99.6 % of the lines of `core/` are covered. All 305 pictures of `tools/shots.mjs` are taken with no page problem. They show what they showed after 2a, but for the lower curve of High dome and the new line under its slider. Download: code 199.8 of 240 KB, data and styles 31.3 of 40 KB (Brotli; D144 raised the limits).
+- A fresh reader compared phases 1 to 2b with the design document and found no fault in the code. What came out of it is Q102, and the camera of the cut-open view, below under "5c".
+
+**Q102, open:** since D112 the parts of a High dome no longer add up on the drawing. A band of 4.0 × 2.0 mm reads "dome 1.8" and "side 0.3" beside "thickness 2.0", while fine-tuning and on the jeweller's sheet. The file, the weight and the price are right. Asked: two decimals where they are needed (1.75 and 0.25), as recommended; or one decimal, with the parts made to add up; or leave it.
+
 - The address of the live app stays out of this public repository. The orchestrator has it.
 
 **What fits** (sections 28, 32 and 33), in `core/details.js`:
@@ -211,7 +215,8 @@ Rewritten at the end of every phase. The next phase starts here.
 - 5c, *a dimmed card:* `makeRoom` of its start value is not null. On Metal `ring` is null, also where ring B has its own choice; on Each ring it is 0 or 1. The button is `commit` with two operations, made by `operationFor` of `ui/hand.js` with the same `ring`: first the change, then the choice.
 - 5c, *the sentences:* `thin` is also said where a line would leave less than 0.8 mm of metal, and `side` can come with a change of thickness. Take the figure in the sentence from `change`. Where a band is too narrow and set too thin by hand as well, no single change helps. On a band of 1.0 mm or thinner it can be that no other shape helps either, and then "Choose another shape" leads nowhere.
 - 5c, *a slider* ends at what `fitDetails` builds of its highest value, with the rest of the ring as it is.
-- 5c, *the drawing:* where the cut is seen from the other side it turns x round (`way` in `ui/draw.js`). A groove at one third has to be on the same side there as on the sheet. Each figure is rounded by itself, as in M1: a High dome of 1.5 mm thick reads 1.3 and 0.3.
+- 4a and 5c, *left is left:* `place` counts from the left of the cross-section as it is drawn (section 32). The core, the sheet and Each ring agree on that. The cut-open view looks from the other side, so there a groove at one third stands at two thirds, and a couple that drags it to the left would see it go right. `way` in `ui/draw.js` turns only the labels, not the metal. So the camera of the cut-open view has to change sides, before the panel shows a groove in it. `.scratch/spec-1/` has the sum.
+- 5c, *the figures on the drawing:* each is rounded by itself, as in M1: a High dome of 1.5 mm thick reads 1.3 and 0.3. The answer to Q102 says how it should be.
 - 5c: an undo line names a choice and not its size. After a bevel of 0.8 is made 1.1 it reads "Undone: edges back to bevel".
 - 7a: a pair has a shaped detail when `fitDetails` builds an edge, a line or a surface with `shaped`.
 - 7b: `sheetRows` in `core/sheet.js` writes "None" in the row Details, whatever the design holds, and names the surface of the wish in the row Finish.
@@ -329,12 +334,12 @@ Section 35 gives every other string; these it does not give.
 
 | What | Budget | Measured | How |
 |---|---|---|---|
-| App code, download | at most 215 KB (D127) | 199.8 KB with Brotli (M1 185.3, phase 1 191.1, phase 2a 195.9) | 22 December 2026 (phase 2b) |
-| Data and styles, download | at most 35 KB (D127) | 31.3 KB with Brotli (M1 29.0, phase 1 29.7, phase 2a 31.1) | the same |
+| App code, download | at most 240 KB (D144) | 199.8 KB with Brotli (M1 185.3, phase 1 191.1, phase 2a 195.9) | 22 December 2026 (phase 2b) |
+| Data and styles, download | at most 40 KB (D144) | 31.3 KB with Brotli (M1 29.0, phase 1 29.7, phase 2a 31.1) | the same |
 | Which details fit a ring, and what makes room for one more | no budget | 0.02 to 0.06 ms; 0.2 ms, and 0.8 to 1.6 where nothing helps | in Node on this machine, 22 December 2026 (phase 2b) |
 | Reading the fullest saved history of version 1, 50 steps, at the start of a visit | no budget | 6 ms (version 1 itself 4 ms) | the first time in Node on this machine, both while other work was going on, 22 December 2026 (phase 2a) |
 | A set of test rings, from the press to the file | no budget | fine 0.02 s, wide 0.03 to 0.05 s; with the page held four times slower 0.03 and 0.07 s. No task of the page over 50 ms | headless Chrome on this machine, phone layout, 22 December 2026 (phase 1) |
 
-Left for phases 3 to 8b: 15.2 KB of code, and 3.7 KB of data and styles. Phases 1, 2a and 2b together took 14.5 and 2.3 KB.
+Left for phases 3 to 8b, with the limits of D144: 40.2 KB of code, and 8.7 KB of data and styles. Phases 1, 2a and 2b together took 14.5 and 2.3 KB.
 
 To measure on the Pixel 6 afterwards (D143): dragging with beads on both rings, and with sparkle on both, at 60 frames a second or more.
