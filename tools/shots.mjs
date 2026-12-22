@@ -76,6 +76,24 @@ const LINK_OVER = (theirs, mine) => `${theirs} const link = await app.share.link
 
 const METALS = ['gold-yellow-14k', 'gold-yellow-18k', 'gold-white-14k', 'gold-white-18k', 'gold-rose-14k', 'gold-rose-18k', 'platinum-950', 'silver-925'];
 const SURFACES = [{ type: 'polished' }, MATTE];
+// The surfaces that no button chooses yet: only a design or a link brings them (M2, phase 3).
+const OTHERS = [
+  ...['along', 'across', 'slanted'].map((direction) => ({ type: 'brushed', direction, where: 'between' })),
+  { type: 'ice-matte', where: 'between' }, { type: 'sandblasted', where: 'between' },
+  { type: 'hammered', size: 1.25, where: 'between' }, { type: 'sparkle', where: 'between' },
+];
+const nameOf = ({ type, direction }) => (direction ? `${type}-${direction}` : type);
+// A round ring A and a flat ring B, 5 mm wide, with this surface.
+const ROUND_AND_FLAT = (surface, metal = 'gold-yellow-14k') => change(
+  ['setWidth', { width: 5 }], ['setMetal', { metal }], ['setSurface', { surface }],
+  ['overrideRing', { ring: 1, property: 'profile', value: { type: 'flat', dome: 0, inside: 0, edge: 0.2 } }],
+);
+// From close by, as a visitor gets there: the arrow keys turn the outside to the front, the wheel zooms all the way in.
+const NEAR = `{
+  const canvas = document.querySelector('#stage');
+  for (let step = 0; step < 4; step += 1) canvas.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+  for (let step = 0; step < 10; step += 1) canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: -100 }));
+}`;
 const DESIGNS = ['classic', 'slim', 'flat', 'soft', 'bold', 'ridge'];
 
 /**
@@ -208,6 +226,19 @@ export const SHOTS = [
     name: `metal-${metal}-${surface.type}`,
     prepare: change(['setMetal', { metal }], ['setSurface', { surface }]),
   }))),
+  // Every other surface on a round and a flat band; each that has a look of its own from close by; and in the other views.
+  ...OTHERS.flatMap((surface) => ['gold-yellow-14k', 'platinum-950'].map((metal) => ({
+    name: `surface-${nameOf(surface)}-${metal}`,
+    prepare: ROUND_AND_FLAT(surface, metal),
+  }))),
+  ...[MATTE, ...OTHERS.slice(0, 5)].map((surface) => ({
+    name: `surface-near-${nameOf(surface)}`,
+    prepare: `${change(['setRingCount', { count: 1 }], ['setWidth', { width: 5 }], ['setSurface', { surface }])} ${NEAR}`,
+  })),
+  { name: 'surface-each', prepare: `${ROUND_AND_FLAT(OTHERS[1], 'gold-rose-18k')} ${GO(4)}` },
+  { name: 'surface-cut', prepare: `${ROUND_AND_FLAT(OTHERS[3])} app.stage.setView('cut');` },
+  { name: 'surface-shape-cards', prepare: `${ROUND_AND_FLAT(OTHERS[0], 'gold-white-14k')} ${GO(1)}` },
+  { name: 'surface-real', prepare: `${ROUND_AND_FLAT(OTHERS[4])} ${SCREEN(6)} app.model.toggleReal();` },
   // The six starting designs, and one ring alone.
   ...DESIGNS.filter((design) => design !== 'classic').map((design) => ({
     name: `design-${design}`,

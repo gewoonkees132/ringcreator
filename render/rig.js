@@ -3,7 +3,9 @@
 // small pictures, so that making a small picture disturbs nothing on show.
 //
 // Each ring has a slot. A slot keeps the ring whole and, when asked, cut open, each as one
-// geometry per level of detail that is filled anew with every mesh from the worker.
+// geometry per level of detail that is filled anew with every mesh from the worker. A mesh
+// brings the surface it was made for; where the outside carries one, its triangles come in two
+// parts and are drawn in two materials (section 34).
 
 import {
   BufferAttribute, BufferGeometry, DynamicDrawUsage, Group, Mesh,
@@ -44,7 +46,9 @@ export function createRig({ name, materials, shadows, cutFaces, keep }) {
       whole: null, // the geometry of the whole ring on show
       cut: null, // the geometry of the cut ring, or null when there is none for this ring
       ring: null, // the ring of the whole mesh on show
+      metal: null,
       asked: { whole: null, cut: null }, // what was last asked of the worker, as text
+      number: { whole: 0, cut: 0 }, // which request the mesh on show answers
       showsCut: false,
     };
   });
@@ -54,26 +58,36 @@ export function createRig({ name, materials, shadows, cutFaces, keep }) {
     const cut = slot.showsCut && slot.cut !== null;
     slot.mesh.geometry = cut ? slot.cut : slot.whole;
     slot.twinMesh.geometry = slot.whole;
+    for (const mesh of [slot.mesh, slot.twinMesh]) {
+      if (mesh.geometry) mesh.material = materials.of(slot.metal, mesh.geometry.userData.surface);
+    }
     slot.faces.visible = cut;
   }
 
-  function fill(slot, key, mesh, drawn) {
+  function fill(slot, key, mesh, surface, drawn) {
+    const attributes = [['position', mesh.positions, 3], ['normal', mesh.normals, 3], ...(mesh.places ? [['uv', mesh.places, 2]] : [])];
     let geometry = slot.geometries.get(key);
-    if (!geometry || geometry.getAttribute('position').array.length !== mesh.positions.length) {
-      geometry?.dispose();
-      geometry = new BufferGeometry();
-      // The grid keeps its size and its triangles; only the points move with the design.
-      geometry.setAttribute('position', new BufferAttribute(mesh.positions, 3).setUsage(DynamicDrawUsage));
-      geometry.setAttribute('normal', new BufferAttribute(mesh.normals, 3).setUsage(DynamicDrawUsage));
-      geometry.setIndex(new BufferAttribute(mesh.indices, 1));
-      slot.geometries.set(key, geometry);
-    } else {
-      for (const [attribute, array] of [['position', mesh.positions], ['normal', mesh.normals]]) {
+    // The grid keeps its size and its triangles, as long as the same part of the outside carries
+    // the surface; only the points move with the design.
+    if (geometry && geometry.userData.carries === mesh.carries && geometry.getAttribute('position').array.length === mesh.positions.length) {
+      for (const [attribute, array] of attributes) {
         const target = geometry.getAttribute(attribute);
         target.array.set(array);
         target.needsUpdate = true;
       }
+    } else {
+      geometry?.dispose();
+      geometry = new BufferGeometry();
+      for (const [attribute, array, size] of attributes) geometry.setAttribute(attribute, new BufferAttribute(array, size).setUsage(DynamicDrawUsage));
+      geometry.setIndex(new BufferAttribute(mesh.indices, 1));
+      if (mesh.places) {
+        geometry.addGroup(0, mesh.split, 0);
+        geometry.addGroup(mesh.split, drawn - mesh.split, 1);
+      }
+      geometry.userData.carries = mesh.carries;
+      slot.geometries.set(key, geometry);
     }
+    geometry.userData.surface = mesh.places ? surface : 'polished';
     geometry.setDrawRange(0, drawn);
     // A tap looks for the ring under it: the old sphere round the points no longer holds.
     geometry.boundingSphere = null;
@@ -84,16 +98,17 @@ export function createRig({ name, materials, shadows, cutFaces, keep }) {
     group,
     slots,
 
-    /** Puts a mesh from the worker on show: what buildBand gives, or buildCutBand. */
+    /** Puts a mesh from the worker on show: what buildPicture gives for this ring, whole or cut open. */
     put(slot, mesh, ring, detail) {
+      const surface = ring.surface.type;
       if (mesh.capStart === undefined) {
-        slot.whole = fill(slot, `whole ${detail}`, mesh, mesh.indices.length);
+        slot.whole = fill(slot, `whole ${detail}`, mesh, surface, mesh.indices.length);
         slot.ring = ring;
         slot.body.position.z = -ring.width / 2;
         slot.twinMesh.position.z = -ring.width / 2;
       } else {
         // The caps have their own look: only the band is drawn in the metal.
-        slot.cut = fill(slot, `cut ${detail}`, mesh, mesh.capStart);
+        slot.cut = fill(slot, `cut ${detail}`, mesh, surface, mesh.capStart);
         cutFaces.fill(slot.faces, mesh, keep);
       }
       dress(slot);
@@ -117,9 +132,10 @@ export function createRig({ name, materials, shadows, cutFaces, keep }) {
       slot.twin.visible = false;
     },
 
-    setMaterial(slot, metal, surface) {
-      slot.mesh.material = materials.of(metal, surface);
-      slot.twinMesh.material = slot.mesh.material;
+    /** The metal shows at once; a surface comes with the mesh that carries it. */
+    setMetal(slot, metal) {
+      slot.metal = metal;
+      dress(slot);
     },
 
     /**

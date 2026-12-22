@@ -104,7 +104,7 @@ async function start() {
     returning,
     cutReturn: scene.motion.cutReturn * 1000,
     system: systemForLanguage(navigator.languages[0], library),
-    stamp: stampOf(scene, library.metals, library.finishes),
+    stamp: stampOf(scene, library.metals, library.finishes, library.rules.edge, library.rules.grain),
     greeting: saved.status === 'unread' ? words.t('message.saved-unreadable')
       : returning && saved.corrected ? words.t('message.corrected.saved') : null,
     link,

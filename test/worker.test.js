@@ -1,14 +1,17 @@
-// The worker that makes the meshes and the files, and its client (design document, section
-// 16, "Web Worker: yes, from M1"). What the worker wraps is tested elsewhere, so
-// buildBand, ringStl and testRingsStl called directly are the yardstick here.
+// The worker that makes the meshes, the files and the grain of a surface, and its client
+// (design document, sections 16, "Web Worker: yes, from M1", and 34). What the worker wraps is
+// tested elsewhere, so buildBand, buildPicture, ringStl, testRingsStl and drawGrain called
+// directly are the yardstick here.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadLibrary } from './helpers/library.js';
-import { firstDesign } from '../core/design.js';
+import { firstDesign, ringDesign } from '../core/design.js';
+import { pictureRing } from '../core/details.js';
 import { applyOperation } from '../core/ops.js';
 import { ringOf } from '../core/profile.js';
-import { buildBand, buildCutBand } from '../core/band.js';
+import { buildBand, buildCutBand, buildPicture } from '../core/band.js';
+import { drawGrain } from '../core/grain.js';
 import { ringStl } from '../core/stl.js';
 import { testRingsStl } from '../core/testrings.js';
 import { createEngine } from '../worker/engine.js';
@@ -21,6 +24,8 @@ const library = loadLibrary();
 const ringA = ringOf(firstDesign(library), 0);
 const ringB = ringOf(firstDesign(library), 1);
 const ridge = ringOf(applyOperation(firstDesign(library), 'startFrom', { design: 'ridge' }, library).design, 0);
+// The first of them as the stage asks for it, brushed.
+const brushed = pictureRing({ ...ringDesign(firstDesign(library), 0), surface: { type: 'brushed', direction: 'along', where: 'between' } }, ringA.diameter, library);
 
 /** An engine whose answers are kept; `answered(n)` resolves once there are n of them. */
 function engine({ init = true } = {}) {
@@ -38,7 +43,7 @@ function engine({ init = true } = {}) {
   return { receive, answers, answered };
 }
 
-/** Two files are the same. A set of test rings is megabytes: the difference is not worth writing out. */
+/** The same bytes. A set of test rings or a grain is large: the difference is not worth writing out. */
 const sameBytes = (found, expected) => assert.ok(found instanceof Uint8Array && Buffer.compare(found, expected) === 0, 'other bytes than expected');
 
 /** Lets every setTimeout(0) set so far run. */
@@ -102,6 +107,23 @@ test('a mesh asked for cut open is what buildCutBand gives, its four buffers pas
   [positions, normals, indices, outline].forEach((array, i) => assert.equal(transfer[i], array.buffer));
 });
 
+test('a mesh with a surface is what buildPicture gives, whole and cut open, all its buffers passed without copying', async () => {
+  const { receive, answered } = engine();
+  const cut = { from: 0.25, to: 0.75 };
+  receive({ type: 'mesh', id: 1, slot: 'a', ring: brushed, detail: 'drag' });
+  receive({ type: 'mesh', id: 2, slot: 'a-cut', ring: brushed, detail: 'drag', cut });
+  const answers = await answered(2);
+  assert.deepStrictEqual(answers.map((a) => a.message), [
+    { id: 1, result: buildPicture(brushed, 'drag', library) },
+    { id: 2, result: buildPicture(brushed, 'drag', library, cut) },
+  ]);
+  for (const { message: { result }, transfer } of answers) {
+    const arrays = ['positions', 'normals', 'indices', 'places', ...(result.outline ? ['outline'] : [])].map((key) => result[key].buffer);
+    assert.equal(transfer.length, arrays.length);
+    for (const buffer of arrays) assert.ok(transfer.includes(buffer));
+  }
+});
+
 test('in a burst for one slot only the last request is computed', async () => {
   const { receive, answers, answered } = engine();
   receive({ type: 'mesh', id: 1, slot: 'a', ring: ringA, detail: 'drag' });
@@ -155,6 +177,16 @@ test('a set of test rings is the bytes of testRingsStl, passed without copying',
   assert.equal(transfer[0], message.result.buffer);
 });
 
+test('a grain is the height picture of drawGrain, passed without copying', async () => {
+  const { receive, answered } = engine();
+  receive({ type: 'grain', id: 9, surface: 'ice-matte' });
+  const [{ message, transfer }] = await answered(1);
+  assert.equal(message.id, 9);
+  sameBytes(message.result, drawGrain('ice-matte', library));
+  assert.equal(transfer.length, 1);
+  assert.equal(transfer[0], message.result.buffer);
+});
+
 test('a file asked for between meshes is neither superseded nor supersedes', async () => {
   const { receive, answers, answered } = engine();
   receive({ type: 'mesh', id: 1, slot: 'a', ring: ringA, detail: 'drag' });
@@ -192,10 +224,12 @@ test('an error thrown by core is answered with its message and name', async () =
   const { receive, answered } = engine();
   receive({ type: 'mesh', id: 1, slot: 'a', ring: ringA, detail: 'fine' });
   receive({ type: 'stl', id: 2, ring: { ...ringA, profile: { ...ringA.profile, type: 'square' } } });
-  const answers = await answered(2);
+  receive({ type: 'grain', id: 3, surface: 'matte' });
+  const answers = await answered(3);
   const byId = new Map(answers.map((a) => [a.message.id, a.message]));
   assert.deepStrictEqual(byId.get(1), { id: 1, error: 'Unknown level of detail: fine', name: 'RangeError' });
   assert.deepStrictEqual(byId.get(2), { id: 2, error: 'Unknown shape: square', name: 'RangeError' });
+  assert.deepStrictEqual(byId.get(3), { id: 3, error: 'A surface without a grain: matte', name: 'RangeError' });
 });
 
 // ── The client ──────────────────────────────────────────────────────────────
@@ -229,6 +263,13 @@ test('a set of test rings resolves with its file, for the ring and the sizes ask
   const [a, b] = await Promise.all([client.testRings(ringA, [17.5]), client.testRings(ridge, [20, 20.25])]);
   sameBytes(a, testRingsStl(ringA, [17.5], library));
   sameBytes(b, testRingsStl(ridge, [20, 20.25], library));
+});
+
+test('a grain resolves with its height picture, for the surface asked for', async () => {
+  const client = createMeshClient({ library, worker: standIn() });
+  const [a, b] = await Promise.all([client.grain('sandblasted'), client.grain('brushed')]);
+  sameBytes(a, drawGrain('sandblasted', library));
+  sameBytes(b, drawGrain('brushed', library));
 });
 
 test('a mesh asked for cut open resolves with the cut mesh', async () => {
@@ -295,14 +336,17 @@ test('a failed worker rejects what waits and what comes after', async () => {
   const client = createMeshClient({ library, worker });
   const mesh = client.mesh('a', ringA, 'drag');
   const file = client.stl(ringA);
+  const grain = client.grain('brushed');
   let prevented = false;
   worker.onerror({ message: 'the worker did not load', preventDefault: () => { prevented = true; } });
   assert.ok(prevented);
   await assert.rejects(mesh, { message: 'the worker did not load' });
   await assert.rejects(file, { message: 'the worker did not load' });
+  await assert.rejects(grain, { message: 'the worker did not load' });
   const posted = worker.posted.length;
   await assert.rejects(client.mesh('a', ringA, 'drag'), { message: 'the worker did not load' });
   await assert.rejects(client.stl(ringA), { message: 'the worker did not load' });
+  await assert.rejects(client.grain('brushed'), { message: 'the worker did not load' });
   assert.equal(worker.posted.length, posted);
 });
 
