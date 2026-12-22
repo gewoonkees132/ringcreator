@@ -1,8 +1,8 @@
 # Ringcreator: experience and architecture
 
-This document turns the brief (`docs/brief.md`, decisions D1–D31) and the research (`docs/research/foundation.md`) into a design that the M1 build can be planned from. Part 1 is what a couple sees and does. Part 2 is how the app is built. Part 3 is the plan. New decisions are numbered from D40 and listed in section 23, with the brief decision each one changes or adds to. Section 24 lists what that changed in the brief.
+This document turns the brief (`docs/brief.md`, decisions D1–D31) and the research (`docs/research/foundation.md`) into a design that the build can be planned from. Part 1 is what a couple sees and does. Part 2 is how the app is built. Part 3 is the plan. Parts 1 and 2 describe M1, the plain band. Part 4 describes what M2 changes: details such as grooves, beaded edges and surfaces. New decisions are numbered from D40 and listed in section 23, with the brief decision each one changes or adds to. Section 24 lists what that changed in the brief.
 
-A number marked *starting value* is a sensible first choice without a tested source. It lives in a data file and is tuned at the M1 review.
+A number marked *starting value* is a sensible first choice without a tested source. It lives in a data file and is tuned at the review of its milestone.
 
 ## Part 1 · The experience
 
@@ -116,7 +116,7 @@ Each step has one sentence that says what to do. Its panel (or dock) is mounted 
 - **Where ring B has its own metal**, the rows and the karat switch change ring A only, and the panel says so, as on every shared step (3.5). For as long as they do, each row's weight and value count ring B in the metal it has.
 - **Metals** (D4, D53, D54, D55): yellow gold, white gold, rose gold (each 14 or 18 karat; 14 is preselected), platinum 950, silver 925. White gold is palladium white gold, shown rhodium white, with a note that the plating wears. Silver keeps an honest note.
 - The same thickness rule holds for every metal (D56).
-- **Finish** (D76): Polished or Matte in M1. Brushed and sandblasted join this switch in M2. Hammered goes to Details, because it changes the surface itself.
+- **Finish** (D76): Polished or Matte in M1. In M2 a row Details takes the place of this switch, with the other surfaces behind it (section 26).
 - *Phone:* the dock shows the chosen metal's name and sentence, then all five metals as small cards in one row, without swiping. Tapping a card changes the rings on the stage and the value in the top bar. Under the cards the karat switch and the finish switch share one row; Next has its own row below them.
 
 #### 3.5 Each ring
@@ -636,7 +636,7 @@ One JSON document describes a design completely. The pair from the mockups, with
 | `overrideRing` | ring, property, value | sets `profile` (whole), `width`, `thickness`, `metal` or `finish` for one ring and leaves the other ring as it shows. For ring B the value becomes its own. For ring A the base takes the value, and ring B keeps the old one as its own unless it has one already. On thickness it stops the following; on shape or width it stops it when ring B then has its own (D81). With one ring it does what the base setters do (for a shape: `setProfile`, then `tuneProfile`) |
 | `linkRing` | ring, property | gives this ring the other ring's value for that property: for ring B its own value goes; for ring A the base takes ring B's value |
 
-M2 adds `addDetail`, `changeDetail`, `removeDetail` and `moveDetail`.
+M2 replaces `setFinish` by `setEdges`, `setMiddle` and `setSurface` (section 32).
 
 **Base and own** (D102). The base is ring A's design. A base setter changes ring A, and ring B with it wherever ring B has no value of its own. "Thickness follows if it should" means: while `thicknessFollows` is true, the base thickness becomes the suggestion for the base shape and width. After every operation the design is brought back to normal form (section 14): an own value equal to the base is dropped. On the shared steps the interface calls the base setters, and `followThickness` for "Use 1.7 mm" and the stop Comfortable. A control that changes ring A only (3.5) calls `overrideRing` for ring A instead, always with the whole value. A shape card passes that shape at its standard fine-tuning, and does nothing where ring A already has that shape. A fine-tuning slider and "Back to the standard shape" pass ring A's shape with the new proportions. The width slider, the thickness slider, the three stops and "Use 1.7 mm" pass the millimetres. A metal row, the karat switch and the finish switch pass the id.
 
@@ -709,7 +709,7 @@ A point at the share t between two points A and B is A + (B − A) × t; on an a
 - **Weight.** The exact volume of the 96-point outline turned round the axis: the area of the polygon × 2π × the distance of its area centroid from the axis (the centroid of the polygon, not the mean of its points), in mm³. Divided by 1,000 and multiplied by the density in g/cm³, that is the weight in grams. The 96-point outline is used even while dragging, so the weight and the price never depend on how fine the picture's mesh is. The mesh volume is checked against it in the tests.
 - **Own maths.** Sine, cosine and arctangent come from `core/math.js`, because the language standard lets `Math.sin` and its family differ between engines; `Math.sqrt` is exact and allowed. A test bans the others in `core/`. This document fixes the shape, and the reference volumes of section 20 check it; the exact bytes follow from the code of `core/` and are pinned by the stored hashes.
 - **Web Worker: yes, from M1.** The worker builds every mesh and every file. Its client keeps only the latest request per ring and passes the arrays without copying. A plain band would manage on the main thread; M2's details (up to a million triangles) would not, and adding the worker later would change every caller.
-- **Details in M2 and M3** use the same grid: milgrain, relief, hammering and image relief as a height pushed along the surface normal; facets as cutting planes; U a multiple of the pattern count; grid rows dense where details sit. The connections between points never change, so the solid stays closed. M1 builds the plain grid only; M2 adds the height function and the denser rows where details sit. Limits for details are in the research (section 5.9).
+- **Details in M2 and M3** use the same grid: bevels, steps and grooves in the outline; beads, hammering, facets and image relief as a height pushed along the surface normal; U a multiple of the pattern count; grid rows dense where details sit. The connections between points never change, so the solid stays closed. M1 builds the plain grid only; section 33 describes what M2 adds.
 - **Test rings** (M2, D73–D75) are written by the same file writer.
 
 ### 17. Rendering (D16, D49–D52, D92)
@@ -904,9 +904,9 @@ Build order:
 
 **Reference mockups** (D96). The mockups the owner approved are in `docs/design/mockups/`: the pages as HTML, a picture of every screen, and an index that says what each page shows and where it has been overtaken. They show layout, spacing and tone. Where a mockup and this document differ, this document wins.
 
-**M2 · details.** First the plastic test rings (D73–D75). Then the Details step with milgrain, grooves, edges and relief as geometry (D13, D14); brushed and sandblasted in the Metal step and hammered in Details (D76); about eight final starting designs (D28).
+**M2 · details.** Part 4 describes it: test rings to print in plastic, a row Details on Metal with edges, grooves and seven surfaces, a second page of the sheet, three files per ring, and eight starting designs. Its build order is in section 36.
 
-**M3 · image relief and faceting** (D28, D71).
+**M3 · image relief** (D28, D71). Faceting has moved to M2, as the surface Sparkle (D115).
 
 **Review between milestones** (D29): screenshots of every step on laptop and phone, the speed table of section 12 measured on the Pixel 6, and the list of starting values below.
 
@@ -914,7 +914,7 @@ Build order:
 
 ### 23. Decisions
 
-Decisions D40–D83, D96 and D97 are the owner's answers in the interview (the question number is in brackets). D84–D95 came out of the design sections, and D98–D103 out of the check of this document; they have no question number. From D104 on, a decision is the owner's answer to a question of the M1 build, which numbers its questions from Q50.
+Decisions D40–D83, D96 and D97 are the owner's answers in the interview (the question number is in brackets). D84–D95 came out of the design sections, and D98–D103 out of the check of this document; they have no question number. D104 and D105 are the owner's answers to questions of the M1 build, which numbers its questions from Q50. D106–D123 are the owner's answers in the design session of M2, on 22 December 2026 (Q59–Q82 and Q87–Q94); D124–D127 came out of its design sections, which the owner approved as a whole. The questions Q51, Q52 and Q54–Q58 of the M1 build are still open. They are in the Handover of `docs/build-plan.md`, and their answers get the next free numbers.
 
 | No. | Decision | Changes or adds to |
 |---|---|---|
@@ -984,6 +984,28 @@ Decisions D40–D83, D96 and D97 are the owner's answers in the interview (the q
 | D103 | The Look and Feel chips sort and dim; they never hide a card. Where nothing matches, all cards show. | D7 |
 | D104 [Q50] | Cloudflare is connected after build step 4a, as soon as the stage renders, so that the owner can open it on the Pixel 6 early. `server/` serves the files only from then on; `/api/prices` follows in build step 7a. Until the M1 review an unfinished app is on the workers.dev address. | adds to D82 |
 | D105 [Q53] | The app's own code may take 200 KB of the first download, compressed, instead of 100 KB (section 12). | – |
+| D106 [Q67] | M2 has its own part in this document (Part 4). It is built only after the owner has approved M1. | adds to D29 |
+| D107 [Q59, Q87] | Six steps stay six. Details is one row on Metal, in place of the finish switch, with a panel of three places behind it: Edges, Middle and Surface. Each starts on none or polished, and Next passes it by. | D6, D42, D46, D76 |
+| D108 [Q59, Q68] | On Details, and on Done with a detail, the pair turns further. While a size of an edge or a groove is changed, the band opens and shows the metal that is left. | adds to D41 |
+| D109 [Q60, Q61, Q76] | Nothing announces that a ring can be made: no mark, no list, no sentence. Only slight nudges. | adds to D8 |
+| D110 [Q62, Q63, Q72] | A choice that does not fit is dimmed, with the reason and one tap to make it fit. A detail that no longer fits is left off with an amber note, remembered, and back when there is room. The three places combine freely. | adds to D77, D91 |
+| D111 [Q64, Q75] | An info button beside the sentence of the choice, at most one per screen, with a short fact. Links to articles come later. | – |
+| D112 [Q65] | Every shape keeps at least 0.25 mm of side. | D99 |
+| D113 [Q69, Q71, Q77] | Edges: beads, bevel or step, always on both edges. Middle: a groove that can stand off the middle, two grooves, or a bead line. No wavy or slanted lines and no relief motifs. | D13 |
+| D114 [Q70] | The sizes of details are sliders that move freely and catch at their marks. | – |
+| D115 [Q74, Q78, Q88] | Seven surfaces: polished, matte, brushed (along, across or slanted), ice matte, sandblasted, hammered and Sparkle, the faceted surface of the owner's reference ring. | D13, D71, D76 |
+| D116 [Q79, Q89] | A surface covers the outside only; the sides and the inside are always polished. Edges and lines stay bright by themselves, with a switch for all of the outside. | D14, D76 |
+| D117 [Q73, Q90, Q91] | Three files per ring: as designed, plain, and for wax. Hammered and Sparkle are shaped in the file as designed. Fine surfaces are in the picture and on the sheet only. | D14, D21, D69 |
+| D118 [Q81] | Page 1 of the sheet is the plain band, with weight and value. A second page holds the details, as options to discuss. | D20, D67 |
+| D119 [Q80, Q82] | The finish is part of Details. The two rings start with the same details and may differ; on Each ring one row Details replaces the row Finish. | D6, D9, D76 |
+| D120 [Q93] | Eight starting designs: Classic, Slim, Soft, Edge, Sand, Heirloom, Hammered and Sparkle. | D28, D45 |
+| D121 [Q94] | A check ring for a 10 cent coin comes with the test rings. | adds to D73, D75 |
+| D122 [Q92] | 22 karat gold is left out for now. | – |
+| D123 [Q66] | A page of open questions for a goldsmith is kept in the repository, in both languages. | – |
+| D124 | The limits of section 28: what each detail needs in width, side, thickness and room. | adds to D110 |
+| D125 | Nothing stands above the plain band: every detail is cut into it. | – |
+| D126 | Version 2 of the design document: `edges`, `middle` and `surface` in place of `finish` and `details`, each with its own operation. The document holds the wish, and the core works out what fits. | D25; adds to D24 |
+| D127 | The download limits rise to 215 KB for the app's code and 35 KB for data and styles. | D105 |
 
 ### 24. Changes to the brief
 
@@ -1006,3 +1028,462 @@ Decisions D40–D83, D96 and D97 are the owner's answers in the interview (the q
 | D27 | one Worker, live on every push, the workers.dev address for now | D60, D82, D61 |
 | D28 | matte in M1; six starting pairs; every way of measuring except the test rings, which come first in M2 | D76, D45, D75 |
 | Still open | gold purity, price provider and size tables are settled; domain and image relief get a note; the margin stays open | D53, D59, D62, D61, D71 |
+
+M2 changes these entries once more:
+
+| In the brief | What changes | By |
+|---|---|---|
+| D6 | Details is no step of its own but a row under Metal, and the finish is chosen there; five of the eight starting designs carry a detail | D107, D119, D120 |
+| D9 | details can differ per ring, as one property | D119 |
+| D10 | the test rings come with a check ring | D121 |
+| D13 | the catalogue: three edges, three middles, seven surfaces; no relief motifs, no diagonal or wavy grooves | D113, D115 |
+| D14 | what is shaped in the file; every surface covers the outside only | D116, D117 |
+| D20 | a second page with options to discuss | D118 |
+| D21 | three files per ring | D117 |
+| D25 | the names of the operations for details | D126 |
+| D28 | eight starting designs; what M2 and M3 hold | D113, D115, D120 |
+
+## Part 4 · Details (M2)
+
+### 25. What M2 adds, and how to read this part
+
+M2 lets a couple add something to a plain band: along its edges, in its middle, or on its surface. The plain route stays as short as it is in M1, and nothing is added unless somebody asks for it.
+
+Parts 1 and 2 describe the app without M2, which is the app of the M1 review (D106). This part describes only what M2 changes. Where the two differ, this part counts from the build step that brings it (section 36). Building starts after the owner has approved M1 (D29).
+
+| Section | What M2 changes | Described in |
+|---|---|---|
+| 2 | the words under Metal on the rail | 26 |
+| 3.1 | eight starting designs | 31 |
+| 3.2, 3.3 | an info button beside the sentence; at least 0.25 mm of side | 26, 33 |
+| 3.4 | a row Details takes the place of the switch [Polished / Matte] | 26 |
+| 3.5 | a row Details takes the place of the row Finish | 29 |
+| 3.6 | a second page of the sheet; three files per ring | 30 |
+| 5 | test rings as a way to find a size | 31 |
+| 9, 17 | the pair turns further; a ring is drawn in two materials | 26, 34 |
+| 12 | the download budget | 34 |
+| 13 | new words | 35 |
+| 14, 15 | version 2 of the document and its operations | 32 |
+| 16 | the side of the band; details; the wax file | 33 |
+| 20 | library files and tests | 34 |
+
+Three words have a fixed meaning in this part. A *detail* is any choice other than "none" and polished. A *shaped* detail has a shape of its own in the metal: every choice for the edges and the middle, hammered and sparkle. A *fine surface* is matte, brushed, ice matte or sandblasted.
+
+### 26. Finding Details (D107, D108, D109, D111)
+
+**The row on Metal.** Six steps stay six. Under the five metals stands one row, "Details", where M1 has the finish switch. It reads "Polished, no extras" with the button "Add". Once something is chosen it names the choices in the order edges, middle, surface ("Bevel, matte") with the button "Change"; polished is named only when nothing else is chosen. "Next: Each ring" passes it by. On the rail the choices stand on a second line under the metal. Where ring B differs, both lines add "· B differs", as in section 2.
+
+**The panel** opens in place of the metals, as fine-tuning does on Shape; the rail stays on Metal.
+
+- *From top to bottom:* the headline "Details"; the line "Plain is a fine choice. Or add something in one of three places."; the three places, Edges, Middle and Surface, side by side, each with its present choice; under them the choices of the open place as picture cards; the sentence of the chosen card, with the jeweller's term in italics and an info button; its slider or switch; at the foot "Back to Metal" and "Next: Each ring".
+- The first time, Edges is open. After that, the place that was open last during the visit. A step opened from the rail always shows the metals.
+- Each place starts on "none" or polished, and choosing that again takes the detail off. A choice is one undo step.
+- *Card pictures* show ring A's own shape and metal, close up, with that one choice at its start size. Where a choice does not fit ring A, its picture shows it on a flat band of 5.0 × 1.8 mm.
+- *Phone:* on Metal the karat switch keeps a row of its own, and a chip "Details · Polished, no extras" stands beside Next. In the panel the dock shows the sentence, the choices as a film strip, the slider (on the ruler of 3.3) or the switch, and the three places as chips beside Next. The Metal icon in the bottom bar leads back.
+
+**The view** (D108).
+
+- For as long as the panel is open, the pair turns further, so that the outside of the bands shows: 62° instead of 34°, with the camera 16° above the floor *(starting values)*. On Done the pair stands the same way when either ring has a detail.
+- While a slider of Edges or Middle is in use, the band is cut open (D41). The drawing shows the size that is changing, filled blue, and what it leaves: the metal under a groove or a bead line, the side under a bevel, a step or a row of beads. The view goes back 1.5 s after release. Choosing a card, and everything under Surface, leaves the band whole.
+
+**The info button** (D111). At most one shows on a screen, beside the sentence of the choice: on Shape, on Width, on Metal and in the panel. A tap opens a small note with one short fact, mostly about how something is made or how it wears. It never opens by itself. Every fact has a source in the research; a choice without a fact has no button (section 35). A place for a link to an article is kept in the data and stays empty for now.
+
+**Nothing announces that a ring can be made** (D109): no mark, no list of checks, and no sentence on Start. The couple notices it only in small nudges: a slider that ends, a card that is dimmed with its reason.
+
+### 27. The catalogue (D113–D116)
+
+**Edges and middle.** An edge detail is always on both edges. The sizes are in millimetres; all are *starting values*.
+
+| Place | Choice (jeweller's term) | Slider | Marks | Start | Shape |
+|---|---|---|---|---|---|
+| Edges | None | – | – | – | the edges of the shape |
+| Edges | Beads (*milgrain*) | bead size 0.40–0.60 | small 0.4 · medium 0.5 · large 0.6 | 0.5 | a row of half balls in a shallow channel along each edge |
+| Edges | Bevel | width 0.50–1.10 | small 0.5 · medium 0.8 · large 1.1 | 0.8 | the edge cut at a slant, 0.6 deep, less where the side is low (section 28) |
+| Edges | Step | width 0.50–1.10 | small 0.5 · medium 0.8 · large 1.1 | 0.8 | the edge lies 0.35 lower |
+| Middle | Nothing | – | – | – | – |
+| Middle | Groove | width 0.30–1.20 | fine 0.5 · medium 0.8 · wide 1.2 | 0.5 | as deep as it is wide, at least 0.3 and at most 0.5 |
+| | | place, 0.25–0.75 of the free outside | one third · middle · two thirds | middle | |
+| Middle | Two grooves | width 0.30–1.20 | fine 0.5 · medium 0.8 · wide 1.2 | 0.5 | the same groove twice, at 0.22 and 0.78 of the free outside |
+| Middle | Bead line (*milgrain*) | bead size 0.40–0.60 | small 0.4 · medium 0.5 · large 0.6 | 0.5 | one row of half balls in a channel round the middle |
+
+The *free outside* is the part of the outside between the edge details, or between the two sides of the band where there is no edge detail.
+
+**Sliders that snap** (D114). A slider moves freely in steps of 0.05 mm (the place: 0.01) and catches at its marks: within 4 % of its length from a mark, a drag lands on that mark. The names of the marks stand under the slider and can be tapped. Arrow keys go one step, Page Up and Page Down go to the next mark.
+
+**Surface.** One surface per ring, on the outside only. The two sides and the inside are always polished (D116).
+
+| Choice (jeweller's term) | Setting | In the 3D file |
+|---|---|---|
+| Polished | – | – |
+| Matte | – | no |
+| Brushed | direction: along · across · slanted; starts on along | no |
+| Ice matte (*ijsmat*) | – | no |
+| Sandblasted | – | no |
+| Hammered | size of the marks 1.00–1.60 mm: small 1.0 · medium 1.25 · large 1.6; starts on medium | yes, 0.12 mm deep |
+| Sparkle (*diamond-cut*) | – | yes, facets 0.62 mm apart and about 0.17 mm high |
+
+**What stays bright** (D116). A surface stops at the lines by itself. Beads, bevels, steps and grooves stay polished, and so do the strips outside two grooves and the narrower side beside a groove that is off the middle. A switch [Between the edges | All of the outside] changes that. It shows only where something could stay bright: with an edge detail, two grooves, or a groove off the middle. Where such a groove is the only detail, the first position reads "One side of the line". On "All of the outside" a fine surface also covers bevels, steps, grooves and every strip; hammered and sparkle also cover every strip, but leave bevels, steps and grooves as they are, because a pattern would wipe out their lines. Beads are always bright. A single groove in the middle and a bead line have the surface on both sides.
+
+**The three places combine freely.** Edges and middle come first; the surface fills what they leave free.
+
+**Left out** (D113, D122): rope, Greek key, leaves, scallops and slanted cuts, which the classic ranges in the research hardly have; the wavy groove and bark, which are sold but are less classic; and 22 karat gold, for now.
+
+### 28. What fits (D110, D112, D124, D125)
+
+**The rules** *(starting values, for a goldsmith to correct)*. They live in `library/rules.json`.
+
+| Detail | Needs |
+|---|---|
+| every shape | at least 0.25 mm of side between the two curves; a curve that would leave less is built lower (section 33) |
+| beads along the edges | a band of 3.0 mm wide or more, and 0.6 mm of side |
+| bevel, step | 2.5 mm wide or more, and 0.6 mm of side; 0.25 mm of side always stays under them |
+| one groove | 2.5 mm wide or more; not on Ridge |
+| two grooves, bead line | 4.0 mm wide or more; not on Ridge |
+| groove, two grooves, bead line | 0.8 mm of metal left underneath, measured straight down to the inside |
+| two details beside each other, and a detail beside the edge of the band | 0.3 mm of surface between them |
+| hammered, sparkle | a band of 1.5 mm thick or more |
+
+Fine surfaces fit every band. The *side* is the straight part of the band's side before rounding: the thickness less the two curves.
+
+**Smaller before nothing.** The core places the edges first, then the middle, then the surface. A detail for which there is no room at the chosen size is built at the largest size that fits; one that does not fit at its smallest size is left off. A groove off the middle first moves towards the middle, as far as it must, and only then gets narrower. The design keeps what was asked for, and it shows again when there is room. The slider shows what is built, as in 3.2: the thumb stops there, the track beyond it is greyed out, and one line says why ("This band has room for 0.35 mm.").
+
+**From which width each detail fits,** alone, at the standard fine-tuning and the suggested thickness (calculated with the core of M1 on 22 December 2026):
+
+| Shape | Beads | Bevel, step | One groove | Two grooves, bead line | Any surface |
+|---|---|---|---|---|---|
+| Rounded all round, Rounded outside, Flat with a soft inside, Flat | 3.0 mm | 2.5 mm | 2.5 mm | 4.0 mm | always |
+| High dome | – | – | 2.5 mm | 4.0 mm | always |
+| Ridge | 7.0 mm | 7.0 mm | – | – | always |
+
+**What the couple sees.**
+
+- *A choice that does not fit ring A* is dimmed, and can still be reached and tapped. A tap does not choose it. It shows the reason with one button under the cards: "Beads need a band of at least 3.0 mm. Make it 3.0 mm wide". The button makes the smallest change of width or thickness, in the steps of the slider, that lets the detail fit together with everything else, and chooses it; the two are one undo step. Where no width or thickness helps, the button reads "Choose another shape" and opens Shape.
+- *A detail that no longer fits*, because the band became narrower, thinner or another shape, is left off. An amber note says so where the change was made and in the panel, with the same button: "The beads are left off: this band is too narrow for them. They come back from 3.0 mm. Make it 3.0 mm wide". The width never moves by itself (D77).
+- *Only ring B has no room:* ring A shows the detail, and the note names ring B. The button then changes ring B only.
+- The rail, the sheet and the files give what is built, never what is left off.
+
+### 29. Details on Each ring (D119)
+
+- The two rings start with the same details and may differ. The row Details takes the place of the row Finish, so there are still five things that can differ: width, thickness, shape, metal and details.
+- The row names the ring's choices as the row on Metal does, with the mark "Same for both" or "Different". It is the same when edges, middle and surface are all three equal. It opens in place to the three places with their cards, sliders and switches, for the chosen ring only.
+- "Match ring A" gives this ring all three choices of the other ring, in one undo step.
+- While the row is open, the chosen ring stands turned 62° instead of 34°.
+- In the panel on Metal, D102 holds for each place by itself: where ring B has its own edges, the choices for the edges change ring A only, and the panel says so: "Ring B has its own edges: beads. This changes ring A. Make them the same".
+- *Phone:* the chip Details takes the place of the chip Finish.
+
+### 30. The sheet and the files (D117, D118)
+
+**Page 1 is the plain band.** Weight and metal value belong to it, on the sheet and everywhere else in the app: a detail changes neither.
+
+**Page 2, "Options to discuss",** is printed when either ring is built with an edge detail, a middle detail, or a surface other than polished and matte. Without it the sheet is one page, as in M1.
+
+- *Page 1 when there is a page 2:* its pictures and drawings show both bands plain and polished. The row Finish reads "Polished" and the row Details "See page 2: options to discuss". The foot says "page 1 of 2".
+- *Page 1 without a page 2:* the row Finish reads "Matte on the outside; the sides and the inside polished" for a matte ring.
+
+Page 2, from top to bottom:
+
+1. *Head:* "Options to discuss", the names, "page 2 of 2", the date, "sizes in millimetres".
+2. *Text:* "Page 1 is complete: two plain bands. The couple also likes the details below. They are a wish. Please say what you can make, how you would do it, and what it adds."
+3. *Two pictures of the pair,* turned as on Details: "As on page 1, plain and polished" and "With the options, as the couple sees them".
+4. *A table* with the columns Place, What the couple likes, and Your answer. One row for each place that has a detail, and one for each ring where the two differ. The middle column gives the plain name, the jeweller's term, where it is, its sizes and what stays polished. The last column has "Yes", "Yes, but" with a line, and "Adds €" with a line.
+5. *The cross-section with the details,* at the scale of page 1, with the plain band as a dashed line and the sizes drawn on it. It is there only for an edge or a middle detail, and twice where the rings differ in those.
+6. *Notes:* a few empty lines.
+7. *Foot:* what the three files hold, and "Weight and metal value on page 1 are for the plain bands."
+
+**Three files per ring** (D117). The third block on Done keeps one button per ring and gets a switch [As designed | Plain | For wax], which starts on As designed. One sentence says what the chosen file is.
+
+| File | Holds | Name |
+|---|---|---|
+| As designed | every shaped detail: edges, grooves, beads, hammering and sparkle | `ring-a-size-17.5-as-designed.stl` |
+| Plain | the band of page 1 | `ring-a-size-17.5-plain.stl` |
+| For wax | edges, grooves, beads and hammering, and no sparkle, which is cut into the finished ring; 0.1 mm extra on the outside and on the two sides for polishing, the inside as it is; no allowance for shrinkage and no sprues | `ring-a-size-17.5-for-wax.stl` |
+
+- Names, sizes and letters follow section 3.6, with the kind of file at the end.
+- Where neither ring has a shaped detail, As designed would equal Plain, so the switch has two positions: Plain and For wax.
+- A fine surface is in no file. The sentence under the switch says so when a ring has one, and page 2 carries it.
+- The notes on the sheet name the files that go with it.
+
+### 31. Starting designs and test rings (D120, D121)
+
+**Eight starting designs** take the place of the six. Classic stays the one a first visit starts with. Everything in 3.1 holds, with the details as part of a design: choosing one sets edges, middle and surface too, and the card shows as chosen while they are unchanged.
+
+| Design | Dutch name | Shape | Width × thickness | Metal | Details | Tags |
+|---|---|---|---|---|---|---|
+| Classic (default) | Klassiek | court | 4.0 × 1.7 | yellow gold 14 k | – | Classic, Comfortable |
+| Slim | Slank | court | 2.5 × 1.5 | rose gold 14 k | – | Minimal, Classic, Slim |
+| Soft | Zacht | D-shape | 3.0 (ring A) and 5.0 (ring B) × 1.7 | yellow gold 14 k | – | Classic, Vintage, Comfortable |
+| Edge | Rand | flat | 5.0 × 1.8 | platinum | bevel 0.8; matte between the edges | Modern, Substantial |
+| Sand | Zand | flat | 4.0 × 1.6 | yellow gold 14 k | sandblasted | Modern, Minimal, Comfortable |
+| Heirloom | Erfstuk | D-shape | 4.0 × 1.8 | yellow gold 14 k | beads 0.5 along the edges | Vintage, Classic, Comfortable |
+| Hammered | Hamerslag | court | 4.0 (ring A) and 6.0 (ring B) × 2.0 | white gold 14 k | hammered, medium | Vintage, Modern, Substantial |
+| Sparkle | Fonkeling | half-round | 3.0 × 2.0 | yellow gold 14 k | sparkle | Modern, Vintage, Slim |
+
+- Flat, Bold and Ridge leave Start. Their shapes stay in Shape.
+- Every Look and every Feel chip still matches at least one design. The line for no match reads "Here are all eight."
+- Soft and Hammered are the two whose rings differ in width, so there the thickness does not follow (D81).
+- Card pictures turn the rings 58° *(starting value)*, so that the details show.
+
+**Test rings** (D73–D75, D121) are a new way under "Find my size": "Print test rings in plastic", for whoever has a 3D printer. It stands after "Print a sheet".
+
+- *Two sets,* made for one ring of the pair. The fine set has five rings, 0.25 mm apart, round the ring's present size. The wide set has nine, 0.5 mm apart, round the nearest half millimetre. A set moves up or down where it would leave 14.0–24.0 mm. The wide set is offered first while the size is not measured, otherwise the fine one.
+- *A test ring* has the width and the inside curve of the real ring, a flat outside, and 2.0 mm of plastic in the middle *(starting value)*. Its size stands on a small tab, in raised digits of 5 mm (D74).
+- *A check ring* comes with every set (D121): 20.0 mm inside, 3.0 mm wide, flat, marked "10 ct". A 10 cent coin is 19.75 mm across and should just drop through. If it sticks, the printer makes holes too tight, and the other rings are too tight as well. The advice is then to print again with the slicer's correction for holes. The app does not correct for it, as with the printed sheet (D86).
+- *The screen:* the switch between the sets, one download button, three instructions (print them flat; try the coin; try the rings), and "Which ring fits?" with − and + over the sizes of the set. The size is stored with the method `testring`. After the wide set, one line offers the fine set round the size that was found.
+- The promise of D66 stands under it, as under every way of measuring at home.
+- *One file per set,* all rings lying flat: `test-rings-a-17.0-to-18.0.stl`.
+
+### 32. The document and its operations (D126)
+
+**Version 2** of the design document replaces `finish` and `details` by three fields, in `base` and in ring B's `own`:
+
+| Field | Values |
+|---|---|
+| `edges` | `{"type":"none"}` · `{"type":"beads","size":0.5}` · `{"type":"bevel","width":0.8}` · `{"type":"step","width":0.8}` |
+| `middle` | `{"type":"none"}` · `{"type":"groove","width":0.5,"place":0.5}` · `{"type":"grooves","width":0.5}` · `{"type":"beads","size":0.5}` |
+| `surface` | `{"type":"polished"}` · `matte`, `ice-matte`, `sandblasted`, `sparkle`: `{"type":"matte","where":"between"}` · `{"type":"brushed","direction":"along","where":"between"}` · `{"type":"hammered","size":1.25,"where":"between"}` |
+
+- `where` is `between` or `all`; `direction` is `along`, `across` or `slanted`. Sizes and widths are in millimetres, in steps of 0.05, within the ranges of section 27. `place` is a share of the free outside, counted from the left of the cross-section as it is drawn, 0.25–0.75 in steps of 0.01; one third is 0.33 and two thirds 0.67.
+- **The document holds the wish.** What fits is worked out by the core each time and never written back. Opening a design on another band, or a link, therefore loses nothing.
+- *Normal form.* The keys come in the order shown, after `metal`; a type carries only its own keys. Each of the three fields is one value: ring B's own edges are whole, and never equal to the base's. The Classic pair in version 2: `{"schema":"ringcreator.design","version":2,"base":{"profile":{"type":"court","dome":0.36,"inside":0.22,"edge":0.6},"width":4,"thickness":1.7,"thicknessFollows":true,"metal":"gold-yellow-14k","edges":{"type":"none"},"middle":{"type":"none"},"surface":{"type":"polished"}},"rings":[{"size":{"diameter":17.5,"method":"average"}},{"size":{"diameter":20,"method":"average"}}]}`
+- *The cleaner* works as in section 14. In the base an unknown or missing type becomes `none` or `polished`; as an own value it is dropped. A missing size, place, direction or `where` gets its start value, and a number outside its range moves to the nearest end. All of these are corrections. A key the type does not use is dropped, which is tidying.
+- *The upgrade step from version 1:* `finish` becomes `surface`, with `where` as `between` for matte; `details`, always empty in version 1, is dropped; `edges` and `middle` become none; an own `finish` becomes an own `surface`. An old link with matte rings then shows them with polished sides and a polished inside (D116). An upgrade is tidying, so nothing is said about it.
+- *The undo steps saved in the browser* are upgraded with their designs: `setFinish` is read as `setSurface`, and `finish` in `overrideRing` and `linkRing` as `surface`. Without that, a saved history would be cut off at such a step.
+- `rings[].size.method` gains `testring`.
+- *Links.* Measured on 22 December 2026 with two short names: 306 characters for a plain pair, 358 with a detail in all three places, 463 where everything differs between the rings. With the site's address and long names the QR code (D68) can need one version more than the largest one of M1. The build checks that one on paper too.
+
+**Operations.** `setEdges`, `setMiddle` and `setSurface` take one whole value and set the base. They replace `setFinish` and the four operations section 15 planned for M2. `overrideRing` and `linkRing` take `edges`, `middle` and `surface` in place of `finish`, and `linkRing` also takes `details`, which means all three. `startFrom` sets all three. None of them touches the following of the thickness.
+
+**One step, two operations.** "Make it 3.0 mm wide" sets a width and chooses a detail. The store's `commit` therefore also takes a list of operations, applied in order as one undo step.
+
+**What fits** is two pure functions, with the numbers of section 28 from the library:
+
+| Function | Result |
+|---|---|
+| `fitDetails(ring, library)` | what is built: edges, middle and surface with their final sizes in millimetres, the strips that are bright and the strips that carry the surface; and what is left off, with the reason |
+| `makeRoom(design, ring, place, value, library)` | nothing when the choice fits; otherwise the reason and the smallest change of width or thickness that makes it fit, or none |
+
+`checkDesign` reports a detail that is left off as a warning, with the ring, the place and the reason. A detail is never blocked: the wish stays stored.
+
+### 33. Geometry and files (D112, D117, D125)
+
+**A quarter of a millimetre of side** (D112). The dome height of section 14 gets a second cap: d = the smallest of dome × T, W/2 and T − i − 0.25 mm. It holds for the ridge of a knife-edge too. The stored proportions stay as they are, and the fine-tuning slider shows the cap as in D99, with the line "This band is too thin for a higher curve." Of the bands M1 pins, only Bold changes (6.0 × 2.3 mm, 0.23 mm of side): its two hashes in `test/golden/` are rewritten, and no others.
+
+**Nothing stands above the plain band** (D125). Every detail is cut into it: the tops of beads and facets lie at the plain surface. So no ring comes out wider, thicker or tighter than page 1 says (the wax file has its extra 0.1 mm), and the weight of the plain band is never less than that of the ring as designed.
+
+**Edges and grooves are part of the outline.** The plain outline of section 16 comes first; details then replace stretches of it, the left edge as the mirror image of the right. Widths are measured along the finger from the side of the band, depths straight down towards the finger.
+
+- *Bevel* of width b: a straight line from the outside at b from the side, to the side at e below its upper corner; e = the smaller of 0.6 mm and side − 0.25 mm. On a court of 4.0 × 1.7 mm that is 0.46 mm.
+- *Step* of width b: straight down by 0.35 mm at b from the side, then along the outside line moved down by 0.35 mm, to the side.
+- *Groove* of width w: straight down by g, along the outside line moved down by g, and straight up; g = w, but at least 0.3 and at most 0.5 mm, and less than w where 0.8 mm would not remain.
+- *Corners.* A new corner is rounded by the curve of section 16 with a reach of 0.08 mm *(starting value)*, at most 45 % of the shorter part. The outer corner of a step keeps the rounding of the shape. The two inside corners do not change.
+- *Points.* On the new parts at least one every 0.1 mm at rest and in the file, 0.2 mm while dragging, with both ends of every part. The inside and the sides keep the points of section 16.
+
+**Beads, hammering and sparkle are heights** along the direction square to the outline, zero or negative:
+
+| Detail | Height |
+|---|---|
+| Beads of size s | Their number is the circumference at the row ÷ s, rounded. The row lies 0.17 mm + s/2 from the side, or in the middle. A bead is a half ball: −s/2 + √((s/2)² − r²) at the distance r from its centre. Between and beside the beads the channel lies at −s/2, out to 0.55 s from the row's middle line, and rises smoothly to 0 at 0.95 s. |
+| Hammered, mark size m | Dents on a staggered grid, m apart along the band and 0.86 m across, each moved by up to 0.35 m. The height at the distance r from the nearest dent is −0.12 mm × (1 − 3 k (r/m)²), at most 0, with k between 0.8 and 1.3 per dent. The dents meet in soft ridges. |
+| Sparkle | Facets 0.62 mm apart along the band, in rows 0.5 mm apart, staggered, each moved by up to 8 %. A facet is a plane that slopes by up to 0.42 both ways, cut off by six flanks with a slope of 0.78. The highest one counts, and the whole pattern is lowered until nothing stands above the plain surface. No point lies more than 0.3 mm deep. |
+
+- *Whole numbers.* The number of beads, dents or facets round the ring is a whole number, so a pattern closes on every size.
+- *The random part is fixed.* It comes from a whole-number hash of the row and the place, not from chance: the same design gives the same bytes, and nothing about it is stored.
+- *Where a pattern stops.* Hammering and sparkle run out to zero over 0.15 mm beside a bright strip. At the sides, they and the channel of the beads run out along the corner curve. The rows of sparkle are measured along the outline, so they lie evenly on a dome.
+- All these figures are *starting values* and live in the library. This table fixes how the shapes are made; the exact bytes follow from the code and are pinned by hashes.
+
+**The grid** stays one closed grid (section 16). Its columns and, under a pattern, its rows lie at most 0.06 mm apart for beads and sparkle and 0.10 mm for hammering, at rest and in the file; twice that while dragging. The number of columns is at least that of section 16, and a multiple of the number of beads in the edge rows (or in the bead line, where there are no edge beads). Rows lie exactly on the border between a bright part and a surface. Every ring the app can make stays under 1,000,000 triangles and 50 MB; a test builds the largest.
+
+**The three files.** *Plain* is the file of M1, byte for byte, unless the new cap on the dome changes the shape. *As designed* is the outline and the heights above. *For wax* starts from the same parts:
+
+- the outside line and the two sides are moved outward by 0.1 mm, square to themselves, and the inside line is continued to the new sides, so the size stays what it is;
+- bevels and hammering move with the outside; the floors of grooves, steps and channels and the walls of grooves and steps stay where they are; beads keep their floor and stand 0.1 mm higher;
+- sparkle is left out, so that part is smooth.
+
+All three have the header and the writer of section 16, and pass the same tests for a closed solid.
+
+**Weight** comes from the plain 96-point outline, as in M1.
+
+**Test rings.** A test ring is the app's own flat court: the real ring's width, its inside curve in millimetres, 2.0 mm thick in the middle and 180 steps round. The tab is a plate of 1.5 mm thick and 8 mm deep on the printer's bed. It starts 1.0 mm inside the outside of the ring and is 3 mm wider than its digits. The digits are built from straight strokes 0.9 mm wide and stand 0.6 mm above the tab. The rings lie three to a row, 3 mm apart. Every piece is a closed solid of its own, and the pieces overlap by at least 0.3 mm, which a slicer joins. *(All starting values.)*
+
+**Reference volumes** of the plain bands, in mm³, ring A at 17.5 mm and ring B at 20.0 mm, within 0.02 mm³. They were calculated from section 16 and the new cap by a separate script, which also gives every volume of section 20: Edge 544.36 and 614.87 · Sand 382.96 and 433.09 · Heirloom 358.26 and 405.26 · Hammered 395.52 and 666.85 · Sparkle 303.50 and 342.93 · Bold with the new cap 634.41 and 716.11 (was 633.21 and 714.76). Classic, Slim, Soft, Flat and Ridge do not change.
+
+### 34. Rendering, data, speed and tests (D116, D127)
+
+**Two materials per ring.** The mesh is drawn in two parts: what is polished (the inside, the sides and every bright strip) and what carries the surface. The grid does not change. Hammered and sparkle are polished metal; their shape does the work. For the picture their directions come from the height function itself, so a facet is flat and its ridges are sharp.
+
+| Surface | Roughness | Grain *(all starting values)* |
+|---|---|---|
+| Polished, hammered, sparkle | 0.07 | none |
+| Matte | 0.34 | none |
+| Brushed | 0.30, stretched along the lines (anisotropy 0.55) | fine lines, strength 1.1 |
+| Sandblasted | 0.46 | a value per dot, strength 1.6 |
+| Ice matte | 0.20 | short scratches in every direction, strength 2.4 |
+
+- *The grain* is a height picture of 1,024 × 1,024 dots that covers 8 × 8 mm of metal and repeats. It is made in code, the first time a surface is shown, in the worker, and kept for the visit. No picture files are added.
+- *To tune first, in build step 3:* the test of 22 December showed that sandblasted is hard to see when the whole pair is in view, and that flat bands show little difference between matte and polished.
+
+**Views** *(starting values)*, added to the table of section 17:
+
+| View | Rings | Camera |
+|---|---|---|
+| Details; Done with a detail | the pair, turned 62° and −62° | as the pair, 16° above the horizon, margin 1.12 (1.08 on a phone) |
+| Starting-design card | the pair, turned 58° and −58° | as the pair, 16° above the horizon, margin 1.0 |
+| Card of a choice | one ring lying down, seen from outside | 20° up and 14° to the side, 12.5 mm of the band in view |
+
+**Library.** `finishes.json` holds the seven surfaces with these values; `details.json` holds the choices with their ranges, marks and start values and the figures of section 33; `rules.json` gets the limits of section 28; `designs.json` the eight designs; `sizes.json` the test rings and the coin. The facts are words, in `i18n/`.
+
+**New modules** *(a starting layout)*: `core/details` (what fits), `core/relief` (the heights), `core/grain`, `core/testrings`, `ui/steps/details`. The import rules of section 20 do not change.
+
+**Budget** (D127). The limits rise with an estimate behind them, and every build step reports the real figures.
+
+| First visit, compressed | M1 | M2 |
+|---|---|---|
+| App code | 200 KB (D105) | 215 KB |
+| Data and styles | 30 KB | 35 KB |
+
+The rest of section 12 holds as it is, with one addition: the 60 frames a second while dragging hold with beads on both rings, and with sparkle on both. That is not tested yet. It is measured on the Pixel 6 as soon as beads are built (step 5), not at the end. If it is too slow, the spacing while dragging grows first; if that is not enough, the owner decides.
+
+**Tests,** added to the table of section 20:
+
+| Area | What is tested |
+|---|---|
+| Solid | the tests of M1 for every detail, every combination of edges and middle, and each surface with a shape, on every shape at the ends of its ranges; no point of the as-designed solid lies outside the plain one; the wax solid measures W + 0.2 and T + 0.1 mm with the same inside diameter |
+| Fits | every rule of section 28 on both sides of its limit; the table of widths; smaller before nothing; a wish comes back when there is room; `makeRoom` gives the smallest change that works |
+| File | the hashes of the twelve M1 files, of which only the two of Bold change; new hashes for the three files of the four designs with a shaped detail (Edge, Heirloom, Hammered, Sparkle), for the wax file of Classic, and for one fine and one wide set of test rings; the plain file equals the M1 file |
+| Document | the Classic pair of version 2, byte for byte; the stored examples of version 1 upgrade; the random input of the cleaner covers the new fields |
+| Words | every choice, reason and fact has its words in both languages; every fact names its source |
+
+### 35. Words
+
+As section 13: English and Dutch, figures are examples, and what is not listed here is written during the build in the same voice and listed for the owner at the review.
+
+**Metal and Details**
+
+| English | Dutch |
+|---|---|
+| Details · Polished, no extras · Add · Change | Details · Gepolijst, geen extra's · Toevoegen · Wijzigen |
+| Plain is a fine choice. Or add something in one of three places. | Glad is een prima keuze. Of voeg op één van drie plekken iets toe. |
+| Edges · Middle · Surface | Randen · Midden · Oppervlak |
+| Back to Metal | Terug naar Metaal |
+| **None.** The edges as your shape has them. | **Geen.** De randen zoals de vorm ze heeft. |
+| **Beads.** A row of tiny beads along both edges. *milgrain* | **Bolletjes.** Een rij kleine bolletjes langs beide randen. *milgrain* |
+| **Bevel.** Both edges are cut at a slant. | **Schuine rand.** Beide randen zijn schuin afgesneden. |
+| **Step.** Both edges lie a little lower. | **Verlaagde rand.** Beide randen liggen iets lager. |
+| **Nothing.** The middle stays as it is. | **Niets.** Het midden blijft zoals het is. |
+| **Groove.** One fine line round the ring. | **Groef.** Eén fijne lijn rondom de ring. |
+| **Two grooves.** A line near each edge. | **Twee groeven.** Een lijn langs elke rand. |
+| **Bead line.** One row of tiny beads round the middle. *milgrain* | **Rij bolletjes.** Eén rij kleine bolletjes rond het midden. *milgrain* |
+| **Polished.** Mirror bright. | **Gepolijst.** Glanzend als een spiegel. |
+| **Matte.** Soft and even. | **Mat.** Zacht en egaal. |
+| **Brushed.** Fine lines in one direction. | **Geborsteld.** Fijne lijntjes in één richting. |
+| **Ice matte.** Coarse and sparkling. | **IJsmat.** Grof en glinsterend. |
+| **Sandblasted.** A fine, frosted grain. | **Gezandstraald.** Een fijne korrel, als rijp. |
+| **Hammered.** Small dents that catch the light. | **Hamerslag.** Kleine deukjes die het licht vangen. |
+| **Sparkle.** Tiny cut facets all round. *diamond-cut* | **Fonkeling.** Kleine geslepen vlakjes rondom. *diamond-cut* |
+| Size: small · medium · large | Maat: klein · middel · groot |
+| Width: fine · medium · wide | Breedte: fijn · middel · breed |
+| Place: one third · middle · two thirds | Plek: een derde · midden · twee derde |
+| Direction: Along · Across · Slanted | Richting: In de lengte · Overdwars · Schuin |
+| Where: Between the edges · One side of the line · All of the outside | Waar: Tussen de randen · Eén kant van de lijn · De hele buitenkant |
+| *On the drawing:* groove 0.5 × 0.5 · 1.3 left underneath · bevel 0.8 · side 1.2 | *Op de tekening:* groef 0,5 × 0,5 · 1,3 blijft eronder · schuine rand 0,8 · zijkant 1,2 |
+| Ring B has its own edges: beads. This changes ring A. Make them the same | Ring B heeft eigen randen: bolletjes. Dit verandert ring A. Maak ze gelijk |
+
+**What fits**
+
+| English | Dutch |
+|---|---|
+| Beads need a band of at least 3.0 mm. Make it 3.0 mm wide | Voor bolletjes moet de ring minstens 3,0 mm breed zijn. Maak de ring 3,0 mm breed |
+| Hammered needs a band of at least 1.5 mm thick. Make it 1.5 mm thick | Voor hamerslag moet de ring minstens 1,5 mm dik zijn. Maak de ring 1,5 mm dik |
+| There is no room left between the edges. Make it 3.0 mm wide | Tussen de randen is geen plaats meer. Maak de ring 3,0 mm breed |
+| This shape has too little straight side for beads. Choose another shape | Deze vorm heeft te weinig rechte zijkant voor bolletjes. Kies een andere vorm |
+| The ridge leaves no room for a line in the middle. Choose another shape | De rug laat in het midden geen plaats voor een lijn. Kies een andere vorm |
+| The beads are left off: this band is too narrow for them. They come back from 3.0 mm. Make it 3.0 mm wide | De bolletjes zijn weggelaten: deze ring is er te smal voor. Vanaf 3,0 mm komen ze terug. Maak de ring 3,0 mm breed |
+| This band has room for 0.35 mm. | Op deze ring is plaats voor 0,35 mm. |
+| This band is too thin for a higher curve. | Deze ring is te dun voor een hogere bolling. |
+
+**Done and the sheet**
+
+| English | Dutch |
+|---|---|
+| Page 1: your bands, plain, with every size. Page 2: what you like, as options to discuss. | Pagina 1: jullie ringen, glad, met alle maten. Pagina 2: wat jullie mooi vinden, als opties om te bespreken. |
+| As designed · Plain · For wax | Zoals ontworpen · Glad · Voor was |
+| The finished ring, with every edge, groove, bead and facet. | De ring zoals hij wordt, met elke rand, elke groef, elk bolletje en elk vlakje. |
+| The same band without details. The weight and the value belong to this one. | Dezelfde ring zonder details. Het gewicht en de waarde horen bij deze. |
+| For printing in wax and casting: 0.1 mm extra on the outside and the sides, for polishing. No shrinkage allowance, no sprues. | Om in was te printen en te gieten: 0,1 mm extra aan de buitenkant en de zijkanten, voor het polijsten. Zonder krimptoeslag, zonder gietkanalen. |
+| Sparkle is cut into the finished ring, so it is not in this file. | Fonkeling wordt in de afgewerkte ring geslepen en zit dus niet in dit bestand. |
+| Matte is a finish, not a shape: it is on the sheet and not in the file. | Mat is een afwerking, geen vorm: het staat op het blad en zit niet in het bestand. |
+| Options to discuss · page 2 of 2 | Opties om te bespreken · pagina 2 van 2 |
+| Page 1 is complete: two plain bands. The couple also likes the details below. They are a wish. Please say what you can make, how you would do it, and what it adds. | Pagina 1 is compleet: twee gladde ringen. Het stel vindt ook de details hieronder mooi. Ze zijn een wens. Zeg gerust wat je kunt maken, hoe je het zou doen en wat het extra kost. |
+| As on page 1, plain and polished · With the options, as the couple sees them | Zoals op pagina 1, glad en gepolijst · Met de opties, zoals het stel ze ziet |
+| Place · What the couple likes · Your answer · Yes · Yes, but · Adds € | Plek · Wat het stel mooi vindt · Jouw antwoord · Ja · Ja, maar · Kost extra € |
+| on both edges · the edges, the sides and the inside stay polished · dashed: the plain band | op beide randen · de randen, de zijkanten en de binnenkant blijven gepolijst · streeplijn: de gladde ring |
+| See page 2: options to discuss · Matte on the outside; the sides and the inside polished | Zie pagina 2: opties om te bespreken · Mat aan de buitenkant; de zijkanten en de binnenkant gepolijst |
+| Three 3D files for each ring: "as-designed" has every edge, groove, bead and facet; "plain" is the band of page 1; "for-wax" is for casting, with 0.1 mm extra on the outside and the sides, and no allowance for shrinkage. Weight and metal value on page 1 are for the plain bands. | Drie 3D-bestanden voor elke ring: "as-designed" heeft elke rand, elke groef, elk bolletje en elk vlakje; "plain" is de ring van pagina 1; "for-wax" is om te gieten, met 0,1 mm extra aan de buitenkant en de zijkanten en zonder krimptoeslag. Gewicht en metaalwaarde op pagina 1 horen bij de gladde ringen. |
+
+**Start and test rings**
+
+| English | Dutch |
+|---|---|
+| **Edge.** Matte with bright edges, 5 mm, platinum | **Rand.** Mat met glanzende randen, 5 mm, platina |
+| **Sand.** Flat and frosted, 4 mm, yellow gold | **Zand.** Vlak met een fijne korrel, 4 mm, geelgoud |
+| **Heirloom.** Beaded edges, 4 mm, yellow gold | **Erfstuk.** Bolletjes langs de randen, 4 mm, geelgoud |
+| **Hammered.** Small bright dents, 4 and 6 mm, white gold | **Hamerslag.** Kleine glanzende deukjes, 4 en 6 mm, witgoud |
+| **Sparkle.** Tiny cut facets, 3 mm, yellow gold | **Fonkeling.** Kleine geslepen vlakjes, 3 mm, geelgoud |
+| No design matches both choices. Here are all eight. | Geen ontwerp past bij beide keuzes. Hier zijn ze alle acht. |
+| **Print test rings in plastic.** If you have a 3D printer. | **Testringen printen in kunststof.** Als je een 3D-printer hebt. |
+| Fine set: 5 rings, 0.25 mm apart · Wide set: 9 rings, 0.5 mm apart | Fijne set: 5 ringen, 0,25 mm verschil · Ruime set: 9 ringen, 0,5 mm verschil |
+| Print the file lying flat, at 100 %. | Print het bestand plat liggend, op 100 %. |
+| Drop a 10 cent coin through the ring marked 10 ct. If it falls through, the print is true to size. If it sticks, the holes came out too tight: print again with your slicer's correction for holes. | Laat een munt van 10 cent door de ring met "10 ct" vallen. Valt hij erdoor, dan kloppen de maten. Blijft hij steken, dan zijn de gaten te krap: print opnieuw met de gatcorrectie van je slicer. |
+| Try the rings. Which one fits? · Use 17.25 mm | Pas de ringen. Welke past? · Gebruik 17,25 mm |
+| Want it finer? Print the fine set round 17.5 mm. | Liever preciezer? Print de fijne set rond 17,5 mm. |
+| Measured with test rings · *on the sheet:* Found with printed test rings. Please check the finger. | Gemeten met testringen · *op het blad:* Bepaald met geprinte testringen. Graag de vinger controleren. |
+
+**The facts behind the info button** (D111), with their source. "Foundation" is `docs/research/foundation.md`, "details" is `docs/research/m2-details.md`, "conventional" is `docs/research/m2-conventional.md`.
+
+| Beside | English | Dutch | Source |
+|---|---|---|---|
+| Shape: Rounded all round | Shops often call this shape a comfort fit, because the inside is rounded too. | Winkels noemen deze vorm vaak "comfort fit", omdat ook de binnenkant bol is. | foundation 2.3 |
+| Width | 4 mm was the width ordered most at a German ring maker in 2025. | 4 mm was in 2025 de meest bestelde breedte bij een Duitse ringenmaker. | conventional 1 |
+| Metal: yellow gold, 14 karat | The stamp inside reads 585: 58.5 % of the metal is pure gold. | Het stempel aan de binnenkant is 585: 58,5 % van het metaal is zuiver goud. | foundation 7.1 |
+| Metal: yellow gold, 18 karat | The stamp inside reads 750: three quarters of the metal is pure gold. | Het stempel aan de binnenkant is 750: driekwart van het metaal is zuiver goud. | foundation 7.1 |
+| Metal: white gold | On the outside, the coat of rhodium lasts three months to a year. | Aan de buitenkant gaat het laagje rhodium drie maanden tot een jaar mee. | foundation 7.5 |
+| Metal: platinum | A scratch in platinum pushes the metal aside. Hardly any is lost. | Een kras in platina duwt het metaal opzij. Er gaat bijna niets verloren. | foundation 7.5 |
+| Beads | A jeweller can roll these beads in by hand, with a tiny wheel. They wear down slowly over the years. | Een juwelier kan deze bolletjes met de hand inrollen, met een klein wieltje. Ze slijten langzaam, in de loop van jaren. | foundation 5.3, details 4 |
+| Bevel | A large maker of ring blanks lists a bevelled edge among its standard options. | Een grote maker van basisringen heeft een schuine rand als standaardoptie. | making 1 |
+| Step | A German ring maker names three design elements for wedding bands: steps, grooves and beads. | Een Duitse ringenmaker noemt drie vormelementen voor trouwringen: treden, groeven en bolletjes. | conventional 1 |
+| Groove, two grooves | One chain of ring shops offers grooves from 0.3 to 3.4 mm wide. | Een keten van ringenwinkels biedt groeven aan van 0,3 tot 3,4 mm breed. | details 3 |
+| Polished | Polished was the finish ordered most at a German ring maker in 2025. Daily wear slowly makes it a little more matte. | Gepolijst was in 2025 de meest bestelde afwerking bij een Duitse ringenmaker. Door dagelijks dragen wordt het langzaam iets matter. | conventional 1, foundation 7.5 |
+| Matte | Daily wear slowly makes matte shinier. A jeweller can make it matte again. | Door dagelijks dragen gaat mat langzaam glanzen. Een juwelier kan het weer mat maken. | foundation 7.5, details 4 |
+| Brushed | The lines are brushed onto the finished ring, by hand or by machine. | De lijntjes worden op de afgewerkte ring geborsteld, met de hand of met een machine. | details 4 |
+| Ice matte | A German ring maker calls ice matte particularly robust. | Een Duitse ringenmaker noemt ijsmat bijzonder robuust. | details 3 |
+| Sandblasted | Fine grit is blown at the ring near the end of the work. It scratches easily, and can be blasted again. | Tegen het eind van het werk wordt fijn gruis op de ring geblazen. Het krast makkelijk en kan opnieuw gestraald worden. | details 4 |
+| Hammered | Each dent is made with a hammer. Together they hide scratches better than a smooth band does. | Elk deukje wordt met een hamer gemaakt. Samen verbergen ze krassen beter dan een gladde ring. | details 4 |
+| Sparkle | Every facet is cut into the finished ring with a diamond tool. | Elk vlakje wordt met een diamant in de afgewerkte ring geslepen. | details 3 and 4 |
+
+### 36. Build order and review of M2
+
+**Before it starts:** the owner has approved M1 (D29), and has answered Q54, about a link from a newer version. Version 2 creates the first such links, so that answer has to be built before step 2 goes live.
+
+| Step | What | Afterwards the app |
+|---|---|---|
+| 1 | test rings: the solids, the file, the screen | shows nothing new yet: it goes live together with step 2, because `testring` exists from version 2 on |
+| 2 | version 2 of the document with its upgrade step, the operations, what fits, and the 0.25 mm of side | has test rings; High dome is a hair fuller |
+| 3 | the seven surfaces: two materials per ring, the grain, the pictures tuned | shows matte on the outside only; the other surfaces cannot be chosen yet |
+| 4 | the row on Metal, the panel, the info button, Each ring, the views | offers Surface with the five that have no shape |
+| 5 | edges and middle: outline, beads, drawings, notes; first measurement on the Pixel 6 | offers Edges and Middle |
+| 6 | hammered and sparkle | offers all seven surfaces |
+| 7 | the second page of the sheet and the three files | is complete but for Start |
+| 8 | the eight starting designs, their pictures, speed, screenshots, the review | is ready for the review |
+
+M1 is a finished app, so nothing half-built goes live. A step is built on a branch and merged into `main` when it is whole, with the tests green and the `verify` skill run. Two things follow from that:
+
+- After step 4 the sheet has no second page yet, so until step 7 the row Finish names the surface.
+- After step 5 the sheet and the files would not carry the edges and grooves a couple chose. Steps 5, 6 and 7 therefore go live together.
+
+**Reviews.** The owner reviews at the end of M2 as after M1 (D29): screenshots of every step on laptop and phone in both languages, the speed table measured on the Pixel 6, the starting values that changed, and every new string.
+
+**Starting values to tune at the M2 review:** every size, mark and start value of section 27; the limits of section 28; the figures of section 33 for corners, beads, hammering, sparkle and test rings; the roughness, grain and views of section 34; the thickness and the tags of the starting designs.
+
+**The goldsmith** (D123). `docs/goldsmith-questions.md`, with a Dutch version, asks for the figures no source gives. The owner has no goldsmith yet. The build does not wait: the figures are data, and an answer changes a number in `library/`, not code.
+
+**Mockups.** The approved M2 pages are 17 to 20 in `docs/design/mockups/`; the index says where this document has moved on.
