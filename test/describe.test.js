@@ -420,6 +420,17 @@ test('ring B has its own value: the line says it, and which ring the control cha
   assert.equal(onlyLine(everything, 'width', 'slider', library, en).differs, true);
 });
 
+test('each of the three places names what ring B has there (sections 29 and 35)', () => {
+  // The sentences of the edges and the middle come with their screens. The one of section 35:
+  const says = [{ ...en, 'each.own.edges': '{ring} has its own edges: {edges}.', 'each.own.middle': '{ring} has its own middle: {middle}.' },
+    { ...nl, 'each.own.edges': '{ring} heeft eigen randen: {edges}.' }];
+  const beads = own(own(matte, 'edges', { type: 'beads', size: 0.5 }), 'middle', { type: 'grooves', width: 0.5 });
+  assert.equal(line(beads, 'edges', 'choice', says[0]), 'Ring B has its own edges: beads. This changes ring A. Make them the same');
+  assert.equal(line(beads, 'edges', 'choice', says[1]), 'Ring B heeft eigen randen: bolletjes. Dit verandert ring A. Maak ze gelijk');
+  assert.equal(line(beads, 'middle', 'choice', says[0]), 'Ring B has its own middle: two grooves. This changes ring A. Make them the same');
+  assert.equal(line(beads, 'surface', 'choice'), 'Both rings have the same surface now. This still changes ring A only. Change both');
+});
+
 test('ring A has come to ring B\'s value: the control still changes ring A only', () => {
   // Ring A is brought to 5.0 mm by hand, so the rings are the same (D84).
   const met = apply(pair, 'overrideRing', { ring: 0, property: 'width', value: 5 });

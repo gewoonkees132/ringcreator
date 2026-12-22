@@ -32,6 +32,13 @@ test('a ring lies down on the right side of its band, with the left side on top 
   assert.deepEqual(at(lying, [outer, 0, 0]), [outer, width, 0], 'the right of the ring stays at the right');
 });
 
+test('a standing ring turns about the vertical through its middle: its right side goes away from the viewer', () => {
+  const [width, outer] = [5, 10];
+  const at = ringIn({ width });
+  // A quarter turn: what was at the right stands at the back, and what was at the back stands at the left.
+  assert.deepEqual(at({ position: [3, outer, 0], turn: Math.PI / 2 }, [outer, 0, 0]), [3 - width / 2, outer, -outer]);
+});
+
 test('the same rig stands a ring up again after it lay', () => {
   const [width, outer] = [5, 10];
   const at = ringIn({ width });

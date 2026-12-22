@@ -428,6 +428,10 @@ test('the card of a choice: one ring lying down, seen from outside, 20° up and 
     // Both edges of a band this wide are in view.
     for (const height of [0, ring.width]) assert.ok(Math.abs(seen([0, height, outerOf(ring)], shot.aim, aspect)[1]) < 1, `${ring.width} mm wide`);
   }
+  // Of a pair it shows ring A.
+  const card = (rings) => composeView('detailCard', { rings, layout: 'laptop', aspect }, scene, library);
+  assert.deepEqual(card(softPair), card([softPair[0]]));
+  assert.notDeepEqual(card(softPair), card([softPair[1]]));
 });
 
 test('the card of a choice on a wide band: the camera looks no higher than halfway a band of 5 mm, so the lower edge stays in view', () => {
