@@ -21,13 +21,14 @@
     },
     "surface": { "hammered": { "thickness": 1.5 }, "sparkle": { "thickness": 1.5 } }
   },
-  "edge": { "least": 0.02, "share": 0.45 },
+  "edge": { "least": 0.02, "share": 0.45, "bright": 0.7 },
   "ridge": { "rise": 0.02 },
   "outline": {
     "rest": { "corner": 8, "side": 7, "face": 25, "slope": 9, "ridge": 7 },
     "drag": { "corner": 4, "side": 3, "face": 21, "slope": 8, "ridge": 5 }
   },
   "mesh": { "rest": 360, "drag": 192 },
+  "grain": { "dots": 1024, "tile": 8 },
   "wideRingFrom": 6,
   "nameLength": 24,
   "widthClasses": { "mediumFrom": 3, "wideFrom": 6 },

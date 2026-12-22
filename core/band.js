@@ -1,7 +1,9 @@
 // The mesh of a ring: the outline turned round the axis into one closed grid (design
 // document, section 16). The grid is addressed with wrap-around in both directions, so
 // there is no seam to stitch, no point is computed twice and the solid is closed by
-// construction. The picture and the file come from this one builder at different step counts.
+// construction. The picture and the file come from this one builder at different step counts;
+// for the picture the triangles are then sorted into what is polished and what carries the
+// surface (section 34), which no file has.
 
 import { clipEars } from './earclip.js';
 import { TAU, dcos, dsin } from './math.js';
@@ -128,4 +130,107 @@ export function buildCutBand(ring, detail, library, arc) {
   for (let t = 0; t < ears.length; t++) indices[at++] = end + ears[t];
 
   return { rows, along, positions, normals, indices, capStart, outline: Float32Array.from(outline.points) };
+}
+
+/** The point of the outline in the middle of the outside: the points on either side mirror each other. */
+const topOf = ({ corner, side, face }) => 2 * corner + side + (face - 1) / 2;
+
+/**
+ * Which steps of the outline carry the surface: those of the strips that are not bright, up to
+ * where the rounding of the edge has come `rules.edge.bright` of the way from the side.
+ * @returns {boolean[]} per step v, from the outline's point v to the next
+ */
+function carried({ count, points }, strips, detail, library) {
+  const counts = library.rules.outline[detail];
+  const from = counts.corner + counts.side + Math.round(library.rules.edge.bright * (counts.corner - 1));
+  const to = 2 * topOf(counts) - from;
+  return Array.from({ length: count }, (_, v) => {
+    const middle = (points[2 * v] + points[2 * ((v + 1) % count)]) / 2;
+    return v >= from && v < to && strips.some((strip) => !strip.bright && middle > strip.from && middle < strip.to);
+  });
+}
+
+/**
+ * Where the grain lies: the place in its picture of every point of the grid. The lines of the
+ * grain run along the first of the two places, so the direction of the surface is in the
+ * places and not in the picture. Round the ring lies a whole number of pictures, so that the
+ * grain closes; across the band it is measured along the outline, from the middle.
+ */
+function placeGrain({ count, points }, rows, first, around, ring, detail, library) {
+  const { tile } = library.rules.grain;
+  const top = topOf(library.rules.outline[detail]);
+  const across = new Float64Array(count); // from the middle of the outside, along the outline
+  for (const way of [1, -1]) {
+    for (let v = top + way; v >= 0 && v <= 2 * top; v += way) {
+      const [dx, dy] = [points[2 * v] - points[2 * (v - way)], points[2 * v + 1] - points[2 * (v - way) + 1]];
+      across[v] = across[v - way] + way * Math.sqrt(dx * dx + dy * dy);
+    }
+  }
+  const length = TAU * (ring.diameter / 2 + ring.thickness);
+  const { direction } = ring.surface;
+  const slant = direction === 'slanted' ? Math.sqrt(2) : 1;
+  const pictures = Math.max(1, Math.round(length / (tile * slant)));
+  const places = new Float32Array(2 * rows * count);
+  for (let row = 0; row < rows; row++) {
+    const u = (pictures * (first + row)) / around;
+    for (let v = 0; v < count; v++) {
+      const w = across[v] / (tile * slant);
+      const at = 2 * (row * count + v);
+      places[at] = direction === 'across' ? w : direction === 'slanted' ? u + w : u;
+      places[at + 1] = direction === 'across' ? u : direction === 'slanted' ? w - u : w;
+    }
+  }
+  return places;
+}
+
+/**
+ * Builds the mesh of a ring for the picture: what buildBand gives, or buildCutBand with an
+ * `arc`. Where the outside carries a surface, the same triangles come in two parts, the
+ * polished ones first, and every point has its place in the grain. The whole ring then has its
+ * first row of points once more at the end, where the grain has gone round.
+ * @param {import('./details.js').PictureRing} ring
+ * @param {'rest'|'drag'} detail
+ * @param {{from: number, to: number}} [arc] the part that is kept of a ring that is cut open
+ * @returns {object} the mesh; with a surface also `split`, where the triangles that carry it
+ *   begin in `indices` (the caps of a cut ring stay last), `carries`, the steps of the outline
+ *   that do, as text, and `places`, two numbers per point, in pictures of the grain
+ */
+export function buildPicture(ring, detail, library, arc) {
+  const mesh = arc ? buildCutBand(ring, detail, library, arc) : buildBand(ring, detail, library);
+  if (!ring.strips?.some((strip) => !strip.bright)) return mesh;
+  const { along } = mesh;
+  const outline = buildOutline(ring, detail, library);
+  const carries = carried(outline, ring.strips, detail, library);
+  const cells = (mesh.capStart ?? mesh.indices.length) / 6;
+  const rows = cells / along + 1; // with the last one, which in a whole ring is the first again
+  const around = library.rules.mesh[detail];
+
+  const indices = mesh.indices.slice(); // with the caps where they are
+  let at = 0;
+  let split = 0;
+  for (const part of [false, true]) {
+    split = at;
+    for (let cell = 0; cell < cells; cell++) {
+      if (carries[cell % along] !== part) continue;
+      for (let k = 6 * cell; k < 6 * cell + 6; k++) {
+        const index = mesh.indices[k];
+        // In the last column the points of the first row are those of the last.
+        indices[at++] = !arc && cell >= cells - along && index < along ? index + (rows - 1) * along : index;
+      }
+    }
+  }
+  const whole = (list) => {
+    const longer = new Float32Array(list.length + 3 * along);
+    longer.set(list);
+    longer.set(list.subarray(0, 3 * along), list.length);
+    return longer;
+  };
+  return {
+    ...mesh,
+    ...(arc ? {} : { positions: whole(mesh.positions), normals: whole(mesh.normals) }),
+    indices,
+    split,
+    carries: carries.map(Number).join(''),
+    places: placeGrain(outline, rows, arc ? arc.from * around : 0, around, ring, detail, library),
+  };
 }
