@@ -63,7 +63,7 @@ On the phone first, as if you had never seen the app. Do not look for faults: no
 | 4.4 | Print the sizing sheet at 100 % | the card fits its box, and the line is 100 mm | |
 | 4.5 | Lay the ring on its circles, and use the paper strip round a finger | both give about the size of 4.2 | |
 | 4.6 | Print the sheet for the jeweller at 100 % | one page, everything readable, the line 50 mm | |
-| 4.7 | **The QR code (D68):** scan the code of the largest test page with the Pixel 6 | the design opens | |
+| 4.7 | **The QR code (D68):** scan the code of the largest test page with the Pixel 6. The session makes that page as a PDF (names, sizes and fine-tuning of both rings set: version 15, read by an outside decoder down to 200 dots per inch) | the design opens | |
 | 4.8 | Read the sheet as a jeweller would | could somebody make this ring? What is missing? | |
 
 ## Part 5 · Questions you cannot see
@@ -94,3 +94,4 @@ What a session saw in the owner's pictures and on the live site, and what became
 | F3 | With `?speed` in Dutch the seconds had a point ("0.93 s") and not a comma | only the owner sees it | repaired on 22 December 2026 |
 | F4 | Cloudflare adds headers (`Report-To`, `NEL`) that ask a browser to tell Cloudflare when a page could not be loaded. The app does not ask for it, and About says that nothing is counted or tracked | nothing about visitors is counted by the app; it is Cloudflare's own check of its network | find out whether it can be switched off, at the latest with a domain of its own |
 | F5 | The brief said "a solid STL file for each ring", where M2 gives three per ring (Q95) | the brief only | corrected on 22 December 2026, as the owner asked |
+| F6 | In the seconds in which a push goes live, Cloudflare can hand out old and new files side by side. A page opened just then, after a file had been removed, found no 3D. Seen once, on 22 December 2026; the next load was right, and all 111 files were those of the commit | small and short: the app then shows its message with Try again, and browsers ask for every file anew | leave it, and keep in mind that a push just before showing the app to somebody is a bad moment |
