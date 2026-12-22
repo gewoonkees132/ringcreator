@@ -40,12 +40,9 @@ function metalAt({ count, points }, x) {
  * surface, each at the largest size that fits.
  * @param {object} ring what a ring shows, as `ringDesign` gives it
  * @returns {{edges: object, middle: object, surface: object, strips: {from: number, to: number, bright: boolean}[], leftOff: {place: string, reason: 'ridge'|'side'|'narrow'|'room'|'thin'}[]}}
- *   In millimetres. A detail along the edges has its `size` or `width` and its `depth`; one in
- *   the middle also `at`, where its lines lie from the middle of the band (left is negative),
- *   and `under`, the metal left below them; a groove its `place`. The `strips` cover the
- *   outside from left to right: bright, or with the surface. A place whose detail is left off
- *   is `none` or `polished`, with the reason: a ridge, too little side, a band that is too
- *   narrow or too thin, or no room left between the edges
+ *   Each choice at its final size, in millimetres, with its `depth`; a line in the middle also
+ *   with `at`, its places from the middle of the band (left is negative), and `under`, the
+ *   metal below it. `strips` cover the outside from left to right, bright or with the surface
  */
 export function fitDetails(ring, library) {
   const { fits, side } = library.rules;
@@ -53,15 +50,14 @@ export function fitDetails(ring, library) {
   const [width, beside] = [nm(shape.width), nm(fits.beside)];
   const leftOff = [];
 
-  // What the band itself lacks for a choice. The side goes before the width: a wider band
-  // seldom has more of it.
+  // What the band lacks for a choice. The side goes first: a wider band seldom has more of it.
   const lacking = ({ ridge, ...limits }) => {
     const under = (key) => limits[key] !== undefined && nm(shape[key]) < nm(limits[key]);
     if (ridge === false && shape.outside === 'ridge') return 'ridge';
     return under('side') ? 'side' : under('width') ? 'narrow' : under('thickness') ? 'thin' : null;
   };
-  // Fills one place, from the size that was asked for down to the smallest. `build` gives what
-  // is built at a size, or the reason why nothing is.
+  // Fills one place, from the size asked for down to the smallest. `build` gives what is built
+  // at a size, or the reason why nothing is.
   const fill = (place, build) => {
     const wish = ring[place];
     const { type } = wish;
@@ -89,7 +85,7 @@ export function fitDetails(ring, library) {
     return { depth: mm(isBeads ? size / 2 : Math.min(nm(choice.depth), nm(shape.side) - nm(side.least))) };
   });
 
-  let ends = [-free / 2, free / 2]; // where the lines in the middle begin and end, within the free outside
+  let ends = [-free / 2, free / 2]; // the free outside, and where each line in it begins and ends
   let outline;
   const middle = fill('middle', (size, choice, isBeads) => {
     outline ??= buildOutline(ring, 'rest', library);
@@ -121,8 +117,8 @@ export function fitDetails(ring, library) {
 
   const surface = fill('surface');
 
-  // What stays bright (D116). The borders go by turns round a line and round what lies beside
-  // it: the left edge, the first strip, a line in the middle, the next strip, the right edge.
+  // What stays bright (D116). Between the borders lie, by turns, a line and a strip beside it:
+  // the left edge, a strip, a line in the middle, a strip, the right edge.
   const all = surface.where === 'all';
   const isPattern = findDetail(library, 'surface', surface.type).shaped;
   const borders = [-width / 2, ...ends, width / 2];
@@ -152,8 +148,7 @@ export function fitDetails(ring, library) {
  * @param {'edges'|'middle'|'surface'} place
  * @param {object} value the whole choice, as the design holds it
  * @returns {{reason: string, change: {property: 'width'|'thickness', value: number} | null} | null}
- *   null when the choice fits, if need be smaller; `change` is null where no width or
- *   thickness helps; the reason is one of `fitDetails`
+ *   null when the choice fits, if need be smaller; no change where none helps
  */
 export function makeRoom(design, ring, place, value, library) {
   const index = ring ?? 0;

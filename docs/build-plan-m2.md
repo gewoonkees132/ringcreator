@@ -165,45 +165,76 @@ All of Part 4, and point 12 of the build prompt.
 
 Rewritten at the end of every phase. The next phase starts here.
 
-- Done: phase 1, test rings, and phase 2a, version 2 of the document, on the branch `m2-document`. Neither may go live before 2b.
-- **Next: phase 2b,** on the same branch.
+- Done: phase 1, test rings; phase 2a, version 2 of the document; phase 2b, what fits. All three are on the branch `m2-document`, and go live together after the check of 2b.
+- **Next: phase 3,** the seven surfaces, on a new branch `m2-surfaces`.
 - The next free decision is D144, the next question Q101. No question about the design is open.
 - **Open point for the owner: are Cloudflare's preview builds off?** Until the owner has said so, no branch is pushed and no pull request opened ("Before the first push of a branch" in `docs/orchestrator-m2.md`). The commits of this branch exist only on this machine. The build goes on; going live after 2b waits for the answer.
-- State: `npm test` gives 777 tests, 777 pass, 0 fail, in 7 s. 99.6 % of the lines of `core/` are covered. All 301 pictures of `tools/shots.mjs` are taken with no page problem, and show what they showed before 2a, but for the text of a link, which is longer now. Download: code 196 of 215 KB, data and styles 31 of 35 KB (Brotli).
+- State: `npm test` gives 820 tests, 820 pass, 0 fail, in 10 s. 99.6 % of the lines of `core/` are covered. All 305 pictures of `tools/shots.mjs` are taken with no page problem. They show what they showed after 2a, but for the lower curve of High dome and the new line under its slider. Download: code 199.8 of 215 KB, data and styles 31.3 of 35 KB (Brotli).
 - The address of the live app stays out of this public repository. The orchestrator has it.
+
+**What fits** (sections 28, 32 and 33), in `core/details.js`:
+
+- *`fitDetails(ring, library)`* takes what `ringDesign(design, index)` gives and says what is built. No screen, picture or file asks it yet; only `checkDesign` does. For a flat band of 5.0 × 1.8 mm with a bevel, a groove at one third and matte it gives:
+
+  ```
+  edges:   { type: 'bevel', width: 0.8, depth: 0.6 }
+  middle:  { type: 'groove', width: 0.5, place: 0.33, depth: 0.5, at: [-0.578], under: 1.3 }
+  surface: { type: 'matte', where: 'between' }
+  strips:  [{ from: -2.5, to: -0.328, bright: true }, { from: -0.328, to: 1.7, bright: false }, { from: 1.7, to: 2.5, bright: true }]
+  leftOff: []
+  ```
+
+  `at` has the middle of each line and `under` the metal below it. The strips cover the outside from side to side. Places are in millimetres from the middle of the band; left is negative, as on the sheet and in the outline.
+- A place whose detail is left off is `none` or `polished`, and `leftOff` has `{ place, reason }`: `ridge`, `side`, `narrow`, `room` or `thin`, after the sentences of section 35.
+- The answer has the keys of a ring, so `{ ...ring, ...fitDetails(ring, library) }` is the ring as it is built. `detailsName` takes it.
+- *`makeRoom(design, ring, place, value, library)`* gives null for a choice that fits, otherwise `{ reason, change }` with `change` as `{ property: 'width' or 'thickness', value }`, or null where none helps. `ring` is null for both rings, as in `ui/hand.js`.
+- *`checkDesign`* adds `{ level: 'warning', code: 'left-off', ring, property: <place>, reason }`. It shows nowhere yet: the interface asks for `wide-ring` only (`ui/size/block.js`).
+- *The numbers:* `fits` in `library/rules.json` has the limits of section 28. `library/details.json` has the figures of section 33 beside the settings of each choice: `depth`, `inset`, `channel`, `places`. `shaped` marks hammered and sparkle.
+- Lengths are whole nanometres inside the module. Compare no length of a detail in plain millimetres: a limit that is met exactly has to count as met (D141).
+
+**The 0.25 mm of side** (section 33) is `side.least` in `library/rules.json`. `resolveProfile` in `core/profile.js` holds the dome or the ridge down. `tuningCap(ring, part, library)` in `core/suggest.js` gives `{ value, why }`, where `why` is `narrow` or `thin`: the end of `shape.too-…` in `i18n/`. Of the shapes as they start, at the suggested thickness, only High dome from 3.0 to 6.0 mm gets lower, by at most 0.07 mm.
+
+**For 3:**
+
+- `strips` says where the outside is bright and where it carries the surface. A band without lines has one strip from side to side. Where on the rounded edge the surface ends is for phase 3 to decide: the two sides are always polished (D116).
+- Take the surface from `fitDetails`, not from the design: hammered or sparkle on a band under 1.5 mm is polished.
+- `ringOf(design, index)` in `core/profile.js`, which the geometry gets, still has the shape, width, thickness and diameter only.
+- Until 5a no line is drawn, but a link made by hand can hold one, and `strips` then has a bright place for it. Ask with `edges` and `middle` as `{ type: 'none' }` to leave it out.
+- `materials.of(metal, surface)` goes by the id of the surface, and `library/finishes.json` has the roughness of all seven. A matte ring is drawn matte all over until there are two materials. A change to `finishes.json` or the scene asks for new first stills (`node tools/stills.mjs`).
+
+**For later phases:**
+
+- 4a and 4b: for a visitor nothing was to change, so six words still say "finish" and "afwerking": `property.surface`, `property.details`, `line.also.details`, `each.chip.details`, `each.own.surface` and `each.now.surface`. The first two are in the undo lines, which `test/v1.test.js` compares with those of version 1: write the new ones there by hand. The switch that goes is `createFinish` in `ui/values/metal.js`.
+- 4a: `detailsName` gets the wish now. That is right while only the five surfaces without a shape can be chosen, because these fit every band. From 5c on the rail, the rows and the sheet have to get what is built (section 28).
+- 5a: `fitDetails` measures the metal on the plain outline that `buildOutline` gives, and `core/details.js` imports `core/profile.js`. So keep that outline as a function of its own, and hand what fits to the one with the lines: an import the other way round is a cycle. `depth` is the e of a bevel, the 0.35 of a step and the g of a groove. The 96 points lie up to 0.002 mm inside the true curve, so a groove may leave that much more than `under` says.
+- 5b: a row of beads lies `inset` + half a bead from the side, its channel is half a bead deep. `channel.floor` and `channel.rim` are the 0.55 and 0.95 of section 33.
+- 5c, *a dimmed card:* `makeRoom` of its start value is not null. On Metal `ring` is null, also where ring B has its own choice; on Each ring it is 0 or 1. The button is `commit` with two operations, made by `operationFor` of `ui/hand.js` with the same `ring`: first the change, then the choice.
+- 5c, *the sentences:* `thin` is also said where a line would leave less than 0.8 mm of metal, and `side` can come with a change of thickness. Take the figure in the sentence from `change`. Where a band is too narrow and set too thin by hand as well, no single change helps. On a band of 1.0 mm or thinner it can be that no other shape helps either, and then "Choose another shape" leads nowhere.
+- 5c, *a slider* ends at what `fitDetails` builds of its highest value, with the rest of the ring as it is.
+- 5c, *the drawing:* where the cut is seen from the other side it turns x round (`way` in `ui/draw.js`). A groove at one third has to be on the same side there as on the sheet. Each figure is rounded by itself, as in M1: a High dome of 1.5 mm thick reads 1.3 and 0.3.
+- 5c: an undo line names a choice and not its size. After a bevel of 0.8 is made 1.1 it reads "Undone: edges back to bevel".
+- 7a: a pair has a shaped detail when `fitDetails` builds an edge, a line or a surface with `shaped`.
+- 7b: `sheetRows` in `core/sheet.js` writes "None" in the row Details, whatever the design holds, and names the surface of the wish in the row Finish.
+- 8a: a starting design names only the places that are not plain, each with its whole value. A saved history with a step from Flat, Bold or Ridge still works without those designs (tried with the eleven examples). The hashes no longer hang on `library/designs.json`: `test/golden.test.js` has the six pairs written out. All eight designs of section 31 are built as they are asked for, nothing is left off (`.scratch/2b/section32.mjs`).
 
 **Version 2 of the document** (section 32), how it is put together:
 
-- *A ring.* `ringDesign(design, index)` gives its `edges`, `middle` and `surface` beside the rest. That is the wish of the couple, always whole and within its ranges. Nothing looks yet at whether it fits.
+- *A ring.* `ringDesign(design, index)` gives its `edges`, `middle` and `surface` beside the rest. That is the wish of the couple, always whole and within its ranges.
 - *The choices* are in `library/details.json`, a list per place. A setting of a choice is a range with a step, a start value and marks, or a list of options with a start value. `core/library.js` reads them: `PLACES`, `PLAIN`, `findDetail(library, place, id)`, `settingsOf(choice)`, `standardDetail(library, place, id)`.
 - *The cleaner* is `normaliseDesign` in `core/design.js`. *The upgrade step* is `UPGRADES[1]` in `core/migrate.js`. `upgradeStep(step)` beside it does the same for a step of a saved undo history, for `readHistory` in `store/persist.js`. They take no value from the library on purpose: a start value that is tuned later must not change an old ring.
+- *Once this branch is live,* a change to the structure of the document takes a version 3, with an upgrade step of its own. In 2b the table, the keys and the Classic pair were held against section 32 once more: they agree.
 - *Operations.* `setEdges`, `setMiddle` and `setSurface` take one whole value. An unknown choice or a missing setting throws; a number outside its range moves to the end, with a note such as `edges-min`. `overrideRing` takes one of the three places; `linkRing` takes `details` as well, for all three.
 - *Two operations in one step:* `commit([{ operation, args }, …])`, of the store and of the model. When one throws, nothing has changed. The undo line names the last operation that changed something, so what makes room comes first and the choice last.
 - *Between the rings* the three places are one property, `details`: `ROW_ORDER`, `ownProperties(design)` and `isOwn(design, property)` in `core/diff.js`. `isOwn` answers for a single place too.
 - *Words.* `detailsName(ring, words, capitalFirst)` in `core/describe.js` gives "Bevel, matte". Every choice has a `.name` and an `.inline` in `i18n/`.
 - *Controls.* `ui/hand.js` has the actions `edges`, `middle` and `surface`, with a whole value, and looks at each place by itself (section 29).
 
-**For 2b:**
-
-- Nobody has a design of version 2 yet. Until this branch is live, its structure can still change. After that a change takes a version 3, with an upgrade step of its own.
-- `ringOf(design, index)` in `core/profile.js`, which the geometry gets, still has the shape, width, thickness and diameter only.
-- The interface asks `checkDesign` for `wide-ring` and nothing else (`ui/size/block.js`). A new finding shows nowhere until a screen is made for it.
-- Room for ring B alone is a list too: two times `overrideRing`, first the width or thickness, then the place.
-
 **What version 1 made** (`test/fixtures/v1/` and `test/v1.test.js`):
 
 - Eleven designs, made by pressing the buttons of the live app. The README beside them says what is in a file. Never change them: once the live app writes version 2, nobody can make them again.
 - The test opens each one as a document, as a link and as the browser kept it. It compares the text of the design, every undo and redo line, and of each ring the sizes, the volume, the weight and the file. `today(text)` in it gives the text in version 2, worked out from section 32 and not with the upgrade step.
-- 2b: `bold` changes on purpose, because its side is 0.23 mm: its dome, side, volume, weight and both files. Write that in the test, by hand. No other example may change.
+- `bold` is the one that changed on purpose (D112): `CHANGED` in the test has its new sizes, volumes and files, worked out by hand. No other may change.
 - `.scratch/check-v1.mjs` does it in the real app: it opens every saved design and link, and walks the whole history with the buttons.
-
-**For later phases:**
-
-- 3: `materials.of(metal, surface)` goes by the id of the surface, and `library/finishes.json` has the roughness of all seven. A matte ring is drawn matte all over until there are two materials. A change to `finishes.json` or the scene asks for new first stills (`node tools/stills.mjs`).
-- 4a and 4b: for a visitor nothing was to change, so six words still say "finish" and "afwerking": `property.surface`, `property.details`, `line.also.details`, `each.chip.details`, `each.own.surface` and `each.now.surface`. The first two are in the undo lines, which `test/v1.test.js` compares with those of version 1: write the new ones there by hand. The switch that goes is `createFinish` in `ui/values/metal.js`.
-- 5c: an undo line names a choice and not its size. After a bevel of 0.8 is made 1.1 it reads "Undone: edges back to bevel".
-- 7b: `sheetRows` in `core/sheet.js` writes "None" in the row Details, whatever the design holds.
-- 8a: a starting design names only the places that are not plain, each with its whole value. A saved history with a step from Flat, Bold or Ridge still works without those designs (tried with the eleven examples).
 
 **The test rings:**
 
@@ -211,7 +242,7 @@ Rewritten at the end of every phase. The next phase starts here.
 - A test ring is a `flat-court` from the ordinary `buildOutline` and `buildBand`. A change to that outline, or to the rounding of its corners, changes these files too.
 - Its numbers are `testRings` in `library/sizes.json`. A character on a tab is a list of strokes (`STROKES`).
 - The page is `ui/size/testrings.js`. The worker's request is `testrings`, and `testRings(ring, sizes)` in `worker/client.js` asks for it.
-- 2b pins one fine and one wide set. For the Classic pair the SHA-256 was, at the end of phase 1: `test-rings-a-17.0-to-18.0.stl` e47136082f10a4113b0d37673dd4f9ee0029881c5c54ed3dc5f2c4a7862f787e and `test-rings-b-18.0-to-22.0.stl` a6962cd1c6d3fa9df099417528a8dbcecf4bfb14aab6bf4c34193f06616c3faf. When 2b finds others, look first for what changed them.
+- One fine and one wide set of the Classic pair are pinned in `test/golden/` since 2b. They are the files of the end of phase 1.
 
 **Changed since the Handover of M1** (`docs/build-plan.md`):
 
@@ -219,18 +250,19 @@ Rewritten at the end of every phase. The next phase starts here.
 - `createWays({ model, files, onSheet })`. In it `keep(diameter, method)` stores a size, and `use` closes the dialog as well.
 - `buildBand(ring, detail, library, around)` takes the number of steps round. Left out, it is that of the level of detail.
 - `sizeInFile(diameter)` in `core/sizes.js` writes a size for a file: "17.0", "17.25". `whileBusy(button, job)` in `ui/dom.js` is for a button that is at work. `createSizeChoice({ onStep })` in `ui/size/fields.js` is − and + over a few sizes. `piecesOf(positions, indices)` in `test/helpers/solid.js` takes a file apart into its solids.
-- A saved history had four faults in M1, repaired in 2a.
-  - `readHistory` kept three kinds of steps on which Undo or Redo threw an error, or named a ring that does not exist: one about a name without its ring, one to a design that cannot be read, and one about a ring such as `"length"`, because a list answers to more than its numbers. Now the history ends at such a step. Only a damaged or edited history has one.
-  - `trimHistory` in `store/history.js` could drop the present design. With a lower `undoSteps` in `library/rules.json`, a visitor who had undone many steps would have lost it. Now the oldest steps go first, but never the present design, and then the last ones that were undone.
+- `tuningCap` takes the whole ring, because the inside curve counts, and gives the reason with the step.
+- A saved history had four faults in M1, repaired in 2a. `readHistory` now ends a history at a step that no button makes, which only a damaged or edited one has; before, Undo threw an error there or named a ring that does not exist. `trimHistory` in `store/history.js` no longer drops the present design when a history is too long: the oldest steps go first, then the last ones that were undone.
 
 **Watch out:**
 
+- After a change to `core/details.js` or its numbers, run `node .scratch/2b/mutate.mjs 1/2` and `2/2` side by side (half a minute). It puts one fault at a time into a copy of the module and names each one that the tests do not notice.
+- `test/golden/` is guarded, and 7a is the only phase that still writes in it.
 - After any change to the cleaner, the upgrade step or `readHistory`, run `node .scratch/2a/differential.mjs`. It gives the same random documents, histories and links to version 1 (unpacked in `.scratch/2a/old/`) and to the app of today, and prints a line DIFFERENT for whatever is not the same. `.scratch/2a/check-history.mjs` walks an edited history, and one that is too long, in the real app.
 - `readHistory` asks for the undo and redo line of a step with words that answer to every key. So a line that looks up its words by an argument of the step has to refuse by itself what is not there, as `ringName` does. `test/persist.test.js` tries every argument with the real words.
-- Two runs of the same code do not give the same pictures to the pixel: now and then up to 1,600 pixels are off by up to 10 %. Take the picture of the old commit once more before you blame a change.
+- Two runs of the same code do not give the same pictures to the pixel: now and then up to 1,600 pixels are off by up to 10 %, and more where a notice is just coming or going. Take the picture of the old commit once more before you blame a change. All the pictures at once take five to six minutes: let them run in the background.
 - `boot.js` starts a worker of its own to see whether the browser knows modules. A stand-in for `Worker` in a check has to read the option `type`, or the page says that the browser is too old.
 - Do not compare whole files with `assert.deepEqual`. When it fails, it writes out the difference and takes minutes. `Buffer.compare` does not.
-- Tests of numbers that the owner may tune need a library with other numbers. One test here claimed to cover a tab wider than its ring, and with the numbers of today there is none. `tuned(…)` in `test/testrings.test.js` shows how.
+- Tests of numbers that the owner may tune need a library with other numbers, because a rule can lie idle with the numbers of today. `tuned(…)` in `test/testrings.test.js` shows how, and "every limit and every figure is read from the library" in `test/details.test.js`.
 - The check scripts are in `.scratch/` of this checkout, with a README that says how to call them and what they give. They speak version 2 since 2a. `slice/` slices a file with Cura's own engine and checks every solid without the app's code; 8b can use it.
 
 ## For the M2 review
@@ -239,7 +271,7 @@ Kept up during the build, so that the review does not depend on memory.
 
 ### Starting values changed
 
-None changed. Chosen in phase 1, because section 33 leaves them open: a digit of the test rings is 3.0 mm wide, two characters stand 0.9 mm apart, and the digits start 0.5 mm deep in the tab (`testRings.digits` in `library/sizes.json`). Phase 2a chose none: `library/details.json` has the values of sections 27 and 32, `library/finishes.json` those of section 34.
+None changed. Chosen in phase 1, because section 33 leaves them open: a digit of the test rings is 3.0 mm wide, two characters stand 0.9 mm apart, and the digits start 0.5 mm deep in the tab (`testRings.digits` in `library/sizes.json`). Phase 2a chose none: `library/details.json` has the values of sections 27 and 32, `library/finishes.json` those of section 34. Phase 2b chose none: the limits in `library/rules.json` are those of section 28, the figures it added to `library/details.json` those of sections 27 and 33.
 
 ### Strings added
 
@@ -268,9 +300,27 @@ Section 35 gives every other string; these it does not give.
   - *The undo line of two operations in one step* names the last one that changed something: after "Make it 3.0 mm wide" it reads "Undone: edges back to none". A whole new design, or the number of rings, goes before anything else in the step.
   - *The undo line of "Match ring A"* names the three places together: "Undone: finish of ring B back to bevel, matte". The word "finish" there changes with the screens, in 4a and 4b.
   - *Until 4a* the switch [Polished | Matte] shows neither of the two for a design with another surface, which only a link made by hand can bring.
+- **What fits, where sections 27, 28, 32 and 33 can be read in two ways** or say nothing, took these readings:
+  - *"The largest size that fits"* is a step of the slider: 0.05 mm, and 0.01 for the place of a groove. So the thumb can stand on it.
+  - *Too little metal under a groove.* It first gets shallower, down to 0.3 mm (section 33). Then it moves towards the middle, and only then it gets narrower (section 28).
+  - *A groove that has to be narrower* stands as near to its own place as it then can. The other reading leaves it in the middle once it had to go there. A size just past the end of the slider would then give another ring than the end itself.
+  - *The free outside beside beads* begins where their channel ends, 0.95 of a bead from the middle line of the row. A flat band of 4.0 mm with beads of 0.5 mm then has room for two grooves of 0.35 mm, the figure in the example of section 28.
+  - *"0.3 mm of surface between them"* holds for the two edges as well. With the numbers of today there is always that much.
+  - *"0.8 mm of metal, measured straight down to the inside"* is measured on the outline as it goes into the file, with its rounded edges, and where the floor of a line has least under it: at the end that lies farthest from the middle of the band. The floor of a bead line goes out to 0.55 of a bead.
+  - *The reason for too little metal* is "too thin". Section 35 has no sentence of its own for it.
+  - *A band that lacks two things* gives the first of these as the reason: a ridge, too little side, too narrow, too thin. The side goes before the width, because a High dome of its suggested thickness has too little of it at every width.
+  - *What counts as fitting.* A choice that is built smaller than asked for fits. So does an edge that leaves no room for the line in the middle: the edges are placed first, and the line is left off with its note. The other reading dims the card of that edge.
+  - *"Together with everything else"* is all that is built now, if need be smaller. What was left off already does not count. For both rings at once only ring A is looked at, as for the dimmed card.
+  - *"The smallest change"* is counted in millimetres. Between a width and a thickness that are equally near, the thickness goes first. Counted in steps, 0.5 mm of width would be as small as 0.1 mm of thickness.
+  - *A narrower band is a change too.* A High dome of 6.0 mm whose thickness was set to 2.4 mm by hand has room for beads at 3.5 mm: there its dome is held at half the width, which leaves more side.
+  - *One change, never two.* Where a band is too narrow and set too thin by hand as well, no single change makes room, and section 28 then offers another shape. On a band of 1.0 mm or thinner that may not help either.
+  - *The table of widths* goes by the steps of the slider. A Ridge typed at 6.3 mm gets the thickness of 6.5 mm, and has room for beads and bevels too.
+  - *`checkDesign`* reports a detail that is left off with the code `left-off`, the place, and the reason in a field of its own.
+  - *"This band is too thin for a higher curve."* stands under the height of the ridge as well, because section 33 gives one line for both. Only the dome or the ridge is held down, never the curve of the inside.
 
 ### Not done
 
+- **The limits of section 28 wait for a goldsmith,** as that section says. One thing it does not limit is the metal under beads along the edges and under a step. On a flat band of 0.8 mm, the thinnest there is, 0.5 and 0.45 mm stay.
 - **No test ring was printed in plastic.** Cura's own engine (4.12.1, layers of 0.2 mm) sliced four sets: Classic fine and wide, the deepest inside curve and the narrowest band. Up to the top of the tab every ring is one outline with its tab, nothing sticks out into a hole, and every digit stands above it. By its count a set takes 20 to 57 minutes. Worth trying at the review: one fine set, with the 10 cent coin.
 - **The page of the test rings has no lasting test.** It was checked in Chrome with real input, on both layouts (45 of the 129 checks of `check-size.mjs`): both files, byte for byte against the core, with the worker and without it; both sets, − and + to the end, the line that offers the fine set, what is stored and when, ring B in Dutch, the keys, and every target at 44 px on a phone.
 - **The QR code of the longest links was not read from paper,** which section 32 asks for. It takes the owner's printer and the Pixel 6, and stands on the list of the review (point 12 of the build prompt). Of 400 random pairs that differ in everything, with names of 24 letters, the largest code was version 16, as section 32 expects; with Greek and Cyrillic names it was version 18. The one read in M1 was version 15. All are printed 26 mm wide, so the dots get smaller: 0.34 mm in M1, 0.32 and 0.29 mm now. `test/qr.test.js` reads every version back.
@@ -279,11 +329,12 @@ Section 35 gives every other string; these it does not give.
 
 | What | Budget | Measured | How |
 |---|---|---|---|
-| App code, download | at most 215 KB (D127) | 195.9 KB with Brotli (M1 185.3, phase 1 191.1) | 22 December 2026 (phase 2a) |
-| Data and styles, download | at most 35 KB (D127) | 31.1 KB with Brotli (M1 29.0, phase 1 29.7) | the same |
+| App code, download | at most 215 KB (D127) | 199.8 KB with Brotli (M1 185.3, phase 1 191.1, phase 2a 195.9) | 22 December 2026 (phase 2b) |
+| Data and styles, download | at most 35 KB (D127) | 31.3 KB with Brotli (M1 29.0, phase 1 29.7, phase 2a 31.1) | the same |
+| Which details fit a ring, and what makes room for one more | no budget | 0.02 to 0.06 ms; 0.2 ms, and 0.8 to 1.6 where nothing helps | in Node on this machine, 22 December 2026 (phase 2b) |
 | Reading the fullest saved history of version 1, 50 steps, at the start of a visit | no budget | 6 ms (version 1 itself 4 ms) | the first time in Node on this machine, both while other work was going on, 22 December 2026 (phase 2a) |
 | A set of test rings, from the press to the file | no budget | fine 0.02 s, wide 0.03 to 0.05 s; with the page held four times slower 0.03 and 0.07 s. No task of the page over 50 ms | headless Chrome on this machine, phone layout, 22 December 2026 (phase 1) |
 
-Left for phases 2b to 8b: 19.1 KB of code, and 3.9 KB of data and styles. Phases 1 and 2a together took 10.6 and 2.1 KB.
+Left for phases 3 to 8b: 15.2 KB of code, and 3.7 KB of data and styles. Phases 1, 2a and 2b together took 14.5 and 2.3 KB.
 
 To measure on the Pixel 6 afterwards (D143): dragging with beads on both rings, and with sparkle on both, at 60 frames a second or more.
