@@ -167,7 +167,7 @@ test('a size without a diameter becomes the average of that ring, not measured',
 test('a size with a missing or unknown way of measuring becomes the average of that ring', () => {
   // "For a size the average of that ring": ring A goes to 17.5 though 20.0 is nearer to 19.5,
   // and ring B to 20.0 though 17.5 is nearer to 15.
-  const result = clean(withChange((doc) => { doc.rings[0].size = { diameter: 19.5 }; doc.rings[1].size = { diameter: 15, method: 'testring' }; }));
+  const result = clean(withChange((doc) => { doc.rings[0].size = { diameter: 19.5 }; doc.rings[1].size = { diameter: 15, method: 'string' }; }));
   assert.equal(writeDesign(result.design), CLASSIC);
   assert.deepEqual(codes(corrections(result)), ['default rings[0].size.method', 'default rings[1].size.method']);
 });

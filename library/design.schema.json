@@ -113,6 +113,7 @@
                     "screen",
                     "ruler",
                     "print",
+                    "testring",
                     "average"
                   ],
                   "description": "How the size was found. A size with the method \"average\" is one of the average sizes."
@@ -155,6 +156,7 @@
                     "screen",
                     "ruler",
                     "print",
+                    "testring",
                     "average"
                   ],
                   "description": "How the size was found. A size with the method \"average\" is one of the average sizes."

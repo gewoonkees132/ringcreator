@@ -157,6 +157,30 @@ test('copied from section 13', () => {
     '≈ {price} metaalwaarde, zonder het werk van de goudsmid');
 });
 
+test('copied from section 35: test rings', () => {
+  const same = (key, english, dutch) => {
+    assert.equal(en[key], english, `en ${key}`);
+    assert.equal(nl[key], dutch, `nl ${key}`);
+  };
+  same('way.testring.title', 'Print test rings in plastic', 'Testringen printen in kunststof');
+  same('way.testring.line', 'If you have a 3D printer.', 'Als je een 3D-printer hebt.');
+  same('size.testring.flat', 'Print the file lying flat, at 100 %.', 'Print het bestand plat liggend, op 100 %.');
+  same('size.testring.coin',
+    'Drop a 10 cent coin through the ring marked 10 ct. If it falls through, the print is true to size. If it sticks, the holes came out too tight: print again with your slicer\'s correction for holes.',
+    'Laat een munt van 10 cent door de ring met "10 ct" vallen. Valt hij erdoor, dan kloppen de maten. Blijft hij steken, dan zijn de gaten te krap: print opnieuw met de gatcorrectie van je slicer.');
+  same('size.testring.try', 'Try the rings. Which one fits?', 'Pas de ringen. Welke past?');
+  same('size.ring.use', 'Use {size} mm', 'Gebruik {size} mm');
+  same('method.testring.found', 'Measured with test rings', 'Gemeten met testringen');
+  same('method.testring.sheet', 'Found with printed test rings. Please check the finger.', 'Bepaald met geprinte testringen. Graag de vinger controleren.');
+  // The figures of the sets come from the library, and the offer is a question and a button.
+  same('size.testring.fine', 'Fine set: {rings} rings, {step} mm apart', 'Fijne set: {rings} ringen, {step} mm verschil');
+  same('size.testring.wide', 'Wide set: {rings} rings, {step} mm apart', 'Ruime set: {rings} ringen, {step} mm verschil');
+  same('size.testring.finer', 'Want it finer?', 'Liever preciezer?');
+  same('size.testring.finer.action', 'Print the fine set round {size} mm.', 'Print de fijne set rond {size} mm.');
+  // The mark on the check ring is the one the sentence names, in both languages.
+  for (const words of [en, nl]) assert.ok(words['size.testring.coin'].includes(library.sizes.testRings.check.mark));
+});
+
 test('the codes without words of their own have no keys', () => {
   for (const key of Object.keys(en)) {
     assert.ok(!/^rule\.(?:silver-soft|plating-wears|size-not-measured|tuning-min|tuning-max|name-long)\./.test(key), key);

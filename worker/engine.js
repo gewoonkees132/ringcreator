@@ -1,11 +1,12 @@
 // The worker that makes every mesh and every 3D file (design document, section 16, "Web
-// Worker: yes, from M1"). It only wraps core/band.js and core/stl.js; all evaluation runs
-// here, so the main thread only hands buffers to the picture.
+// Worker: yes, from M1"). It only wraps core/band.js, core/stl.js and core/testrings.js; all
+// evaluation runs here, so the main thread only hands buffers to the picture.
 //
 // Messages in:  { type: 'init', library }                     no answer
 //               { type: 'mesh', id, slot, ring, detail, cut } detail 'rest' or 'drag'; with
 //                                                             `cut` ({ from, to }) the ring cut open
 //               { type: 'stl', id, ring }
+//               { type: 'testrings', id, ring, sizes }        a set of test rings in one file
 // Messages out: { id, result } | { id, superseded: true } | { id, error, name }
 //
 // Mesh requests are latest-wins per slot (who the mesh is for): a burst from a drag
@@ -15,6 +16,13 @@
 
 import { buildBand, buildCutBand } from '../core/band.js';
 import { ringStl } from '../core/stl.js';
+import { testRingsStl } from '../core/testrings.js';
+
+/** The requests that are answered with a file, and what writes it. */
+const FILES = {
+  stl: ({ ring }, library) => ringStl(ring, library),
+  testrings: ({ ring, sizes }, library) => testRingsStl(ring, sizes, library),
+};
 
 /**
  * The engine, apart from the worker it runs in.
@@ -54,7 +62,8 @@ export function createEngine(post) {
       library = message.library;
       return;
     }
-    if (type !== 'mesh' && type !== 'stl') {
+    const isFile = Object.hasOwn(FILES, type);
+    if (type !== 'mesh' && !isFile) {
       fail(id, new Error(`Unknown engine request: ${type}`));
       return;
     }
@@ -62,8 +71,8 @@ export function createEngine(post) {
       fail(id, new Error('The engine has no library yet: init comes first'));
       return;
     }
-    if (type === 'stl') {
-      answer(id, () => ringStl(message.ring, library), (bytes) => [bytes.buffer]);
+    if (isFile) {
+      answer(id, () => FILES[type](message, library), (bytes) => [bytes.buffer]);
       return;
     }
     const { slot } = message;

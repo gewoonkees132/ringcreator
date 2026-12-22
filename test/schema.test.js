@@ -83,7 +83,7 @@ test('the schema carries the values of section 14', () => {
   assert.deepEqual([rings.minItems, rings.maxItems], [1, 2]);
   const size = rings.prefixItems[0].properties.size.properties;
   assert.deepEqual([size.diameter.minimum, size.diameter.maximum], [14, 24]);
-  assert.deepEqual([...size.method.enum].sort(), ['average', 'known', 'print', 'ruler', 'screen']);
+  assert.deepEqual([...size.method.enum].sort(), ['average', 'known', 'print', 'ruler', 'screen', 'testring']);
   assert.equal(rings.prefixItems[0].properties.name.maxLength, 24);
   // Only ring B has own values, of five kinds.
   assert.equal('own' in rings.prefixItems[0].properties, false);

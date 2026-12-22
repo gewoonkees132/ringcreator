@@ -3,7 +3,7 @@
 // Stacked it scrolls as one page under the rings, with the design written out at its top.
 
 import { doneLines, ringName } from '../../core/describe.js';
-import { el, icon, setAttribute, setText, svg } from '../dom.js';
+import { el, icon, setAttribute, setText, svg, whileBusy } from '../dom.js';
 import { createNote } from '../controls/note.js';
 import { createNames } from '../names.js';
 import { createBack } from './parts.js';
@@ -40,21 +40,10 @@ export function createDone({ model, share, sheet, files, openSize }) {
     return { head, text, element: el(`section.done-block.${name}`, {}, before, el('div.done-words', {}, head, text), el('div.done-buttons', {}, ...buttons)) };
   }
 
-  /** Runs what a button asks for, and leaves the button alone until it is done. */
-  const busy = (button, job) => async () => {
-    if (button.getAttribute('aria-busy') === 'true') return;
-    button.setAttribute('aria-busy', 'true');
-    try {
-      await job();
-    } finally {
-      button.removeAttribute('aria-busy');
-    }
-  };
-
   const sign = createSheetSign();
   const printText = el('span');
   const print = el('button.button.primary', {}, icon('print'), printText);
-  print.addEventListener('click', busy(print, () => sheet.print()));
+  print.addEventListener('click', whileBusy(print, () => sheet.print()));
   const sheetBlock = block('for-sheet', sign.element, print);
 
   let phone = false;
@@ -65,7 +54,7 @@ export function createDone({ model, share, sheet, files, openSize }) {
   const fileButtons = [0, 1].map((ring) => {
     const text = el('span');
     const button = el('button.button', {}, icon('download'), text);
-    button.addEventListener('click', busy(button, () => files.save(ring)));
+    button.addEventListener('click', whileBusy(button, () => files.save(ring)));
     return { button, text };
   });
   const fileBlock = block('for-files', null, ...fileButtons.map(({ button }) => button));

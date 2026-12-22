@@ -1,8 +1,9 @@
 // The controls of the size screens (design document, section 5): a value between − and +, with
-// a slider where it is made to match something on the screen, with a number to type elsewhere.
+// a slider where it is made to match something on the screen, with a number to type elsewhere,
+// and with nothing but the number where there are only a few sizes to choose from.
 
 import { createNumberField } from '../controls/number.js';
-import { el, icon, setAttribute } from '../dom.js';
+import { el, icon, setAttribute, setText } from '../dom.js';
 
 /** − and + with something between them. `onStep` gets -1 or 1. */
 function createStepper({ onStep, middle }) {
@@ -81,6 +82,20 @@ export function createSizeField({ read, step, onInput }) {
         words: next.words, name: next.name,
         atMin: step(next.diameter, -1) === next.diameter, atMax: step(next.diameter, 1) === next.diameter,
       });
+    },
+  };
+}
+
+/** One of a few sizes, between − and +. A press is answered by the number itself, for a screen reader too. */
+export function createSizeChoice({ onStep }) {
+  const number = el('b');
+  const stepper = createStepper({ onStep, middle: el('output.found-size', {}, number, el('small', {}, 'mm')) });
+  return {
+    element: stepper.element,
+    /** @param {{words: object, name: string, text: string, atMin: boolean, atMax: boolean}} next */
+    update(next) {
+      setText(number, next.text);
+      stepper.update(next);
     },
   };
 }

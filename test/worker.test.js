@@ -1,6 +1,6 @@
 // The worker that makes the meshes and the files, and its client (design document, section
 // 16, "Web Worker: yes, from M1"). What the worker wraps is tested elsewhere, so
-// buildBand and ringStl called directly are the yardstick here.
+// buildBand, ringStl and testRingsStl called directly are the yardstick here.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,6 +10,7 @@ import { applyOperation } from '../core/ops.js';
 import { ringOf } from '../core/profile.js';
 import { buildBand, buildCutBand } from '../core/band.js';
 import { ringStl } from '../core/stl.js';
+import { testRingsStl } from '../core/testrings.js';
 import { createEngine } from '../worker/engine.js';
 import { createMeshClient } from '../worker/client.js';
 
@@ -36,6 +37,9 @@ function engine({ init = true } = {}) {
   };
   return { receive, answers, answered };
 }
+
+/** Two files are the same. A set of test rings is megabytes: the difference is not worth writing out. */
+const sameBytes = (found, expected) => assert.ok(found instanceof Uint8Array && Buffer.compare(found, expected) === 0, 'other bytes than expected');
 
 /** Lets every setTimeout(0) set so far run. */
 const afterTimers = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -141,6 +145,16 @@ test('a file is the bytes of ringStl, passed without copying', async () => {
   assert.equal(transfer[0], message.result.buffer);
 });
 
+test('a set of test rings is the bytes of testRingsStl, passed without copying', async () => {
+  const { receive, answered } = engine();
+  receive({ type: 'testrings', id: 6, ring: ridge, sizes: [17, 17.25] });
+  const [{ message, transfer }] = await answered(1);
+  assert.equal(message.id, 6);
+  sameBytes(message.result, testRingsStl(ridge, [17, 17.25], library));
+  assert.equal(transfer.length, 1);
+  assert.equal(transfer[0], message.result.buffer);
+});
+
 test('a file asked for between meshes is neither superseded nor supersedes', async () => {
   const { receive, answers, answered } = engine();
   receive({ type: 'mesh', id: 1, slot: 'a', ring: ringA, detail: 'drag' });
@@ -208,6 +222,13 @@ test('mesh and stl resolve with what the engine made', async () => {
   const client = createMeshClient({ library, worker: standIn() });
   assert.deepStrictEqual(await client.mesh('a', ringA, 'rest'), buildBand(ringA, 'rest', library));
   assert.deepStrictEqual(await client.stl(ringB), ringStl(ringB, library));
+});
+
+test('a set of test rings resolves with its file, for the ring and the sizes asked for', async () => {
+  const client = createMeshClient({ library, worker: standIn() });
+  const [a, b] = await Promise.all([client.testRings(ringA, [17.5]), client.testRings(ridge, [20, 20.25])]);
+  sameBytes(a, testRingsStl(ringA, [17.5], library));
+  sameBytes(b, testRingsStl(ridge, [20, 20.25], library));
 });
 
 test('a mesh asked for cut open resolves with the cut mesh', async () => {

@@ -1,25 +1,40 @@
-// The 3D file of a ring, saved from the browser (design document, sections 3.6 and 16). The
-// worker writes the bytes, so the page goes on; should the worker have failed, the same code
-// writes them here.
+// The 3D files, saved from the browser: that of a ring (design document, sections 3.6 and 16)
+// and a set of test rings (section 31). The worker writes the bytes, so the page goes on;
+// should the worker have failed, the same code writes them here.
 
 import { ringOf } from '../core/profile.js';
 import { fileNames } from '../core/sheet.js';
 import { ringStl } from '../core/stl.js';
+import { testRingsName, testRingsStl } from '../core/testrings.js';
 import { el } from './dom.js';
 
 const KEEP = 60_000; // milliseconds a browser gets to fetch the file from the page
 
-/** @param {{model: object, stl: (ring: object) => Promise<Uint8Array>}} options `stl` asks the worker */
-export function createFiles({ model, stl }) {
+/** Hands the bytes to the browser as a file with this name. */
+function saveAs(name, bytes) {
+  const address = URL.createObjectURL(new Blob([bytes], { type: 'model/stl' }));
+  el('a', { href: address, download: name }).click();
+  setTimeout(() => URL.revokeObjectURL(address), KEEP);
+}
+
+/**
+ * @param {{model: object, engine: {stl: Function, testRings: Function}}} options `engine` asks the
+ *   worker, as worker/client.js does
+ */
+export function createFiles({ model, engine }) {
+  const { library } = model;
   return {
     /** Saves the file of ring `index` of the design as it is now. */
     async save(index) {
       const design = model.design();
       const ring = ringOf(design, index);
-      const bytes = await stl(ring).catch(() => ringStl(ring, model.library));
-      const address = URL.createObjectURL(new Blob([bytes], { type: 'model/stl' }));
-      el('a', { href: address, download: fileNames(design)[index] }).click();
-      setTimeout(() => URL.revokeObjectURL(address), KEEP);
+      saveAs(fileNames(design)[index], await engine.stl(ring).catch(() => ringStl(ring, library)));
+    },
+
+    /** Saves test rings in these sizes, with the width and the inside curve of ring `index`. */
+    async saveTestRings(index, sizes) {
+      const ring = ringOf(model.design(), index);
+      saveAs(testRingsName(index, sizes), await engine.testRings(ring, sizes).catch(() => testRingsStl(ring, sizes, library)));
     },
   };
 }

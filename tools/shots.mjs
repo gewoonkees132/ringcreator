@@ -41,7 +41,7 @@ const PROP = (ring, property) => `
 const FIND = (ring, way) => `
   app.model.setFront(${ring});
   document.querySelector('.size-block .find').click();
-  ${way ? `document.querySelectorAll('.way-item')[${['known', 'screen', 'ruler', 'print'].indexOf(way)}].click();` : ''}
+  ${way ? `document.querySelectorAll('.way-item')[${['known', 'screen', 'ruler', 'print', 'testring'].indexOf(way)}].click();` : ''}
 `;
 const TYPE = (selector, ...values) => values.map((value, at) => `
   { const field = document.querySelectorAll('${selector}')[${at}]; field.value = '${value}'; field.dispatchEvent(new Event('input', { bubbles: true })); }
@@ -150,6 +150,12 @@ export const SHOTS = [
   { name: 'size-ruler-differ-nl', language: 'nl', prepare: `${GO(4)} ${FIND(0, 'ruler')} ${TYPE('.reading', '17', '18,5')}` },
   { name: 'size-print', prepare: `${GO(4)} ${FIND(0, 'print')}` },
   { name: 'size-print-nl', language: 'nl', prepare: `${GO(4)} ${FIND(0, 'print')}` },
+  // Test rings: the wide set first while the size is not measured, the fine one after that (M2, phase 1).
+  { name: 'size-testrings', prepare: `${GO(4)} ${FIND(0, 'testring')}` },
+  { name: 'size-testrings-nl', language: 'nl', prepare: `${GO(4)} ${FIND(1, 'testring')}` },
+  { name: 'size-testrings-fine', prepare: `${GO(4)} ${change(['setSize', { ring: 1, diameter: 18.14, method: 'known' }])} ${FIND(1, 'testring')}` },
+  { name: 'size-testrings-fine-nl', language: 'nl', prepare: `${NAMES} ${change(['setSize', { ring: 0, diameter: 17.25, method: 'screen' }])} ${GO(4)} ${FIND(0, 'testring')}` },
+  { name: 'size-found-testring', prepare: `${GO(4)} ${change(['setSize', { ring: 0, diameter: 17.25, method: 'testring' }])}` },
   { name: 'size-measured-nl', language: 'nl', prepare: `${GO(4)} ${change(['setSize', { ring: 0, diameter: 17.25, method: 'screen' }])}` },
   { name: 'real-pair', prepare: `${SCREEN(4.5)} app.model.toggleReal();` },
   { name: 'real-phone-nl', language: 'nl', prepare: `${SCREEN(6.18)} ${WIDE_B} ${GO(4)} app.model.toggleReal();` },
@@ -157,6 +163,7 @@ export const SHOTS = [
   { name: 'small-size-block', layouts: SMALL, prepare: `app.model.setSystem('us'); ${GO(4)}` },
   { name: 'small-size-list-nl', language: 'nl', layouts: SMALL, prepare: `${GO(4)} ${FIND(0)}` },
   { name: 'small-size-known-nl', language: 'nl', layouts: SMALL, prepare: `${GO(4)} ${FIND(0, 'known')}` },
+  { name: 'small-size-testrings-nl', language: 'nl', layouts: SMALL, prepare: `${GO(4)} ${FIND(0, 'testring')}` },
   { name: 'small-size-setup-nl', language: 'nl', layouts: SMALL, prepare: `${GO(4)} ${FIND(0, 'screen')}` },
   { name: 'small-size-ring-nl', language: 'nl', layouts: SMALL, prepare: `${GO(4)} ${SCREEN(6)} ${FIND(0, 'screen')}` },
   { name: 'small-real-nl', language: 'nl', layouts: SMALL, prepare: `${SCREEN(6)} app.model.toggleReal();` },

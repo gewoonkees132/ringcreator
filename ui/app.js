@@ -30,12 +30,13 @@ import { createWidth } from './steps/width.js';
  *   canvas: HTMLCanvasElement, library: object, words: object, store: object, persist: object,
  *   stage: object, prices: object, ui: object, returning: boolean, cutReturn: number,
  *   system: string, stamp: string, greeting: string | null, link: object | null, layout: () => {layout: 'laptop'|'phone', compact: boolean},
- *   stl: (ring: object) => Promise<Uint8Array>,
+ *   engine: {stl: Function, testRings: Function},
  * }} options `stage` is the box of ui/stagebox.js; `prices` is store/prices.js; `greeting` is a
  *   line to open with; `link` is the share link the page was opened with, as store/link.js read
- *   it; `layout` tells which layout app.css has chosen for the window; `stl` writes a 3D file
+ *   it; `layout` tells which layout app.css has chosen for the window; `engine` writes the 3D
+ *   files, as worker/client.js does
  */
-export function createApp({ canvas, library, words, store, persist, stage, prices, ui, returning, cutReturn, system, stamp, greeting, link, layout, stl }) {
+export function createApp({ canvas, library, words, store, persist, stage, prices, ui, returning, cutReturn, system, stamp, greeting, link, layout, engine }) {
   const device = () => deviceKey({
     width: screen.width, height: screen.height, ratio: window.devicePixelRatio, orientation: screen.orientation?.type,
   });
@@ -46,7 +47,8 @@ export function createApp({ canvas, library, words, store, persist, stage, price
   // Which sheet goes to paper: that of an open page of Find my size, or on Done the jeweller's.
   let pageSheet = null;
   const chooseSheet = () => setAttribute(document.body, 'data-print', pageSheet ?? (model.step() === 'done' ? 'jeweller' : null));
-  const ways = createWays({ model, onSheet: (sheet) => { pageSheet = sheet; chooseSheet(); } });
+  const files = createFiles({ model, engine });
+  const ways = createWays({ model, files, onSheet: (sheet) => { pageSheet = sheet; chooseSheet(); } });
   const byHand = createLinkField({ words });
   const share = createShare({ model, showLink: byHand.show });
   const linkDialog = createLinkDialog({ model });
@@ -64,7 +66,7 @@ export function createApp({ canvas, library, words, store, persist, stage, price
     createWidth({ model }),
     createMetal({ model }),
     each,
-    createDone({ model, share, sheet, files: createFiles({ model, stl }), openSize }),
+    createDone({ model, share, sheet, files, openSize }),
   ];
   const frame = createFrame({
     model, canvas, steps, ways, share, no3d: createNo3d({ model, share }), say: announcer.say, noticeTime: library.rules.interface.noticeTime * 1000,

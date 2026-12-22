@@ -19,7 +19,7 @@
     "perRow": 3,
     "apart": 3
   },
-  "methods": ["known", "screen", "ruler", "print", "average"],
+  "methods": ["known", "screen", "ruler", "print", "testring", "average"],
   "systems": [
     { "id": "nl", "kind": "diameter", "step": 0.25 },
     { "id": "eu", "kind": "circumference", "step": 1 },

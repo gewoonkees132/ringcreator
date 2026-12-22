@@ -317,7 +317,7 @@ test('section 5: sizes', () => {
   assert.deepEqual(sizes.diameter, { min: 14, max: 24, step: 0.01, grid: 0.25 });
   assert.deepEqual(sizes.average, [17.5, 20]);
   // The ways of "Find my size", in the order of the list.
-  assert.deepEqual(sizes.methods, ['known', 'screen', 'ruler', 'print', 'average']);
+  assert.deepEqual(sizes.methods, ['known', 'screen', 'ruler', 'print', 'testring', 'average']); // the test rings stand after the sheet (section 31)
   assert.deepEqual(sizes.systems.map((s) => s.id), ['nl', 'eu', 'us', 'uk']);
   const us = sizes.systems[2];
   assert.deepEqual([us.inch, us.zero, us.perSize, us.step], [25.4, 0.458, 0.032, 0.25]);
