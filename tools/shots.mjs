@@ -164,7 +164,7 @@ export const SHOTS = [
   { name: 'panel-own', prepare: `${FLAT_B} ${PANEL()}` },
   { name: 'panel-own-nl', language: 'nl', prepare: `${NAMES} ${FLAT_B} ${PANEL('brushed')}` },
   { name: 'panel-now-nl', language: 'nl', prepare: `${FLAT_B} ${PANEL('matte')}` },
-  { name: 'panel-back', prepare: `${PANEL('sandblasted')} document.querySelector('.details ~ .panel-foot .back, .details .back').click();` },
+  { name: 'panel-back', prepare: `${PANEL('sandblasted')} document.querySelector('.details ~ .panel-foot .back').click();` },
   { name: 'done-detail', prepare: `${change(['setSurface', { surface: MATTE }])} ${GO(5)}` },
   { name: 'done-detail-b-nl', language: 'nl', prepare: `${change(['overrideRing', { ring: 1, property: 'surface', value: MATTE }])} ${GO(5)}` },
   { name: 'small-panel-nl', language: 'nl', layouts: SMALL, prepare: PANEL('brushed', 'slanted') },

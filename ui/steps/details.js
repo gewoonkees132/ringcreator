@@ -31,9 +31,9 @@ export function createDetails({ model }) {
   const backText = el('span');
   const back = el('button.back.signed', { on: { click: close } }, icon('back'), backText);
   const next = createNext(model);
+  const settings = el('div.settings', {}, ...surface.settings);
   const body = el('div.panel-body.details');
-  const foot = el('div.panel-foot');
-  const under = el('div.setting-row');
+  const foot = el('div.panel-foot', {}, back, next.element);
   let phone = false;
   let isOpen = false; // whether the panel is on show
 
@@ -94,15 +94,9 @@ export function createDetails({ model }) {
     arrange(layout) {
       phone = layout === 'phone';
       title.classList.toggle('unseen', phone);
-      if (phone) {
-        // What can be set on a choice stands beside the way back, so that the cards never move.
-        under.replaceChildren(back, ...surface.settings);
-        body.replaceChildren(title, only.element, surface.sentence, surface.cards, under);
-        foot.replaceChildren(next.element);
-      } else {
-        body.replaceChildren(title, intro, only.element, surface.cards, surface.sentence, ...surface.settings);
-        foot.replaceChildren(back, next.element);
-      }
+      body.replaceChildren(...(phone
+        ? [title, only.element, surface.sentence, surface.cards, settings]
+        : [title, intro, only.element, surface.cards, surface.sentence, settings]));
     },
 
     update() {
