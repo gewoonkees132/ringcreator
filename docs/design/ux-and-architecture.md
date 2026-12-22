@@ -912,7 +912,7 @@ Build order:
 
 ### 23. Decisions
 
-Decisions D40–D83, D96 and D97 are the owner's answers in the interview (the question number is in brackets). D84–D95 came out of the design sections, and D98–D103 out of the check of this document; they have no question number. D104 and D105 are the owner's answers to questions of the M1 build, which numbers its questions from Q50. D106–D123 are the owner's answers in the design session of M2, on 22 December 2026 (Q59–Q82 and Q87–Q94); D124–D127 came out of its design sections, which the owner approved as a whole. D128–D140 are the owner's answers at the review of M1, also on 22 December 2026 (Q51, Q52, Q54–Q58, Q96 and Q97, the look and the amount of text). The owner approved M1 that day (D29), and no question of its build is open.
+Decisions D40–D83, D96 and D97 are the owner's answers in the interview (the question number is in brackets). D84–D95 came out of the design sections, and D98–D103 out of the check of this document; they have no question number. D104 and D105 are the owner's answers to questions of the M1 build, which numbers its questions from Q50. D106–D123 are the owner's answers in the design session of M2, on 22 December 2026 (Q59–Q82 and Q87–Q94); D124–D127 came out of its design sections, which the owner approved as a whole. D128–D140 are the owner's answers at the review of M1, also on 22 December 2026 (Q51, Q52, Q54–Q58, Q96 and Q97, the look and the amount of text). The owner approved M1 that day (D29), and no question of its build is open. D141–D143 are the owner's answers to the plan of the M2 build, on the same day (Q98–Q100).
 
 | No. | Decision | Changes or adds to |
 |---|---|---|
@@ -1017,6 +1017,9 @@ Decisions D40–D83, D96 and D97 are the owner's answers in the interview (the q
 | D138 | The app shows less text: a symbol takes the place of words wherever it says the same. | sections 3 and 13 |
 | D139 [Q96] | Texts that are useful stay. Only a word that a symbol says as well, and a line that repeats what the screen shows, go. | narrows D138 |
 | D140 [Q97] | The info button stays an extra, for more information where it is needed. It does not take the place of a sentence on the screen. | keeps D111 |
+| D141 [Q98] | A limit of section 28 that is met exactly counts as met. A Ridge therefore takes beads, a bevel and a step from 6.5 mm. | corrects the table of section 28 |
+| D142 [Q99, Q100] | A branch of M2 goes to GitHub at the end of a session, with a draft pull request. It is fine when a part of M2 goes live before the rest. | loosens section 36 |
+| D143 | The speed of M2 on the Pixel 6 is measured afterwards, not during build step 5. | D127 |
 
 ### 24. Changes to the brief
 
@@ -1155,7 +1158,7 @@ The *free outside* is the part of the outside between the edge details, or betwe
 | two details beside each other, and a detail beside the edge of the band | 0.3 mm of surface between them |
 | hammered, sparkle | a band of 1.5 mm thick or more |
 
-Fine surfaces fit every band. The *side* is the straight part of the band's side before rounding: the thickness less the two curves.
+Fine surfaces fit every band. The *side* is the straight part of the band's side before rounding: the thickness less the two curves. A limit that is met exactly counts as met (D141).
 
 **Smaller before nothing.** The core places the edges first, then the middle, then the surface. A detail for which there is no room at the chosen size is built at the largest size that fits; one that does not fit at its smallest size is left off. A groove off the middle first moves towards the middle, as far as it must, and only then gets narrower. The design keeps what was asked for, and it shows again when there is room. The slider shows what is built, as in 3.2: the thumb stops there, the track beyond it is greyed out, and one line says why ("This band has room for 0.35 mm.").
 
@@ -1165,7 +1168,7 @@ Fine surfaces fit every band. The *side* is the straight part of the band's side
 |---|---|---|---|---|---|
 | Rounded all round, Rounded outside, Flat with a soft inside, Flat | 3.0 mm | 2.5 mm | 2.5 mm | 4.0 mm | always |
 | High dome | – | – | 2.5 mm | 4.0 mm | always |
-| Ridge | 7.0 mm | 7.0 mm | – | – | always |
+| Ridge | 6.5 mm | 6.5 mm | – | – | always |
 
 **What the couple sees.**
 
@@ -1353,7 +1356,7 @@ All three have the header and the writer of section 16, and pass the same tests 
 | App code | 200 KB (D105) | 215 KB |
 | Data and styles | 30 KB | 35 KB |
 
-The rest of section 12 holds as it is, with one addition: the 60 frames a second while dragging hold with beads on both rings, and with sparkle on both. That is not tested yet. It is measured on the Pixel 6 as soon as beads are built (step 5), not at the end. If it is too slow, the spacing while dragging grows first; if that is not enough, the owner decides.
+The rest of section 12 holds as it is, with one addition: the 60 frames a second while dragging hold with beads on both rings, and with sparkle on both. That is not tested yet. It is measured on the Pixel 6 afterwards (D143). If it is too slow, the spacing while dragging grows first; if that is not enough, the owner decides.
 
 **Tests,** added to the table of section 20:
 
@@ -1482,12 +1485,12 @@ As section 13: English and Dutch, figures are examples, and what is not listed h
 | 2 | version 2 of the document with its upgrade step, the operations, what fits, and the 0.25 mm of side | has test rings; High dome is a hair fuller |
 | 3 | the seven surfaces: two materials per ring, the grain, the pictures tuned | shows matte on the outside only; the other surfaces cannot be chosen yet |
 | 4 | the row on Metal, the panel, the info button, Each ring, the views | offers Surface with the five that have no shape |
-| 5 | edges and middle: outline, beads, drawings, notes; first measurement on the Pixel 6 | offers Edges and Middle |
+| 5 | edges and middle: outline, beads, drawings, notes | offers Edges and Middle |
 | 6 | hammered and sparkle | offers all seven surfaces |
 | 7 | the second page of the sheet and the three files | is complete but for Start |
 | 8 | the eight starting designs, their pictures, speed, screenshots, the review | is ready for the review |
 
-M1 is a finished app, so nothing half-built goes live. A step is built on a branch and merged into `main` when it is whole, with the tests green and the `verify` skill run. Two things follow from that:
+M1 is a finished app, so nothing half-built goes live. A step is built on a branch and merged into `main` when it is whole, with the tests green and the `verify` skill run. It is fine when a part goes live before the rest (D142). Two things follow from the order:
 
 - After step 4 the sheet has no second page yet, so until step 7 the row Finish names the surface.
 - After step 5 the sheet and the files would not carry the edges and grooves a couple chose. Steps 5, 6 and 7 therefore go live together.
