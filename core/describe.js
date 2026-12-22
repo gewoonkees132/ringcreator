@@ -124,9 +124,13 @@ const LETTERS = ['a', 'b'];
  * @param {'label'|'inline'|'start'} form 'label' for a label ("Ring A", "Sam"); 'inline' in a
  *   sentence ("ring A", "Sam's ring", "the ring" for one ring without a name); 'start' the
  *   inline form at the start of a sentence ("Ring B", "De ring van Sam", "The ring")
+ * @throws {RangeError} for a ring that the design does not have
  */
 export function ringName(design, index, words, form) {
-  const { name } = design.rings[index];
+  const ring = design.rings[index];
+  // A step of a saved history can name anything, and a list answers to "length" and "map" too.
+  if (!design.rings.includes(ring)) throw new RangeError(`There is no ring ${JSON.stringify(index)} in this design`);
+  const { name } = ring;
   const letter = LETTERS[index];
   if (form === 'label') return name ? say(words, 'ring.named', { name }) : word(words, `ring.${letter}`);
   if (form !== 'inline' && form !== 'start') throw new RangeError(`Unknown form: ${form}`);

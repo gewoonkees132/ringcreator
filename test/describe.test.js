@@ -123,6 +123,21 @@ test('a ring with a name: "Sam" on a label, "Sam\'s ring" in a sentence (section
   assert.equal(ringName(sam, 1, nl, 'label'), 'Ring B');
 });
 
+test('a ring that the design does not have has no name, whatever a list answers to it', () => {
+  // The steps of a saved history can ask for anything, and a list has a length, a prototype and
+  // a function under the name of everything it can do, each of which has a name of its own.
+  for (const design of [classic, single, named(classic, 1, 'Robin')]) {
+    for (const ring of ['length', '__proto__', 'constructor', 'map', 2, -1, 0.5, '', null, undefined]) {
+      for (const form of ['label', 'inline', 'start']) {
+        assert.throws(() => ringName(design, ring, en, form), { name: 'RangeError', message: /^There is no ring / }, String(ring));
+      }
+    }
+  }
+  assert.throws(() => ringName(single, 1, en, 'inline'), { name: 'RangeError', message: 'There is no ring 1 in this design' });
+  // So there is no line about such a ring either.
+  for (const line of [undoLine, redoLine]) assert.throws(() => line({ property: 'width', ring: 'constructor' }, classic, library, en), RangeError);
+});
+
 test('one ring without a name is "the ring" in a sentence', () => {
   assert.equal(ringName(single, 0, en, 'inline'), 'the ring');
   assert.equal(ringName(single, 0, nl, 'inline'), 'de ring');

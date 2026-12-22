@@ -25,7 +25,10 @@ const ENVELOPE_VERSION = 1;
 const KNOWN_OPERATIONS = [...OPERATIONS.map((entry) => entry.name), 'open'];
 const IMAGE_START = ['data:image/webp;base64,', 'data:image/png;base64,'];
 
-/** Words for the undo and redo lines that say nothing: enough to see whether a line can be made. */
+/**
+ * Words for the undo and redo lines that say nothing: enough to see whether a line can be made.
+ * They answer to every key, so it is the lines that refuse a ring or a property that is not there.
+ */
 const NO_WORDS = new Proxy({}, { get: () => 'x' });
 
 const isObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);

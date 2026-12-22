@@ -25,6 +25,8 @@ const single = firstDesign(library, 1);
 // The Classic pair in normal form, as section 32 writes it.
 const CLASSIC = '{"schema":"ringcreator.design","version":2,"base":{"profile":{"type":"court","dome":0.36,"inside":0.22,"edge":0.6},"width":4,"thickness":1.7,"thicknessFollows":true,"metal":"gold-yellow-14k","edges":{"type":"none"},"middle":{"type":"none"},"surface":{"type":"polished"}},"rings":[{"size":{"diameter":17.5,"method":"average"}},{"size":{"diameter":20,"method":"average"}}]}';
 const run = (design, name, args) => applyOperation(design, name, args, library).design;
+/** The library as the owner may tune it: another number of steps is kept. */
+const keeping = (undoSteps) => ({ ...library, rules: { ...library.rules, store: { ...library.rules.store, undoSteps } } });
 
 function deepFreeze(value) {
   if (value && typeof value === 'object') {
@@ -76,6 +78,31 @@ test('history: at most the limit of steps, the oldest dropped', () => {
   assert.equal(h.texts.length, h.steps.length + 1);
   const long = { texts: ['a', 'b', 'c', 'd'], steps: [{ operation: 'p', args: {} }, { operation: 'q', args: {} }, { operation: 'r', args: {} }], at: 3 };
   assert.deepEqual(trimHistory(long, 2), { texts: ['b', 'c', 'd'], steps: [{ operation: 'q', args: {} }, { operation: 'r', args: {} }], at: 2 });
+});
+
+test('history: one that is too long never loses the present text: the oldest steps go first, then the last ones that were undone', () => {
+  // Six steps, from a to g, and room for three. At most the steps before the present text come
+  // off the front, and what is still too many comes off the end.
+  const texts = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
+  const steps = ['ab', 'bc', 'cd', 'de', 'ef', 'fg'].map((operation) => ({ operation, args: {} }));
+  const left = ({ texts: kept, steps: between, at }) => [kept.join(''), between.map(({ operation }) => operation).join(' '), at];
+  const expected = [
+    ['abcd', 'ab bc cd', 0],
+    ['bcde', 'bc cd de', 0],
+    ['cdef', 'cd de ef', 0],
+    ['defg', 'de ef fg', 0],
+    ['defg', 'de ef fg', 1],
+    ['defg', 'de ef fg', 2],
+    ['defg', 'de ef fg', 3],
+  ];
+  texts.forEach((present, at) => {
+    const history = deepFreeze({ texts, steps, at });
+    assert.deepEqual(left(trimHistory(history, 3)), expected[at], `at ${present}`);
+    assert.equal(presentText(trimHistory(history, 3)), present);
+    // Room for none leaves the design without a step, and room for all six leaves everything.
+    assert.deepEqual(trimHistory(history, 0), { texts: [present], steps: [], at: 0 });
+    assert.equal(trimHistory(history, 6), history);
+  });
 });
 
 test('history: replacing the present text writes no step and keeps the redo steps', () => {
@@ -507,6 +534,40 @@ test('a store made from a saved history walks it', () => {
   assert.equal(undoLine(back.change, back.design, library, en), 'Undone: width back to 4.0 mm');
   const forward = again.redo();
   assert.equal(redoLine(forward.change, forward.design, library, en), 'Redone: width 5.0 mm');
+});
+
+test('a saved history with more steps than are kept opens at the design it was left at, and goes on from there', () => {
+  // Section 8: "A returning visitor lands in their design", with the last steps. The owner may
+  // lower their number in library/rules.json, and the design can stand anywhere in the history.
+  const widths = [4, 4.5, 5, 5.5, 6, 6.5, 7];
+  const made = newStore().store;
+  for (const width of widths.slice(1)) made.commit('setWidth', { width });
+  const { texts, steps } = made.state();
+  assert.equal(steps.length, 6);
+  for (let at = 0; at <= 6; at += 1) {
+    const open = () => createStore({ library: keeping(3), saved: { texts, steps, at } });
+    const first = Math.min(at, 3); // of the three too many, no more than there are before the design
+    const store = open();
+    assert.equal(writeDesign(store.design()), texts[at], `at ${at}`);
+    assert.deepEqual(store.state(), { texts: texts.slice(first, first + 4), steps: steps.slice(first, first + 3), at: at - first });
+    // Back to the first step that is left, and forward to the last.
+    const walked = (walk) => { const seen = []; for (let step = walk(); step; step = walk()) seen.push(step.design.base.width); return seen; };
+    assert.deepEqual(walked(store.undo), widths.slice(first, at).reverse());
+    assert.deepEqual(walked(store.redo), widths.slice(first + 1, first + 4));
+
+    // Something new, and an undo afterwards.
+    const later = open();
+    later.commit('setMetal', { metal: 'platinum-950' });
+    const { texts: kept, steps: between, at: present } = later.state();
+    assert.equal(kept.length, between.length + 1);
+    assert.equal(present, between.length);
+    assert.ok(between.length <= 3);
+    assert.equal(kept[present], texts[at].replace('gold-yellow-14k', 'platinum-950'));
+    const { change, design } = later.undo();
+    assert.equal(undoLine(change, design, library, en), 'Undone: metal back to yellow gold, 14 karat');
+    assert.equal(writeDesign(later.design()), texts[at]);
+    assert.equal(later.redo().design.base.metal, 'platinum-950');
+  }
 });
 
 // ── Where the visitor was ───────────────────────────────────────────────────

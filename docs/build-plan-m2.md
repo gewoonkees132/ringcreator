@@ -169,7 +169,7 @@ Rewritten at the end of every phase. The next phase starts here.
 - **Next: phase 2b,** on the same branch.
 - The next free decision is D144, the next question Q101. No question about the design is open.
 - **Open point for the owner: are Cloudflare's preview builds off?** Until the owner has said so, no branch is pushed and no pull request opened ("Before the first push of a branch" in `docs/orchestrator-m2.md`). The commits of this branch exist only on this machine. The build goes on; going live after 2b waits for the answer.
-- State: `npm test` gives 771 tests, 771 pass, 0 fail, in 7 s. 99.6 % of the lines of `core/` are covered. All 301 pictures of `tools/shots.mjs` are taken with no page problem, and show what they showed before 2a, but for the text of a link, which is longer now. Download: code 196 of 215 KB, data and styles 31 of 35 KB (Brotli).
+- State: `npm test` gives 777 tests, 777 pass, 0 fail, in 7 s. 99.6 % of the lines of `core/` are covered. All 301 pictures of `tools/shots.mjs` are taken with no page problem, and show what they showed before 2a, but for the text of a link, which is longer now. Download: code 196 of 215 KB, data and styles 31 of 35 KB (Brotli).
 - The address of the live app stays out of this public repository. The orchestrator has it.
 
 **Version 2 of the document** (section 32), how it is put together:
@@ -219,11 +219,14 @@ Rewritten at the end of every phase. The next phase starts here.
 - `createWays({ model, files, onSheet })`. In it `keep(diameter, method)` stores a size, and `use` closes the dialog as well.
 - `buildBand(ring, detail, library, around)` takes the number of steps round. Left out, it is that of the level of detail.
 - `sizeInFile(diameter)` in `core/sizes.js` writes a size for a file: "17.0", "17.25". `whileBusy(button, job)` in `ui/dom.js` is for a button that is at work. `createSizeChoice({ onStep })` in `ui/size/fields.js` is − and + over a few sizes. `piecesOf(positions, indices)` in `test/helpers/solid.js` takes a file apart into its solids.
-- `readHistory` had two faults in M1, repaired in 2a. It kept a step about the name of a ring that is not there, and a step to a design that cannot be read. Pressing Undo or Redo there threw an error. Now the history ends at such a step. Only a damaged history has one.
+- A saved history had four faults in M1, repaired in 2a.
+  - `readHistory` kept three kinds of steps on which Undo or Redo threw an error, or named a ring that does not exist: one about a name without its ring, one to a design that cannot be read, and one about a ring such as `"length"`, because a list answers to more than its numbers. Now the history ends at such a step. Only a damaged or edited history has one.
+  - `trimHistory` in `store/history.js` could drop the present design. With a lower `undoSteps` in `library/rules.json`, a visitor who had undone many steps would have lost it. Now the oldest steps go first, but never the present design, and then the last ones that were undone.
 
 **Watch out:**
 
-- After any change to the cleaner, the upgrade step or `readHistory`, run `node .scratch/2a/differential.mjs`. It gives the same random documents, histories and links to version 1 (unpacked in `.scratch/2a/old/`) and to the app of today, and prints a line DIFFERENT for whatever is not the same.
+- After any change to the cleaner, the upgrade step or `readHistory`, run `node .scratch/2a/differential.mjs`. It gives the same random documents, histories and links to version 1 (unpacked in `.scratch/2a/old/`) and to the app of today, and prints a line DIFFERENT for whatever is not the same. `.scratch/2a/check-history.mjs` walks an edited history, and one that is too long, in the real app.
+- `readHistory` asks for the undo and redo line of a step with words that answer to every key. So a line that looks up its words by an argument of the step has to refuse by itself what is not there, as `ringName` does. `test/persist.test.js` tries every argument with the real words.
 - Two runs of the same code do not give the same pictures to the pixel: now and then up to 1,600 pixels are off by up to 10 %. Take the picture of the old commit once more before you blame a change.
 - `boot.js` starts a worker of its own to see whether the browser knows modules. A stand-in for `Worker` in a check has to read the option `type`, or the page says that the browser is too old.
 - Do not compare whole files with `assert.deepEqual`. When it fails, it writes out the difference and takes minutes. `Buffer.compare` does not.
@@ -276,11 +279,11 @@ Section 35 gives every other string; these it does not give.
 
 | What | Budget | Measured | How |
 |---|---|---|---|
-| App code, download | at most 215 KB (D127) | 195.6 KB with Brotli (M1 185.3, phase 1 191.1) | 22 December 2026 (phase 2a) |
+| App code, download | at most 215 KB (D127) | 195.9 KB with Brotli (M1 185.3, phase 1 191.1) | 22 December 2026 (phase 2a) |
 | Data and styles, download | at most 35 KB (D127) | 31.1 KB with Brotli (M1 29.0, phase 1 29.7) | the same |
 | Reading the fullest saved history of version 1, 50 steps, at the start of a visit | no budget | 6 ms (version 1 itself 4 ms) | the first time in Node on this machine, both while other work was going on, 22 December 2026 (phase 2a) |
 | A set of test rings, from the press to the file | no budget | fine 0.02 s, wide 0.03 to 0.05 s; with the page held four times slower 0.03 and 0.07 s. No task of the page over 50 ms | headless Chrome on this machine, phone layout, 22 December 2026 (phase 1) |
 
-Left for phases 2b to 8b: 19.4 KB of code, and 3.9 KB of data and styles. Phases 1 and 2a together took 10.3 and 2.1 KB.
+Left for phases 2b to 8b: 19.1 KB of code, and 3.9 KB of data and styles. Phases 1 and 2a together took 10.6 and 2.1 KB.
 
 To measure on the Pixel 6 afterwards (D143): dragging with beads on both rings, and with sparkle on both, at 60 frames a second or more.

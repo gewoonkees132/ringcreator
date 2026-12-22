@@ -81,6 +81,7 @@ function makePersist(storage, options = {}) {
 const envelope = (texts, steps, at, version = 1) => JSON.stringify({ version, texts, steps, at });
 const width = (w) => text(run(classic, 'setWidth', { width: w }));
 const step = (operation, args) => ({ operation, args });
+const load = (texts, steps, at) => makePersist(fakeStorage({ data: { [DESIGN_KEY]: envelope(texts, steps, at) } })).persist.loadDesign();
 
 // ── The names ───────────────────────────────────────────────────────────────
 
@@ -274,6 +275,89 @@ test('the real undo lines never throw for a history that persist let through', (
   assert.equal(undoLine(back.change, back.design, library, en), 'Undone: width back to 4.5 mm');
 });
 
+test('a step about a ring that is not there ends the history on its side, whatever a list answers to that name', () => {
+  // The rings are a list, and a list has more than its rings: a length, a prototype, and
+  // something under the name of everything it can do. Undo said "width of Array's ring".
+  const [a, b, c, d] = [width(4.5), width(5), width(5.5), width(6)];
+  const [first, last] = [step('setWidth', { width: 5 }), step('setWidth', { width: 6 })];
+  for (const ring of ['__proto__', 'length', 'constructor', 'map', 'toString', 'at', 2, -1, 0.5, true, '', 'b', [], {}]) {
+    for (const bad of [
+      step('overrideRing', { ring, property: 'width', value: 5 }), step('overrideRing', { ring, property: 'profile', value: {} }), step('linkRing', { ring, property: 'width' }),
+      step('setName', { ring, name: 'Sam' }), step('setSize', { ring, diameter: 18, method: 'known' }),
+    ]) {
+      const steps = [first, bad, last];
+      assert.deepEqual(load([a, b, c, d], steps, 3).saved, { texts: [c, d], steps: [last], at: 1 }, JSON.stringify(bad));
+      assert.deepEqual(load([a, b, c, d], steps, 1).saved, { texts: [a, b], steps: [first], at: 1 }, JSON.stringify(bad));
+    }
+  }
+});
+
+test('whatever the arguments of a step say, Undo and Redo have a line for each step that is kept, about a ring that is there', () => {
+  // The reader asks with empty words whether there is a line, so no argument may lead to words
+  // that do not exist. Tried with every name JavaScript has on a list, an object, a function, a
+  // text and a number, and with everything a step can be about.
+  const names = [Array, Object, Function, String, Number].flatMap((type) => [type, type.prototype]).flatMap(Object.getOwnPropertyNames);
+  const about = [...PLACES, 'details', 'finish', 'width', 'thickness', 'profile', 'shape', 'metal', 'tuning', 'size', 'name', 'count', 'design', 'ring', 'own'];
+  const values = [...new Set([...names, ...about, null, true, 0, 1, 2, -1, 0.5, '', '0', '1']), [], [0], [1], ['1'], {}, { toString: 1 }];
+  const nl = JSON.parse(readFileSync(new URL('../i18n/nl.json', import.meta.url), 'utf8'));
+  const named = run(run(classic, 'setName', { ring: 0, name: 'Sam' }), 'setName', { ring: 1, name: 'Robin' });
+  const texts = [text(named), text(run(named, 'setWidth', { width: 5 }))];
+  const kept = { ring: 0, property: 0, value: 0 };
+  for (const operation of ['overrideRing', 'linkRing', 'setSize', 'setName']) {
+    for (const key of Object.keys(kept)) {
+      for (const value of values) {
+        const bad = step(operation, { ring: 1, property: 'width', value: 5, [key]: value });
+        const { saved } = load(texts, [bad], 1);
+        if (saved.steps.length === 0) continue;
+        kept[key] += 1;
+        for (const words of [en, nl]) {
+          const store = createStore({ library, saved });
+          const [back, forth] = [store.undo(), store.redo()];
+          const lines = [undoLine(back.change, back.design, library, words), redoLine(forth.change, forth.design, library, words)];
+          for (const line of lines) {
+            const ring = /(\S+)'s ring|de ring van (\S+)/.exec(line);
+            if (ring) assert.ok(['Sam', 'Robin'].includes(ring[1] ?? ring[2]), `${line} for ${JSON.stringify(bad)}`);
+          }
+        }
+      }
+    }
+  }
+  assert.ok(Object.values(kept).every((times) => times > 10), JSON.stringify(kept));
+});
+
+test('a library that keeps fewer steps costs a visitor no design, at this visit or a later one', () => {
+  // The owner lowers `undoSteps` in library/rules.json between two visits. Section 8: "A
+  // returning visitor lands in their design", wherever that stands in the history.
+  const lower = { ...library, rules: { ...library.rules, store: { ...library.rules.store, undoSteps: 3 } } };
+  for (let undone = 0; undone <= 6; undone += 1) {
+    const storage = fakeStorage();
+    const visit = (rules, use) => {
+      const { persist, calls } = makePersist(storage, { library: rules });
+      const loaded = persist.loadDesign();
+      assert.notEqual(loaded.status, 'unread', `${undone} undone`);
+      const store = createStore({ library: rules, saved: loaded.saved });
+      const found = text(store.design());
+      use(store);
+      persist.saveDesign(store.state());
+      persist.flush();
+      assert.equal(calls.failure, 0);
+      return found;
+    };
+    visit(library, (store) => {
+      for (const w of [4.5, 5, 5.5, 6, 6.5, 7]) store.commit('setWidth', { width: w });
+      for (let n = 0; n < undone; n += 1) store.undo();
+    });
+    const left = width(7 - undone / 2);
+    const nothing = () => {};
+    // Saved as it was opened; then after an undo and a redo; then after something new and an undo.
+    assert.equal(visit(lower, nothing), left);
+    assert.equal(visit(lower, (store) => { if (store.undo()) store.redo(); else if (store.redo()) store.undo(); }), left);
+    assert.equal(visit(lower, (store) => { store.commit('setMetal', { metal: 'platinum-950' }); store.undo(); }), left);
+    assert.equal(visit(lower, nothing), left);
+    assert.equal(storage.map.has(UNREAD_KEY), false);
+  }
+});
+
 test('whatever is committed, by itself or in a list, the history comes back whole after a reload', () => {
   const random = randomSource(3260);
   const draw = {
@@ -325,7 +409,6 @@ const old = (finish, own) => `{"schema":"ringcreator.design","version":1,"base":
 const MATTE = { type: 'matte', where: 'between' };
 const matte = text(run(classic, 'setSurface', { surface: MATTE }));
 const onlyB = text(run(classic, 'overrideRing', { ring: 1, property: 'surface', value: MATTE }));
-const load = (texts, steps, at) => makePersist(fakeStorage({ data: { [DESIGN_KEY]: envelope(texts, steps, at) } })).persist.loadDesign();
 
 test('a history of version 1 opens whole: its designs in version 2, and its steps about the finish as steps about the surface', () => {
   // "Without that, a saved history would be cut off at such a step" (section 32).
