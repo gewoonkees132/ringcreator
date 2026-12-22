@@ -14,6 +14,7 @@ const apply = (design, name, args) => applyOperation(design, name, args, library
 const own = (design, property, value) => apply(design, 'overrideRing', { ring: 1, property, value });
 const classic = firstDesign(library);
 const court = standardProfile(library, 'court');
+const MATTE = { type: 'matte', where: 'between' };
 
 /** What a control does to a design. `ring` is null for both rings. */
 const use = (design, ring, what, value) => {
@@ -30,7 +31,10 @@ test('on a shared step a control calls the base setter', () => {
   assert.deepEqual(step('thickness', 2), { operation: 'setThickness', args: { thickness: 2 } });
   assert.deepEqual(step('suggestion'), { operation: 'followThickness', args: {} });
   assert.deepEqual(step('metal', 'silver-925'), { operation: 'setMetal', args: { metal: 'silver-925' } });
-  assert.deepEqual(step('finish', 'matte'), { operation: 'setFinish', args: { finish: 'matte' } });
+  // Section 32: "take one whole value and set the base".
+  assert.deepEqual(step('edges', { type: 'bevel', width: 0.8 }), { operation: 'setEdges', args: { edges: { type: 'bevel', width: 0.8 } } });
+  assert.deepEqual(step('middle', { type: 'none' }), { operation: 'setMiddle', args: { middle: { type: 'none' } } });
+  assert.deepEqual(step('surface', MATTE), { operation: 'setSurface', args: { surface: MATTE } });
 });
 
 test('a control that changes one ring calls overrideRing, always with the whole value', () => {
@@ -43,7 +47,9 @@ test('a control that changes one ring calls overrideRing, always with the whole 
   assert.deepEqual(step('width', 5), whole('width', 5));
   assert.deepEqual(step('thickness', 2), whole('thickness', 2));
   assert.deepEqual(step('metal', 'silver-925'), whole('metal', 'silver-925'));
-  assert.deepEqual(step('finish', 'matte'), whole('finish', 'matte'));
+  assert.deepEqual(step('edges', { type: 'bevel', width: 0.8 }), whole('edges', { type: 'bevel', width: 0.8 }));
+  assert.deepEqual(step('middle', { type: 'none' }), whole('middle', { type: 'none' }));
+  assert.deepEqual(step('surface', MATTE), whole('surface', MATTE));
 });
 
 test('a card of the shape the ring already has does nothing, its fine-tuning included', () => {
@@ -83,9 +89,11 @@ test('stepping past ring B\'s value never drags ring B along', () => {
 });
 
 test('what a shared step opens on: the controls whose value ring B has of its own', () => {
-  let design = own(own(own(classic, 'width', 5), 'finish', 'matte'), 'profile', standardProfile(library, 'flat'));
+  let design = own(own(own(classic, 'width', 5), 'surface', MATTE), 'profile', standardProfile(library, 'flat'));
   assert.deepEqual(ownOnStep('width', design), ['width']);
-  assert.deepEqual(ownOnStep('metal', design), ['finish']);
+  assert.deepEqual(ownOnStep('metal', design), ['surface']);
+  // "D102 holds for each place by itself" (section 29): one place says nothing of the others.
+  assert.deepEqual(ownOnStep('metal', own(design, 'edges', { type: 'beads', size: 0.5 })), ['edges', 'surface']);
   assert.deepEqual(ownOnStep('shape', design), ['profile']);
   for (const step of ['start', 'each', 'done']) assert.deepEqual(ownOnStep(step, design), []);
   design = apply(design, 'setRingCount', { count: 1 });

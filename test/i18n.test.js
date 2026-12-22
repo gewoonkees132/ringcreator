@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { loadLibrary } from './helpers/library.js';
-import { PROFILE_PARTS } from '../core/library.js';
+import { PLACES, PROFILE_PARTS, findDetail } from '../core/library.js';
 
 const read = (file) => readFileSync(new URL(`../i18n/${file}`, import.meta.url), 'utf8');
 const en = JSON.parse(read('en.json'));
@@ -82,7 +82,10 @@ test('every id of the library has its words', () => {
     for (const symbol of Object.keys(metal.shares)) keys.push(`counted.${symbol}.name`, `counted.${symbol}.inline`);
   }
   for (const family of families) keys.push(`metal.${family}.name`, `metal.${family}.inline`, `metal.${family}.short`, `metal.${family}.sentence`);
-  for (const finish of library.finishes) keys.push(`finish.${finish.id}.name`, `finish.${finish.id}.inline`);
+  for (const place of PLACES) {
+    keys.push(`property.${place}`);
+    for (const { id } of library.details[place]) keys.push(`${place}.${id}.name`, `${place}.${id}.inline`);
+  }
   for (const system of library.sizes.systems) keys.push(`system.${system.id}.short`, `system.${system.id}.name`);
   for (const id of library.sizes.methods) keys.push(`method.${id}.found`, `method.${id}.sheet`, `way.${id}.title`, `way.${id}.line`);
 
@@ -105,6 +108,7 @@ test('every id the words name is an id of the library', () => {
     if ((match = /^design\.([a-z]+)\./.exec(key))) assert.ok(designs.has(match[1]), key);
     if ((match = /^metal\.([a-z0-9-]+)\.sheet$/.exec(key))) assert.ok(metals.has(match[1]), key);
     if ((match = /^metal\.([a-z-]+)\.(?:name|inline|short|sentence)$/.exec(key))) assert.ok(families.has(match[1]), key);
+    if ((match = /^(edges|middle|surface)\.([a-z-]+)\.(?:name|inline)$/.exec(key))) assert.ok(findDetail(library, match[1], match[2]), key);
   }
 });
 
@@ -155,6 +159,25 @@ test('copied from section 13', () => {
   same('ring.named.inline', "{name}'s ring", 'de ring van {name}');
   same('frame.value.one', '≈ {price} metal value, without the goldsmith\'s work',
     '≈ {price} metaalwaarde, zonder het werk van de goudsmid');
+});
+
+test('copied from section 35: the names of the choices for the edges, the middle and the surface', () => {
+  const names = {
+    edges: { none: ['None', 'Geen'], beads: ['Beads', 'Bolletjes'], bevel: ['Bevel', 'Schuine rand'], step: ['Step', 'Verlaagde rand'] },
+    middle: { none: ['Nothing', 'Niets'], groove: ['Groove', 'Groef'], grooves: ['Two grooves', 'Twee groeven'], beads: ['Bead line', 'Rij bolletjes'] },
+    surface: {
+      polished: ['Polished', 'Gepolijst'], matte: ['Matte', 'Mat'], brushed: ['Brushed', 'Geborsteld'], 'ice-matte': ['Ice matte', 'IJsmat'],
+      sandblasted: ['Sandblasted', 'Gezandstraald'], hammered: ['Hammered', 'Hamerslag'], sparkle: ['Sparkle', 'Fonkeling'],
+    },
+  };
+  for (const place of PLACES) {
+    assert.deepEqual(Object.keys(names[place]), library.details[place].map(({ id }) => id));
+    for (const [id, [english, dutch]] of Object.entries(names[place])) {
+      assert.deepEqual([en[`${place}.${id}.name`], nl[`${place}.${id}.name`]], [english, dutch], `${place}.${id}`);
+      // In a sentence the same words without a capital.
+      assert.deepEqual([en[`${place}.${id}.inline`], nl[`${place}.${id}.inline`]], [english.toLowerCase(), dutch.toLowerCase()], `${place}.${id}`);
+    }
+  }
 });
 
 test('copied from section 35: test rings', () => {

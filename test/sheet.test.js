@@ -110,6 +110,7 @@ test('the rows of a ring, in the order of section 3.6', () => {
   assert.equal(metal.value, 'Yellow gold, 14 karat (585)');
   assert.equal(finish.value, 'Polished');
   assert.equal(details.value, 'None');
+  assert.equal(rowsOf(apply(classic, ['setSurface', { surface: { type: 'matte', where: 'between' } }]), 0, nl).finish.value, 'Mat');
   assert.equal(weight.value, '≈ 4.5 g');
   assert.equal(value.value, '≈ €350');
 });
@@ -131,8 +132,10 @@ test('a dot marks what differs from ring A, in ring B\'s column only, and never 
   assert.deepEqual(dots(classic, 1), []);
   assert.deepEqual(dots(pair, 1), ['width']);
   assert.deepEqual(dots(pair, 0), []);
-  const all = apply(pair, own('thickness', 2), own('profile', standardProfile(library, 'flat')), own('metal', 'platinum-950'), own('finish', 'matte'));
+  const all = apply(pair, own('thickness', 2), own('profile', standardProfile(library, 'flat')), own('metal', 'platinum-950'), own('surface', { type: 'matte', where: 'between' }));
   assert.deepEqual(dots(all, 1), ['width', 'thickness', 'shape', 'metal', 'finish']);
+  // The row Finish names the surface, so edges of ring B's own put no dot there.
+  assert.deepEqual(dots(apply(classic, own('edges', { type: 'bevel', width: 0.8 })), 1), []);
 });
 
 // ── The notes for the jeweller ──────────────────────────────────────────────

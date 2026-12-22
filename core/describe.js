@@ -7,8 +7,8 @@
 // are worked in whole numbers and rounded once, a half up.
 
 import { ringDesign } from './design.js';
-import { ownProperties, fineTuningOnly } from './diff.js';
-import { findDesign, findMetal } from './library.js';
+import { fineTuningOnly, isOwn, ownProperties } from './diff.js';
+import { PLACES, PLAIN, findDesign, findMetal } from './library.js';
 import { startingDesignOf } from './ops.js';
 import { countedMetals } from './price.js';
 import { widthClass, thicknessClass } from './suggest.js';
@@ -159,14 +159,28 @@ export function metalName(metalId, library, words, capitalFirst = false) {
 /** The family alone, without karat: "yellow gold". */
 const familyName = (metalId, library, words) => word(words, `metal.${metalOf(metalId, library).family}.inline`);
 const shapeName = (profile, words) => word(words, `shape.${profile.type}.name`);
-const finishName = (finish, words) => word(words, `finish.${finish}.inline`);
+/** The choice for one of the three places: "bevel", "matte". */
+const detailName = (ring, place, words, capitalFirst = false) => word(words, `${place}.${ring[place].type}.${capitalFirst ? 'name' : 'inline'}`);
+
+/**
+ * What a ring has in the three places, in the order edges, middle, surface: "bevel, matte"
+ * (section 26). Polished is named only when nothing else is chosen.
+ * @param {{edges: object, middle: object, surface: object}} ring what ringDesign gives
+ * @param {boolean} [capitalFirst] "Bevel, matte"
+ */
+export function detailsName(ring, words, capitalFirst = false) {
+  const chosen = PLACES.filter((place) => ring[place].type !== PLAIN[place]);
+  if (chosen.length === 0) chosen.push('surface');
+  return commas(chosen.map((place, index) => detailName(ring, place, words, capitalFirst && index === 0)), words);
+}
 
 /** The words of one property of one ring, as the open row and the undo line name it. */
 function valueText(property, ring, library, words) {
   if (property === 'width' || property === 'thickness') return mm(formatMm(ring[property], words), words);
   if (property === 'profile') return shapeName(ring.profile, words);
   if (property === 'metal') return metalName(ring.metal, library, words);
-  if (property === 'finish') return finishName(ring.finish, words);
+  if (property === 'details') return detailsName(ring, words);
+  if (PLACES.includes(property)) return detailName(ring, property, words);
   throw new RangeError(`Unknown property: ${property}`);
 }
 
@@ -176,7 +190,7 @@ const propertyWord = (property, words) => word(words, `property.${PROPERTY_WORD[
 // ── The rail (section 2) ────────────────────────────────────────────────────
 
 /** What ring B has of its own, by step of the rail. */
-const RAIL_OWN = { shape: ['profile'], width: ['width', 'thickness'], metal: ['metal', 'finish'] };
+const RAIL_OWN = { shape: ['profile'], width: ['width', 'thickness'], metal: ['metal', 'details'] };
 
 /**
  * The words under each step on the rail.
@@ -255,7 +269,7 @@ function ownItems(design, library, words, short) {
       return short ? name.toLowerCase() : name;
     }
     if (property === 'metal') return short ? familyName(b.metal, library, words) : metalName(b.metal, library, words);
-    return finishName(b.finish, words);
+    return detailsName(b, words);
   });
 }
 
@@ -291,7 +305,7 @@ export function doneLines(design, library, words) {
 
 /**
  * The value of ring `index`, as the open row of the other ring shows it: "Ring A: 4.0 mm wide".
- * @param {'width'|'thickness'|'profile'|'metal'|'finish'} property
+ * @param {'width'|'thickness'|'profile'|'metal'|'details'} property
  */
 export function otherRingLine(design, index, property, library, words) {
   const ring = ringDesign(design, index);
@@ -304,7 +318,7 @@ export function otherRingLine(design, index, property, library, words) {
     return say(words, 'each.other.shape', { ring: name, shape });
   }
   if (property === 'metal') return say(words, 'each.other.metal', { ring: name, metal: metalName(ring.metal, library, words) });
-  if (property === 'finish') return say(words, 'each.other.finish', { ring: name, finish: finishName(ring.finish, words) });
+  if (property === 'details') return say(words, 'each.other.details', { ring: name, details: detailsName(ring, words) });
   throw new RangeError(`Unknown property: ${property}`);
 }
 
@@ -314,14 +328,14 @@ export function otherRingLine(design, index, property, library, words) {
  * What Shape, Width or Metal says above a control that opened on a value of ring B's own:
  * "Ring B has its own width: 5.0 mm. This slider changes ring A.", and once ring A has come
  * to that value "Both rings are 5.0 mm wide now. This slider still changes ring A only."
- * @param {'width'|'thickness'|'profile'|'metal'|'finish'} property
+ * @param {'width'|'thickness'|'profile'|'metal'|'surface'} property
  * @param {'slider'|'cards'|'sliders'|'rows'|'switch'} control
  * @returns {{differs: boolean, text: string, action: string}} `action` is the button's text:
  *   "Make them the same" or "Change both"
  */
 export function onlyLine(design, property, control, library, words) {
   const ring = ringDesign(design, 1);
-  const differs = ownProperties(design).includes(property);
+  const differs = isOwn(design, property);
   const key = property !== 'profile' ? property : differs && fineTuningOnly(design) ? 'tuning' : 'shape';
   const values = {
     ring: ringName(design, 1, words, 'start'),
@@ -329,7 +343,7 @@ export function onlyLine(design, property, control, library, words) {
     thickness: formatMm(ring.thickness, words),
     shape: shapeName(ring.profile, words),
     metal: metalName(ring.metal, library, words),
-    finish: finishName(ring.finish, words),
+    surface: detailName(ring, 'surface', words),
   };
   const other = { other: ringName(design, 0, words, 'inline') };
   return {
@@ -427,7 +441,12 @@ function stepLine(direction, change, design, library, words) {
     return word(words, key(design.rings.length > 1 ? 'pair' : 'one'));
   }
   const named = ring === null || ring === undefined ? null : ringName(design, ring, words, 'inline');
-  if (property === 'name') return say(words, key('name'), { ring: named });
+  if (property === 'name') {
+    // Always one ring's. Thrown here and not by the pattern, because the reader of a saved
+    // history asks with empty words whether a line can be made.
+    if (!named) throw new RangeError('A name is always one ring\'s');
+    return say(words, key('name'), { ring: named });
+  }
   if (property === 'tuning') return named ? say(words, key('tuning.ring'), { ring: named }) : word(words, key('tuning'));
 
   const index = named ? ring : 0;

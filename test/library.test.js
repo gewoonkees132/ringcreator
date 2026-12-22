@@ -8,6 +8,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import { loadLibrary } from './helpers/library.js';
+import { firstDesign, normaliseDesign } from '../core/design.js';
+import { applyOperation } from '../core/ops.js';
 import {
   LIBRARY_FILES, PLACES, PLAIN, PROFILE_PARTS, SETTINGS, defaultDesign, findDesign, findDetail, findFinish, findMetal,
   findProfile, settingsOf, standardDetail, standardProfile, tuningRange,
@@ -129,7 +131,9 @@ test('every choice of a detail can be stored', () => {
   }
 });
 
-test('every finish has a roughness', () => {
+test('every surface has a roughness', () => {
+  // The picture needs one for every design that can be opened, and a link can hold any of them.
+  assert.deepEqual(finishes.map(({ id }) => id), details.surface.map(({ id }) => id));
   for (const finish of finishes) assert.ok(finish.roughness >= 0 && finish.roughness <= 1, finish.id);
 });
 
@@ -138,13 +142,16 @@ test('every starting design can be made', () => {
   for (const design of designs.designs) {
     assert.ok(profiles.some((profile) => profile.id === design.profile), `${design.id}: shape`);
     assert.ok(metals.some((metal) => metal.id === design.metal), `${design.id}: metal`);
-    assert.ok(finishes.some((finish) => finish.id === design.finish), `${design.id}: finish`);
     for (const width of [design.width, design.own?.width].filter((v) => v !== undefined)) {
       assert.ok(width >= rules.width.min && width <= rules.width.max && onStep(width, rules.width.step), `${design.id}: width`);
     }
     assert.ok(design.thickness >= rules.thickness.min && design.thickness <= rules.thickness.max
       && onStep(design.thickness, rules.thickness.step), `${design.id}: thickness`);
-    for (const key of Object.keys(design.own ?? {})) assert.ok(['profile', 'width', 'thickness', 'metal', 'finish'].includes(key), `${design.id}: own ${key}`);
+    for (const key of Object.keys(design)) assert.ok(['id', 'tags', 'profile', 'width', 'thickness', 'metal', ...PLACES, 'own'].includes(key), `${design.id}: ${key}`);
+    for (const key of Object.keys(design.own ?? {})) assert.ok(['profile', 'width', 'thickness', 'metal', ...PLACES].includes(key), `${design.id}: own ${key}`);
+    // Started from, it is a design in normal form: nothing of it has to be moved or left out.
+    const started = applyOperation(firstDesign(library), 'startFrom', { design: design.id }, library);
+    assert.deepEqual([started.notes, normaliseDesign(started.design, library).notes], [[], []], design.id);
   }
 });
 
@@ -320,16 +327,18 @@ test('section 3.3: the thickness formulas', () => {
 });
 
 test('section 3.1: the six starting designs', () => {
-  const row = ({ profile, width, thickness, metal, finish, tags: t, own }) => [profile, width, thickness, metal, finish, t, own];
+  // Every one of them is polished, without lines: nothing is written down for the three places (section 32).
+  for (const design of designs.designs) for (const place of [...PLACES, 'finish']) assert.equal(design[place], undefined, `${design.id}: ${place}`);
+  const row = ({ profile, width, thickness, metal, tags: t, own }) => [profile, width, thickness, metal, t, own];
   const table = Object.fromEntries(designs.designs.map((design) => [design.id, row(design)]));
   assert.deepEqual(Object.keys(table), ['classic', 'slim', 'flat', 'soft', 'bold', 'ridge']);
   assert.equal(designs.default, 'classic');
-  assert.deepEqual(table.classic, ['court', 4, 1.7, 'gold-yellow-14k', 'polished', ['classic', 'comfortable'], undefined]);
-  assert.deepEqual(table.slim, ['court', 2.5, 1.5, 'gold-rose-14k', 'polished', ['minimal', 'classic', 'slim'], undefined]);
-  assert.deepEqual(table.flat, ['flat', 5, 1.6, 'platinum-950', 'polished', ['modern', 'minimal', 'comfortable'], undefined]);
-  assert.deepEqual(table.soft, ['d-shape', 3, 1.7, 'gold-yellow-14k', 'polished', ['classic', 'vintage', 'comfortable'], { width: 5 }]);
-  assert.deepEqual(table.bold, ['half-round', 6, 2.3, 'gold-yellow-14k', 'polished', ['vintage', 'substantial'], undefined]);
-  assert.deepEqual(table.ridge, ['knife-edge', 4, 2, 'gold-white-14k', 'polished', ['modern', 'substantial'], undefined]);
+  assert.deepEqual(table.classic, ['court', 4, 1.7, 'gold-yellow-14k', ['classic', 'comfortable'], undefined]);
+  assert.deepEqual(table.slim, ['court', 2.5, 1.5, 'gold-rose-14k', ['minimal', 'classic', 'slim'], undefined]);
+  assert.deepEqual(table.flat, ['flat', 5, 1.6, 'platinum-950', ['modern', 'minimal', 'comfortable'], undefined]);
+  assert.deepEqual(table.soft, ['d-shape', 3, 1.7, 'gold-yellow-14k', ['classic', 'vintage', 'comfortable'], { width: 5 }]);
+  assert.deepEqual(table.bold, ['half-round', 6, 2.3, 'gold-yellow-14k', ['vintage', 'substantial'], undefined]);
+  assert.deepEqual(table.ridge, ['knife-edge', 4, 2, 'gold-white-14k', ['modern', 'substantial'], undefined]);
 });
 
 test('section 13: the chips, in order', () => {
@@ -390,8 +399,12 @@ test('section 27: the seven surfaces and what can be set on them', () => {
   for (const { id, where } of details.surface.slice(1)) assert.deepEqual(where, { options: ['between', 'all'], start: 'between' }, id);
 });
 
-test('section 9: polished and matte', () => {
-  assert.deepEqual(finishes, [{ id: 'polished', roughness: 0.07 }, { id: 'matte', roughness: 0.34 }]);
+test('section 34: the roughness of the seven surfaces', () => {
+  // Polished and matte as section 9 had them.
+  assert.deepEqual(finishes, [
+    { id: 'polished', roughness: 0.07 }, { id: 'matte', roughness: 0.34 }, { id: 'brushed', roughness: 0.3 }, { id: 'ice-matte', roughness: 0.2 },
+    { id: 'sandblasted', roughness: 0.46 }, { id: 'hammered', roughness: 0.07 }, { id: 'sparkle', roughness: 0.07 },
+  ]);
 });
 
 test('sections 3.3, 3.5, 5, 7 and 15: limits, bands, thresholds and rounding', () => {

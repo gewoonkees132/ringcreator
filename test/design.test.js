@@ -1,4 +1,4 @@
-// The design document and its cleaner (design document, section 14).
+// The design document and its cleaner (design document, sections 14 and 32).
 // Expected values are the document's own text and tables.
 
 import { test } from 'node:test';
@@ -13,11 +13,12 @@ import {
 
 const library = loadLibrary();
 
-// Section 14, "The Classic pair, which a first visit starts with, in normal form".
-const CLASSIC = '{"schema":"ringcreator.design","version":1,"base":{"profile":{"type":"court","dome":0.36,"inside":0.22,"edge":0.6},"width":4,"thickness":1.7,"thicknessFollows":true,"metal":"gold-yellow-14k","finish":"polished","details":[]},"rings":[{"size":{"diameter":17.5,"method":"average"}},{"size":{"diameter":20,"method":"average"}}]}';
+// Section 32, "The Classic pair in version 2".
+const CLASSIC = '{"schema":"ringcreator.design","version":2,"base":{"profile":{"type":"court","dome":0.36,"inside":0.22,"edge":0.6},"width":4,"thickness":1.7,"thicknessFollows":true,"metal":"gold-yellow-14k","edges":{"type":"none"},"middle":{"type":"none"},"surface":{"type":"polished"}},"rings":[{"size":{"diameter":17.5,"method":"average"}},{"size":{"diameter":20,"method":"average"}}]}';
 
-// Section 14, the pair from the mockups, as printed there.
-const EXAMPLE = readFileSync(new URL('./fixtures/design-v1.json', import.meta.url), 'utf8');
+// The pair from the mockups (section 14) with something in each of the three places, and a
+// ring B with its own width, edges and surface.
+const EXAMPLE = readFileSync(new URL('./fixtures/design-v2.json', import.meta.url), 'utf8');
 
 const classic = () => JSON.parse(CLASSIC);
 const example = () => JSON.parse(EXAMPLE);
@@ -30,7 +31,7 @@ const codes = (notes) => notes.map((note) => `${note.code} ${note.path}`);
 
 // ── The text ────────────────────────────────────────────────────────────────
 
-test('the Classic pair is written as section 14 gives it, byte for byte', () => {
+test('the Classic pair is written as section 32 gives it, byte for byte', () => {
   assert.equal(writeDesign(firstDesign(library)), CLASSIC);
 });
 
@@ -40,9 +41,9 @@ test('a first design for one ring is the Classic design with ring A alone', () =
   assert.equal(writeDesign(firstDesign(library, 1)), JSON.stringify(expected));
 });
 
-test('the schema name and the version are those of section 14', () => {
+test('the schema name and the version are those of sections 14 and 32', () => {
   assert.equal(SCHEMA, 'ringcreator.design');
-  assert.equal(VERSION, 1);
+  assert.equal(VERSION, 2);
 });
 
 test('a design in normal form passes the cleaner unchanged and without a note', () => {
@@ -62,17 +63,26 @@ test('the cleaner does not change what it is given', () => {
   assert.equal(JSON.stringify(input), before);
 });
 
-test('keys come in the order of the table of section 14', () => {
+test('keys come in the order of the tables of sections 14 and 32', () => {
   const { design } = clean({
     rings: [
       { name: 'Sam', own: {}, size: { method: 'screen', diameter: 17.5 } },
-      { own: { finish: 'matte', metal: 'platinum-950', thickness: 2, width: 5, profile: { edge: 0.2, inside: 0, dome: 0, type: 'flat' } }, name: 'Robin', size: { method: 'average', diameter: 20 } },
+      {
+        own: {
+          surface: { where: 'all', size: 1.6, type: 'hammered' }, middle: { type: 'none' }, edges: { width: 1.1, type: 'bevel' },
+          metal: 'platinum-950', thickness: 2, width: 5, profile: { edge: 0.2, inside: 0, dome: 0, type: 'flat' },
+        },
+        name: 'Robin', size: { method: 'average', diameter: 20 },
+      },
     ],
-    base: { details: [], finish: 'polished', metal: 'gold-yellow-14k', thicknessFollows: false, thickness: 1.7, width: 4, profile: { edge: 0.6, inside: 0.22, dome: 0.36, type: 'court' } },
-    version: 1,
+    base: {
+      surface: { where: 'between', direction: 'slanted', type: 'brushed' }, middle: { place: 0.67, width: 0.8, type: 'groove' }, edges: { size: 0.4, type: 'beads' },
+      metal: 'gold-yellow-14k', thicknessFollows: false, thickness: 1.7, width: 4, profile: { edge: 0.6, inside: 0.22, dome: 0.36, type: 'court' },
+    },
+    version: 2,
     schema: 'ringcreator.design',
   });
-  assert.equal(writeDesign(design), '{"schema":"ringcreator.design","version":1,"base":{"profile":{"type":"court","dome":0.36,"inside":0.22,"edge":0.6},"width":4,"thickness":1.7,"thicknessFollows":false,"metal":"gold-yellow-14k","finish":"polished","details":[]},"rings":[{"size":{"diameter":17.5,"method":"screen"},"name":"Sam"},{"size":{"diameter":20,"method":"average"},"name":"Robin","own":{"profile":{"type":"flat","dome":0,"inside":0,"edge":0.2},"width":5,"thickness":2,"metal":"platinum-950","finish":"matte"}}]}');
+  assert.equal(writeDesign(design), '{"schema":"ringcreator.design","version":2,"base":{"profile":{"type":"court","dome":0.36,"inside":0.22,"edge":0.6},"width":4,"thickness":1.7,"thicknessFollows":false,"metal":"gold-yellow-14k","edges":{"type":"beads","size":0.4},"middle":{"type":"groove","width":0.8,"place":0.67},"surface":{"type":"brushed","direction":"slanted","where":"between"}},"rings":[{"size":{"diameter":17.5,"method":"screen"},"name":"Sam"},{"size":{"diameter":20,"method":"average"},"name":"Robin","own":{"profile":{"type":"flat","dome":0,"inside":0,"edge":0.2},"width":5,"thickness":2,"metal":"platinum-950","edges":{"type":"bevel","width":1.1},"middle":{"type":"none"},"surface":{"type":"hammered","size":1.6,"where":"all"}}}]}');
 });
 
 // ── Three answers ───────────────────────────────────────────────────────────
@@ -113,7 +123,7 @@ test('text that is not JSON is damaged; text that is, is cleaned', () => {
 // ── Defaults ────────────────────────────────────────────────────────────────
 
 test('a missing field gets the Classic pair\'s value; a size the average of that ring; following is off', () => {
-  const result = clean({ schema: 'ringcreator.design', version: 1, rings: [{}, {}] });
+  const result = clean({ schema: 'ringcreator.design', version: 2, rings: [{}, {}] });
   const expected = classic();
   expected.base.thicknessFollows = false; // "so that a thickness that came in is never replaced by itself"
   assert.equal(writeDesign(result.design), JSON.stringify(expected));
@@ -122,9 +132,9 @@ test('a missing field gets the Classic pair\'s value; a size the average of that
 });
 
 test('each missing field of the base is a correction of its own', () => {
-  const result = clean({ schema: 'ringcreator.design', version: 1, base: {}, rings: [{ size: { diameter: 17.5, method: 'average' } }] });
+  const result = clean({ schema: 'ringcreator.design', version: 2, base: {}, rings: [{ size: { diameter: 17.5, method: 'average' } }] });
   assert.deepEqual(codes(corrections(result)), ['default base.profile', 'default base.width', 'default base.thickness',
-    'default base.thicknessFollows', 'default base.metal', 'default base.finish', 'default base.details']);
+    'default base.thicknessFollows', 'default base.metal', 'default base.edges', 'default base.middle', 'default base.surface']);
 });
 
 test('a value of the wrong type gets the default and is never converted', () => {
@@ -136,7 +146,13 @@ test('a value of the wrong type gets the default and is never converted', () => 
     [(doc) => { doc.base.thicknessFollows = 'true'; }, (doc) => { doc.base.thicknessFollows = false; }, 'default base.thicknessFollows'],
     [(doc) => { doc.base.thicknessFollows = 1; }, (doc) => { doc.base.thicknessFollows = false; }, 'default base.thicknessFollows'],
     [(doc) => { doc.base.metal = 7; }, () => {}, 'default base.metal'],
-    [(doc) => { doc.base.finish = ['matte']; }, () => {}, 'default base.finish'],
+    [(doc) => { doc.base.edges = 'bevel'; }, () => {}, 'default base.edges'],
+    [(doc) => { doc.base.middle = null; }, () => {}, 'default base.middle'],
+    [(doc) => { doc.base.surface = [{ type: 'matte', where: 'between' }]; }, () => {}, 'default base.surface'],
+    [(doc) => { doc.base.surface.type = ['matte']; }, () => {}, 'default base.surface.type'],
+    [(doc) => { doc.base.edges = { type: 'bevel', width: '1.1' }; }, (doc) => { doc.base.edges = { type: 'bevel', width: 0.8 }; }, 'default base.edges.width'],
+    [(doc) => { doc.base.middle = { type: 'groove', width: 0.8, place: null }; }, (doc) => { doc.base.middle = { type: 'groove', width: 0.8, place: 0.5 }; }, 'default base.middle.place'],
+    [(doc) => { doc.base.surface = { type: 'matte', where: ['all'] }; }, (doc) => { doc.base.surface = { type: 'matte', where: 'between' }; }, 'default base.surface.where'],
     [(doc) => { doc.base.profile = 'flat'; }, () => {}, 'default base.profile'],
     [(doc) => { doc.base.profile.dome = '0.5'; }, () => {}, 'default base.profile.dome'],
     [(doc) => { doc.base = [doc.base]; }, (doc) => { doc.base.thicknessFollows = false; }, 'default base'],
@@ -152,10 +168,10 @@ test('a value of the wrong type gets the default and is never converted', () => 
   }
 });
 
-test('an unknown shape, metal or finish gets the default', () => {
-  const result = clean(withChange((doc) => { doc.base.profile.type = 'signet'; doc.base.metal = 'titanium'; doc.base.finish = 'hammered'; }));
+test('an unknown shape or metal gets the default', () => {
+  const result = clean(withChange((doc) => { doc.base.profile.type = 'signet'; doc.base.metal = 'titanium'; }));
   assert.equal(writeDesign(result.design), CLASSIC);
-  assert.deepEqual(codes(corrections(result)), ['default base.profile.type', 'default base.metal', 'default base.finish']);
+  assert.deepEqual(codes(corrections(result)), ['default base.profile.type', 'default base.metal']);
 });
 
 test('a size without a diameter becomes the average of that ring, not measured', () => {
@@ -290,11 +306,173 @@ test('unknown keys are dropped, and that is tidying', () => {
   assert.equal(isCorrected(result), false);
 });
 
-test('details are emptied in M1', () => {
-  const result = clean(withChange((doc) => { doc.base.details = [{ type: 'milgrain' }]; }));
+test('the finish and the details of version 1 are unknown keys in version 2', () => {
+  const result = clean(withChange((doc) => { doc.base.finish = 'matte'; doc.base.details = [{ type: 'milgrain' }]; doc.rings[1].own = { finish: 'matte' }; }));
   assert.equal(writeDesign(result.design), CLASSIC);
-  assert.deepEqual(codes(corrections(result)), ['details-emptied base.details']);
-  assert.deepEqual(codes(corrections(clean(withChange((doc) => { doc.base.details = 'none'; })))), ['default base.details']);
+  assert.deepEqual(corrections(result), []);
+  assert.deepEqual(codes(tidyings(result)), ['key-dropped base.finish', 'key-dropped base.details', 'key-dropped rings[1].own.finish']);
+});
+
+// ── Edges, middle and surface (section 32) ──────────────────────────────────
+
+test('every value of the table of section 32 passes the cleaner as it is, in the base and as ring B\'s own', () => {
+  const values = {
+    edges: [{ type: 'none' }, { type: 'beads', size: 0.5 }, { type: 'bevel', width: 0.8 }, { type: 'step', width: 0.8 }],
+    middle: [{ type: 'none' }, { type: 'groove', width: 0.5, place: 0.5 }, { type: 'grooves', width: 0.5 }, { type: 'beads', size: 0.5 }],
+    surface: [
+      { type: 'polished' }, { type: 'matte', where: 'between' }, { type: 'ice-matte', where: 'between' }, { type: 'sandblasted', where: 'all' }, { type: 'sparkle', where: 'between' },
+      { type: 'brushed', direction: 'along', where: 'between' }, { type: 'brushed', direction: 'across', where: 'all' }, { type: 'brushed', direction: 'slanted', where: 'between' },
+      { type: 'hammered', size: 1.25, where: 'between' },
+    ],
+  };
+  for (const [place, list] of Object.entries(values)) {
+    for (const value of list) {
+      const inBase = withChange((doc) => { doc.base[place] = value; });
+      let result = clean(inBase);
+      assert.equal(writeDesign(result.design), JSON.stringify(inBase), JSON.stringify(value));
+      assert.deepEqual(result.notes, []);
+      // The other ring gets something else, so that the value is ring B's own.
+      const other = list.find((item) => item.type !== value.type);
+      const inOwn = withChange((doc) => { doc.base[place] = other; doc.rings[1].own = { [place]: value }; });
+      result = clean(inOwn);
+      assert.equal(writeDesign(result.design), JSON.stringify(inOwn), JSON.stringify(value));
+      assert.deepEqual(result.notes, []);
+    }
+  }
+});
+
+test('an unknown or missing type becomes none or polished in the base, and is dropped as an own value', () => {
+  const plain = { edges: { type: 'none' }, middle: { type: 'none' }, surface: { type: 'polished' } };
+  // A choice belongs to its place: a groove is no edge, and a finish no middle.
+  const unknown = { edges: ['rope', 'groove', 'NONE', 7, undefined], middle: ['wave', 'bevel', 'polished', null, undefined], surface: ['bark', 'none', 'constructor', '__proto__', undefined] };
+  for (const [place, types] of Object.entries(unknown)) {
+    for (const type of types) {
+      const value = type === undefined ? {} : { type };
+      let result = clean(withChange((doc) => { doc.base[place] = value; }));
+      assert.deepEqual(result.design.base[place], plain[place]);
+      assert.equal(writeDesign(result.design), CLASSIC);
+      assert.deepEqual(codes(result.notes), [`default base.${place}.type`]);
+      result = clean(withChange((doc) => { doc.rings[1].own = { [place]: value }; }));
+      assert.equal(writeDesign(result.design), CLASSIC);
+      assert.deepEqual(codes(result.notes), [`own-dropped rings[1].own.${place}`]);
+    }
+    for (const value of ['bevel', 7, null, [], [{ type: 'beads', size: 0.5 }]]) {
+      const result = clean(withChange((doc) => { doc.rings[1].own = { [place]: value }; }));
+      assert.equal(writeDesign(result.design), CLASSIC);
+      assert.deepEqual(codes(result.notes), [`own-dropped rings[1].own.${place}`]);
+    }
+  }
+});
+
+test('a missing size, place, direction or where gets its start value, in the base and as an own value', () => {
+  // Section 27, the column Start: beads 0.5, bevel and step 0.8, groove 0.5 in the middle, hammered 1.25; along, between.
+  const cases = [
+    ['edges', { type: 'beads' }, { type: 'beads', size: 0.5 }, ['size']],
+    ['edges', { type: 'bevel' }, { type: 'bevel', width: 0.8 }, ['width']],
+    ['edges', { type: 'step', width: true }, { type: 'step', width: 0.8 }, ['width']],
+    ['middle', { type: 'groove' }, { type: 'groove', width: 0.5, place: 0.5 }, ['width', 'place']],
+    ['middle', { type: 'groove', place: 0.33 }, { type: 'groove', width: 0.5, place: 0.33 }, ['width']],
+    ['middle', { type: 'groove', width: 1.2, place: NaN }, { type: 'groove', width: 1.2, place: 0.5 }, ['place']],
+    ['middle', { type: 'grooves' }, { type: 'grooves', width: 0.5 }, ['width']],
+    ['middle', { type: 'beads', size: Infinity }, { type: 'beads', size: 0.5 }, ['size']],
+    ['surface', { type: 'matte' }, { type: 'matte', where: 'between' }, ['where']],
+    ['surface', { type: 'sparkle', where: 'everywhere' }, { type: 'sparkle', where: 'between' }, ['where']],
+    ['surface', { type: 'brushed' }, { type: 'brushed', direction: 'along', where: 'between' }, ['direction', 'where']],
+    ['surface', { type: 'brushed', direction: 'up', where: 'all' }, { type: 'brushed', direction: 'along', where: 'all' }, ['direction']],
+    ['surface', { type: 'hammered', where: 'all' }, { type: 'hammered', size: 1.25, where: 'all' }, ['size']],
+    ['surface', { type: 'hammered' }, { type: 'hammered', size: 1.25, where: 'between' }, ['size', 'where']],
+  ];
+  for (const [place, given, expected, missing] of cases) {
+    let result = clean(withChange((doc) => { doc.base[place] = given; }));
+    assert.equal(JSON.stringify(result.design.base[place]), JSON.stringify(expected));
+    assert.deepEqual(codes(result.notes), missing.map((key) => `default base.${place}.${key}`));
+    assert.equal(isCorrected(result), true);
+    result = clean(withChange((doc) => { doc.rings[1].own = { [place]: given }; }));
+    assert.equal(JSON.stringify(result.design.rings[1].own), JSON.stringify({ [place]: expected }));
+    assert.deepEqual(codes(result.notes), missing.map((key) => `default rings[1].own.${place}.${key}`));
+  }
+});
+
+test('a size, width or place outside its range moves to the nearest end, and onto its step', () => {
+  // Section 27: beads 0.40–0.60, bevel and step 0.50–1.10, grooves 0.30–1.20, place 0.25–0.75, hammered 1.00–1.60.
+  // Section 32: steps of 0.05, of the place 0.01. A half goes up, read as a decimal (section 14).
+  const cases = [
+    ['edges', 'beads', 'size', [[0.39, 0.4], [0.61, 0.6], [0, 0.4], [-1, 0.4], [1e308, 0.6], [0.43, 0.45], [0.42, 0.4], [0.425, 0.45], [0.575, 0.6]]],
+    ['edges', 'bevel', 'width', [[0.4, 0.5], [1.2, 1.1], [0.525, 0.55], [0.52, 0.5], [1.07, 1.05], [1.075, 1.1]]],
+    ['edges', 'step', 'width', [[0.1, 0.5], [9, 1.1], [0.81, 0.8]]],
+    ['middle', 'groove', 'width', [[0.2, 0.3], [1.3, 1.2], [0.37, 0.35], [0.375, 0.4]]],
+    ['middle', 'groove', 'place', [[0.2, 0.25], [0.8, 0.75], [0, 0.25], [1, 0.75], [0.333, 0.33], [0.335, 0.34], [0.6666, 0.67]]],
+    ['middle', 'grooves', 'width', [[0.29, 0.3], [1.21, 1.2]]],
+    ['middle', 'beads', 'size', [[0.3, 0.4], [0.7, 0.6]]],
+    ['surface', 'hammered', 'size', [[0.99, 1], [1.61, 1.6], [1.27, 1.25], [1.275, 1.3]]],
+  ];
+  const rest = { groove: { width: 0.5, place: 0.5 }, hammered: { where: 'between' } };
+  for (const [place, type, key, moves] of cases) {
+    for (const [given, expected] of moves) {
+      const value = { type, ...rest[type], [key]: given };
+      let result = clean(withChange((doc) => { doc.base[place] = value; }));
+      assert.equal(result.design.base[place][key], expected, `${type} ${key} ${given}`);
+      assert.deepEqual(codes(result.notes), [`moved base.${place}.${key}`]);
+      result = clean(withChange((doc) => { doc.rings[1].own = { [place]: value }; }));
+      assert.equal(result.design.rings[1].own[place][key], expected, `own ${type} ${key} ${given}`);
+      assert.deepEqual(codes(result.notes), [`moved rings[1].own.${place}.${key}`]);
+    }
+  }
+  // Every step of a range is a value of its own, written the shortest way, and the ends are allowed.
+  const steps = [['edges', 'beads', 'size', '0.4 0.45 0.5 0.55 0.6'], ['edges', 'bevel', 'width', '0.5 0.55 0.6 0.65 0.7 0.75 0.8 0.85 0.9 0.95 1 1.05 1.1'],
+    ['surface', 'hammered', 'size', '1 1.05 1.1 1.15 1.2 1.25 1.3 1.35 1.4 1.45 1.5 1.55 1.6']];
+  for (const [place, type, key, list] of steps) {
+    for (const text of list.split(' ')) {
+      const result = clean(withChange((doc) => { doc.base[place] = { type, ...rest[type], [key]: Number(text) }; }));
+      assert.deepEqual(result.notes, [], `${type} ${text}`);
+      assert.match(writeDesign(result.design), new RegExp(`"${key}":${text}[,}]`));
+    }
+  }
+});
+
+test('a key the type does not use is dropped, and that is tidying', () => {
+  const result = clean(withChange((doc) => {
+    doc.base.edges = { type: 'none', width: 0.8 };
+    doc.base.middle = { type: 'grooves', width: 0.8, place: 0.33, size: 0.5 };
+    doc.base.surface = { type: 'polished', where: 'all' };
+    doc.rings[1].own = { edges: { type: 'beads', size: 0.6, width: 1 }, surface: { type: 'matte', where: 'all', direction: 'along', shine: 9 } };
+  }));
+  assert.deepEqual(result.design.base.edges, { type: 'none' });
+  assert.deepEqual(result.design.base.middle, { type: 'grooves', width: 0.8 });
+  assert.deepEqual(result.design.base.surface, { type: 'polished' });
+  assert.deepEqual(result.design.rings[1].own, { edges: { type: 'beads', size: 0.6 }, surface: { type: 'matte', where: 'all' } });
+  assert.deepEqual(corrections(result), []);
+  assert.deepEqual(codes(tidyings(result)), ['key-dropped base.edges.width', 'key-dropped base.middle.place', 'key-dropped base.middle.size',
+    'key-dropped base.surface.where', 'key-dropped rings[1].own.edges.width', 'key-dropped rings[1].own.surface.direction', 'key-dropped rings[1].own.surface.shine']);
+});
+
+test('ring B\'s own edges, middle or surface is whole, and never equal to the base\'s', () => {
+  // Equal in every key, whatever the order of the keys: dropped. Different in one: ring B's own, whole.
+  const base = { edges: { type: 'bevel', width: 0.8 }, middle: { type: 'groove', width: 0.5, place: 0.33 }, surface: { type: 'brushed', direction: 'along', where: 'between' } };
+  const same = { surface: { where: 'between', direction: 'along', type: 'brushed' }, middle: { place: 0.33, width: 0.5, type: 'groove' }, edges: { width: 0.8, type: 'bevel' } };
+  let result = clean(withChange((doc) => { Object.assign(doc.base, base); doc.rings[1].own = same; }));
+  assert.equal('own' in result.design.rings[1], false);
+  assert.deepEqual(codes(result.notes), ['own-equal rings[1].own.edges', 'own-equal rings[1].own.middle', 'own-equal rings[1].own.surface']);
+  const other = { edges: { type: 'step', width: 0.8 }, middle: { type: 'groove', width: 0.5, place: 0.67 }, surface: { type: 'brushed', direction: 'along', where: 'all' } };
+  result = clean(withChange((doc) => { Object.assign(doc.base, base); doc.rings[1].own = other; }));
+  assert.equal(JSON.stringify(result.design.rings[1].own), JSON.stringify(other));
+  assert.deepEqual(result.notes, []);
+  // None of the three stops the thickness from following (section 32).
+  assert.equal(result.design.base.thicknessFollows, true);
+});
+
+test('own edges, middle and surface of ring A are folded in like any other value', () => {
+  const bevel = { type: 'bevel', width: 0.8 };
+  const matte = { type: 'matte', where: 'between' };
+  let result = clean(withChange((doc) => { doc.rings[0].own = { edges: bevel, surface: matte }; doc.rings[1].own = { surface: { type: 'sparkle', where: 'all' } }; }));
+  assert.deepEqual([result.design.base.edges, result.design.base.surface], [bevel, matte]);
+  // Ring B keeps the old edges, which it showed, and the surface it already had of its own.
+  assert.deepEqual(result.design.rings[1].own, { edges: { type: 'none' }, surface: { type: 'sparkle', where: 'all' } });
+  assert.deepEqual(codes(result.notes), ['own-folded rings[0].own.edges', 'own-folded rings[0].own.surface']);
+  // A single ring: they simply become the base.
+  result = clean(withChange((doc) => { doc.rings.pop(); doc.rings[0].own = { edges: bevel, middle: { type: 'none' } }; }));
+  assert.deepEqual(result.design.base.edges, bevel);
+  assert.deepEqual(codes(result.notes), ['own-folded rings[0].own.edges', 'own-equal rings[0].own.middle']);
 });
 
 test('a name is cut to 24 characters, counted as Unicode code points', () => {
@@ -361,9 +539,9 @@ test('an average size that is neither 17.5 nor 20.0 mm moves to the nearer of th
 
 // ── Own values ──────────────────────────────────────────────────────────────
 
-test('an own value of the wrong type, or with an unknown shape, metal or finish, is dropped', () => {
+test('an own value of the wrong type, or with an unknown shape or metal, is dropped', () => {
   const invalid = [
-    { width: '5' }, { thickness: null }, { metal: 'titanium' }, { finish: 'hammered' }, { metal: 5 },
+    { width: '5' }, { thickness: null }, { metal: 'titanium' }, { metal: 5 },
     { profile: 'flat' }, { profile: { type: 'signet', dome: 0, inside: 0, edge: 0.2 } },
     { profile: { type: 'flat', dome: 0, inside: 0 } }, { profile: { type: 'flat', dome: '0', inside: 0, edge: 0.2 } },
   ];
@@ -386,12 +564,15 @@ test('an own number moves into its range and onto its step like any other', () =
 
 test('an own value equal to the base is dropped, and that is tidying', () => {
   const result = clean(withChange((doc) => {
-    doc.rings[1].own = { profile: { type: 'court', dome: 0.36, inside: 0.22, edge: 0.6 }, width: 4, thickness: 1.7, metal: 'gold-yellow-14k', finish: 'polished' };
+    doc.rings[1].own = {
+      profile: { type: 'court', dome: 0.36, inside: 0.22, edge: 0.6 }, width: 4, thickness: 1.7, metal: 'gold-yellow-14k',
+      edges: { type: 'none' }, middle: { type: 'none' }, surface: { type: 'polished' },
+    };
   }));
   assert.equal(writeDesign(result.design), CLASSIC); // following stays on: ring B has nothing of its own left
   assert.deepEqual(corrections(result), []);
   assert.deepEqual(codes(tidyings(result)), ['own-equal rings[1].own.profile', 'own-equal rings[1].own.width',
-    'own-equal rings[1].own.thickness', 'own-equal rings[1].own.metal', 'own-equal rings[1].own.finish']);
+    'own-equal rings[1].own.thickness', 'own-equal rings[1].own.metal', 'own-equal rings[1].own.edges', 'own-equal rings[1].own.middle', 'own-equal rings[1].own.surface']);
 });
 
 test('a shape that differs in one proportion only is an own shape', () => {
@@ -436,9 +617,9 @@ test('an own value on ring A that equals the base is simply dropped, and ring B 
 });
 
 test('on a single ring, own values simply become the base', () => {
-  const result = clean(withChange((doc) => { doc.rings.pop(); doc.rings[0].own = { width: 6, finish: 'matte' }; }));
+  const result = clean(withChange((doc) => { doc.rings.pop(); doc.rings[0].own = { width: 6, metal: 'silver-925' }; }));
   assert.equal(result.design.base.width, 6);
-  assert.equal(result.design.base.finish, 'matte');
+  assert.equal(result.design.base.metal, 'silver-925');
   assert.deepEqual(Object.keys(result.design.rings[0]), ['size']);
   assert.equal(isCorrected(result), false);
 });
@@ -451,7 +632,7 @@ test('following is switched off where ring B has its own shape, width or thickne
     assert.deepEqual(codes(result.notes), ['follows-off base.thicknessFollows']);
     assert.equal(isCorrected(result), false);
   }
-  const result = clean(withChange((doc) => { doc.rings[1].own = { metal: 'platinum-950', finish: 'matte' }; }));
+  const result = clean(withChange((doc) => { doc.rings[1].own = { metal: 'platinum-950', surface: { type: 'matte', where: 'between' } }; }));
   assert.equal(result.design.base.thicknessFollows, true);
   assert.deepEqual(result.notes, []);
   // Ring A's own width leaves ring B with the old one: following goes off too.
@@ -464,20 +645,37 @@ test('following is switched off where ring B has its own shape, width or thickne
 test('what a ring shows: the base, with ring B\'s own values over it', () => {
   const design = clean(example()).design;
   assert.deepEqual(ringDesign(design, 0), {
-    profile: { type: 'court', dome: 0.36, inside: 0.22, edge: 0.6 }, width: 4, thickness: 1.7, metal: 'gold-yellow-14k', finish: 'polished',
+    profile: { type: 'court', dome: 0.36, inside: 0.22, edge: 0.6 }, width: 4, thickness: 1.7, metal: 'gold-yellow-14k',
+    edges: { type: 'beads', size: 0.5 }, middle: { type: 'groove', width: 0.5, place: 0.33 }, surface: { type: 'brushed', direction: 'along', where: 'between' },
   });
-  assert.equal(ringDesign(design, 1).width, 5);
-  assert.equal(ringDesign(design, 1).thickness, 1.7);
+  // Ring B: its own width, edges and surface; the rest is ring A's.
+  assert.deepEqual(ringDesign(design, 1), {
+    ...ringDesign(design, 0), width: 5, edges: { type: 'step', width: 0.8 }, surface: { type: 'hammered', size: 1.25, where: 'all' },
+  });
 });
 
-test('two values are the same when they are equal; a shape when its type and all three proportions are', () => {
+test('two values are the same when they are equal; a shape or a detail when its type and every setting is', () => {
   assert.equal(sameValue(4, 4), true);
   assert.equal(sameValue(4, 4.1), false);
-  assert.equal(sameValue('polished', 'matte'), false);
+  assert.equal(sameValue('silver-925', 'platinum-950'), false);
   const court = { type: 'court', dome: 0.36, inside: 0.22, edge: 0.6 };
   assert.equal(sameValue(court, { edge: 0.6, inside: 0.22, dome: 0.36, type: 'court' }), true);
   assert.equal(sameValue(court, { ...court, edge: 0.61 }), false);
   assert.equal(sameValue(court, { ...court, type: 'flat' }), false);
+  // The same for each of the three places: one setting less, more or other makes another value.
+  const groove = { type: 'groove', width: 0.5, place: 0.5 };
+  assert.equal(sameValue(groove, { place: 0.5, width: 0.5, type: 'groove' }), true);
+  assert.equal(sameValue(groove, { ...groove, place: 0.33 }), false);
+  assert.equal(sameValue(groove, { ...groove, width: 0.55 }), false);
+  assert.equal(sameValue({ type: 'bevel', width: 0.8 }, { type: 'step', width: 0.8 }), false);
+  assert.equal(sameValue({ type: 'grooves', width: 0.5 }, groove), false);
+  assert.equal(sameValue({ type: 'beads', size: 0.5 }, { type: 'beads', size: 0.55 }), false);
+  assert.equal(sameValue({ type: 'matte', where: 'all' }, { type: 'matte', where: 'between' }), false);
+  const brushed = { type: 'brushed', direction: 'along', where: 'all' };
+  assert.equal(sameValue(brushed, { ...brushed }), true);
+  assert.equal(sameValue(brushed, { ...brushed, direction: 'across' }), false);
+  assert.equal(sameValue({ type: 'none' }, { type: 'none' }), true);
+  assert.equal(sameValue({ type: 'none' }, undefined), false);
 });
 
 // ── Whatever comes in ───────────────────────────────────────────────────────
@@ -486,23 +684,29 @@ test('random input never breaks the cleaner, and what comes out is in normal for
   const random = randomSource(20261221);
   const junk = [undefined, null, true, false, 0, -0, 1, -1, 0.1, 4.05, 17.5, 20, 1e308, -1e308, NaN, Infinity, -Infinity,
     '', 'court', 'flat', 'knife-edge', 'gold-white-18k', 'silver-925', 'matte', 'average', 'screen', 'x'.repeat(40), '💍'.repeat(30),
-    '__proto__', 'constructor', [], {}, [[]], { type: 'flat' }, { type: 'd-shape', dome: 0.5, inside: 0, edge: 0.5 }];
+    '__proto__', 'constructor', [], {}, [[]], { type: 'flat' }, { type: 'd-shape', dome: 0.5, inside: 0, edge: 0.5 },
+    'none', 'bevel', 'between', 'slanted', 0.33, 0.55, 0.8, 1.25, { type: 'none' }, { type: 'beads', size: 0.525 }, { type: 'groove', place: 0.4 },
+    { type: 'grooves', width: 0.61 }, { type: 'step', width: 1.1 }, { type: 'polished' }, { type: 'matte', where: 'all' },
+    { type: 'brushed', direction: 'across' }, { type: 'hammered', size: 3, where: 'between' }, { type: 'sparkle' }];
   const anything = (depth) => {
     const roll = random.below(10);
     if (depth > 3 || roll < 6) return random.pick(junk);
     if (roll < 8) return Array.from({ length: random.below(4) }, () => anything(depth + 1));
     const keys = ['schema', 'version', 'base', 'rings', 'profile', 'type', 'dome', 'inside', 'edge', 'width', 'thickness',
-      'thicknessFollows', 'metal', 'finish', 'details', 'size', 'diameter', 'method', 'name', 'own', 'other', 'toString'];
+      'thicknessFollows', 'metal', 'edges', 'middle', 'surface', 'place', 'direction', 'where', 'finish', 'details', 'size', 'diameter', 'method', 'name', 'own', 'other', 'toString'];
     return Object.fromEntries(Array.from({ length: random.below(6) }, () => [random.pick(keys), anything(depth + 1)]));
   };
   // Mostly a real design with a few places replaced, so the cleaner is reached past its first checks.
   const paths = [['base'], ['rings'], ['base', 'profile'], ['base', 'profile', 'type'], ['base', 'profile', 'dome'],
     ['base', 'profile', 'inside'], ['base', 'profile', 'edge'], ['base', 'width'], ['base', 'thickness'], ['base', 'thicknessFollows'],
-    ['base', 'metal'], ['base', 'finish'], ['base', 'details'], ['rings', 0], ['rings', 1], ['rings', 2], ['rings', 0, 'size'],
+    ['base', 'metal'], ['base', 'edges'], ['base', 'edges', 'type'], ['base', 'edges', 'size'], ['base', 'middle'], ['base', 'middle', 'width'], ['base', 'middle', 'place'],
+    ['base', 'surface'], ['base', 'surface', 'type'], ['base', 'surface', 'direction'], ['base', 'surface', 'where'], ['base', 'finish'], ['base', 'details'],
+    ['rings', 0], ['rings', 1], ['rings', 2], ['rings', 0, 'size'],
     ['rings', 0, 'size', 'diameter'], ['rings', 0, 'size', 'method'], ['rings', 1, 'size', 'diameter'], ['rings', 1, 'size', 'method'],
     ['rings', 0, 'name'], ['rings', 1, 'name'], ['rings', 0, 'own'], ['rings', 1, 'own'], ['rings', 0, 'own', 'width'],
     ['rings', 1, 'own', 'width'], ['rings', 1, 'own', 'thickness'], ['rings', 1, 'own', 'profile'], ['rings', 1, 'own', 'metal'],
-    ['rings', 1, 'own', 'finish'], ['rings', 0, 'own', 'profile'], ['rings', 0, 'own', 'metal'], ['version'], ['schema']];
+    ['rings', 1, 'own', 'edges'], ['rings', 1, 'own', 'edges', 'width'], ['rings', 1, 'own', 'middle'], ['rings', 1, 'own', 'surface'], ['rings', 1, 'own', 'surface', 'size'],
+    ['rings', 0, 'own', 'profile'], ['rings', 0, 'own', 'metal'], ['rings', 0, 'own', 'edges'], ['rings', 0, 'own', 'surface'], ['version'], ['schema']];
   const mutate = () => {
     const doc = random.chance(0.5) ? classic() : example();
     for (let n = 1 + random.below(5); n > 0; n -= 1) {

@@ -4,7 +4,7 @@
 //   profiles     the six shapes: tags, thickness formula, sliders with their ranges
 //   metals       per metal: family, karat, fineness, density, counted shares, colour, tent, notes
 //   details      per place (edges, middle, surface): the choices, each with its settings
-//   finishes     per finish: roughness
+//   finishes     per surface of details.json: roughness
 //   designs      { default, designs }: the starting designs
 //   tags         the Look and Feel chips, in order
 //   rules        limits, recommended bands, thresholds, rounding
@@ -45,7 +45,7 @@ const byId = (list, id) => list.find((item) => item.id === id);
 export const findProfile = (library, id) => byId(library.profiles, id);
 /** @returns the metal with this id, or undefined */
 export const findMetal = (library, id) => byId(library.metals, id);
-/** @returns the finish with this id, or undefined */
+/** @returns how the surface with this id looks, or undefined */
 export const findFinish = (library, id) => byId(library.finishes, id);
 /**
  * @param {'edges'|'middle'|'surface'} place

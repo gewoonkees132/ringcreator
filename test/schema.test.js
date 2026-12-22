@@ -1,6 +1,6 @@
 // library/design.schema.json is generated from the field catalogue (design document,
-// section 14, "Schema from code"). This test fails when the file is out of date, and checks
-// that the schema describes the designs the core writes.
+// section 14, "Schema from code", and section 32). This test fails when the file is out of
+// date, and checks that the schema describes the designs the core writes.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -68,26 +68,25 @@ test('library/design.schema.json is up to date: run `npm run schema` after chang
 test('the schema is JSON Schema 2020-12 and names the document', () => {
   assert.equal(schema.$schema, 'https://json-schema.org/draft/2020-12/schema');
   assert.equal(schema.properties.schema.const, 'ringcreator.design');
-  assert.equal(schema.properties.version.const, 1);
+  assert.equal(schema.properties.version.const, 2);
   assert.deepEqual(schema.required, ['schema', 'version', 'base', 'rings']);
 });
 
-test('the schema carries the values of section 14', () => {
+test('the schema carries the values of sections 14 and 32', () => {
   const { base, rings } = schema.properties;
-  assert.deepEqual(base.required, ['profile', 'width', 'thickness', 'thicknessFollows', 'metal', 'finish', 'details']);
+  assert.deepEqual(base.required, ['profile', 'width', 'thickness', 'thicknessFollows', 'metal', 'edges', 'middle', 'surface']);
   assert.deepEqual([base.properties.width.minimum, base.properties.width.maximum], [1.5, 10]);
   assert.deepEqual([base.properties.thickness.minimum, base.properties.thickness.maximum], [0.8, 3]);
   assert.deepEqual([...base.properties.metal.enum].sort(), ['gold-rose-14k', 'gold-rose-18k', 'gold-white-14k', 'gold-white-18k',
     'gold-yellow-14k', 'gold-yellow-18k', 'platinum-950', 'silver-925']);
-  assert.deepEqual(base.properties.finish.enum, ['polished', 'matte']);
   assert.deepEqual([rings.minItems, rings.maxItems], [1, 2]);
   const size = rings.prefixItems[0].properties.size.properties;
   assert.deepEqual([size.diameter.minimum, size.diameter.maximum], [14, 24]);
   assert.deepEqual([...size.method.enum].sort(), ['average', 'known', 'print', 'ruler', 'screen', 'testring']);
   assert.equal(rings.prefixItems[0].properties.name.maxLength, 24);
-  // Only ring B has own values, of five kinds.
+  // Only ring B has own values, of seven kinds.
   assert.equal('own' in rings.prefixItems[0].properties, false);
-  assert.deepEqual(Object.keys(rings.prefixItems[1].properties.own.properties), ['profile', 'width', 'thickness', 'metal', 'finish']);
+  assert.deepEqual(Object.keys(rings.prefixItems[1].properties.own.properties), ['profile', 'width', 'thickness', 'metal', 'edges', 'middle', 'surface']);
   // One alternative per shape, each with its own ranges: the court's dome runs 0.20–0.55.
   const shapes = schema.$defs.profile.oneOf;
   assert.deepEqual(shapes.map((shape) => shape.properties.type.const).sort(), ['court', 'd-shape', 'flat', 'flat-court', 'half-round', 'knife-edge']);
@@ -95,6 +94,28 @@ test('the schema carries the values of section 14', () => {
   assert.deepEqual([court.dome.minimum, court.dome.maximum], [0.2, 0.55]);
   const flat = shapes.find((shape) => shape.properties.type.const === 'flat').properties;
   assert.deepEqual([flat.dome.minimum, flat.dome.maximum, flat.inside.maximum], [0, 0, 0]);
+});
+
+test('the schema has one alternative per choice of a place, with the settings and ranges of that choice', () => {
+  // The rows of section 32's table, with the ranges of section 27.
+  const alternatives = (place) => Object.fromEntries(schema.$defs[place].oneOf.map(({ properties: { type, ...settings }, required, additionalProperties }) => {
+    assert.deepEqual(required, ['type', ...Object.keys(settings)], `${place}.${type.const}: every setting must be there`);
+    assert.equal(additionalProperties, false);
+    return [type.const, Object.fromEntries(Object.entries(settings).map(([key, rule]) => [key, rule.enum ?? [rule.minimum, rule.maximum]]))];
+  }));
+  const where = ['between', 'all'];
+  assert.deepEqual(alternatives('edges'), { none: {}, beads: { size: [0.4, 0.6] }, bevel: { width: [0.5, 1.1] }, step: { width: [0.5, 1.1] } });
+  assert.deepEqual(alternatives('middle'), { none: {}, groove: { width: [0.3, 1.2], place: [0.25, 0.75] }, grooves: { width: [0.3, 1.2] }, beads: { size: [0.4, 0.6] } });
+  assert.deepEqual(alternatives('surface'), {
+    polished: {}, matte: { where }, brushed: { direction: ['along', 'across', 'slanted'], where }, 'ice-matte': { where }, sandblasted: { where },
+    hammered: { size: [1, 1.6], where }, sparkle: { where },
+  });
+  // The base and ring B's own values share them.
+  const { base, rings } = schema.properties;
+  for (const place of ['edges', 'middle', 'surface']) {
+    assert.deepEqual(base.properties[place], { $ref: `#/$defs/${place}` });
+    assert.deepEqual(rings.prefixItems[1].properties.own.properties[place], { $ref: `#/$defs/${place}` });
+  }
 });
 
 test('every field of the schema says what it means', () => {
@@ -109,14 +130,20 @@ test('every field of the schema says what it means', () => {
     for (const key of ['prefixItems', 'oneOf']) (node[key] ?? []).forEach((sub, i) => walk(sub, `${path}.${key}[${i}]`));
   };
   walk(schema, '$');
-  walk(schema.$defs.profile, '$defs.profile');
+  for (const [name, node] of Object.entries(schema.$defs)) {
+    assert.ok(node.description.length > 5, `$defs.${name} has no description`);
+    walk(node, `$defs.${name}`);
+  }
 });
 
-test('the schema accepts the Classic pair and the example of section 14', () => {
+test('the schema accepts the Classic pair and the stored example of this version', () => {
   assert.deepEqual(valid(firstDesign(library)), []);
   assert.deepEqual(valid(firstDesign(library, 1)), []);
-  const example = JSON.parse(readFileSync(new URL('./fixtures/design-v1.json', import.meta.url), 'utf8'));
-  assert.deepEqual(valid(example), []);
+  const read = (version) => JSON.parse(readFileSync(new URL(`./fixtures/design-v${version}.json`, import.meta.url), 'utf8'));
+  assert.deepEqual(valid(read(2)), []);
+  // It describes what the app writes: an older document is upgraded first.
+  assert.notDeepEqual(valid(read(1)), []);
+  assert.deepEqual(valid(normaliseDesign(read(1), library).design), []);
 });
 
 test('the schema refuses what the cleaner would correct', () => {
@@ -126,7 +153,16 @@ test('the schema refuses what the cleaner would correct', () => {
   assert.notDeepEqual(broken((doc) => { doc.base.metal = 'titanium'; }), []);
   assert.notDeepEqual(broken((doc) => { doc.base.profile.dome = 0.9; }), []); // court: at most 0.55
   assert.notDeepEqual(broken((doc) => { doc.base.profile = { type: 'flat', dome: 0.3, inside: 0, edge: 0.2 }; }), []);
-  assert.notDeepEqual(broken((doc) => { doc.base.details = [{}]; }), []);
+  assert.notDeepEqual(broken((doc) => { doc.base.edges = { type: 'rope' }; }), []);
+  assert.notDeepEqual(broken((doc) => { doc.base.edges = { type: 'bevel' }; }), []);
+  assert.notDeepEqual(broken((doc) => { doc.base.edges = { type: 'bevel', width: 1.2 }; }), []); // at most 1.10
+  assert.notDeepEqual(broken((doc) => { doc.base.edges = { type: 'none', width: 0.8 }; }), []);
+  assert.notDeepEqual(broken((doc) => { doc.base.middle = { type: 'bevel', width: 0.8 }; }), []);
+  assert.notDeepEqual(broken((doc) => { delete doc.base.middle; }), []);
+  assert.notDeepEqual(broken((doc) => { doc.base.surface = 'matte'; }), []);
+  assert.notDeepEqual(broken((doc) => { doc.base.surface = { type: 'matte', where: 'everywhere' }; }), []);
+  assert.notDeepEqual(broken((doc) => { doc.base.finish = 'matte'; }), []);
+  assert.notDeepEqual(broken((doc) => { doc.rings[1].own = { edges: { type: 'beads', size: 0.7 } }; }), []); // at most 0.60
   assert.notDeepEqual(broken((doc) => { doc.rings.push(doc.rings[0]); }), []);
   assert.notDeepEqual(broken((doc) => { doc.rings = []; }), []);
   assert.notDeepEqual(broken((doc) => { doc.rings[0].own = { width: 5 }; }), []);
@@ -134,7 +170,7 @@ test('the schema refuses what the cleaner would correct', () => {
   assert.notDeepEqual(broken((doc) => { doc.rings[1].name = 'x'.repeat(25); }), []);
   assert.notDeepEqual(broken((doc) => { doc.rings[1].size.diameter = 25; }), []);
   assert.notDeepEqual(broken((doc) => { doc.step = 'done'; }), []);
-  assert.notDeepEqual(broken((doc) => { doc.version = 2; }), []);
+  assert.notDeepEqual(broken((doc) => { doc.version = 3; }), []);
 });
 
 test('the schema accepts every design the operations make', () => {
@@ -158,7 +194,9 @@ test('the schema accepts every design the operations make', () => {
       ['overrideRing', { ring, property: 'width', value: number(1, 11) }],
       ['overrideRing', { ring, property: 'thickness', value: number(0.5, 3.5) }],
       ['overrideRing', { ring, property: 'metal', value: random.pick(metals) }],
-      ['overrideRing', { ring, property: 'finish', value: random.pick(['polished', 'matte']) }],
+      ['setEdges', { edges: random.pick([{ type: 'none' }, { type: 'beads', size: number(0.3, 0.7) }, { type: 'bevel', width: number(0.4, 1.2) }, { type: 'step', width: number(0.4, 1.2) }]) }],
+      ['setMiddle', { middle: random.pick([{ type: 'none' }, { type: 'groove', width: number(0.2, 1.3), place: number(0, 1) }, { type: 'grooves', width: number(0.2, 1.3) }, { type: 'beads', size: number(0.3, 0.7) }]) }],
+      ['overrideRing', { ring, property: 'surface', value: random.pick([{ type: 'polished' }, { type: 'sparkle', where: 'all' }, { type: 'brushed', direction: 'across', where: 'between' }, { type: 'hammered', size: number(0.9, 1.7), where: 'all' }]) }],
     ]);
     design = applyOperation(design, name, args, library).design;
     assert.deepEqual(valid(design), [], `round ${round}: ${name} ${JSON.stringify(args)}`);

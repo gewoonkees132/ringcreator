@@ -1,7 +1,7 @@
-// The named operations (design document, section 15; the pair, section 4).
+// The named operations (design document, sections 15 and 32; the pair, section 4).
 // Expected values come from the document: its table of operations, the paragraphs "Base and
-// own" and "Thickness following, exactly", the starting designs of 3.1 and the thickness
-// formulas of 3.3.
+// own" and "Thickness following, exactly", the starting designs of 3.1, the thickness
+// formulas of 3.3 and the choices of section 27.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,10 +11,15 @@ import { firstDesign, readDesign, ringDesign, writeDesign } from '../core/design
 import { OPERATIONS, applyOperation, startingDesignOf } from '../core/ops.js';
 
 const library = loadLibrary();
-const CLASSIC = '{"schema":"ringcreator.design","version":1,"base":{"profile":{"type":"court","dome":0.36,"inside":0.22,"edge":0.6},"width":4,"thickness":1.7,"thicknessFollows":true,"metal":"gold-yellow-14k","finish":"polished","details":[]},"rings":[{"size":{"diameter":17.5,"method":"average"}},{"size":{"diameter":20,"method":"average"}}]}';
+const CLASSIC = '{"schema":"ringcreator.design","version":2,"base":{"profile":{"type":"court","dome":0.36,"inside":0.22,"edge":0.6},"width":4,"thickness":1.7,"thicknessFollows":true,"metal":"gold-yellow-14k","edges":{"type":"none"},"middle":{"type":"none"},"surface":{"type":"polished"}},"rings":[{"size":{"diameter":17.5,"method":"average"}},{"size":{"diameter":20,"method":"average"}}]}';
 
 const COURT = { type: 'court', dome: 0.36, inside: 0.22, edge: 0.6 };
 const FLAT = { type: 'flat', dome: 0, inside: 0, edge: 0.2 };
+const NONE = { type: 'none' };
+const POLISHED = { type: 'polished' };
+const MATTE = { type: 'matte', where: 'between' };
+const BEVEL = { type: 'bevel', width: 0.8 };
+const GROOVE = { type: 'groove', width: 0.5, place: 0.33 };
 
 const pair = () => firstDesign(library);
 const single = () => firstDesign(library, 1);
@@ -34,14 +39,15 @@ function assertNormalForm(design, message) {
 
 // ── The list ────────────────────────────────────────────────────────────────
 
-test('the list of operations is the table of section 15, as data', () => {
+test('the list of operations is the table of section 15, as data, with the three of section 32 for setFinish', () => {
   assert.deepEqual(OPERATIONS.map((operation) => operation.name), ['startFrom', 'setRingCount', 'setProfile', 'tuneProfile',
-    'resetProfile', 'setWidth', 'setThickness', 'followThickness', 'setMetal', 'setFinish', 'setSize', 'setName',
+    'resetProfile', 'setWidth', 'setThickness', 'followThickness', 'setMetal', 'setEdges', 'setMiddle', 'setSurface', 'setSize', 'setName',
     'overrideRing', 'linkRing']);
   const args = Object.fromEntries(OPERATIONS.map((operation) => [operation.name, operation.arguments.map((a) => a.name)]));
   assert.deepEqual(args, {
     startFrom: ['design'], setRingCount: ['count', 'size', 'name'], setProfile: ['profile'], tuneProfile: ['dome', 'inside', 'edge'],
-    resetProfile: [], setWidth: ['width'], setThickness: ['thickness'], followThickness: [], setMetal: ['metal'], setFinish: ['finish'],
+    resetProfile: [], setWidth: ['width'], setThickness: ['thickness'], followThickness: [], setMetal: ['metal'],
+    setEdges: ['edges'], setMiddle: ['middle'], setSurface: ['surface'],
     setSize: ['ring', 'diameter', 'method'], setName: ['ring', 'name'], overrideRing: ['ring', 'property', 'value'], linkRing: ['ring', 'property'],
   });
   for (const operation of OPERATIONS) {
@@ -65,11 +71,28 @@ test('an operation never changes the design it is given', () => {
 
 // ── startFrom ───────────────────────────────────────────────────────────────
 
-test('startFrom sets shape, width, thickness, metal and finish of a starting design', () => {
+test('startFrom sets shape, width, thickness, metal, edges, middle and surface of a starting design', () => {
   // Section 3.1: Flat is flat, 5.0 × 1.6, platinum. Flat's standard edge is 0.20 (section 14).
   const { design } = run(pair(), 'startFrom', { design: 'flat' });
-  assert.deepEqual(design.base, { profile: FLAT, width: 5, thickness: 1.6, thicknessFollows: true, metal: 'platinum-950', finish: 'polished', details: [] });
+  assert.deepEqual(design.base, { profile: FLAT, width: 5, thickness: 1.6, thicknessFollows: true, metal: 'platinum-950', edges: NONE, middle: NONE, surface: POLISHED });
   assert.deepEqual(design.rings, pair().rings);
+  // "`startFrom` sets all three" (section 32): what stood in the three places goes.
+  const detailed = after(pair(), ['setEdges', { edges: BEVEL }], ['setMiddle', { middle: GROOVE }], ['setSurface', { surface: MATTE }], ['overrideRing', { ring: 1, property: 'edges', value: NONE }]);
+  assert.equal(text(run(detailed, 'startFrom', { design: 'flat' }).design), text(design));
+});
+
+test('a starting design may have edges, a middle and a surface, and a ring B with others', () => {
+  // As section 31 asks of three of its designs. The numbers are made up here.
+  const changed = structuredClone(library);
+  Object.assign(changed.designs.designs.find(({ id }) => id === 'flat'), { edges: BEVEL, surface: MATTE, own: { width: 6, edges: { type: 'step', width: 1 } } });
+  const { design } = applyOperation(firstDesign(changed), 'startFrom', { design: 'flat' }, changed);
+  assert.deepEqual([design.base.edges, design.base.middle, design.base.surface], [BEVEL, NONE, MATTE]);
+  assert.deepEqual(ownOf(design), { width: 6, edges: { type: 'step', width: 1 } });
+  assert.equal(startingDesignOf(design, changed), 'flat');
+  assert.equal(startingDesignOf(applyOperation(design, 'setEdges', { edges: { type: 'bevel', width: 0.85 } }, changed).design, changed), null);
+  // One ring: ring A's alone.
+  const { design: one } = applyOperation(firstDesign(changed, 1), 'startFrom', { design: 'flat' }, changed);
+  assert.deepEqual([one.base.edges, one.base.surface, one.rings], [BEVEL, MATTE, single().rings]);
 });
 
 test('a starting design keeps its own thickness, which need not be the suggestion, and the following is on', () => {
@@ -81,7 +104,7 @@ test('a starting design keeps its own thickness, which need not be the suggestio
 
 test('Soft makes ring B wider, so there the following is off', () => {
   const { design } = run(pair(), 'startFrom', { design: 'soft' });
-  assert.equal(text(design), '{"schema":"ringcreator.design","version":1,"base":{"profile":{"type":"d-shape","dome":0.55,"inside":0,"edge":0.45},"width":3,"thickness":1.7,"thicknessFollows":false,"metal":"gold-yellow-14k","finish":"polished","details":[]},"rings":[{"size":{"diameter":17.5,"method":"average"}},{"size":{"diameter":20,"method":"average"},"own":{"width":5}}]}');
+  assert.equal(text(design), '{"schema":"ringcreator.design","version":2,"base":{"profile":{"type":"d-shape","dome":0.55,"inside":0,"edge":0.45},"width":3,"thickness":1.7,"thicknessFollows":false,"metal":"gold-yellow-14k","edges":{"type":"none"},"middle":{"type":"none"},"surface":{"type":"polished"}},"rings":[{"size":{"diameter":17.5,"method":"average"}},{"size":{"diameter":20,"method":"average"},"own":{"width":5}}]}');
 });
 
 test('with one ring Soft has no own values and the following is on', () => {
@@ -94,7 +117,8 @@ test('with one ring Soft has no own values and the following is on', () => {
 test('startFrom removes everything that differed, and keeps sizes, names and the number of rings', () => {
   const mine = after(pair(),
     ['setSize', { ring: 0, diameter: 16.5, method: 'ruler' }], ['setName', { ring: 0, name: 'Sam' }], ['setName', { ring: 1, name: 'Robin' }],
-    ['overrideRing', { ring: 1, property: 'metal', value: 'platinum-950' }], ['overrideRing', { ring: 1, property: 'finish', value: 'matte' }],
+    ['overrideRing', { ring: 1, property: 'metal', value: 'platinum-950' }], ['overrideRing', { ring: 1, property: 'surface', value: MATTE }],
+    ['overrideRing', { ring: 1, property: 'edges', value: BEVEL }], ['overrideRing', { ring: 1, property: 'middle', value: GROOVE }],
     ['overrideRing', { ring: 1, property: 'thickness', value: 2 }], ['overrideRing', { ring: 1, property: 'profile', value: FLAT }],
     ['tuneProfile', { edge: 0.9 }]);
   const { design } = run(mine, 'startFrom', { design: 'ridge' });
@@ -122,6 +146,7 @@ test('startFrom with an unknown design is an error', () => {
 test('which starting design a design still is', () => {
   // Section 3.1: the card shows as chosen while the design has that card's shape at its standard
   // fine-tuning, its widths, thickness, metal and finish; with one ring, ring A alone is compared.
+  // Since section 32 the finish is what stands in the three places.
   assert.equal(startingDesignOf(pair(), library), 'classic');
   for (const id of ['classic', 'slim', 'flat', 'soft', 'bold', 'ridge']) {
     assert.equal(startingDesignOf(after(pair(), ['startFrom', { design: id }]), library), id);
@@ -129,10 +154,11 @@ test('which starting design a design still is', () => {
   }
   // Sizes and names do not count.
   assert.equal(startingDesignOf(after(pair(), ['setSize', { ring: 0, diameter: 18, method: 'known' }], ['setName', { ring: 1, name: 'Robin' }]), library), 'classic');
-  // Each of the five things does.
+  // Everything else does.
   for (const step of [['setWidth', { width: 4.5 }], ['setThickness', { thickness: 1.8 }], ['setMetal', { metal: 'gold-yellow-18k' }],
-    ['setFinish', { finish: 'matte' }], ['tuneProfile', { edge: 0.5 }], ['setProfile', { profile: 'flat' }],
-    ['overrideRing', { ring: 1, property: 'finish', value: 'matte' }]]) {
+    ['setEdges', { edges: BEVEL }], ['setMiddle', { middle: GROOVE }], ['setSurface', { surface: MATTE }],
+    ['tuneProfile', { edge: 0.5 }], ['setProfile', { profile: 'flat' }],
+    ['overrideRing', { ring: 1, property: 'surface', value: MATTE }]]) {
     assert.equal(startingDesignOf(after(pair(), step), library), null, step[0]);
   }
   // Soft as a pair needs ring B at 5 mm; as one ring, ring A alone.
@@ -269,7 +295,9 @@ test('a setter asked for the value the design already has returns it unchanged, 
   assert.equal(run(design, 'setThickness', { thickness: 1.7 }).design, design);
   assert.equal(run(design, 'setWidth', { width: 4 }).design, design);
   assert.equal(run(design, 'setMetal', { metal: 'gold-yellow-14k' }).design, design);
-  assert.equal(run(design, 'setFinish', { finish: 'polished' }).design, design);
+  assert.equal(run(design, 'setEdges', { edges: { type: 'none' } }).design, design);
+  assert.equal(run(design, 'setMiddle', { middle: { type: 'none' } }).design, design);
+  assert.equal(run(design, 'setSurface', { surface: { type: 'polished' } }).design, design);
   assert.equal(run(design, 'tuneProfile', { dome: 0.36, inside: 0.22, edge: 0.6 }).design, design);
   assert.equal(run(design, 'setSize', { ring: 0, diameter: 17.5, method: 'average' }).design, design);
   assert.equal(run(design, 'setName', { ring: 0, name: '' }).design, design);
@@ -304,9 +332,11 @@ test('followThickness leaves the following off while ring B has its own shape, w
     assert.equal(design.base.thickness, 1.7, property);
     assert.equal(follows(design), false, property);
   }
-  // An own metal or finish does not stand in the way.
-  const metal = after(pair(), ['overrideRing', { ring: 1, property: 'metal', value: 'platinum-950' }], ['setThickness', { thickness: 2 }]);
-  assert.equal(follows(run(metal, 'followThickness').design), true);
+  // An own metal, edges, middle or surface does not stand in the way.
+  for (const [property, value] of [['metal', 'platinum-950'], ['edges', BEVEL], ['middle', GROOVE], ['surface', MATTE]]) {
+    const differing = after(pair(), ['overrideRing', { ring: 1, property, value }], ['setThickness', { thickness: 2 }]);
+    assert.equal(follows(run(differing, 'followThickness').design), true, property);
+  }
 });
 
 test('followThickness switches the following on when the suggestion makes ring B\'s own thickness the same', () => {
@@ -317,16 +347,76 @@ test('followThickness switches the following on when the suggestion makes ring B
   assert.equal(text(run(design, 'followThickness').design), CLASSIC);
 });
 
-test('setMetal and setFinish change ring A, and ring B with it unless it has its own', () => {
-  let design = after(pair(), ['setMetal', { metal: 'platinum-950' }], ['setFinish', { finish: 'matte' }]);
-  assert.equal(ringDesign(design, 1).metal, 'platinum-950');
-  assert.equal(ringDesign(design, 1).finish, 'matte');
-  assert.equal(follows(design), true);
-  design = after(pair(), ['overrideRing', { ring: 1, property: 'metal', value: 'silver-925' }], ['setMetal', { metal: 'platinum-950' }]);
-  assert.equal(ringDesign(design, 0).metal, 'platinum-950');
-  assert.equal(ringDesign(design, 1).metal, 'silver-925');
+test('setMetal, setEdges, setMiddle and setSurface change ring A, and ring B with it unless it has its own', () => {
+  const values = { metal: ['platinum-950', 'silver-925'], edges: [BEVEL, { type: 'beads', size: 0.5 }], middle: [GROOVE, { type: 'grooves', width: 0.5 }], surface: [MATTE, { type: 'sparkle', where: 'all' }] };
+  const setters = { metal: 'setMetal', edges: 'setEdges', middle: 'setMiddle', surface: 'setSurface' };
+  for (const [property, [value, own]] of Object.entries(values)) {
+    const step = [setters[property], { [property]: value }];
+    const shared = after(pair(), step);
+    assert.deepEqual([ringDesign(shared, 0)[property], ringDesign(shared, 1)[property]], [value, value], property);
+    assert.equal('own' in shared.rings[1], false);
+    const differing = after(pair(), ['overrideRing', { ring: 1, property, value: own }], step);
+    assert.deepEqual([ringDesign(differing, 0)[property], ringDesign(differing, 1)[property]], [value, own], property);
+    // Nothing else moves, and the thickness goes on following.
+    for (const design of [shared, differing]) {
+      assert.deepEqual({ ...design.base, [property]: null }, { ...pair().base, [property]: null }, property);
+      assertNormalForm(design, property);
+    }
+  }
   assert.throws(() => run(pair(), 'setMetal', { metal: 'titanium' }), RangeError);
-  assert.throws(() => run(pair(), 'setFinish', { finish: 'hammered' }), RangeError);
+});
+
+test('setEdges, setMiddle and setSurface take one whole value, and only what its type uses', () => {
+  // The Classic pair with a value in one place, as section 32 writes it.
+  const written = (place, value) => CLASSIC.replace(new RegExp(`"${place}":\\{[^}]*\\}`), `"${place}":${value}`);
+  for (const [setter, place, value, expected] of [
+    ['setEdges', 'edges', { width: 1.1, type: 'step', size: 0.5, where: 'all' }, '{"type":"step","width":1.1}'],
+    ['setEdges', 'edges', { type: 'none', width: 0.8 }, '{"type":"none"}'],
+    ['setMiddle', 'middle', { place: 0.67, type: 'groove', width: 0.3 }, '{"type":"groove","width":0.3,"place":0.67}'],
+    ['setMiddle', 'middle', { type: 'beads', size: 0.6, place: 0.33 }, '{"type":"beads","size":0.6}'],
+    ['setSurface', 'surface', { where: 'all', direction: 'slanted', type: 'brushed' }, '{"type":"brushed","direction":"slanted","where":"all"}'],
+    ['setSurface', 'surface', { type: 'ice-matte', where: 'between', direction: 'along', size: 1 }, '{"type":"ice-matte","where":"between"}'],
+    ['setSurface', 'surface', { type: 'hammered', where: 'between', size: 1.6 }, '{"type":"hammered","size":1.6,"where":"between"}'],
+  ]) {
+    const { design, notes } = run(pair(), setter, { [place]: value });
+    assert.equal(text(design), written(place, expected));
+    assert.deepEqual(notes, []);
+  }
+  // A choice replaces the whole choice before it: nothing of the groove is left.
+  assert.deepEqual(after(pair(), ['setMiddle', { middle: GROOVE }], ['setMiddle', { middle: { type: 'grooves', width: 0.5 } }]).base.middle, { type: 'grooves', width: 0.5 });
+});
+
+test('a size, width or place of a detail that cannot be made moves to the nearest end, and the operation says so', () => {
+  // Section 27: beads 0.40–0.60, bevel 0.50–1.10, groove 0.30–1.20 with its place 0.25–0.75, hammered 1.00–1.60.
+  const moved = (setter, args) => { const { design, notes } = run(pair(), setter, args); return [design.base[Object.keys(args)[0]], notes]; };
+  assert.deepEqual(moved('setEdges', { edges: { type: 'beads', size: 0.7 } }), [{ type: 'beads', size: 0.6 }, [{ code: 'edges-max', property: 'size', value: 0.6 }]]);
+  assert.deepEqual(moved('setEdges', { edges: { type: 'bevel', width: 0.3 } }), [{ type: 'bevel', width: 0.5 }, [{ code: 'edges-min', property: 'width', value: 0.5 }]]);
+  assert.deepEqual(moved('setMiddle', { middle: { type: 'groove', width: 2, place: 0.1 } }), [{ type: 'groove', width: 1.2, place: 0.25 }, [
+    { code: 'middle-max', property: 'width', value: 1.2 }, { code: 'middle-min', property: 'place', value: 0.25 }]]);
+  assert.deepEqual(moved('setSurface', { surface: { type: 'hammered', size: 0.5, where: 'all' } }), [{ type: 'hammered', size: 1, where: 'all' }, [{ code: 'surface-min', property: 'size', value: 1 }]]);
+  // A drag lands on a step of 0.05 mm, and the place on one of 0.01 (D114); a half goes up. That is no news.
+  assert.deepEqual(moved('setEdges', { edges: { type: 'bevel', width: 0.825 } }), [{ type: 'bevel', width: 0.85 }, []]);
+  assert.deepEqual(moved('setMiddle', { middle: { type: 'groove', width: 0.52, place: 0.3349 } }), [{ type: 'groove', width: 0.5, place: 0.33 }, []]);
+  // Set for one ring, the note names the ring.
+  const { design, notes } = run(pair(), 'overrideRing', { ring: 1, property: 'edges', value: { type: 'beads', size: 0.1 } });
+  assert.deepEqual(ownOf(design), { edges: { type: 'beads', size: 0.4 } });
+  assert.deepEqual(notes, [{ code: 'edges-min', ring: 1, property: 'size', value: 0.4 }]);
+});
+
+test('a detail that is not a whole value is a mistake of the caller', () => {
+  const calls = [
+    (value) => run(pair(), 'setEdges', { edges: value }), (value) => run(pair(), 'overrideRing', { ring: 1, property: 'edges', value }),
+    (value) => run(single(), 'overrideRing', { ring: 0, property: 'edges', value }),
+  ];
+  for (const call of calls) {
+    for (const value of [undefined, null, 'bevel', 7, { type: 'bevel' }, { type: 'bevel', width: '0.8' }, { type: 'beads', width: 0.5 }, { type: 'beads', size: NaN }]) assert.throws(() => call(value), TypeError, JSON.stringify(value));
+    for (const value of [{}, { type: 'rope' }, { type: 'groove', width: 0.5, place: 0.5 }, { type: 'constructor' }]) assert.throws(() => call(value), RangeError, JSON.stringify(value));
+  }
+  for (const surface of [{ type: 'matte' }, { type: 'matte', where: 'everywhere' }, { type: 'brushed', where: 'all' }, { type: 'brushed', direction: 'up', where: 'all' }, { type: 'none' }]) {
+    assert.throws(() => run(pair(), 'setSurface', { surface }), RangeError, JSON.stringify(surface));
+  }
+  assert.throws(() => run(pair(), 'setMiddle', { middle: { type: 'groove', width: 0.5 } }), TypeError);
+  assert.throws(() => run(pair(), 'setFinish', { finish: 'matte' }), RangeError, 'the operation of version 1 is gone');
 });
 
 test('a base setter that lands on ring B\'s value makes the rings the same, and does not switch the following on', () => {
@@ -449,8 +539,11 @@ test('overrideRing for ring A leaves ring B the own value it already has', () =>
 });
 
 test('overrideRing touches one value of one ring: nothing else moves', () => {
-  const start = after(pair(), ['setName', { ring: 0, name: 'Sam' }], ['overrideRing', { ring: 1, property: 'finish', value: 'matte' }]);
-  const values = { profile: { type: 'd-shape', dome: 0.5, inside: 0, edge: 0.3 }, width: 6.5, thickness: 2.4, metal: 'silver-925', finish: 'matte' };
+  const start = after(pair(), ['setName', { ring: 0, name: 'Sam' }], ['overrideRing', { ring: 1, property: 'surface', value: MATTE }]);
+  const values = {
+    profile: { type: 'd-shape', dome: 0.5, inside: 0, edge: 0.3 }, width: 6.5, thickness: 2.4, metal: 'silver-925',
+    edges: { type: 'beads', size: 0.45 }, middle: { type: 'groove', width: 1, place: 0.67 }, surface: { type: 'brushed', direction: 'across', where: 'all' },
+  };
   for (const ring of [0, 1]) {
     for (const [property, value] of Object.entries(values)) {
       const { design } = run(start, 'overrideRing', { ring, property, value });
@@ -465,7 +558,7 @@ test('overrideRing touches one value of one ring: nothing else moves', () => {
 test('overrideRing with the value the ring already shows changes nothing', () => {
   const design = pair();
   for (const ring of [0, 1]) {
-    for (const [property, value] of [['profile', COURT], ['width', 4], ['thickness', 1.7], ['metal', 'gold-yellow-14k'], ['finish', 'polished']]) {
+    for (const [property, value] of [['profile', COURT], ['width', 4], ['thickness', 1.7], ['metal', 'gold-yellow-14k'], ['edges', NONE], ['middle', NONE], ['surface', POLISHED]]) {
       assert.equal(run(design, 'overrideRing', { ring, property, value }).design, design, `ring ${ring} ${property}`);
     }
   }
@@ -490,7 +583,9 @@ test('overrideRing moves a width or thickness that cannot be made, and says for 
 test('overrideRing refuses what it does not know', () => {
   assert.throws(() => run(pair(), 'overrideRing', { ring: 1, property: 'size', value: 18 }), RangeError);
   assert.throws(() => run(pair(), 'overrideRing', { ring: 1, property: 'metal', value: 'titanium' }), RangeError);
-  assert.throws(() => run(pair(), 'overrideRing', { ring: 1, property: 'finish', value: 'hammered' }), RangeError);
+  assert.throws(() => run(pair(), 'overrideRing', { ring: 1, property: 'finish', value: 'matte' }), RangeError);
+  // The three together are for linkRing alone: they have no one value to set (section 32).
+  assert.throws(() => run(pair(), 'overrideRing', { ring: 1, property: 'details', value: MATTE }), RangeError);
   assert.throws(() => run(pair(), 'overrideRing', { ring: 2, property: 'width', value: 5 }), RangeError);
   assert.throws(() => run(single(), 'overrideRing', { ring: 1, property: 'width', value: 5 }), RangeError);
   assert.throws(() => run(pair(), 'overrideRing', { ring: 1, property: 'width', value: '5' }), TypeError);
@@ -507,8 +602,13 @@ test('with one ring, overrideRing does what the base setters do', () => {
   assert.equal(text(design), text(after(single(), ['setThickness', { thickness: 2 }])));
   ({ design } = run(single(), 'overrideRing', { ring: 0, property: 'metal', value: 'platinum-950' }));
   assert.equal(text(design), text(after(single(), ['setMetal', { metal: 'platinum-950' }])));
-  ({ design } = run(single(), 'overrideRing', { ring: 0, property: 'finish', value: 'matte' }));
-  assert.equal(text(design), text(after(single(), ['setFinish', { finish: 'matte' }])));
+  ({ design } = run(single(), 'overrideRing', { ring: 0, property: 'edges', value: BEVEL }));
+  assert.equal(text(design), text(after(single(), ['setEdges', { edges: BEVEL }])));
+  ({ design } = run(single(), 'overrideRing', { ring: 0, property: 'middle', value: GROOVE }));
+  assert.equal(text(design), text(after(single(), ['setMiddle', { middle: GROOVE }])));
+  ({ design } = run(single(), 'overrideRing', { ring: 0, property: 'surface', value: MATTE }));
+  assert.equal(text(design), text(after(single(), ['setSurface', { surface: MATTE }])));
+  assert.deepEqual(design.base.surface, MATTE);
   // A shape: setProfile, then tuneProfile. Flat at 4 mm suggests 1.6.
   ({ design } = run(single(), 'overrideRing', { ring: 0, property: 'profile', value: { type: 'flat', dome: 0, inside: 0, edge: 0.5 } }));
   assert.equal(text(design), text(after(single(), ['setProfile', { profile: 'flat' }], ['tuneProfile', { dome: 0, inside: 0, edge: 0.5 }])));
@@ -537,8 +637,8 @@ test('linkRing for ring A: the base takes ring B\'s value', () => {
   assert.equal(design.base.thickness, 1.7); // nothing follows
 });
 
-test('linkRing works for each of the five things', () => {
-  const values = { profile: FLAT, width: 5, thickness: 2, metal: 'platinum-950', finish: 'matte' };
+test('linkRing works for each thing that can differ', () => {
+  const values = { profile: FLAT, width: 5, thickness: 2, metal: 'platinum-950', edges: BEVEL, middle: GROOVE, surface: MATTE };
   for (const [property, value] of Object.entries(values)) {
     const differing = after(pair(), ['overrideRing', { ring: 1, property, value }]);
     const likeA = run(differing, 'linkRing', { ring: 1, property }).design;
@@ -549,9 +649,30 @@ test('linkRing works for each of the five things', () => {
   }
 });
 
+test('linkRing with details gives this ring all three choices of the other ring', () => {
+  // Section 29: "Match ring A gives this ring all three choices of the other ring, in one undo step."
+  const differing = after(pair(), ['setEdges', { edges: { type: 'step', width: 0.8 } }], ['setSurface', { surface: MATTE }],
+    ['overrideRing', { ring: 1, property: 'edges', value: BEVEL }], ['overrideRing', { ring: 1, property: 'middle', value: GROOVE }],
+    ['overrideRing', { ring: 1, property: 'surface', value: POLISHED }], ['overrideRing', { ring: 1, property: 'metal', value: 'platinum-950' }]);
+  assert.deepEqual(ownOf(differing), { metal: 'platinum-950', edges: BEVEL, middle: GROOVE, surface: POLISHED });
+  const likeA = run(differing, 'linkRing', { ring: 1, property: 'details' });
+  assert.deepEqual(ownOf(likeA.design), { metal: 'platinum-950' }, 'the metal is no detail');
+  assert.deepEqual(likeA.design.base, differing.base);
+  const likeB = run(differing, 'linkRing', { ring: 0, property: 'details' });
+  assert.deepEqual(ownOf(likeB.design), { metal: 'platinum-950' });
+  assert.deepEqual(likeB.design.base, { ...differing.base, edges: BEVEL, middle: GROOVE, surface: POLISHED });
+  assert.deepEqual([likeA.notes, likeB.notes], [[], []]);
+  // Where one of the three differs, the other two stay the same for both; where none does, nothing changes.
+  const one = after(pair(), ['setEdges', { edges: BEVEL }], ['overrideRing', { ring: 1, property: 'surface', value: MATTE }]);
+  assert.deepEqual(run(one, 'linkRing', { ring: 0, property: 'details' }).design.base, { ...one.base, surface: MATTE });
+  assert.equal(run(likeA.design, 'linkRing', { ring: 1, property: 'details' }).design, likeA.design);
+});
+
 test('linkRing changes nothing where the rings are the same, or where there is one ring', () => {
   const one = single();
   assert.equal(run(one, 'linkRing', { ring: 0, property: 'width' }).design, one);
+  assert.equal(run(one, 'linkRing', { ring: 0, property: 'details' }).design, one);
+  assert.throws(() => run(pair(), 'linkRing', { ring: 1, property: 'finish' }), RangeError);
   assert.throws(() => run(pair(), 'linkRing', { ring: 1, property: 'size' }), RangeError);
 });
 
@@ -574,10 +695,13 @@ test('the following goes off through setThickness, overrideRing on thickness, an
 test('nothing else switches the following off', () => {
   const stays = [
     ['setWidth', { width: 6 }], ['setProfile', { profile: 'flat' }], ['tuneProfile', { dome: 0.5 }], ['resetProfile', {}],
-    ['setMetal', { metal: 'platinum-950' }], ['setFinish', { finish: 'matte' }], ['setSize', { ring: 0, diameter: 18, method: 'known' }],
+    ['setMetal', { metal: 'platinum-950' }], ['setSize', { ring: 0, diameter: 18, method: 'known' }],
     ['setName', { ring: 1, name: 'Robin' }], ['setRingCount', { count: 1 }],
-    ['overrideRing', { ring: 1, property: 'metal', value: 'platinum-950' }], ['overrideRing', { ring: 0, property: 'finish', value: 'matte' }],
-    ['linkRing', { ring: 1, property: 'width' }],
+    ['overrideRing', { ring: 1, property: 'metal', value: 'platinum-950' }], ['linkRing', { ring: 1, property: 'width' }],
+    // "None of them touches the following of the thickness" (section 32).
+    ['setEdges', { edges: BEVEL }], ['setMiddle', { middle: GROOVE }], ['setSurface', { surface: MATTE }],
+    ['overrideRing', { ring: 1, property: 'edges', value: BEVEL }], ['overrideRing', { ring: 0, property: 'middle', value: GROOVE }],
+    ['overrideRing', { ring: 0, property: 'surface', value: MATTE }], ['linkRing', { ring: 1, property: 'details' }],
   ];
   for (const step of stays) assert.equal(follows(after(pair(), step)), true, JSON.stringify(step));
 });
@@ -607,6 +731,14 @@ test('the following is never on while ring B has its own shape, width or thickne
   const metals = library.metals.map((metal) => metal.id);
   const number = (low, high) => low + random.next() * (high - low);
   const profileValue = () => ({ type: random.pick(profiles), dome: number(-0.2, 1.2), inside: number(-0.2, 0.6), edge: number(-0.2, 1.2) });
+  // Any choice of a place, with settings that go past both ends of its slider. Few enough steps that rings come out equal.
+  const millimetres = () => (random.chance(0.5) ? 0.5 : number(0, 2));
+  const detail = {
+    edges: () => random.pick([NONE, { type: 'beads', size: millimetres() }, { type: 'bevel', width: millimetres() }, { type: 'step', width: millimetres() }]),
+    middle: () => random.pick([NONE, { type: 'groove', width: millimetres(), place: random.pick([0.33, 0.5, number(0, 1)]) }, { type: 'grooves', width: millimetres() }, { type: 'beads', size: millimetres() }]),
+    surface: () => random.pick([POLISHED, MATTE, { type: 'ice-matte', where: 'all' }, { type: 'brushed', direction: random.pick(['along', 'across', 'slanted']), where: random.pick(['between', 'all']) },
+      { type: 'hammered', size: millimetres(), where: 'between' }]),
+  };
   const steps = [
     () => ['startFrom', { design: random.pick(library.designs.designs).id }],
     () => ['setRingCount', random.chance(0.5) ? { count: 1 } : { count: 2, size: { diameter: number(12, 26), method: random.pick(library.sizes.methods) }, name: random.pick([undefined, 'Robin']) }],
@@ -617,15 +749,17 @@ test('the following is never on while ring B has its own shape, width or thickne
     () => ['setThickness', { thickness: number(0, 4) }],
     () => ['followThickness', {}],
     () => ['setMetal', { metal: random.pick(metals) }],
-    () => ['setFinish', { finish: random.pick(['polished', 'matte']) }],
+    () => ['setEdges', { edges: detail.edges() }],
+    () => ['setMiddle', { middle: detail.middle() }],
+    () => ['setSurface', { surface: detail.surface() }],
     () => ['setSize', { ring: 0, diameter: number(12, 26), method: random.pick(library.sizes.methods) }],
     () => ['setName', { ring: 0, name: random.pick(['', 'Sam', 'x'.repeat(30)]) }],
     () => ['overrideRing', { ring: random.below(2), property: 'profile', value: profileValue() }],
     () => ['overrideRing', { ring: random.below(2), property: 'width', value: random.pick([4, 5, number(0, 12)]) }],
     () => ['overrideRing', { ring: random.below(2), property: 'thickness', value: random.pick([1.7, 2, number(0, 4)]) }],
     () => ['overrideRing', { ring: random.below(2), property: 'metal', value: random.pick(metals) }],
-    () => ['overrideRing', { ring: random.below(2), property: 'finish', value: random.pick(['polished', 'matte']) }],
-    () => ['linkRing', { ring: random.below(2), property: random.pick(['profile', 'width', 'thickness', 'metal', 'finish']) }],
+    () => { const place = random.pick(['edges', 'middle', 'surface']); return ['overrideRing', { ring: random.below(2), property: place, value: detail[place]() }]; },
+    () => ['linkRing', { ring: random.below(2), property: random.pick(['profile', 'width', 'thickness', 'metal', 'edges', 'middle', 'surface', 'details']) }],
   ];
   let design = pair();
   let changes = 0;

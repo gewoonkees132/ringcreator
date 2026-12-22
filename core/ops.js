@@ -1,4 +1,4 @@
-// The named operations (design document, section 15): the only way a design changes (D25).
+// The named operations (design document, sections 15 and 32): the only way a design changes (D25).
 // Each is a pure function of a design, its arguments and the library, and returns the new
 // design in normal form with notes on what it corrected. The interface, undo, the tests and
 // a later AI tool all go through applyOperation.
@@ -11,7 +11,7 @@ import {
   composeDesign, nearestAverage, ringDesign, sameValue, startValues, stopsFollowing, writeDesign,
 } from './design.js';
 import { MAX_RINGS, OWN_KEYS, bareName, cutName, idsOf, isNumber, limitsOf, onStep, toStep } from './fields.js';
-import { PROFILE_PARTS, standardProfile } from './library.js';
+import { PLACES, PROFILE_PARTS, findDetail, settingsOf, standardProfile } from './library.js';
 import { suggestThickness } from './suggest.js';
 
 /**
@@ -21,7 +21,7 @@ import { suggestThickness } from './suggest.js';
 export const OPERATIONS = [
   {
     name: 'startFrom',
-    description: 'Sets shape, width, thickness, metal and finish from a starting design, and removes what differed between the rings. Sizes, names and the number of rings stay.',
+    description: 'Sets shape, width, thickness, metal, edges, middle and surface from a starting design, and removes what differed between the rings. Sizes, names and the number of rings stay.',
     arguments: [{ name: 'design', type: 'design id', description: 'A starting design of the library.' }],
   },
   {
@@ -64,7 +64,21 @@ export const OPERATIONS = [
     arguments: [],
   },
   { name: 'setMetal', description: 'Sets the metal of both rings.', arguments: [{ name: 'metal', type: 'metal id', description: 'A metal of the library.' }] },
-  { name: 'setFinish', description: 'Sets the finish of both rings.', arguments: [{ name: 'finish', type: 'finish id', description: 'A finish of the library.' }] },
+  {
+    name: 'setEdges',
+    description: 'Sets what runs along both edges of the outside, for both rings.',
+    arguments: [{ name: 'edges', type: 'edges', description: 'One whole value: { type: "none" }, { type: "beads", size }, { type: "bevel", width } or { type: "step", width }, in millimetres.' }],
+  },
+  {
+    name: 'setMiddle',
+    description: 'Sets what runs round the middle of the outside, for both rings.',
+    arguments: [{ name: 'middle', type: 'middle', description: 'One whole value: { type: "none" }, { type: "groove", width, place }, { type: "grooves", width } or { type: "beads", size }, in millimetres; place is a share of the free outside.' }],
+  },
+  {
+    name: 'setSurface',
+    description: 'Sets the surface of the outside, for both rings.',
+    arguments: [{ name: 'surface', type: 'surface', description: 'One whole value: { type: "polished" }, or a surface of the library as { type, where }; brushed also has a direction and hammered a size, before where.' }],
+  },
   {
     name: 'setSize',
     description: 'Sets the size of one ring and how it was found.',
@@ -84,11 +98,11 @@ export const OPERATIONS = [
   },
   {
     name: 'overrideRing',
-    description: 'Sets shape, width, thickness, metal or finish for one ring and leaves the other ring as it shows.',
+    description: 'Sets shape, width, thickness, metal, edges, middle or surface for one ring and leaves the other ring as it shows.',
     arguments: [
       { name: 'ring', type: '0 or 1', description: 'Ring A is 0, ring B is 1.' },
-      { name: 'property', type: 'property', description: 'One of profile, width, thickness, metal, finish.' },
-      { name: 'value', type: 'value', description: 'Millimetres, an id, or a whole shape as { type, dome, inside, edge }.' },
+      { name: 'property', type: 'property', description: 'One of profile, width, thickness, metal, edges, middle, surface.' },
+      { name: 'value', type: 'value', description: 'Millimetres, an id, a whole shape as { type, dome, inside, edge }, or whole edges, middle or surface as the operation that sets them for both rings takes.' },
     ],
   },
   {
@@ -96,7 +110,7 @@ export const OPERATIONS = [
     description: 'Gives one ring the other ring\'s value for a property, so the two are the same again.',
     arguments: [
       { name: 'ring', type: '0 or 1', description: 'The ring that changes: ring A is 0, ring B is 1.' },
-      { name: 'property', type: 'property', description: 'One of profile, width, thickness, metal, finish.' },
+      { name: 'property', type: 'property', description: 'One of profile, width, thickness, metal, edges, middle, surface; or details, for the last three together.' },
     ],
   },
 ];
@@ -140,12 +154,11 @@ const noteOf = (code, property, value, ring) => (ring === undefined ? { code, pr
 
 /**
  * A number on its step and within its range. Beyond an end it moves there, with a note.
- * @param {string} key the field, for its limits
+ * @param {{min: number, max: number, step: number}} limits
  * @param {string} code the first half of the note's code: `width` gives `width-min` and `width-max`
  */
-function numberOf(value, key, code, property, library, notes, ring, profileId) {
+function numberOf(value, limits, code, property, notes, ring) {
   if (!isNumber(value)) throw new TypeError(`${property} must be a number, not ${JSON.stringify(value)}`);
-  const limits = limitsOf(key, library, profileId);
   const stepped = toStep(value, limits.step);
   const cleaned = onStep(value, limits);
   if (stepped < limits.min) notes.push(noteOf(`${code}-min`, property, cleaned, ring));
@@ -172,13 +185,31 @@ function propertyOf(property) {
 function profileOf(value, library, notes, ring) {
   if (typeof value !== 'object' || value === null) throw new TypeError(`A shape must be { type, dome, inside, edge }, not ${JSON.stringify(value)}`);
   const profile = { type: idOf(value.type, 'profile', library) };
-  for (const part of PROFILE_PARTS) profile[part] = numberOf(value[part], part, 'tuning', part, library, notes, ring, profile.type);
+  for (const part of PROFILE_PARTS) profile[part] = numberOf(value[part], limitsOf(part, library, profile.type), 'tuning', part, notes, ring);
   return profile;
+}
+
+/**
+ * A whole choice for one of the three places, with everything it can be set to; whatever
+ * else the value holds is no part of it. A number is kept within the range of its slider.
+ */
+function detailOf(value, place, library, notes, ring) {
+  if (typeof value !== 'object' || value === null) throw new TypeError(`A value for ${place} must be { type, … }, not ${JSON.stringify(value)}`);
+  const choice = findDetail(library, place, value.type);
+  if (!choice) throw new RangeError(`Unknown choice for ${place}: ${JSON.stringify(value.type)}`);
+  const detail = { type: choice.id };
+  for (const key of settingsOf(choice)) {
+    const setting = choice[key];
+    if (!setting.options) detail[key] = numberOf(value[key], setting, place, key, notes, ring);
+    else if (setting.options.includes(value[key])) detail[key] = value[key];
+    else throw new RangeError(`Unknown ${key} for ${place}: ${JSON.stringify(value[key])}`);
+  }
+  return detail;
 }
 
 function sizeOf(diameter, method, library, notes, ring) {
   idOf(method, 'method', library);
-  let cleaned = numberOf(diameter, 'diameter', 'size', 'size', library, notes, ring);
+  let cleaned = numberOf(diameter, limitsOf('diameter', library), 'size', 'size', notes, ring);
   // A size that is not measured is one of the average sizes.
   if (method === 'average' && !library.sizes.average.includes(cleaned)) {
     cleaned = nearestAverage(cleaned, library);
@@ -200,11 +231,20 @@ function nameOf(name, library, notes, ring) {
 /** One property's value for overrideRing, cleaned. */
 function valueOf(property, value, library, notes, ring) {
   if (property === 'profile') return profileOf(value, library, notes, ring);
-  if (property === 'width' || property === 'thickness') return numberOf(value, property, property, property, library, notes, ring);
+  if (property === 'width' || property === 'thickness') return numberOf(value, limitsOf(property, library), property, property, notes, ring);
+  if (PLACES.includes(property)) return detailOf(value, property, library, notes, ring);
   return idOf(value, property, library);
 }
 
 // ── The operations ──────────────────────────────────────────────────────────
+
+/** The base setter of one of the three places. The thickness does not follow it (section 32). */
+const setterOf = (place) => (design, args, library) => {
+  const notes = [];
+  const draft = draftOf(design);
+  draft.base[place] = detailOf(args[place], place, library, notes);
+  return result(design, draft, notes);
+};
 
 const operations = {
   startFrom(design, { design: id }, library) {
@@ -249,7 +289,7 @@ const operations = {
     const draft = draftOf(design);
     for (const part of PROFILE_PARTS) {
       if (parts[part] === undefined) continue;
-      draft.base.profile[part] = numberOf(parts[part], part, 'tuning', part, library, notes, undefined, draft.base.profile.type);
+      draft.base.profile[part] = numberOf(parts[part], limitsOf(part, library, draft.base.profile.type), 'tuning', part, notes);
     }
     return result(design, draft, notes);
   },
@@ -262,7 +302,7 @@ const operations = {
 
   setWidth(design, { width }, library) {
     const notes = [];
-    const cleaned = numberOf(width, 'width', 'width', 'width', library, notes);
+    const cleaned = numberOf(width, limitsOf('width', library), 'width', 'width', notes);
     if (cleaned === design.base.width) return unchanged(design, notes);
     const draft = draftOf(design);
     draft.base.width = cleaned;
@@ -272,7 +312,7 @@ const operations = {
 
   setThickness(design, { thickness }, library) {
     const notes = [];
-    const cleaned = numberOf(thickness, 'thickness', 'thickness', 'thickness', library, notes);
+    const cleaned = numberOf(thickness, limitsOf('thickness', library), 'thickness', 'thickness', notes);
     // The value the design already has changes nothing, the following included.
     if (cleaned === design.base.thickness) return unchanged(design, notes);
     const draft = draftOf(design);
@@ -296,11 +336,9 @@ const operations = {
     return result(design, draft, []);
   },
 
-  setFinish(design, { finish }, library) {
-    const draft = draftOf(design);
-    draft.base.finish = idOf(finish, 'finish', library);
-    return result(design, draft, []);
-  },
+  setEdges: setterOf('edges'),
+  setMiddle: setterOf('middle'),
+  setSurface: setterOf('surface'),
 
   setSize(design, { ring, diameter, method }, library) {
     const notes = [];
@@ -328,7 +366,7 @@ const operations = {
         const tuned = operations.tuneProfile(shaped.design, { dome: value.dome, inside: value.inside, edge: value.edge }, library);
         return { design: tuned.design, notes: [...shaped.notes, ...tuned.notes] };
       }
-      const setter = { width: 'setWidth', thickness: 'setThickness', metal: 'setMetal', finish: 'setFinish' }[property];
+      const setter = { width: 'setWidth', thickness: 'setThickness', metal: 'setMetal', edges: 'setEdges', middle: 'setMiddle', surface: 'setSurface' }[property];
       return operations[setter](design, { [property]: value }, library);
     }
 
@@ -353,13 +391,15 @@ const operations = {
 
   linkRing(design, { ring, property }) {
     ringOf(design, ring);
-    propertyOf(property);
+    const properties = property === 'details' ? PLACES : [propertyOf(property)];
     if (design.rings.length === 1) return unchanged(design, []);
     const draft = draftOf(design);
     const ringB = draft.rings[1];
     // Ring B gives up its own value; ring A takes ring B's, which is then no longer its own.
-    if (ring === 0 && ringB.own[property] !== undefined) draft.base[property] = ringB.own[property];
-    delete ringB.own[property];
+    for (const key of properties) {
+      if (ring === 0 && ringB.own[key] !== undefined) draft.base[key] = ringB.own[key];
+      delete ringB.own[key];
+    }
     return result(design, draft, []);
   },
 };
@@ -372,7 +412,8 @@ const operations = {
  * @returns {{design: object, notes: {code: string, property: string, value: *, ring?: number}[]}}
  *   The new design, or the very same one when nothing changed. A note says that a value was
  *   moved to the nearest one that can be made: `width-min`, `width-max`, `thickness-min`,
- *   `thickness-max`, `size-min`, `size-max`, `average-moved`, `tuning-min`, `tuning-max`, `name-cut`.
+ *   `thickness-max`, `size-min`, `size-max`, `average-moved`, `tuning-min`, `tuning-max`, `name-cut`;
+ *   `edges-min` to `surface-max`, with the setting that moved (size, width, place) as the property.
  */
 export function applyOperation(design, name, args, library) {
   if (!Object.hasOwn(operations, name)) throw new RangeError(`Unknown operation: ${name}`);
@@ -382,7 +423,8 @@ export function applyOperation(design, name, args, library) {
 /**
  * The starting design a design still is: the id of the card that shows as chosen (section
  * 3.1), or null. A design is one for as long as it has that card's shape at its standard
- * fine-tuning, its widths, thickness, metal and finish; with one ring, ring A alone is compared.
+ * fine-tuning, its widths, thickness, metal, edges, middle and surface; with one ring, ring A
+ * alone is compared.
  * @returns {string | null}
  */
 export function startingDesignOf(design, library) {

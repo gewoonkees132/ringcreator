@@ -4,7 +4,7 @@
 
 import { ringDesign } from './design.js';
 import { formatDate, formatDiameter, formatEuro, formatGrams, formatMm, formatNumber, say } from './describe.js';
-import { ownProperties } from './diff.js';
+import { isOwn } from './diff.js';
 import { findMetal } from './library.js';
 import { countedMetals } from './price.js';
 import { sizeIn, sizeInFile } from './sizes.js';
@@ -75,7 +75,7 @@ function sizeLine(diameter, library, words) {
 }
 
 /** The property of the design behind a row that can carry the dot. */
-const PROPERTIES = { width: 'width', thickness: 'thickness', shape: 'profile', metal: 'metal', finish: 'finish' };
+const PROPERTIES = { width: 'width', thickness: 'thickness', shape: 'profile', metal: 'metal', finish: 'surface' };
 
 /**
  * The rows of one ring's table, from top to bottom.
@@ -86,14 +86,13 @@ const PROPERTIES = { width: 'width', thickness: 'thickness', shape: 'profile', m
  *   which ring B alone carries, and never for a size, a weight or a metal value
  */
 export function sheetRows(design, index, price, library, words) {
-  const { profile, width, thickness, metal, finish } = ringDesign(design, index);
+  const { profile, width, thickness, metal, surface } = ringDesign(design, index);
   const { diameter, method } = design.rings[index].size;
   const { weight, value } = price.rings[index];
-  const own = index === 1 ? ownProperties(design) : [];
   const mm = (text) => say(words, 'format.mm', { value: text });
   const about = (text) => say(words, 'frame.figure', { price: text });
   const row = (id, text, quiet = '', lines = []) => ({
-    id, label: say(words, `sheet.row.${id}`), value: text, about: quiet, lines, differs: own.includes(PROPERTIES[id]),
+    id, label: say(words, `sheet.row.${id}`), value: text, about: quiet, lines, differs: index === 1 && id in PROPERTIES && isOwn(design, PROPERTIES[id]),
   });
   return [
     row('size', mm(formatDiameter(diameter, words)), say(words, 'sheet.row.diameter'), [sizeLine(diameter, library, words), say(words, `method.${method}.sheet`)]),
@@ -101,7 +100,7 @@ export function sheetRows(design, index, price, library, words) {
     row('thickness', mm(formatMm(thickness, words)), say(words, 'sheet.row.centre')),
     row('shape', say(words, `shape.${profile.type}.sheet.term`), say(words, `shape.${profile.type}.sheet.line`)),
     row('metal', say(words, `metal.${metal}.sheet`)),
-    row('finish', say(words, `finish.${finish}.name`)),
+    row('finish', say(words, `surface.${surface.type}.name`)),
     row('details', say(words, 'sheet.row.none')),
     row('weight', about(formatGrams(weight, words))),
     row('value', about(formatEuro(value, words))),

@@ -14,6 +14,7 @@ import { loadLibrary } from './helpers/library.js';
 import { isCorrected, readDesign, writeDesign } from '../core/design.js';
 import { redoLine, undoLine } from '../core/describe.js';
 import { ringSizes, ringVolume } from '../core/measure.js';
+import { applyOperation } from '../core/ops.js';
 import { roundWeight, weightOf } from '../core/price.js';
 import { ringOf } from '../core/profile.js';
 import { fileNames } from '../core/sheet.js';
@@ -29,12 +30,16 @@ const words = { en: readJson('../i18n/en.json'), nl: readJson('../i18n/nl.json')
 const NAMES = ['bold', 'every-value', 'fifty-steps', 'first-visit', 'history', 'matte', 'matte-ring-a', 'matte-ring-b', 'one-ring', 'opened-link', 'soft'];
 const examples = NAMES.map((name) => ({ name, ...readJson(`./fixtures/v1/${name}.json`) }));
 
+/** Section 32: "`finish` becomes `surface`, with `where` as `between` for matte". */
+const SURFACE = { polished: '"surface":{"type":"polished"}', matte: '"surface":{"type":"matte","where":"between"}' };
 /**
- * The text a document of version 1 has in the app of today. Version 1 is the app's version, so
- * that is the text itself. From the first upgrade step on it is what that step is designed to
- * give: work it out here from the design document, not with the step that is being tested.
+ * The text a document of version 1 has in the app of today, worked out from section 32 on the
+ * text itself and not with the upgrade step that is being tested: the empty `details` go,
+ * `edges` and `middle` become none, and an own `finish` becomes an own `surface`.
  */
-const today = (text) => text;
+const today = (text) => text.replace('"version":1,', '"version":2,')
+  .replace(/"finish":"(polished|matte)","details":\[\]/, (_, finish) => `"edges":{"type":"none"},"middle":{"type":"none"},${SURFACE[finish]}`)
+  .replace(/"finish":"(polished|matte)"/, (_, finish) => SURFACE[finish]);
 
 /** Whether two sizes in millimetres, volumes or weights are the same but for the last digits of a number. */
 const near = (found, expected, what) => assert.ok(Math.abs(found - expected) <= 1e-9 * Math.max(1, Math.abs(expected)), `${what}: ${found} and not ${expected}`);
@@ -69,6 +74,41 @@ test('the examples are all there, and between them they hold everything a design
   assert.deepEqual(Object.keys(every.rings[1].own).sort(), ['finish', 'metal', 'profile', 'thickness', 'width']);
   for (const key of ['size', 'name']) assert.notDeepEqual(every.rings[0][key], every.rings[1][key]);
   assert.notEqual(every.rings[0].size.method, every.rings[1].size.method);
+});
+
+test('the text of today is the one section 32 gives for the Classic pair, and says nothing of a finish', () => {
+  // The first visit is the Classic pair as it opens.
+  const { document } = examples[NAMES.indexOf('first-visit')];
+  assert.equal(today(document), '{"schema":"ringcreator.design","version":2,"base":{"profile":{"type":"court","dome":0.36,"inside":0.22,"edge":0.6},"width":4,"thickness":1.7,"thicknessFollows":true,"metal":"gold-yellow-14k","edges":{"type":"none"},"middle":{"type":"none"},"surface":{"type":"polished"}},"rings":[{"size":{"diameter":17.5,"method":"average"}},{"size":{"diameter":20,"method":"average"}}]}');
+  for (const example of examples) {
+    for (const text of [example.document, ...envelope(example).texts]) assert.doesNotMatch(today(text), /finish|details/, example.name);
+  }
+});
+
+test('every saved step about the finish is a step about the surface now, and still does what it did', () => {
+  const seen = { setSurface: 0, overrideRing: 0, linkRing: 0 };
+  for (const example of examples) {
+    const kept = envelope(example);
+    const { saved } = visitLater(example).loaded;
+    kept.steps.forEach(({ operation, args }, index) => {
+      const step = saved.steps[index];
+      if (operation !== 'setFinish' && args.property !== 'finish') {
+        assert.deepEqual(step, kept.steps[index], `${example.name}, step ${index}`);
+        return;
+      }
+      seen[step.operation] += 1;
+      assert.doesNotMatch(JSON.stringify(step), /finish/i);
+      // Applied to the design before it, it gives the design after it. The following of the
+      // thickness may have been switched since, which writes no step (section 15).
+      const [before, after] = [index, index + 1].map((at) => readDesign(saved.texts[at], library).design);
+      const { design: made, notes } = applyOperation(before, step.operation, step.args, library);
+      const bare = (shown) => writeDesign({ ...shown, base: { ...shown.base, thicknessFollows: false } });
+      assert.equal(bare(made), bare(after), `${example.name}, step ${index}`);
+      assert.deepEqual(notes, []);
+    });
+  }
+  // The examples hold each of the three, or this proves nothing.
+  for (const [operation, count] of Object.entries(seen)) assert.ok(count > 0, `no ${operation} in the examples`);
 });
 
 for (const example of examples) {

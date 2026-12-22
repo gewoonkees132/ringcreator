@@ -1,4 +1,9 @@
 [
   { "id": "polished", "roughness": 0.07 },
-  { "id": "matte", "roughness": 0.34 }
+  { "id": "matte", "roughness": 0.34 },
+  { "id": "brushed", "roughness": 0.3 },
+  { "id": "ice-matte", "roughness": 0.2 },
+  { "id": "sandblasted", "roughness": 0.46 },
+  { "id": "hammered", "roughness": 0.07 },
+  { "id": "sparkle", "roughness": 0.07 }
 ]

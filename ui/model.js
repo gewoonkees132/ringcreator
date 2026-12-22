@@ -151,7 +151,7 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
     restingView,
     /** The ring in hand: 0 for ring A, 1 for ring B. */
     ringInHand,
-    /** What the ring in hand shows: its shape, width, thickness, metal and finish. */
+    /** What the ring in hand shows: its shape, width, thickness, metal, edges, middle and surface. */
     ring: () => ringDesign(store.design(), ringInHand()),
     /**
      * The line above a shared control that changes ring A only, or null (section 3.5).

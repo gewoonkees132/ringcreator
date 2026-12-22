@@ -43,8 +43,8 @@ export function createShapeCards({ model, tags = () => [], onChoose = () => {} }
   function draw() {
     const slot = cards.slot();
     if (!slot) return;
-    const { metal, finish } = model.ring();
-    const wanted = JSON.stringify([metal, finish, slot, window.devicePixelRatio]);
+    const { metal, surface } = model.ring();
+    const wanted = JSON.stringify([metal, surface.type, slot, window.devicePixelRatio]);
     if (wanted === drawn) return;
     drawn = wanted;
     const design = ringAlone(model.design(), model.ringInHand());

@@ -117,8 +117,8 @@ export function createRig({ name, materials, shadows, cutFaces, keep }) {
       slot.twin.visible = false;
     },
 
-    setMaterial(slot, metal, finish) {
-      slot.mesh.material = materials.of(metal, finish);
+    setMaterial(slot, metal, surface) {
+      slot.mesh.material = materials.of(metal, surface);
       slot.twinMesh.material = slot.mesh.material;
     },
 

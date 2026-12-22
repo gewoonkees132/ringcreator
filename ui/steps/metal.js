@@ -19,7 +19,7 @@ export function createMetal({ model }) {
   const finishRow = el('div.finish', {}, finishName, finish.element);
   const only = {
     metal: createOnly({ model, property: 'metal', control: () => 'rows' }),
-    finish: createOnly({ model, property: 'finish', control: () => 'switch' }),
+    surface: createOnly({ model, property: 'surface', control: () => 'switch' }),
   };
   const [metalText, metalLine] = [el('b'), el('span')];
   const sentence = el('p.sentence', { 'aria-live': 'polite' }, el('span', {}, metalText, ' ', metalLine));
@@ -41,11 +41,11 @@ export function createMetal({ model }) {
       title.classList.toggle('unseen', phone);
       if (phone) {
         switches.replaceChildren(metals.karat, finish.element);
-        body.replaceChildren(title, only.metal.element, sentence, metals.rows, only.finish.element, switches);
+        body.replaceChildren(title, only.metal.element, sentence, metals.rows, only.surface.element, switches);
         foot.replaceChildren(next.element);
       } else {
         finishRow.append(finish.element);
-        body.replaceChildren(title, only.metal.element, metals.karat, explain, metals.rows, only.finish.element, finishRow);
+        body.replaceChildren(title, only.metal.element, metals.karat, explain, metals.rows, only.surface.element, finishRow);
         foot.replaceChildren(back.element, next.element);
       }
     },
@@ -55,7 +55,7 @@ export function createMetal({ model }) {
       setText(title, model.stepName('metal'));
       setText(explain, words.t('metal.karat.explain'));
       metals.update();
-      const alone = [only.metal.update(), only.finish.update()];
+      const alone = [only.metal.update(), only.surface.update()];
       sentence.hidden = phone && alone.includes(true);
       setText(finishName, words.t('metal.finish'));
       finish.update();

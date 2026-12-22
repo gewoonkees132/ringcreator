@@ -3,7 +3,7 @@
 // on its own step; stacked one control at a time, chosen with the chips under it. A change
 // here touches one value of one ring. With one ring the step is its size and its name.
 
-import { formatDiameter, formatMm, metalName, otherRingLine, ringName } from '../../core/describe.js';
+import { detailsName, formatDiameter, formatMm, metalName, otherRingLine, ringName } from '../../core/describe.js';
 import { ringDesign } from '../../core/design.js';
 import { ROW_ORDER, ownProperties } from '../../core/diff.js';
 import { sameLookOffer } from '../../core/suggest.js';
@@ -83,7 +83,8 @@ export function createEach({ model, ways }) {
       },
     },
     metal: { laptop: [metals.karat, metals.rows], phone: [metals.rows, metals.karat], update: metals.update },
-    finish: { laptop: [finish.element], phone: [finish.element], update: finish.update },
+    // Of the three places only the surface can be set as yet, between polished and matte.
+    details: { laptop: [finish.element], phone: [finish.element], update: finish.update },
   };
 
   const rows = ROW_ORDER.map((property) => {
@@ -125,7 +126,7 @@ export function createEach({ model, ways }) {
   const valueOf = (property, ring) => {
     if (property === 'width' || property === 'thickness') return words.t('format.mm', { value: formatMm(ring[property], words.all) });
     if (property === 'profile') return words.t(`shape.${ring.profile.type}.name`);
-    return property === 'metal' ? metalName(ring.metal, library, words.all, true) : words.t(`finish.${ring.finish}.name`);
+    return property === 'metal' ? metalName(ring.metal, library, words.all, true) : detailsName(ring, words.all, true);
   };
 
   /** "On a larger hand a band looks narrower. For the same look as ring A: 4.5 mm. Use 4.5 mm". */

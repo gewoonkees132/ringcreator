@@ -6,7 +6,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { loadLibrary } from './helpers/library.js';
-import { firstDesign, writeDesign } from '../core/design.js';
+import { randomSource } from './helpers/random.js';
+import { VERSION } from '../core/fields.js';
+import { firstDesign, readDesign, writeDesign } from '../core/design.js';
 import { applyOperation } from '../core/ops.js';
 import { undoLine, redoLine } from '../core/describe.js';
 import { createStore } from '../store/store.js';
@@ -163,7 +165,7 @@ const unreadable = {
   'at out of the list': () => envelope([text(classic)], [], 3),
   'the present text is damaged': () => envelope(['not a design'], [], 0),
   'the present design has the wrong schema': () => envelope([JSON.stringify({ ...JSON.parse(text(classic)), schema: 'other' })], [], 0),
-  'the present design is from a newer version': () => envelope([JSON.stringify({ ...JSON.parse(text(classic)), version: 2 })], [], 0),
+  'the present design is from a newer version': () => envelope([JSON.stringify({ ...JSON.parse(text(classic)), version: VERSION + 1 })], [], 0),
   'the envelope is from a newer version': () => envelope([text(classic)], [], 0, 2),
 };
 
@@ -222,6 +224,14 @@ test('a snapshot on the right that cannot be read cuts the history off there', (
   const storage = fakeStorage({ data: { [DESIGN_KEY]: envelope([a, b, 'junk', c], [step('setWidth', { width: 5 }), step('setWidth', { width: 5.5 }), step('setWidth', { width: 6 })], 1) } });
   const loaded = makePersist(storage).persist.loadDesign();
   assert.deepEqual(loaded.saved, { texts: [a, b], steps: [step('setWidth', { width: 5 })], at: 1 });
+  // Also after a step whose line says nothing of the design it leads to: "Redone: the whole design".
+  for (const whole of [step('open', {}), step('startFrom', { design: 'flat' })]) {
+    const steps = [step('setWidth', { width: 5 }), whole, step('setWidth', { width: 6 })];
+    for (const texts of [[a, b, 'junk', c], [a, b, JSON.stringify({ ...JSON.parse(c), version: VERSION + 1 }), c], [a, b, null, c], [a, b]]) {
+      const read = makePersist(fakeStorage({ data: { [DESIGN_KEY]: envelope(texts, steps, 1) } })).persist.loadDesign();
+      assert.deepEqual(read.saved, { texts: [a, b], steps: [step('setWidth', { width: 5 })], at: 1 }, whole.operation);
+    }
+  }
 });
 
 test('a step that is no known operation cuts the history off on its side', () => {
@@ -261,6 +271,89 @@ test('the real undo lines never throw for a history that persist let through', (
   const store = createStore({ library, saved: makePersist(storage).persist.loadDesign().saved });
   const back = store.undo();
   assert.equal(undoLine(back.change, back.design, library, en), 'Undone: width back to 4.5 mm');
+});
+
+// ── A history of version 1 (section 32) ─────────────────────────────────────
+
+// The Classic pair as version 1 wrote it (section 14), with another finish or an own one.
+const old = (finish, own) => `{"schema":"ringcreator.design","version":1,"base":{"profile":{"type":"court","dome":0.36,"inside":0.22,"edge":0.6},"width":4,"thickness":1.7,"thicknessFollows":true,"metal":"gold-yellow-14k","finish":"${finish}","details":[]},"rings":[{"size":{"diameter":17.5,"method":"average"}},{"size":{"diameter":20,"method":"average"}${own ? `,"own":{"finish":"${own}"}` : ''}}]}`;
+const MATTE = { type: 'matte', where: 'between' };
+const matte = text(run(classic, 'setSurface', { surface: MATTE }));
+const onlyB = text(run(classic, 'overrideRing', { ring: 1, property: 'surface', value: MATTE }));
+const load = (texts, steps, at) => makePersist(fakeStorage({ data: { [DESIGN_KEY]: envelope(texts, steps, at) } })).persist.loadDesign();
+
+test('a history of version 1 opens whole: its designs in version 2, and its steps about the finish as steps about the surface', () => {
+  // "Without that, a saved history would be cut off at such a step" (section 32).
+  const steps = [step('setFinish', { finish: 'matte' }), step('setFinish', { finish: 'polished' }), step('overrideRing', { ring: 1, property: 'finish', value: 'matte' }), step('linkRing', { ring: 0, property: 'finish' })];
+  const loaded = load([old('polished'), old('matte'), old('polished'), old('polished', 'matte'), old('matte')], steps, 2);
+  assert.equal(loaded.corrected, false, 'an upgrade is tidying, so nothing is said about it');
+  assert.deepEqual(loaded.saved, {
+    texts: [text(classic), matte, text(classic), onlyB, matte],
+    steps: [step('setSurface', { surface: MATTE }), step('setSurface', { surface: { type: 'polished' } }), step('overrideRing', { ring: 1, property: 'surface', value: MATTE }), step('linkRing', { ring: 0, property: 'surface' })],
+    at: 2,
+  });
+  // Each step in both directions, with the lines version 1 gave.
+  const store = createStore({ library, saved: loaded.saved });
+  const back = () => { const { change, design } = store.undo(); return undoLine(change, design, library, en); };
+  const forward = () => { const { change, design } = store.redo(); return redoLine(change, design, library, en); };
+  assert.deepEqual([back(), back()], ['Undone: finish back to matte', 'Undone: finish back to polished']);
+  assert.deepEqual([forward(), forward(), forward(), forward()], ['Redone: finish matte', 'Redone: finish polished', 'Redone: finish of ring B matte', 'Redone: finish of ring A matte']);
+});
+
+test('a history with old and new texts and steps side by side opens whole', () => {
+  // Nothing writes one: every save writes all of it in the version of the app. But it costs nothing to read.
+  const loaded = load([old('polished'), matte, old('polished')], [step('setSurface', { surface: MATTE }), step('setFinish', { finish: 'polished' })], 1);
+  assert.deepEqual(loaded.saved.texts, [text(classic), matte, text(classic)]);
+  assert.deepEqual(loaded.saved.steps.map(({ operation }) => operation), ['setSurface', 'setSurface']);
+});
+
+test('a step about the finish that cannot be walked cuts a history of version 1 off as any other step does', () => {
+  const texts = [old('polished'), old('matte'), old('polished')];
+  const good = step('setFinish', { finish: 'polished' });
+  const kept = { texts: [matte, text(classic)], steps: [step('setSurface', { surface: { type: 'polished' } })], at: 1 };
+  for (const bad of [
+    step('overrideRing', null), step('linkRing', { ring: 7, property: 'finish' }), step('overrideRing', { ring: 1, property: 'finishes' }),
+    // A name is always one ring's: "Undone: the name of ring B is as it was" cannot be said without it.
+    step('setName', {}), step('setName', { ring: null, name: 'Sam' }), null, 'setFinish', [], { args: { finish: 'matte' } },
+  ]) {
+    assert.deepEqual(load(texts, [bad, good], 2).saved, kept, JSON.stringify(bad));
+    // Without the step altogether, and with a text that cannot be read.
+    assert.deepEqual(load(['junk', ...texts.slice(1)], [bad, good], 2).saved, kept);
+  }
+  // Version 1 could walk a step without its arguments, because the line comes from the designs. So can this one.
+  const bare = load(texts, [step('setFinish', null), good], 2).saved;
+  assert.deepEqual(bare.steps, [step('setSurface', null), kept.steps[0]]);
+  assert.equal(bare.texts.length, 3);
+});
+
+test('random damage to a history of version 1 never breaks the reader, and whatever it keeps can be walked and saved again', () => {
+  const random = randomSource(322);
+  const names = ['setFinish', 'overrideRing', 'linkRing', 'setWidth', 'startFrom', 'setRingCount', 'setSize', 'setName', 'open', 'setSurface', 'together', 'nope', '__proto__'];
+  const junk = [undefined, null, 0, 1, 2, -1, 'matte', 'polished', 'hammered', 'finish', 'surface', 'details', 'width', [], {}, ['finish'], { type: 'matte' }, { finish: 'matte' }];
+  const anyStep = () => (random.chance(0.1) ? random.pick(junk) : { operation: random.pick(names), args: random.chance(0.1) ? random.pick(junk) : Object.fromEntries(['finish', 'ring', 'property', 'value', 'surface', 'steps'].filter(() => random.chance(0.6)).map((key) => [key, random.pick(junk)])) });
+  const single = JSON.stringify({ ...JSON.parse(old('matte')), rings: JSON.parse(old('matte')).rings.slice(0, 1) });
+  const texts = [old('polished'), old('matte'), old('polished', 'matte'), old('matte', 'polished'), single, matte, 'junk', '{}', old('hammered'), old('polished', 'x')];
+  let kept = 0;
+  for (let round = 0; round < 1500; round += 1) {
+    const length = 1 + random.below(6);
+    const loaded = load(Array.from({ length }, () => random.pick(texts)), Array.from({ length: length - 1 }, anyStep), random.below(length));
+    if (loaded.status === 'unread') continue;
+    const { saved } = loaded;
+    assert.equal(saved.texts.length, saved.steps.length + 1);
+    for (const each of saved.texts) assert.deepEqual(readDesign(each, library).notes, []);
+    // Nothing is left that names the finish of version 1.
+    for (const { operation, args } of saved.steps) {
+      assert.notEqual(operation, 'setFinish');
+      if (operation === 'overrideRing' || operation === 'linkRing') assert.notEqual(args.property, 'finish');
+    }
+    const store = createStore({ library, saved });
+    for (let walked = store.undo(); walked; walked = store.undo()) undoLine(walked.change, walked.design, library, en);
+    for (let walked = store.redo(); walked; walked = store.redo()) { redoLine(walked.change, walked.design, library, en); kept += 1; }
+    // Saved and read once more it is the same history.
+    const plain = (value) => JSON.parse(JSON.stringify(value));
+    assert.deepEqual(plain(load(saved.texts, saved.steps, saved.at).saved), plain(saved));
+  }
+  assert.ok(kept > 500, `only ${kept} steps were kept`);
 });
 
 // ── The interface state ─────────────────────────────────────────────────────

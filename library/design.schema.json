@@ -16,7 +16,7 @@
       "description": "What the document is."
     },
     "version": {
-      "const": 1,
+      "const": 2,
       "description": "Rises whenever the structure of the document changes."
     },
     "base": {
@@ -29,8 +29,9 @@
         "thickness",
         "thicknessFollows",
         "metal",
-        "finish",
-        "details"
+        "edges",
+        "middle",
+        "surface"
       ],
       "properties": {
         "profile": {
@@ -65,17 +66,14 @@
           ],
           "description": "The metal."
         },
-        "finish": {
-          "enum": [
-            "polished",
-            "matte"
-          ],
-          "description": "The finish."
+        "edges": {
+          "$ref": "#/$defs/edges"
         },
-        "details": {
-          "type": "array",
-          "maxItems": 0,
-          "description": "Details as geometry. Empty in this version."
+        "middle": {
+          "$ref": "#/$defs/middle"
+        },
+        "surface": {
+          "$ref": "#/$defs/surface"
         }
       }
     },
@@ -203,12 +201,14 @@
                   ],
                   "description": "The metal."
                 },
-                "finish": {
-                  "enum": [
-                    "polished",
-                    "matte"
-                  ],
-                  "description": "The finish."
+                "edges": {
+                  "$ref": "#/$defs/edges"
+                },
+                "middle": {
+                  "$ref": "#/$defs/middle"
+                },
+                "surface": {
+                  "$ref": "#/$defs/surface"
                 }
               }
             }
@@ -423,6 +423,329 @@
               "minimum": 0,
               "maximum": 1,
               "description": "Rounding of the four edges, from 0, the crispest edge, to 1, the largest rounding that fits. 0 to 1, in steps of 0.01."
+            }
+          }
+        }
+      ]
+    },
+    "edges": {
+      "description": "What runs along both edges of the outside. The document holds the wish: what does not fit the band is left off when the ring is made, and stays here.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "const": "none",
+              "description": "The choice. Each has settings of its own, and carries no others."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "size"
+          ],
+          "properties": {
+            "type": {
+              "const": "beads",
+              "description": "The choice. Each has settings of its own, and carries no others."
+            },
+            "size": {
+              "type": "number",
+              "minimum": 0.4,
+              "maximum": 0.6,
+              "description": "Size of a bead, or of a mark of the hammer, in millimetres. 0.4 to 0.6 mm, in steps of 0.05."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "width"
+          ],
+          "properties": {
+            "type": {
+              "const": "bevel",
+              "description": "The choice. Each has settings of its own, and carries no others."
+            },
+            "width": {
+              "type": "number",
+              "minimum": 0.5,
+              "maximum": 1.1,
+              "description": "Width of the bevel, the step or the groove in millimetres. 0.5 to 1.1 mm, in steps of 0.05."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "width"
+          ],
+          "properties": {
+            "type": {
+              "const": "step",
+              "description": "The choice. Each has settings of its own, and carries no others."
+            },
+            "width": {
+              "type": "number",
+              "minimum": 0.5,
+              "maximum": 1.1,
+              "description": "Width of the bevel, the step or the groove in millimetres. 0.5 to 1.1 mm, in steps of 0.05."
+            }
+          }
+        }
+      ]
+    },
+    "middle": {
+      "description": "What runs round the middle of the outside. The document holds the wish, as for the edges.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "const": "none",
+              "description": "The choice. Each has settings of its own, and carries no others."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "width",
+            "place"
+          ],
+          "properties": {
+            "type": {
+              "const": "groove",
+              "description": "The choice. Each has settings of its own, and carries no others."
+            },
+            "width": {
+              "type": "number",
+              "minimum": 0.3,
+              "maximum": 1.2,
+              "description": "Width of the bevel, the step or the groove in millimetres. 0.3 to 1.2 mm, in steps of 0.05."
+            },
+            "place": {
+              "type": "number",
+              "minimum": 0.25,
+              "maximum": 0.75,
+              "description": "Where the groove lies: a share of the free outside, counted from the left of the cross-section as it is drawn. 0.25 to 0.75, in steps of 0.01."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "width"
+          ],
+          "properties": {
+            "type": {
+              "const": "grooves",
+              "description": "The choice. Each has settings of its own, and carries no others."
+            },
+            "width": {
+              "type": "number",
+              "minimum": 0.3,
+              "maximum": 1.2,
+              "description": "Width of the bevel, the step or the groove in millimetres. 0.3 to 1.2 mm, in steps of 0.05."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "size"
+          ],
+          "properties": {
+            "type": {
+              "const": "beads",
+              "description": "The choice. Each has settings of its own, and carries no others."
+            },
+            "size": {
+              "type": "number",
+              "minimum": 0.4,
+              "maximum": 0.6,
+              "description": "Size of a bead, or of a mark of the hammer, in millimetres. 0.4 to 0.6 mm, in steps of 0.05."
+            }
+          }
+        }
+      ]
+    },
+    "surface": {
+      "description": "The surface of the outside. The two sides and the inside are always polished.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "const": "polished",
+              "description": "The choice. Each has settings of its own, and carries no others."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "where"
+          ],
+          "properties": {
+            "type": {
+              "const": "matte",
+              "description": "The choice. Each has settings of its own, and carries no others."
+            },
+            "where": {
+              "enum": [
+                "between",
+                "all"
+              ],
+              "description": "Whether the surface stops at the lines (\"between\") or covers all of the outside (\"all\")."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "direction",
+            "where"
+          ],
+          "properties": {
+            "type": {
+              "const": "brushed",
+              "description": "The choice. Each has settings of its own, and carries no others."
+            },
+            "direction": {
+              "enum": [
+                "along",
+                "across",
+                "slanted"
+              ],
+              "description": "The direction of the brushed lines."
+            },
+            "where": {
+              "enum": [
+                "between",
+                "all"
+              ],
+              "description": "Whether the surface stops at the lines (\"between\") or covers all of the outside (\"all\")."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "where"
+          ],
+          "properties": {
+            "type": {
+              "const": "ice-matte",
+              "description": "The choice. Each has settings of its own, and carries no others."
+            },
+            "where": {
+              "enum": [
+                "between",
+                "all"
+              ],
+              "description": "Whether the surface stops at the lines (\"between\") or covers all of the outside (\"all\")."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "where"
+          ],
+          "properties": {
+            "type": {
+              "const": "sandblasted",
+              "description": "The choice. Each has settings of its own, and carries no others."
+            },
+            "where": {
+              "enum": [
+                "between",
+                "all"
+              ],
+              "description": "Whether the surface stops at the lines (\"between\") or covers all of the outside (\"all\")."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "size",
+            "where"
+          ],
+          "properties": {
+            "type": {
+              "const": "hammered",
+              "description": "The choice. Each has settings of its own, and carries no others."
+            },
+            "size": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 1.6,
+              "description": "Size of a bead, or of a mark of the hammer, in millimetres. 1 to 1.6 mm, in steps of 0.05."
+            },
+            "where": {
+              "enum": [
+                "between",
+                "all"
+              ],
+              "description": "Whether the surface stops at the lines (\"between\") or covers all of the outside (\"all\")."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "where"
+          ],
+          "properties": {
+            "type": {
+              "const": "sparkle",
+              "description": "The choice. Each has settings of its own, and carries no others."
+            },
+            "where": {
+              "enum": [
+                "between",
+                "all"
+              ],
+              "description": "Whether the surface stops at the lines (\"between\") or covers all of the outside (\"all\")."
             }
           }
         }

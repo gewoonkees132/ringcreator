@@ -3,7 +3,7 @@
 // the ring in hand, and the finish. ui/hand.js decides which operation a tap is.
 
 import { formatEuro, formatGrams, metalName } from '../../core/describe.js';
-import { findMetal } from '../../core/library.js';
+import { findMetal, standardDetail } from '../../core/library.js';
 import { createRows } from '../controls/rows.js';
 import { createSwitch } from '../controls/switch.js';
 import { ringAlone } from '../hand.js';
@@ -69,15 +69,24 @@ export function createMetals({ model }) {
   };
 }
 
-/** The switch between polished and matte. */
+/**
+ * The switch between polished and matte. The library holds more surfaces: a design with one
+ * of those shows neither of the two as chosen.
+ */
 export function createFinish({ model }) {
   const { library, words } = model;
-  const finishes = library.finishes.map((finish) => finish.id);
-  const finish = createSwitch({ options: finishes, onChoose: (option) => model.set('finish', option) });
+  const surfaces = ['polished', 'matte'];
+  const finish = createSwitch({ options: surfaces, onChoose: choose });
+
+  function choose(id) {
+    // The surface the ring already has changes nothing, what is set on it included.
+    if (id !== model.ring().surface.type) model.set('surface', standardDetail(library, 'surface', id));
+  }
+
   return {
     element: finish.element,
     update: () => finish.update({
-      name: words.t('metal.finish'), labels: finishes.map((id) => words.t(`finish.${id}.name`)), chosen: model.ring().finish,
+      name: words.t('metal.finish'), labels: surfaces.map((id) => words.t(`surface.${id}.name`)), chosen: model.ring().surface.type,
     }),
   };
 }
