@@ -28,7 +28,7 @@ Context
   - docs/research/ (foundation.md, making.md, m2-conventional.md, m2-details.md): search it when you need a fact or a source. The proposals in it are not decisions.
 - Those decisions are settled. Reopen one only by asking me.
 
-Before anything else, in the first session: check that M1 is approved. It should be written in docs/build-plan.md or in docs/m1-review.md. If it is not, tell me and stop. Links between versions are out of scope (D134): build nothing for a link from a newer version. Show as little text as possible, and a symbol wherever it says the same (D138): this holds for every screen of M2, also where Part 4 or a mockup has more words.
+Before anything else, in the first session: check that M1 is approved. It should be written in docs/build-plan.md or in docs/m1-review.md. If it is not, tell me and stop. Links between versions are out of scope (D134): build nothing for a link from a newer version. Show a symbol wherever it says the same as a word (D138), keep a sentence that tells something, and leave out a line that only repeats the screen (D139); the info button is an extra and does not take the place of a sentence (D140): this holds for every screen of M2, also where Part 4 or a mockup has more words.
 
 What to build
 - Everything in Part 4, in the eight steps of its section 36. Below, "build step" means one of those eight.

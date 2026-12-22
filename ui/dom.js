@@ -81,6 +81,7 @@ const ICONS = {
   ruler: { box: 24, parts: [['rect', { x: 3.5, y: 8.5, width: 17, height: 7, rx: 1.5 }], path('M7.5 8.5v3M11.5 8.5v3M15.5 8.5v3')] },
   print: { box: 24, parts: [path('M7.5 9V4h9v5'), path('M7.5 17h-3V9h15v8h-3'), path('M7.5 14h9v6h-9z')] },
   average: { box: 24, parts: [circle(12, 12, 7.8), path('M9.7 10a2.3 2.3 0 1 1 3.4 2c-.7.4-1.1.9-1.1 1.7'), circle(12, 16, 0.9, DOT)] },
+  tune: { box: 24, parts: [path('M4 8h8.8M17.2 8H20M4 16h2.8M11.2 16H20'), circle(15, 8, 2.2), circle(9, 16, 2.2)] },
   forward: { box: 16, parts: [path('M6 3.5 10.5 8 6 12.5')] },
   start: { box: 24, parts: [circle(9, 13, 5), circle(16.5, 10.5, 4)] },
   shape: { box: 24, parts: [path('M4 16.5h16'), path('M4 16.5c0-6 3.4-9.5 8-9.5s8 3.5 8 9.5')] },

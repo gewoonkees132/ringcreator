@@ -31,8 +31,7 @@ export function createFrame({ model, canvas, steps, ways, share, no3d, say, noti
   const language = createSwitch({ options: LANGUAGES, small: true, onChoose: (next) => model.setLanguage(next) });
   const about = createAbout({ words });
   // Side by side a button of the top bar, stacked the first item of the menu.
-  const shareLabel = el('span');
-  const shareButton = el('button.button.share', { on: { click: () => share.press(false) } }, icon('share'), shareLabel);
+  const shareButton = el('button.button.share', { on: { click: () => share.press(false) } }, icon('share'));
   const shareItem = el('button.menu-item', { on: { click: () => { menu.close(); share.press(true); } } });
   const restartItem = el('button.menu-item', { on: { click: () => { menu.close(); model.startAgain(); } } });
   const aboutItem = el('button.menu-item', { on: { click: () => { menu.close(); about.open(); } } });
@@ -44,12 +43,12 @@ export function createFrame({ model, canvas, steps, ways, share, no3d, say, noti
 
   // ── The rail, or the bottom bar ───────────────────────────────────────────
 
-  const tabs = STEPS.map((step, index) => {
+  const tabs = STEPS.map((step) => {
     const name = el('span.step-name');
     const line = el('span.step-line');
     const button = el('button.step', {
       role: 'tab', id: `step-${step}`, 'aria-controls': 'panel', on: { click: () => model.goTo(step) },
-    }, el('span.step-number', { 'aria-hidden': 'true' }, String(index + 1)), icon(step), name, line);
+    }, icon(step), name, line);
     return { step, button, name, line };
   });
   const rail = el('div.rail', { role: 'tablist' }, ...tabs.map((tab) => tab.button));
@@ -173,8 +172,8 @@ export function createFrame({ model, canvas, steps, ways, share, no3d, say, noti
         chosen: words.language,
       });
       menu.update({ name: words.t('frame.more') });
-      setText(shareLabel, words.t('frame.share'));
       setAttribute(shareButton, 'aria-label', words.t('frame.share'));
+      setAttribute(shareButton, 'title', words.t('frame.share'));
       setText(shareItem, words.t('frame.share'));
       setText(restartItem, words.t('done.restart'));
       setText(aboutItem, words.t('about.title'));

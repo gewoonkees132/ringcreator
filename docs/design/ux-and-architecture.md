@@ -23,12 +23,14 @@ A number marked *starting value* is a sensible first choice without a tested sou
 |---|---|---|
 | When | the window is 900 px wide or more; or lower than 500 px, wider than it is high and at least 560 px wide (a phone held sideways) | every other window |
 | Parts | top bar 56 px · rail 140 px · panel 400 px · stage fills the rest | top bar 48 px · stage · dock · bottom bar 64 px |
-| Steps | rail at the left: number, name, and under each visited step the choice in words | bottom bar: six icons with names |
+| Steps | rail at the left: the step's icon, its name, and under each visited step the choice in words | bottom bar: six icons with names |
 | Controls | panel beside the stage, "Back" and "Next" at its foot | dock under the stage: the step's controls in a compact form; Width, fine-tuning and Each ring show one control at a time, chosen with chips |
 
 In a window lower than 500 px the side-by-side layout is compact: the rail 56 px wide with icons only, the panel 300 px wide, the top bar 48 px high with the price as a pill. That leaves the stage at least 204 px.
 
-**Top bar.** Laptop: logo and name, undo, redo, language (EN · NL), Share, and a "more" menu (Start again, About). Phone: logo, price pill, undo, redo, and a "more" menu (Share, language, Start again, About). Share does on every step what the link block on Done does (3.6).
+**Symbols and words** (D138, D139). A symbol takes the place of a word where it says the same: an arrow for Next and Back, the share symbol on the laptop, the step's icon for its number, two open circles for "Same for both", a printer for "Print". A sentence stays where it tells something the screen does not show; a line that only repeats the screen goes. The button this document calls "Next: Shape" shows "Shape" and an arrow, and "Back: Start" shows an arrow and "Start". Every symbol keeps its words as its name for a screen reader, and one that stands alone shows them on hover.
+
+**Top bar.** Laptop: logo and name, undo, redo, language (EN · NL), Share as a symbol, and a "more" menu (Start again, About). Phone: logo, price pill, undo, redo, and a "more" menu (Share, language, Start again, About). Share does on every step what the link block on Done does (3.6).
 
 **About** is one small panel: what the app is, that it is free and open source (GPL-3.0) with a link to the source code, that a design is saved in this browser only and nothing is counted or tracked (D78), and the credits (three.js, Inter, the source of the metal prices).
 
@@ -46,7 +48,7 @@ In a window lower than 500 px the side-by-side layout is compact: the rail 56 px
 
 ### 3. The steps
 
-Each step has one sentence that says what to do; on a phone only Done has room for it (D131). Its panel (or dock) is mounted once and never moves.
+Start, Shape and Done open with a sentence under the headline; on Width, Metal and Each ring the controls say it themselves (D139). On a phone only Done has the sentence (D131). A step's panel (or dock) is mounted once and never moves.
 
 #### 3.1 Start
 
@@ -69,7 +71,7 @@ Each step has one sentence that says what to do; on a phone only Done has room f
 
 #### 3.2 Shape
 
-*Panel:* "The band, cut through. Both rings get this shape."; the Look and Feel chips of Start; six cards; "Fine-tune this shape".
+*Panel:* "The band, cut through. Both rings get this shape."; the Look and Feel chips of Start; six cards; "Fine-tune", with a symbol of two sliders.
 
 - A card shows the band cut through (a render in the metal and finish of ring A, with a hatched cut face), the plain name, one sentence, and the jeweller's term in italics. The chips work as on Start: cards that match come first, the rest follow under "Other shapes", and the chosen shape is never dimmed.
 - Choosing a shape changes both rings and starts at that shape's standard fine-tuning. Choosing the shape the rings already have changes nothing, so a tap on its own card does not reset a fine-tuned shape. Where ring B has its own shape, or its own fine-tuning of the same shape, the cards and the fine-tuning sliders change ring A, and the panel says so in place of "Both rings get this shape." (3.5). The view cuts the band open for 1.5 s, then returns to the pair. Width stays. Thickness follows the shape's suggestion while it is allowed to (3.3).
@@ -90,7 +92,7 @@ Each step has one sentence that says what to do; on a phone only Done has room f
 
 #### 3.3 Width
 
-*Panel:* "How wide and how thick should the band be?"; a width slider; a thickness slider; one sentence that says what the two numbers mean together; a line that points to Each ring for different widths.
+*Panel:* a width slider; a thickness slider; one sentence that says what the two numbers mean together; a line that points to Each ring for different widths.
 
 | | Range | Slider step | Typed | Marked on the slider |
 |---|---|---|---|---|
@@ -109,7 +111,7 @@ Each step has one sentence that says what to do; on a phone only Done has room f
 
 #### 3.4 Metal
 
-*Panel:* "The same rings in five metals. The value follows today's metal prices."; a switch [14 karat | 18 karat] for the three golds, with two lines on the difference; five rows; a switch [Polished | Matte].
+*Panel:* a switch [14 karat | 18 karat] for the three golds, with two lines on the difference; five rows; a switch [Polished | Matte].
 
 - A row shows a picture of the couple's own ring (ring A) in that metal, one honest sentence, and the weight and metal value the pair would have after a tap on that row.
 - **The karat switch** sets the three gold rows: their pictures, weights and values. If the chosen metal is a gold, the design changes with it; with platinum or silver chosen, only the rows change. The switch shows the karat of ring A's metal whenever that is a gold; otherwise it shows the position last used, which the browser remembers (14 on a first visit).
@@ -121,12 +123,12 @@ Each step has one sentence that says what to do; on a phone only Done has room f
 
 #### 3.5 Each ring
 
-*Panel:* "Set the size of each ring, and change what should differ between them."; a switch [Ring A | Ring B] with "Add names"; the size block; five rows: Width, Thickness, Shape, Metal, Finish; one line of explanation.
+*Panel:* a switch [Ring A | Ring B] with "Add names"; the size block; five rows: Width, Thickness, Shape, Metal, Finish; one line of explanation.
 
 - **The stage** brings the chosen ring to the front and keeps the other behind it (D17). Tapping the other ring switches too. A small label under each ring names it.
 - **Size first.** Each ring always has its own size (section 5).
 - **Five things can differ**: width, thickness, shape (with its fine-tuning, as one thing), metal (with karat) and finish (D9).
-- **A row** shows the name, the value and a mark: "Same for both" (two open circles) or "Different" (one filled, one open, in blue). It opens in place to the same control as in its own step. One row is open at a time. The karat switch in the Metal row shows the karat of that ring's metal when it is a gold, and otherwise the position last used, as in 3.4.
+- **A row** shows the name, the value and a mark: two open circles where it is the same for both, or one filled and one open, in blue, with the word "Different". It opens in place to the same control as in its own step. One row is open at a time. The karat switch in the Metal row shows the karat of that ring's metal when it is a gold, and otherwise the position last used, as in 3.4.
 - **A change here touches one value of one ring. Nothing else moves.**
 - **"Match ring A"** (with ring A chosen: "Match ring B") gives this ring the other ring's value. It shows in the open row where the two differ, beside the other ring's value ("Ring A: 4.0 mm wide"). The mark follows the values: equal means the same. There is no hidden lock, so setting ring B to ring A's width by hand counts as the same again (D84).
 - **Shape, Width and Metal are for both rings** (D102). Their controls change ring A, and ring B with it wherever ring B has no value of its own. Where ring B has its own value when such a step is opened, that control changes ring A only, and the step says so above it: "Ring B has its own width: 5.0 mm. This slider changes ring A. Make them the same". The control stays that way until the step is left, the button in that line is used, or a change is undone or redone; nothing else ends it. Bringing ring A to ring B's value does not: stepping past that value with the keys, or with − and +, never drags ring B along. While the two values are equal the rings are the same (D84): the mark on Each ring says so at once, and the line reads "Both rings are 5.0 mm wide now. This slider still changes ring A only. Change both". Either button makes the control change both rings from then on; "Make them the same" first gives ring B ring A's value. The step looks again when it is opened, and after an undo or a redo. Each control has its own state: on Width the width slider, and the thickness control with its stops; on Metal the rows with the karat switch, and the finish switch; on Shape the cards and the fine-tuning sliders share one.
@@ -138,11 +140,11 @@ Each step has one sentence that says what to do; on a phone only Done has room f
 
 #### 3.6 Done
 
-*Panel:* "Take the sheet to a jeweller. They measure your fingers and make the rings."; three blocks in this order; names for the sheet; "Start a new design".
+*Panel:* "Take the sheet to a jeweller. They measure your fingers and make the rings."; three blocks in this order; names for the sheet; a plus with "New design".
 
 | Block | What it says | Button |
 |---|---|---|
-| Sheet for your jeweller | One page with every size, a drawing of the band and a true-size circle for each ring. | Print or save as PDF |
+| Sheet for your jeweller | One page with every size, a drawing of the band and a true-size circle for each ring. | a printer with "PDF" (its name: "Print or save as PDF") |
 | Link to this design | Opens it on any phone or computer. The design is in the link itself; nothing is stored on a server. | Copy link (laptop) · Share (phone) |
 | 3D file of each ring | A solid model at finished size, in millimetres. No shrinkage allowance, no sprues. (D69) | Ring A · Ring B |
 
@@ -206,7 +208,7 @@ A4, in the language of the interface. Top: title and "Print at 100 % ("actual si
 - **Two people** (D44). The app is made for two people at one screen. To carry on apart, one sends the other the link; each then has a copy, and a link sent back is compared before it replaces anything. Nothing is synchronised live.
 - **Undo and redo.** Every change is one step; a drag is one step. Ctrl/Cmd+Z, Shift+Ctrl/Cmd+Z and Ctrl+Y work. A short line says what came back: "Undone: width back to 4.0 mm". A change that leaves everything as it was is not a step. The last 50 steps are saved with the design and survive a reload.
 - **Autosave.** The design and where the visitor was (step, chips, size system, language, screen set-up) are kept in the browser. A returning visitor lands in their design, at the step they left. There is no library of designs.
-- **Start again** (and "Start a new design" on Done) goes back to the Classic design on Start, with the chips cleared. Ring sizes, names and the choice between a pair and one ring stay: they belong to the people, not to the design. It asks nothing, because it is one undo step.
+- **Start again** (and "New design" on Done) goes back to the Classic design on Start, with the chips cleared. Ring sizes, names and the choice between a pair and one ring stay: they belong to the people, not to the design. It asks nothing, because it is one undo step.
 - **The share link** holds the whole design, with names and sizes, in the part of the address after the #. That part is never sent to a server. It does not hold the step or the language. A link opens on Done with every step open. The address is cleaned as soon as the link has been read, whatever the outcome. A link pasted into a page that is already open is handled the same way.
 - **A link over an own design.** If the visitor has a design of their own (at least one saved step of history) and the link differs from it, a dialog shows both as cards: a picture and three lines each (metal, widths, shape), with the parts that differ in blue and, when more differs, a fourth line "also different: finish, sizes". The buttons are "Keep mine" and "Open the link". Undo brings the own design back. With no own design, or an equal one, the link simply opens. There is no live sync: the link is a copy (D44).
 - **Old and broken links.** A link from an older version is upgraded step by step and opens. A link from a newer version says "This link was made with a newer version. Reload the page to open it." A damaged link says so and leaves the visitor's own design untouched. A link with values that cannot be made opens with those values corrected, and says so: "Some values in this link could not be made and were changed." Only a correction raises that line: a value moved into its range or onto its step, something unknown or missing replaced by its default, a name cut short, a third ring dropped. Writing the same design down the normal way does not (section 14).
@@ -265,7 +267,7 @@ Target: WCAG 2.1 AA.
 
 - **Keyboard.** The rail is a tab list, cards are a radio group, chips are toggle buttons. A slider is the browser's own range input with a number field beside it; the ruler on a phone is drawn by the app and behaves like one (the slider role, arrow keys, Page Up and Page Down, Home and End). Every drag has buttons beside it. The focus ring is always visible.
 - **Screen reader.** The picture is one image with a sentence describing the design ("Two rings, rounded all round, 4 mm wide, yellow gold"). Everything the picture shows is also in words. Warnings are announced politely; the price is announced on release, not while dragging. The page language follows the switch.
-- **Never colour alone.** Every mark has an icon and words; recommended, warning and impossible differ in pattern as well as colour.
+- **Never colour alone.** Every mark has an icon of its own shape, and words beside it or as its name; recommended, warning and impossible differ in pattern as well as colour.
 - **Contrast** (calculated): ink on the three surfaces 12.9–15.8 : 1; ink-2 5.6–6.9; blue 7.0–8.6; amber 4.8–5.9; red 5.8–7.1; near-white on ink 15.8 and on blue 8.6. Ink-3 reaches 3.1–3.4 on tent and paper, so it is for inactive or decorative things, and for borders that carry meaning on those two surfaces only. The hairline colour (1.2–1.4) never carries meaning alone.
 - **Size and motion.** On a touch screen every target is at least 44 px in both directions; a control that is drawn smaller (a chip, a 36 px button) gets a larger touch area. The app works at 200 % zoom and at 320 px wide. "Reduce motion" is honoured. The sheet is real text.
 
@@ -327,7 +329,7 @@ English and Dutch. A middle dot separates items in one row. Numbers use a decima
 | **Flat.** Flat inside and out, crisp and contemporary · *flat* | **Vlak.** Vlak van buiten en van binnen, strak en eigentijds · *vlak* |
 | **High dome.** A high, full dome, soft and traditional · *half-round* | **Hoog gebold.** Hoog en vol gebold, zacht en traditioneel · *halfrond* |
 | **Ridge.** Two slopes that meet in a ridge, sharp and distinctive · *knife-edge* | **Dakvorm.** Twee schuine vlakken met een rug in het midden, scherp en uitgesproken · *knife-edge* |
-| Other shapes · Fine-tune this shape · All shapes · Back to the standard shape | Andere vormen · Deze vorm verfijnen · Alle vormen · Terug naar de standaardvorm |
+| Other shapes · Fine-tune · All shapes · Back to the standard shape | Andere vormen · Verfijnen · Alle vormen · Terug naar de standaardvorm |
 | No shape matches both choices. Here are all six. | Geen vorm past bij beide keuzes. Hier zijn ze alle zes. |
 | **Dome.** How far the outside rises in the middle. (low, high) | **Bolling.** Hoe ver de buitenkant in het midden omhoogkomt. (laag, hoog) |
 | **Inside curve.** A rounded inside slides over the knuckle more easily. (flat, rounded) | **Bolling binnenkant.** Een bolle binnenkant glijdt makkelijker over de knokkel. (vlak, bol) |
@@ -341,7 +343,7 @@ English and Dutch. A middle dot separates items in one row. Numbers use a decima
 
 | English | Dutch |
 |---|---|
-| How wide and how thick should the band be? | Hoe breed en hoe dik moet de ring worden? |
+| *For a screen reader, on a phone:* How wide and how thick should the band be? | *Voor een schermlezer, op een telefoon:* Hoe breed en hoe dik moet de ring worden? |
 | Width · Most wedding rings are 3 to 6 mm wide. | Breedte · De meeste trouwringen zijn 3 tot 6 mm breed. |
 | Thickness · 1.5 to 2.0 mm wears well. A thinner ring can bend out of shape. | Dikte · 1,5 tot 2,0 mm draagt goed. Een dunnere ring kan vervormen. |
 | suggested · recommended · thin | voorstel · aanbevolen · dun |
@@ -373,7 +375,6 @@ The sentence for the two numbers together. Width is narrow under 3 mm, medium fr
 
 | English | Dutch |
 |---|---|
-| The same rings in five metals. The value follows today's metal prices. | Dezelfde ringen in vijf metalen. De waarde volgt de metaalprijzen van vandaag. |
 | 14 karat · 18 karat | 14 karaat · 18 karaat |
 | 14 karat is the Dutch standard: harder, and it costs less. 18 karat holds more gold: richer in colour, heavier and a little softer. | 14 karaat is in Nederland de standaard: harder en voordeliger. 18 karaat bevat meer goud: rijker van kleur, zwaarder en iets zachter. |
 | **Yellow gold.** Warm and classic. Keeps its colour for life. | **Geelgoud.** Warm en klassiek. Houdt zijn kleur een leven lang. |
@@ -387,7 +388,6 @@ The sentence for the two numbers together. Width is narrow under 3 mm, medium fr
 
 | English | Dutch |
 |---|---|
-| Set the size of each ring, and change what should differ between them. | Stel de maat van elke ring in, en verander wat er anders moet zijn. |
 | Ring A · Ring B · Add names | Ring A · Ring B · Namen toevoegen |
 | Ring size · Not measured yet: an average size. · Smaller · Larger · Find my size | Ringmaat · Nog niet gemeten: een gemiddelde maat. · Kleiner · Groter · Mijn maat bepalen |
 | Measured on this screen · Measured with a ruler · From the printed sheet · Typed in | Gemeten op dit scherm · Gemeten met een liniaal · Van het geprinte blad · Ingevuld |
@@ -446,13 +446,13 @@ The sentence for the two numbers together. Width is narrow under 3 mm, medium fr
 | Prices of 14 December 2026. Today's prices could not be loaded. | Prijzen van 14 december 2026. De prijzen van vandaag konden niet worden geladen. |
 | *Under the figure, once prices are more than two days old:* prices of 14 December 2026 | *Onder het bedrag, als de prijzen ouder zijn dan twee dagen:* prijzen van 14 december 2026 |
 | Take the sheet to a jeweller. They measure your fingers and make the rings. | Neem het blad mee naar een juwelier. Die meet jullie vingers en maakt de ringen. |
-| **Sheet for your jeweller.** One page with every size, a drawing of the band and a true-size circle for each ring. · Print or save as PDF | **Blad voor jullie juwelier.** Eén pagina met alle maten, een tekening van de ring en van elke ring een cirkel op ware grootte. · Printen of opslaan als pdf |
+| **Sheet for your jeweller.** One page with every size, a drawing of the band and a true-size circle for each ring. · PDF · *the button's name:* Print or save as PDF | **Blad voor jullie juwelier.** Eén pagina met alle maten, een tekening van de ring en van elke ring een cirkel op ware grootte. · Pdf · *de naam van de knop:* Printen of opslaan als pdf |
 | **Link to this design.** Opens it on any phone or computer. The design is in the link itself; nothing is stored on a server. · Copy link · Share | **Link naar dit ontwerp.** Opent het op elke telefoon of computer. Het ontwerp zit in de link zelf; er wordt niets op een server opgeslagen. · Link kopiëren · Delen |
 | **3D file of each ring.** A solid model at finished size, in millimetres. No shrinkage allowance, no sprues. | **3D-bestand van elke ring.** Een massief model op eindmaat, in millimeters. Zonder krimptoeslag, zonder gietkanalen. |
 | Names on the sheet · optional | Namen op het blad · niet verplicht |
 | The size of ring B is not measured yet. The sheet asks the jeweller to measure it. Find my size | De maat van ring B is nog niet gemeten. Op het blad staat dat de juwelier hem meet. Mijn maat bepalen |
 | *Neither size measured:* The ring sizes are not measured yet. The sheet asks the jeweller to measure them. Find my size | *Geen van beide gemeten:* De ringmaten zijn nog niet gemeten. Op het blad staat dat de juwelier ze meet. Mijn maat bepalen |
-| Start again · Start a new design | Opnieuw beginnen · Nieuw ontwerp beginnen |
+| Start again · New design | Opnieuw beginnen · Nieuw ontwerp |
 
 **The sheet for the jeweller**
 
@@ -500,8 +500,6 @@ With one ring, every sentence that speaks of rings, a pair or both rings has a o
 | **Soft.** Low dome, 3 mm, yellow gold | **Zacht.** Laag gebold, 3 mm, geelgoud |
 | Free, no account. You leave with a sheet for your jeweller and a 3D file of the ring. | Gratis, zonder account. Je krijgt een blad voor je juwelier en een 3D-bestand van de ring. |
 | The band, cut through. | De ring in doorsnede. |
-| The same ring in five metals. The value follows today's metal prices. | Dezelfde ring in vijf metalen. De waarde volgt de metaalprijzen van vandaag. |
-| Set the size of your ring. | Stel de maat van je ring in. |
 | Add a name | Naam toevoegen |
 | Take the sheet to a jeweller. They measure your finger and make the ring. | Neem het blad mee naar een juwelier. Die meet je vinger en maakt de ring. |
 | **Sheet for your jeweller.** | **Blad voor je juwelier.** |
@@ -914,7 +912,7 @@ Build order:
 
 ### 23. Decisions
 
-Decisions D40–D83, D96 and D97 are the owner's answers in the interview (the question number is in brackets). D84–D95 came out of the design sections, and D98–D103 out of the check of this document; they have no question number. D104 and D105 are the owner's answers to questions of the M1 build, which numbers its questions from Q50. D106–D123 are the owner's answers in the design session of M2, on 22 December 2026 (Q59–Q82 and Q87–Q94); D124–D127 came out of its design sections, which the owner approved as a whole. D128–D138 are the owner's answers at the review of M1, also on 22 December 2026 (Q51, Q52 and Q54–Q58, the look and the amount of text). The owner approved M1 that day (D29), and no question of its build is open.
+Decisions D40–D83, D96 and D97 are the owner's answers in the interview (the question number is in brackets). D84–D95 came out of the design sections, and D98–D103 out of the check of this document; they have no question number. D104 and D105 are the owner's answers to questions of the M1 build, which numbers its questions from Q50. D106–D123 are the owner's answers in the design session of M2, on 22 December 2026 (Q59–Q82 and Q87–Q94); D124–D127 came out of its design sections, which the owner approved as a whole. D128–D140 are the owner's answers at the review of M1, also on 22 December 2026 (Q51, Q52, Q54–Q58, Q96 and Q97, the look and the amount of text). The owner approved M1 that day (D29), and no question of its build is open.
 
 | No. | Decision | Changes or adds to |
 |---|---|---|
@@ -1017,6 +1015,8 @@ Decisions D40–D83, D96 and D97 are the owner's answers in the interview (the q
 | D136 [Q56] | Hidden signs that turn the direction of text, and spaces at both ends, are taken off a name; with nothing left it is no name. | D43 |
 | D137 | The close-ups keep the light of the other views, without a tent of their own. | – |
 | D138 | The app shows less text: a symbol takes the place of words wherever it says the same. | sections 3 and 13 |
+| D139 [Q96] | Texts that are useful stay. Only a word that a symbol says as well, and a line that repeats what the screen shows, go. | narrows D138 |
+| D140 [Q97] | The info button stays an extra, for more information where it is needed. It does not take the place of a sentence on the screen. | keeps D111 |
 
 ### 24. Changes to the brief
 

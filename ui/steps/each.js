@@ -22,7 +22,7 @@ import { createBack, createNext } from './parts.js';
 const WORD = { profile: 'shape' };
 const wordOf = (property) => WORD[property] ?? property;
 
-/** "Same for both" with two open circles, or "Different" with one of them filled. */
+/** "Same for both" with two open circles, or "Different" with one of them filled. In the head of a row the two open circles say it alone. */
 function createMark(words) {
   const sign = el('span.mark-sign');
   const text = el('span');
@@ -45,7 +45,6 @@ function createMark(words) {
 export function createEach({ model, ways }) {
   const { library, words } = model;
   const title = el('h1');
-  const lede = el('p.lede');
   const rings = createSwitch({ options: ['0', '1'], onChoose: (option) => model.setFront(Number(option)) });
   const names = createNames({ model });
   const block = createSizeBlock({ model, ways });
@@ -163,6 +162,8 @@ export function createEach({ model, ways }) {
       setText(label, words.t(`each.chip.${wordOf(property)}`));
       setText(value, valueOf(property, ring));
       mark.update(differs);
+      mark.text.classList.toggle('unseen', !differs);
+      setAttribute(mark.element, 'title', differs ? null : words.t('each.same'));
       setAttribute(head, 'aria-expanded', String(open));
       row.element.classList.toggle('open', open);
       region.hidden = !open;
@@ -186,7 +187,7 @@ export function createEach({ model, ways }) {
       });
       const size = words.t('format.mm', { value: formatDiameter(design.rings[index].size.diameter, words.all) });
       chips.update({
-        name: words.t('each.intro'), chosen: picked,
+        name: words.t('step.each'), chosen: picked,
         items: { size: { name: words.t('each.chip.size'), value: size }, ...Object.fromEntries(ROW_ORDER.map((property) => [property, chip(property)])) },
       });
     } else if (picked === 'width') updateSameLook();
@@ -218,7 +219,7 @@ export function createEach({ model, ways }) {
         rows.find((row) => row.property === 'width').region.append(sameLook.element);
         for (const row of rows) row.element.append(row.region);
         who.replaceChildren(rings.element, names.button);
-        body.replaceChildren(title, lede, who, names.fields, block.element, properties, explain);
+        body.replaceChildren(title, who, names.fields, block.element, properties, explain);
         foot.replaceChildren(back.element, next.element);
       }
     },
@@ -227,7 +228,6 @@ export function createEach({ model, ways }) {
       const pair = model.ringCount() > 1;
       element.classList.toggle('one', !pair);
       setText(title, model.stepName('each'));
-      setText(lede, words.tn('each.intro', model.ringCount()));
       const sized = !phone || !pair || picked === 'size';
       block.element.hidden = !sized;
       block.update();

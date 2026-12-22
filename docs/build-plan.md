@@ -45,10 +45,10 @@ Steps 4 to 8 are each split in two, so M1 takes 13 sessions. One row is one sess
 Rewritten at the end of every session. The next session starts here.
 
 - Done: build steps 1 to 8b. M1 is built, checked against the whole design document and pushed.
-- **M1 is approved by the owner (D29), on 22 December 2026.** The answers are in `docs/m1-review.md`, the decisions in the design document (D128 to D138). The next free decision is D139, the next question Q96.
+- **M1 is approved by the owner (D29), on 22 December 2026.** The answers are in `docs/m1-review.md`, the decisions in the design document (D128 to D140). The next free decision is D141, the next question Q98.
 - **Next:**
-  1. less text (D138): "text needs to be reduced, mostly symbols were possible";
-  2. M2, with `docs/build-prompt-m2.md`. D138 holds for its screens too.
+  1. M2, with `docs/build-prompt-m2.md`. Its screens follow D138 and D139: a symbol where it says the same as a word, a sentence where it tells something, and no line that repeats the screen.
+- **Less text** is built (D138, D139): the symbols are `icon(name)` of `ui/dom.js`; the class `signed` in `app.css` is a quiet link with a symbol; a button that shows less than it says carries the whole text as its `aria-label`, and a symbol alone a `title` as well. A version with nearly no sentences was shown first; the owner wanted the useful ones back.
 - **The design of M2 is written** (22 December 2026): Part 4 of the design document, decisions D106 to D127, the mockup pages 17 to 20, and `docs/build-prompt-m2.md`, the prompt that builds it. It changes nothing about M1 and answered none of the questions of M1: the owner said "keep m1 decisions open". The brief was brought in line with it on the same day.
 - State: `npm test` gives 646 tests, 646 pass, 0 fail, in about 5 s (a bare `node --test` counts the files of `test/helpers/` as well). All shots of `tools/shots.mjs`, 288 pictures, are taken with no page problem. One after another that takes minutes; six runs side by side, `node tools/screenshots.mjs --part 1/6 --out <folder>` to `6/6`, share them evenly and take about two.
 - What later steps build on:
@@ -188,8 +188,8 @@ Section 13 gives every other string; these it does not give. They are written in
 | `line.reader.thickness` | {thickness} mm thick | {thickness} mm dik | the screen-reader sentence, where ring B has its own thickness |
 | `line.undo.tuning.ring` | Undone: fine-tuning of {ring} is back | Ongedaan gemaakt: verfijning van {ring} is terug | undo of one ring's fine-tuning; after "width of ring B" |
 | `line.redo.tuning.ring` | Redone: fine-tuning of {ring} | Opnieuw gedaan: verfijning van {ring} | redo of the same |
-| `frame.next.to` | Next: {step} | Verder: {step} | the main button of every step |
-| `frame.back.to` | Back: {step} | Terug: {step} | the way back, side by side |
+| `frame.next.to` | Next: {step} | Verder: {step} | the main button of every step, for a screen reader: it shows the step and an arrow |
+| `frame.back.to` | Back: {step} | Terug: {step} | the way back, side by side, for a screen reader: it shows an arrow and the step |
 | `frame.figure` | ≈ {price} | ≈ {price} | the price figure |
 | `frame.figure.pair` | metal value for the pair | metaalwaarde voor het paar | under the figure; the document has the English |
 | `frame.figure.one` | metal value | metaalwaarde | the same with one ring, and in the pill on a phone |

@@ -13,7 +13,6 @@ const PARTS = ['width', 'thickness'];
 export function createWidth({ model }) {
   const { library, words } = model;
   const title = el('h1');
-  const lede = el('p.lede');
   const sizes = Object.fromEntries(PARTS.map((part) => [part, createMeasure({ model, part })]));
   const only = Object.fromEntries(PARTS.map((part) => [part, createOnly({ model, property: part, control: () => 'slider' })]));
   const { width, thickness } = sizes;
@@ -53,7 +52,7 @@ export function createWidth({ model }) {
           boxes[part].prepend(only[part].element);
           boxes[part].append(sizes[part].note.element);
         }
-        body.replaceChildren(title, lede, boxes.width, boxes.thickness, feel, pointer);
+        body.replaceChildren(title, boxes.width, boxes.thickness, feel, pointer);
         foot.replaceChildren(back.element, next.element);
       }
     },
@@ -62,7 +61,6 @@ export function createWidth({ model }) {
       const { rings } = model.design();
       const ring = model.ring();
       setText(title, model.stepName('width'));
-      setText(lede, words.t('width.question'));
       for (const part of PARTS) {
         sizes[part].update(phone);
         boxes[part].classList.toggle('on', !phone && model.sizeInUse() === part);

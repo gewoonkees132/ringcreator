@@ -52,7 +52,8 @@ export function createDone({ model, share, sheet, files, openSize }) {
   };
 
   const sign = createSheetSign();
-  const print = el('button.button.primary');
+  const printText = el('span');
+  const print = el('button.button.primary', {}, icon('print'), printText);
   print.addEventListener('click', busy(print, () => sheet.print()));
   const sheetBlock = block('for-sheet', sign.element, print);
 
@@ -74,7 +75,8 @@ export function createDone({ model, share, sheet, files, openSize }) {
   const names = createNames({ model, onSheet: true });
   const note = createNote();
   const back = createBack(model);
-  const restart = el('button.back.restart', { on: { click: () => model.startAgain() } });
+  const restartText = el('span');
+  const restart = el('button.back.signed.restart', { on: { click: () => model.startAgain() } }, icon('plus'), restartText);
   const body = el('div.panel-body');
   const foot = el('div.panel-foot');
   const element = el('div.step-panel.done', {}, body, foot);
@@ -123,7 +125,9 @@ export function createDone({ model, share, sheet, files, openSize }) {
       sign.update(rings > 1);
       setText(sheetBlock.head, words.tn('done.sheet.title', rings));
       setText(sheetBlock.text, words.tn('done.sheet.text', rings));
-      setText(print, words.t('done.sheet.action'));
+      setText(printText, words.t('done.sheet.short'));
+      setAttribute(print, 'aria-label', words.t('done.sheet.action'));
+      setAttribute(print, 'title', words.t('done.sheet.action'));
       setText(linkBlock.head, words.t('done.link.title'));
       setText(linkBlock.text, words.t('done.link.text'));
       setText(linkText, words.t(phone ? 'done.link.share' : 'done.link.copy'));
@@ -141,7 +145,7 @@ export function createDone({ model, share, sheet, files, openSize }) {
       names.update();
       note.update(unmeasured());
       back.update();
-      setText(restart, words.t('done.new'));
+      setText(restartText, words.t('done.new'));
     },
 
     shown() {},

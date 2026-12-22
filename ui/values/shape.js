@@ -84,9 +84,10 @@ export function createTuning({ model }) {
   const { library, words } = model;
   const typeNow = () => model.ring().profile.type;
 
-  const open = el('button.back.tune', { on: { click: () => { model.tune(model.slidersOf(typeNow())[0]); all.focus(); } } });
+  const openText = el('span');
+  const open = el('button.back.signed.tune', { on: { click: () => { model.tune(model.slidersOf(typeNow())[0]); all.focus(); } } }, icon('tune'), openText);
   const allText = el('span');
-  const all = el('button.back.all', { on: { click: () => { model.tune(null); open.focus(); } } }, icon('back'), allText);
+  const all = el('button.back.signed.all', { on: { click: () => { model.tune(null); open.focus(); } } }, icon('back'), allText);
   const standard = el('button.back.standard', { on: { click: () => model.set('standard') } });
   const picks = createPicks({ options: PARTS, onChoose: (part) => model.tune(part) });
 
@@ -155,7 +156,7 @@ export function createTuning({ model }) {
     boxes: PARTS.map((part) => sliders[part].box),
 
     update(phone) {
-      setText(open, words.t('shape.fine-tune'));
+      setText(openText, words.t('shape.fine-tune'));
       const using = model.tuning();
       if (using === null) return;
       const parts = model.slidersOf(typeNow());

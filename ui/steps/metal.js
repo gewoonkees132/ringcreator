@@ -12,7 +12,6 @@ import { createBack, createNext } from './parts.js';
 export function createMetal({ model }) {
   const { library, words } = model;
   const title = el('h1');
-  const lede = el('p.lede');
   const metals = createMetals({ model });
   const explain = el('p.explain');
   const finish = createFinish({ model });
@@ -46,7 +45,7 @@ export function createMetal({ model }) {
         foot.replaceChildren(next.element);
       } else {
         finishRow.append(finish.element);
-        body.replaceChildren(title, lede, only.metal.element, metals.karat, explain, metals.rows, only.finish.element, finishRow);
+        body.replaceChildren(title, only.metal.element, metals.karat, explain, metals.rows, only.finish.element, finishRow);
         foot.replaceChildren(back.element, next.element);
       }
     },
@@ -54,7 +53,6 @@ export function createMetal({ model }) {
     update() {
       const { metal } = model.ring();
       setText(title, model.stepName('metal'));
-      setText(lede, words.tn('metal.intro', model.ringCount()));
       setText(explain, words.t('metal.karat.explain'));
       metals.update();
       const alone = [only.metal.update(), only.finish.update()];

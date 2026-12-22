@@ -73,7 +73,7 @@ On the phone first, as if you had never seen the app. Do not look for faults: no
 | 5.1 | **Q54.** Somebody opens a link made by a newer version. The app says "Reload the page to open it", but has already taken the design out of the address, so a reload opens nothing. **M2 needs this answer** | leave the address alone in this one case | "Keep this out of scope, we should be free in updating, for now" (D134). Nothing is built |
 | 5.2 | **Q55.** A price that jumps more than 20 % is believed when the next quote says the same. If the provider stands still, the same wrong quote confirms itself | the second quote must also have a later time | "Dont worry about these details. No check, just api based pricing" (D135). The whole check is out, that of 0.25 to 4 times the bundled price included |
 | 5.3 | **Q56.** A link made by hand can carry a name of spaces only, or signs that turn the text round. Harmless, but untidy | take them out | As recommended (D136), built the same day |
-| 5.4 | The words the build added, under "Strings added" in `build-plan.md`: is there one you would say differently? | | "Text needs to be reduced, mostly symbols were possible" (D138) |
+| 5.4 | The words the build added, under "Strings added" in `build-plan.md`: is there one you would say differently? | | "Text needs to be reduced, mostly symbols were possible" (D138). Shown a version with nearly no sentences: "more text are useful, and should stay" (D139), and the info button "remains nice to have, so we can also include more information when required" (D140) |
 
 ## Part 6 · Your verdict
 
