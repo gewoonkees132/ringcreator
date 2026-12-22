@@ -151,6 +151,25 @@ test('the size systems are in order', () => {
   for (const system of sizes.systems) assert.ok(['diameter', 'circumference', 'scale', 'letters'].includes(system.kind), system.id);
 });
 
+test('the test rings can be made', () => {
+  const { sets, thickness, around, check, tab, digits, overlap, perRow } = sizes.testRings;
+  const { min, max, step } = sizes.diameter;
+  assert.deepEqual(sets.map(({ id }) => id), ['fine', 'wide'], 'the two sets the screen has words for');
+  for (const set of sets) {
+    assert.ok(Number.isInteger(set.rings) && set.rings % 2 === 1, `${set.id}: one ring is in the middle`);
+    assert.ok(onStep(set.step, step) && onStep(set.nearest, step), `${set.id}: every size can be stored`);
+    assert.ok((set.rings - 1) * set.step <= max - min, `${set.id} fits in the range of sizes`);
+  }
+  assert.ok(Number.isInteger(around) && around >= 3 && Number.isInteger(perRow) && perRow >= 1);
+  assert.ok(check.diameter > 0 && check.width > 0 && /^[0-9 .ct]+$/.test(check.mark), 'the characters that have strokes');
+  // What overlaps does so by enough: the digits in the tab, the strokes in each other, the tab in the ring.
+  assert.ok(digits.below >= overlap && digits.below < tab.thickness);
+  assert.ok(digits.stroke / 2 >= overlap && tab.reach >= overlap && tab.reach < thickness);
+  assert.ok(tab.depth - tab.reach > digits.height, 'the digits stand on the tab, outside the ring');
+  // Between the strokes of a digit stays more open than half a stroke, or it prints as a blot.
+  assert.ok(digits.width > 2.5 * digits.stroke && (digits.height - 3 * digits.stroke) / 2 > 0.5 * digits.stroke);
+});
+
 test('margin, VAT and the bundled prices are numbers that make sense', () => {
   assert.ok(isNumber(priceConfig.margin) && priceConfig.margin >= 0);
   assert.ok(isNumber(priceConfig.vat) && priceConfig.vat >= 0 && priceConfig.vat < 1);
@@ -318,6 +337,17 @@ test('sections 5 and 6: the numbers of the ways of measuring', () => {
   // The screen set-up starts from a guess inside the range its slider has.
   const { least, most, start } = sizes.screen;
   for (const layout of ['phone', 'laptop']) assert.ok(least < start[layout] && start[layout] < most, layout);
+});
+
+test('sections 31 and 33: the numbers of the test rings', () => {
+  const { sets, thickness, around, check, tab, digits, overlap, perRow, apart } = sizes.testRings;
+  assert.deepEqual(sets.map(({ rings, step }) => [rings, step]), [[5, 0.25], [9, 0.5]]);
+  assert.equal(sets[0].nearest, sizes.diameter.step, 'the fine set goes round the size as it is');
+  assert.equal(sets[1].nearest, 0.5, 'the wide one round the nearest half millimetre');
+  assert.deepEqual({ thickness, around, overlap, perRow, apart }, { thickness: 2, around: 180, overlap: 0.3, perRow: 3, apart: 3 });
+  assert.deepEqual(check, { diameter: 20, width: 3, mark: '10 ct' });
+  assert.deepEqual(tab, { thickness: 1.5, depth: 8, reach: 1, wider: 3 });
+  assert.deepEqual([digits.height, digits.stroke, digits.above], [5, 0.9, 0.6]);
 });
 
 test('sections 7 and 19: margin 0, VAT 21 %', () => {

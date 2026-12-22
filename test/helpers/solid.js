@@ -166,3 +166,38 @@ export function weld(corners) {
   }
   return { positions, indices };
 }
+
+/**
+ * Takes a mesh apart into the pieces that hang together, in the order in which they start.
+ * @param {ArrayLike<number>} positions
+ * @param {ArrayLike<number>} indices
+ * @returns {{positions: number[], indices: Uint32Array}[]} each piece as a mesh of its own
+ */
+export function piecesOf(positions, indices) {
+  const parent = Int32Array.from({ length: positions.length / 3 }, (_, index) => index);
+  const find = (a) => {
+    while (parent[a] !== a) {
+      parent[a] = parent[parent[a]];
+      a = parent[a];
+    }
+    return a;
+  };
+  for (let t = 0; t < indices.length; t += 3) {
+    parent[find(indices[t + 1])] = find(indices[t]);
+    parent[find(indices[t + 2])] = find(indices[t]);
+  }
+  const pieces = new Map(); // the root of a piece → its points and triangles
+  for (let k = 0; k < indices.length; k++) {
+    const root = find(indices[k]);
+    let piece = pieces.get(root);
+    if (!piece) pieces.set(root, piece = { known: new Map(), positions: [], indices: [] });
+    let index = piece.known.get(indices[k]);
+    if (index === undefined) {
+      index = piece.positions.length / 3;
+      piece.known.set(indices[k], index);
+      piece.positions.push(positions[3 * indices[k]], positions[3 * indices[k] + 1], positions[3 * indices[k] + 2]);
+    }
+    piece.indices.push(index);
+  }
+  return [...pieces.values()].map((piece) => ({ positions: piece.positions, indices: Uint32Array.from(piece.indices) }));
+}

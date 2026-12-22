@@ -58,12 +58,12 @@ function fillCells(indices, at, row, nextRow, along) {
  *
  * @param {import('./profile.js').Ring} ring
  * @param {'rest'|'drag'} detail 'rest' is the mesh of the file and of the picture at rest
+ * @param {number} [around] the number of steps round the circle; that of the level of detail by default
  * @returns {{around: number, along: number, positions: Float32Array, normals: Float32Array, indices: Uint32Array}}
  *   `positions` holds x, y, z per point in millimetres, each rounded to a 32-bit float once;
  *   `normals` the direction square to the surface at each point, for the picture
  */
-export function buildBand(ring, detail, library) {
-  const around = library.rules.mesh[detail];
+export function buildBand(ring, detail, library, around = library.rules.mesh[detail]) {
   if (!around) throw new RangeError(`Unknown level of detail: ${detail}`);
   const outline = buildOutline(ring, detail, library);
   const along = outline.count;
