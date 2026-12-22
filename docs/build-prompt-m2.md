@@ -5,7 +5,7 @@ Paste the block below into a new Claude Code session opened in this repository, 
 **Do not start before all of this is true:**
 
 - You have reviewed M1 and approved it (D29), and what you wanted changed is built and live.
-- You have answered **Q54**, about a link from a newer version of the app. M2 makes the first such links. The other open questions of M1 (Q51, Q52, Q55 to Q58) are best answered at the same review; they stand in the Handover of `docs/build-plan.md`.
+- You have answered **Q54**, about a link from a newer version of the app. M2 makes the first such links. The other open questions of M1 (Q55 and Q56) are best answered at the same review; they stand in the Handover of `docs/build-plan.md`.
 
 **Good to know:**
 
@@ -94,10 +94,10 @@ How to work
 
    Give the options and your recommendation in this format:
 
-   ❓ **Q95** - **<title>**: <question, with the options>
+   ❓ **Q96** - **<title>**: <question, with the options>
    ➡️ <your recommendation>
 
-   Number the questions from Q95, or from the first number that is free. I answer briefly. A question I skip is unanswered, not a yes: ask it again. Record what I decide as a new decision in the design document, from D128 or the first number that is free, and write a question that is still open into the Handover.
+   Number the questions from Q96, or from the first number that is free. I answer briefly. A question I skip is unanswered, not a yes: ask it again. Record what I decide as a new decision in the design document, from D132 or the first number that is free, and write a question that is still open into the Handover.
 
 12. At the end of M2 (D29), stop and show me:
    - screenshots of every step on a laptop (1280 × 800) and a phone (412 × 915), in English and in Dutch, with and without details;

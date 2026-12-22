@@ -7,7 +7,7 @@ What was already checked, and how, is in the lists of [`build-plan.md`](build-pl
 | Part | What | Needs | Status |
 |---|---|---|---|
 | 1 | The live site, and speed | Pixel 6 | done on 22 December 2026, but for 1.3 |
-| 2 | The walk of a couple | Pixel 6, then the computer | open |
+| 2 | The walk of a couple | Pixel 6, then the computer | partly: 2.3, 2.4, 2.6 and 2.8 on 22 December 2026 |
 | 3 | The look | computer, and the phone beside it | open |
 | 4 | Real things | bank card, a ring, printer, Pixel 6 | open |
 | 5 | Questions you cannot see | nothing | open |
@@ -20,7 +20,7 @@ What was already checked, and how, is in the lists of [`build-plan.md`](build-pl
 | 1.1 | Find the address: Cloudflare, Workers, `ringcreator`, the button that visits it | the app opens | Yes. The address is not written here, because this repository is public |
 | 1.2 | Open the same address with `/api/prices` behind it | a short text with four prices and the date of today or yesterday | Yes. Checked by the session too: the prices of 22 December, 06:10 UTC, so the timed run works |
 | 1.3 | Pixel 6, a new incognito tab: the address with `?speed` behind it. Wait until the rings are there. Read First picture, Controls, 3D takes over | at most 1.2 s, 1.2 s and 3 s | "Loaded fast". No figures yet: Chrome allows no screenshot in an incognito tab, so they have to be read off |
-| 1.4 | Load that same page again. Read 3D takes over | at most 1 s | 1.11 s, in a normal tab with a design of their own: 0.11 s over. First picture 0.93 s, Controls 0.60 s |
+| 1.4 | Load that same page again. Read 3D takes over | at most 1 s | 1.11 s, in a normal tab with a design of their own: 0.11 s over. First picture 0.93 s, Controls 0.60 s. Accepted by the owner |
 | 1.5 | Go to Width and drag the ruler back and forth for three seconds. Read Last drag. Do it a second time and read it again | 60 frames a second or more, both times. The first drag may show one long gap: that one is known | 90 frames a second, longest gap 11 ms. That is as fast as this screen goes. One of the two drags was reported |
 | 1.6 | Read Picture follows, and the second figure of Longest task | within 50 ms, and about 50 ms or less | 26 ms, and under 50 ms (258 ms while loading) |
 | 1.7 | Go on to Done, download the 3D file of ring A, read 3D file | about 1 s or less | 0.04 s, and the file arrived (3.46 MB) |
@@ -35,12 +35,12 @@ On the phone first, as if you had never seen the app. Do not look for faults: no
 |---|---|---|---|
 | 2.1 | Start: tap a Look and a Feel, choose a design, press Next | is it clear what to do, without help? | |
 | 2.2 | Shape and Width: change both | do the words make sense to somebody who knows nothing about rings? | |
-| 2.3 | **Q58.** On a phone the sentence that says what to do is left out on every step but Done, for want of room | did you miss it? Recommended: leave it out | |
-| 2.4 | **Q57.** Drag the rings up and down with a finger | the picture follows your finger; the design document says it the other way round. Recommended: keep it as it is | |
+| 2.3 | **Q58.** On a phone the sentence that says what to do is left out on every step but Done, for want of room | did you miss it? Recommended: leave it out | As recommended: left out (D131) |
+| 2.4 | **Q57.** Drag the rings up and down with a finger | the picture follows your finger; the design document said it the other way round. Recommended: keep it as it is | As recommended: the picture follows the hand (D130) |
 | 2.5 | Each ring: choose ring B, give it another width, then use "Match ring A" | is it clear which ring you are changing? | |
-| 2.6 | **Q52.** Each ring: look at the ring behind | it is partly outside the picture. The other way is built too: both rings whole, the chosen one a little smaller. Recommended: both rings whole | |
+| 2.6 | **Q52.** Each ring: look at the ring behind | it was partly outside the picture. Recommended: both rings whole, the chosen one a little smaller | As recommended: both rings whole (D129), built the same day |
 | 2.7 | Done: share the link to your computer and open it there | the same rings | |
-| 2.8 | On the computer, start from Slim. **Q51.** Shape, "Fine-tune this shape", move the dome | the thickness stays where it is. The design document can also be read as: it jumps 0.1 mm to its suggestion. Recommended: it stays | |
+| 2.8 | On the computer, start from Slim. **Q51.** Shape, "Fine-tune this shape", move the dome | the thickness stays where it is. The design document could also be read as: it jumps 0.1 mm to its suggestion. Recommended: it stays | As recommended: it stays (D128) |
 | 2.9 | On the computer: undo, redo, reload the page, switch to Dutch and back | nothing is lost | |
 
 ## Part 3 · The look
@@ -85,11 +85,12 @@ On the phone first, as if you had never seen the app. Do not look for faults: no
 
 ## Found along the way
 
-What a session saw in the owner's pictures and on the live site. Nothing here is repaired yet; part 6 decides what has to be done before M1 is approved.
+What a session saw in the owner's pictures and on the live site, and what became of it.
 
 | # | Found | How bad | Proposal |
 |---|---|---|---|
-| F1 | On the Pixel 6 the hatching of the cut-open band has a small kink of a pixel or two, in a straight line down the middle. The same view on the build machine has none, so it comes from the phone's graphics | small; you have to look for it | repair before M1 is approved, and look again on the phone |
+| F1 | On the Pixel 6 the hatching of the cut-open band had a small kink of a pixel, in a straight line down the middle. Cause: a page that is not a whole number of pixels wide (411.43 on the Pixel 6). three.js rounds the size of the picture down in one place and to the nearest in another, so the picture was drawn one pixel wider than it is kept. The windows of the review pictures are 412 wide, where both come out the same | small; you had to look for it | repaired on 22 December 2026, and measured at 411.43 px: no jump left. To be looked at once more on the phone |
 | F2 | Next to the cut lies a dark brown streak, and a small dark spot at the lower corner: the light tent's dark card in the metal | belongs to 3.5 | decide with 3.5 |
-| F3 | With `?speed` in Dutch the seconds have a point ("0.93 s") and not a comma | only the owner sees it | repair when somebody is there anyway |
+| F3 | With `?speed` in Dutch the seconds had a point ("0.93 s") and not a comma | only the owner sees it | repaired on 22 December 2026 |
 | F4 | Cloudflare adds headers (`Report-To`, `NEL`) that ask a browser to tell Cloudflare when a page could not be loaded. The app does not ask for it, and About says that nothing is counted or tracked | nothing about visitors is counted by the app; it is Cloudflare's own check of its network | find out whether it can be switched off, at the latest with a domain of its own |
+| F5 | The brief said "a solid STL file for each ring", where M2 gives three per ring (Q95) | the brief only | corrected on 22 December 2026, as the owner asked |
