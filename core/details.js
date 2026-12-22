@@ -141,6 +141,23 @@ export function fitDetails(ring, library) {
 }
 
 /**
+ * What the picture needs of one ring: what the geometry needs, with the surface as it is
+ * built and where the outside carries it.
+ * @typedef {import('./profile.js').Ring & {surface: object, strips: {from: number, to: number, bright: boolean}[]}} PictureRing
+ */
+
+/**
+ * @param {object} ring what a ring shows, as `ringDesign` gives it
+ * @returns {PictureRing}
+ */
+export function pictureRing(ring, diameter, library) {
+  const { profile, width, thickness } = ring;
+  // Until lines are drawn (build step 5a) a link that holds one leaves no bright place for it.
+  const { surface, strips } = fitDetails({ ...ring, edges: { type: 'none' }, middle: { type: 'none' } }, library);
+  return { profile, width, thickness, diameter, surface, strips };
+}
+
+/**
  * What makes room for a choice: the smallest change of width or thickness, on the steps of
  * their sliders, with which it is built and all that is built now stays. A new width takes the
  * thickness along where that follows.

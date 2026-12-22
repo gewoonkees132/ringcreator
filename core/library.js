@@ -4,7 +4,7 @@
 //   profiles     the six shapes: tags, thickness formula, sliders with their ranges
 //   metals       per metal: family, karat, fineness, density, counted shares, colour, tent, notes
 //   details      per place (edges, middle, surface): the choices, each with its settings and figures
-//   finishes     per surface of details.json: roughness
+//   finishes     per surface of details.json how it looks: roughness, light along its lines, grain
 //   designs      { default, designs }: the starting designs
 //   tags         the Look and Feel chips, in order
 //   rules        limits, what fits on which band, recommended bands, thresholds, rounding

@@ -39,12 +39,12 @@ export function createShapeCards({ model, tags = () => [], onChoose = () => {} }
   /** "Rounded inside and out, the most comfortable to wear · court", the jeweller's term in italics. */
   const line = (id) => el('span', {}, `${words.t(`shape.${id}.sentence`)} · `, el('i', {}, words.t(`shape.${id}.term`)));
 
-  /** Puts the pictures on the cards: the standard shapes, in the metal and finish of the ring in hand. */
+  /** Puts the pictures on the cards: the standard shapes, in the metal and surface of the ring in hand. */
   function draw() {
     const slot = cards.slot();
     if (!slot) return;
     const { metal, surface } = model.ring();
-    const wanted = JSON.stringify([metal, surface.type, slot, window.devicePixelRatio]);
+    const wanted = JSON.stringify([metal, surface, slot, window.devicePixelRatio]);
     if (wanted === drawn) return;
     drawn = wanted;
     const design = ringAlone(model.design(), model.ringInHand());

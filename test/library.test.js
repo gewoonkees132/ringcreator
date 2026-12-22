@@ -131,10 +131,21 @@ test('every choice of a detail can be stored', () => {
   }
 });
 
-test('every surface has a roughness', () => {
+test('every surface has a look that can be drawn', () => {
   // The picture needs one for every design that can be opened, and a link can hold any of them.
   assert.deepEqual(finishes.map(({ id }) => id), details.surface.map(({ id }) => id));
-  for (const finish of finishes) assert.ok(finish.roughness >= 0 && finish.roughness <= 1, finish.id);
+  const share = (value) => value >= 0 && value <= 1;
+  for (const { id, roughness, anisotropy = 0, grain } of finishes) {
+    assert.ok(share(roughness) && share(anisotropy), id);
+    if (!grain) continue;
+    assert.ok(grain.strength > 0, `${id}: strength`);
+    // A line, a scratch or a grain is no smaller than a dot of the picture, and small against it.
+    assert.ok(grain.size >= rules.grain.tile / rules.grain.dots && grain.size <= rules.grain.tile / 16, `${id}: size`);
+    if (!grain.strokes) continue;
+    const { count, length: [shortest, longest], spread } = grain.strokes;
+    assert.ok(count > 0 && shortest > 0 && shortest <= longest && longest <= rules.grain.tile, `${id}: strokes`);
+    assert.ok(spread >= 0 && spread <= 180, `${id}: spread`);
+  }
 });
 
 test('every starting design can be made', () => {
@@ -454,12 +465,30 @@ test('sections 27 and 33: how deep the details are cut, and where beads and two 
   assert.deepEqual(details.surface.filter(({ shaped }) => shaped).map(({ id }) => id), ['hammered', 'sparkle']);
 });
 
-test('section 34: the roughness of the seven surfaces', () => {
-  // Polished and matte as section 9 had them.
-  assert.deepEqual(finishes, [
-    { id: 'polished', roughness: 0.07 }, { id: 'matte', roughness: 0.34 }, { id: 'brushed', roughness: 0.3 }, { id: 'ice-matte', roughness: 0.2 },
-    { id: 'sandblasted', roughness: 0.46 }, { id: 'hammered', roughness: 0.07 }, { id: 'sparkle', roughness: 0.07 },
+test('section 34: how the seven surfaces look', () => {
+  // "Hammered and sparkle are polished metal; their shape does the work." The values of the
+  // table are starting values, "to tune first, in build step 3". Behind each tuned one stands
+  // what the table has.
+  const look = finishes.map(({ id, roughness, anisotropy, grain }) => [id, roughness, anisotropy, grain?.strength]);
+  assert.deepEqual(look, [
+    ['polished', 0.07, undefined, undefined],
+    ['matte', 0.5, undefined, undefined], // 0.34
+    ['brushed', 0.36, 0.2, 1.2], // 0.30, 0.55, 1.1
+    ['ice-matte', 0.26, undefined, 2.4], // 0.20
+    ['sandblasted', 0.46, undefined, 3.4], // strength 1.6
+    ['hammered', 0.07, undefined, undefined],
+    ['sparkle', 0.07, undefined, undefined],
   ]);
+  // "fine lines", "short scratches in every direction", "a value per dot"; sizes in millimetres
+  const strokes = (id) => finishes.find((finish) => finish.id === id).grain.strokes;
+  assert.ok(strokes('brushed').spread <= 5 && strokes('brushed').length[0] >= 1, 'lines that run one way');
+  assert.ok(strokes('ice-matte').spread === 180 && strokes('ice-matte').length[1] <= 0.5, 'short, in every direction');
+  assert.equal(strokes('sandblasted'), undefined);
+  // Section 35: "Fine lines in one direction", "A fine, frosted grain", "Coarse and sparkling".
+  const [lines, grains, scratches] = ['brushed', 'sandblasted', 'ice-matte'].map((id) => finishes.find((finish) => finish.id === id).grain.size);
+  assert.ok(lines < grains && grains < scratches, `${lines}, ${grains} and ${scratches} mm wide`);
+  // "a height picture of 1,024 × 1,024 dots that covers 8 × 8 mm of metal"
+  assert.deepEqual(rules.grain, { dots: 1024, tile: 8 });
 });
 
 test('sections 3.3, 3.5, 5, 7 and 15: limits, bands, thresholds and rounding', () => {
@@ -532,8 +561,9 @@ test('sections 7 and 19: margin 0, VAT 21 %', () => {
 });
 
 test('section 16: the rounding of the edges, the ridge, the points of the outline and the mesh', () => {
-  // "The 45 % and the 0.02 mm are starting values."
-  assert.deepEqual(rules.edge, { least: 0.02, share: 0.45 });
+  // "The 45 % and the 0.02 mm are starting values." How much of the rounding stays bright beside
+  // a surface is one too: D116 only says that the sides are always polished.
+  assert.deepEqual(rules.edge, { least: 0.02, share: 0.45, bright: 0.7 });
   // "towards the point V = (0, T + 0.02 mm)"
   assert.deepEqual(rules.ridge, { rise: 0.02 });
   // Only the knife-edge has two slopes and a ridge for an outside.

@@ -8,10 +8,10 @@
 // place on screen of points on the rings. Events: ready; lost, back, failed; tap; pose.
 
 import {
-  NeutralToneMapping, OrthographicCamera, PerspectiveCamera, Raycaster, Scene, Vector2, Vector3, WebGLRenderer,
+  Mesh, NeutralToneMapping, OrthographicCamera, PerspectiveCamera, PlaneGeometry, Raycaster, Scene, Vector2, Vector3, WebGLRenderer,
 } from '../vendor/three-r188/three.module.js';
 import { ringDesign } from '../core/design.js';
-import { ringOf } from '../core/profile.js';
+import { pictureRing } from '../core/details.js';
 import { SHIFTS, createBlender, createFader } from './blend.js';
 import { createCutFaces } from './cutface.js';
 import { listenToGestures } from './gestures.js';
@@ -37,7 +37,10 @@ const wrap = (turn) => turn - 2 * Math.PI * Math.round(turn / (2 * Math.PI));
  *   canvas: HTMLCanvasElement,
  *   library: object,
  *   scene: object,
- *   meshes: {mesh: (slot: string, ring: object, detail: 'rest'|'drag', cut?: object) => Promise<object | null>},
+ *   meshes: {
+ *     mesh: (slot: string, ring: object, detail: 'rest'|'drag', cut?: object) => Promise<object | null>,
+ *     grain: (surface: string) => Promise<Uint8Array>,
+ *   },
  * }} options `scene` is library/scene.json; `meshes` is the worker's client
  * @throws when the browser cannot start WebGL 2
  */
@@ -55,7 +58,13 @@ export function createStage({ canvas, library, scene, meshes }) {
   const keep = scene.views.cut.keep;
   const cutArc = { from: keep[0], to: keep[1] };
   const quality = createQuality(scene.quality, 1);
-  const materials = createMaterials(library, scene);
+  const materials = createMaterials(library, scene, {
+    grain: (surface) => meshes.grain(surface),
+    sharpest: renderer.capabilities.getMaxAnisotropy(),
+    // The card's program for a new kind of material takes a moment to make. It is made beside
+    // the picture on show, which would stand still otherwise.
+    prepare: (material) => renderer.compileAsync(new Mesh(new PlaneGeometry(), material), camera, world),
+  });
   const shadows = createShadows(scene.shadows);
   const cutFaces = createCutFaces(scene.cut);
   let tents = bakeTents(renderer, scene);
@@ -91,6 +100,7 @@ export function createStage({ canvas, library, scene, meshes }) {
   const idle = { allowed: false, timer: 0, began: null, turn: 0 };
   const jobs = []; // small pictures waiting for a frame
   let waiting = 0; // meshes asked for and not answered yet
+  let asked = 0; // meshes asked for since the start: each has its number
   let dirty = true; // something changed since the last frame
   let blended = 0; // frames in the picture on the canvas
   let frameAsked = false;
@@ -118,21 +128,27 @@ export function createStage({ canvas, library, scene, meshes }) {
   /** Asks the worker for a mesh of a slot, whole or cut, unless that very mesh was asked last. */
   function ask(slot, ring, kind) {
     const level = detail();
-    const asked = `${level} ${JSON.stringify(ring)}`;
-    if (slot.asked[kind] === asked) return;
-    slot.asked[kind] = asked;
+    const wanted = `${level} ${JSON.stringify(ring)}`;
+    if (slot.asked[kind] === wanted) return;
+    slot.asked[kind] = wanted;
     waiting++;
-    meshes.mesh(kind === 'cut' ? `${slot.key}-cut` : slot.key, ring, level, kind === 'cut' ? cutArc : undefined).then((mesh) => {
+    asked++;
+    const number = asked;
+    const mesh = meshes.mesh(kind === 'cut' ? `${slot.key}-cut` : slot.key, ring, level, kind === 'cut' ? cutArc : undefined);
+    // A surface shows once its grain is there, and not before: until then the old picture stays.
+    Promise.all([mesh, materials.ready(ring.surface.type)]).then(([made]) => {
       waiting--;
       // Null: a newer request overtook this one. A slot that was not asked lost its ring meanwhile.
-      if (mesh && slot.asked[kind] !== null && !disposed) {
-        rig.put(slot, mesh, ring, level);
+      // And one that had to wait for a grain may come in after a newer one.
+      if (made && slot.asked[kind] !== null && number > slot.number[kind] && !disposed) {
+        slot.number[kind] = number;
+        rig.put(slot, made, ring, level);
         invalidate();
       }
       settle();
     }, (error) => {
       waiting--;
-      if (slot.asked[kind] === asked) slot.asked[kind] = null;
+      if (slot.asked[kind] === wanted) slot.asked[kind] = null;
       emit('error', error);
       settle();
     });
@@ -142,7 +158,7 @@ export function createStage({ canvas, library, scene, meshes }) {
   function refresh() {
     rig.slots.forEach((slot, index) => {
       if (index >= count()) return;
-      const ring = ringOf(design, index);
+      const ring = pictureRing(ringDesign(design, index), design.rings[index].size.diameter, library);
       ask(slot, ring, 'whole');
       if (view === 'cut' && index === chosen()) ask(slot, ring, 'cut');
       else if (slot.cut) rig.dropCut(slot);
@@ -378,6 +394,7 @@ export function createStage({ canvas, library, scene, meshes }) {
     scene,
     meshes,
     rig: pictureRig,
+    ready: materials.ready,
     paint,
     ratio: () => deviceRatio,
     draw: (job) => new Promise((resolve, reject) => {
@@ -568,8 +585,7 @@ export function createStage({ canvas, library, scene, meshes }) {
           rig.clear(slot);
           return;
         }
-        const look = ringDesign(design, index);
-        rig.setMaterial(slot, look.metal, look.surface.type);
+        rig.setMetal(slot, ringDesign(design, index).metal);
       });
       refresh();
       invalidate();

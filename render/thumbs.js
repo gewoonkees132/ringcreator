@@ -5,8 +5,8 @@
 // frame, never all at once.
 
 import { ringDesign } from '../core/design.js';
+import { pictureRing } from '../core/details.js';
 import { standardProfile } from '../core/library.js';
-import { ringOf } from '../core/profile.js';
 import { suggestThickness } from '../core/suggest.js';
 import { composeView } from './views.js';
 
@@ -15,38 +15,39 @@ import { composeView } from './views.js';
  *   library: object, scene: object,
  *   meshes: {mesh: Function},
  *   rig: object,
+ *   ready: (surface: string) => Promise<void>,
  *   draw: (job: () => HTMLCanvasElement) => Promise<HTMLCanvasElement>,
  *   paint: (aim: object, size: number[], region: number[], ratio: number, lines?: number) => HTMLCanvasElement,
  *   ratio: () => number,
- * }} options `rig` is the rig the pictures are made with; `draw` runs a job in a frame of
- *   its own; `paint` draws what the rig shows; `ratio` is the pixel ratio of the screen
+ * }} options `rig` is the rig the pictures are made with; `ready` resolves once a surface has
+ *   its grain; `draw` runs a job in a frame of its own; `paint` draws what the rig shows; `ratio` is the pixel ratio of the screen
  */
-export function createThumbs({ library, scene, meshes, rig, draw, paint, ratio }) {
+export function createThumbs({ library, scene, meshes, rig, ready, draw, paint, ratio }) {
   const kept = new Map(); // what was asked, as text → the picture
   let line = Promise.resolve(); // one picture is made at a time
 
-  /** The rings of a request with their metals and surfaces. */
+  /** The rings of a request with their surfaces, and their metals. */
   function subjects(request) {
     const { design } = request;
     if (request.view === 'shapeCard') {
       // "The standard shape at 5 mm wide and its suggested thickness", in the metal and surface of ring A.
       const { width } = scene.views.shapeCard;
       const ring = {
+        ...ringDesign(design, 0),
         profile: standardProfile(library, request.shape),
         width,
         thickness: suggestThickness(request.shape, width, library),
-        diameter: library.sizes.average[0],
       };
-      return { rings: [ring], looks: [ringDesign(design, 0)] };
+      return { rings: [pictureRing(ring, library.sizes.average[0], library)], metals: [ring.metal] };
     }
     return {
-      rings: design.rings.map((ring, index) => ringOf(design, index)),
-      looks: design.rings.map((ring, index) => ringDesign(design, index)),
+      rings: design.rings.map(({ size }, index) => pictureRing(ringDesign(design, index), size.diameter, library)),
+      metals: design.rings.map((_, index) => ringDesign(design, index).metal),
     };
   }
 
   async function make(request) {
-    const { rings, looks } = subjects(request);
+    const { rings, metals } = subjects(request);
     const shot = composeView(request.view, {
       rings,
       front: request.front ?? 0,
@@ -73,13 +74,14 @@ export function createThumbs({ library, scene, meshes, rig, draw, paint, ratio }
       const whole = await meshes.mesh(slot.key, ring, 'rest');
       const cut = figure.cut ? await meshes.mesh(`${slot.key}-cut`, ring, 'rest', { from: scene.views.cut.keep[0], to: scene.views.cut.keep[1] }) : null;
       if (!whole || (figure.cut && !cut)) throw new Error('The mesh of a small picture was overtaken');
-      made.push({ slot, ring, look: looks[figure.ring], whole, cut });
+      await ready(ring.surface.type);
+      made.push({ slot, ring, metal: metals[figure.ring], whole, cut });
     }
 
     const canvas = await draw(() => {
       rig.slots.forEach((slot) => rig.clear(slot));
-      for (const { slot, ring, look, whole, cut } of made) {
-        rig.setMaterial(slot, look.metal, look.surface.type);
+      for (const { slot, ring, metal, whole, cut } of made) {
+        rig.setMetal(slot, metal);
         rig.put(slot, whole, ring, 'rest');
         if (cut) rig.put(slot, cut, ring, 'rest');
       }

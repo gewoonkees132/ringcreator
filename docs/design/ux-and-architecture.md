@@ -87,7 +87,7 @@ Start, Shape and Done open with a sentence under the headline; on Width, Metal a
 | half-round (high, full dome, D70) | High dome | dome, edges | Vintage, Substantial |
 | knife-edge | Ridge | ridge height, inside curve, edges | Modern, Substantial |
 
-- **On the drawing** the sizes are named dome (on the Ridge shape: ridge), side (the band's side between the two curves: the thickness less the dome and the inside curve), inside curve and R. R says how far each edge is rounded, measured from the corner along the faces: the r of section 16, as built. On a square corner that is the radius of the rounding. It is shown in millimetres to 0.1, or to 0.01 where it is under 0.1; where the four corners differ, the largest. The size whose slider is in use is filled blue.
+- **On the drawing** the sizes are named dome (on the Ridge shape: ridge), side (the band's side between the two curves: the thickness less the dome and the inside curve), inside curve and R. R says how far each edge is rounded, measured from the corner along the faces: the r of section 16, as built. On a square corner that is the radius of the rounding. It is shown in millimetres to 0.1, or to 0.01 where it is under 0.1; where the four corners differ, the largest. The dome or ridge, the side and the inside curve are written to 0.01 mm, with one decimal where the second is a zero: 1.75, 0.61, 0.9. The side is written as what the other two, as they are written, leave of the thickness, so that the parts always add up (D145). The same figures stand beside the sliders and on the sheet. The size whose slider is in use is filled blue.
 - *Phone:* the cards are a film strip in the dock, with the chosen shape's sentence above it and the chips in one scrolling row under it; the strip sorts and dims as on Start. Fine-tuning shows one slider at a time on the ruler of 3.3, with chips to choose between them (Dome or Ridge height · Inside curve · Edges) and "All shapes" beside the chips.
 
 #### 3.3 Width
@@ -1021,6 +1021,7 @@ Decisions D40–D83, D96 and D97 are the owner's answers in the interview (the q
 | D142 [Q99, Q100] | A branch of M2 goes to GitHub at the end of a session, with a draft pull request. It is fine when a part of M2 goes live before the rest. | loosens section 36 |
 | D143 | The speed of M2 on the Pixel 6 is measured afterwards, not during build step 5. | D127 |
 | D144 [Q101] | The download limits of M2 rise once more: to 240 KB for the app's code and 40 KB for data and styles. | D127 |
+| D145 [Q102] | The sizes on the drawing have two decimals where one would not give the real size, also beside the sliders and on the jeweller's sheet. The side is what the other parts leave of the thickness, so that the parts always add up. | section 3.2 |
 
 ### 24. Changes to the brief
 
