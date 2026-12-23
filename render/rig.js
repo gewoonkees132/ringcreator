@@ -176,7 +176,8 @@ export function createRig({ name, materials, shadows, cutFaces, keep }) {
     /** What a tap can land on: the rings on show as plain bands, which have few triangles. */
     targets(library) {
       return slots.flatMap((slot, ring) => [[slot.main, slot.mesh], [slot.twin, slot.twinMesh]].filter(([figure]) => figure.visible).map(([, { matrixWorld }]) => {
-        const { positions, indices } = buildBand({ ...slot.ring, edges: null, middle: null }, 'drag', library, TAP);
+        const { profile, width, thickness, diameter } = slot.ring;
+        const { positions, indices } = buildBand({ profile, width, thickness, diameter }, 'drag', library, TAP);
         const target = new Mesh(new BufferGeometry().setAttribute('position', new BufferAttribute(positions, 3)).setIndex(new BufferAttribute(indices, 1)));
         return Object.assign(target, { matrixWorld, userData: { ring } });
       }));

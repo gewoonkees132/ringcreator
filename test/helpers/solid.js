@@ -157,6 +157,71 @@ export function surveyOf(positions, indices, away, along) {
 }
 
 /**
+ * The two faces of a ring that is cut open, held against the points of its first and its last row.
+ * @returns {{count: number, turned: number, beside: number, areas: number[], sections: number[]}} how many triangles they have
+ *   and how many of these are turned over, how far the outlines for the hatching lie beside those points at the most, and
+ *   the area of either face beside that of the metal as it is cut there
+ */
+export function facesOf({ rows, along, positions, indices, capStart, outline, far }, { width, diameter }) {
+  const caps = indices.subarray(capStart);
+  const count = caps.length / 3;
+  const areas = [0, 0];
+  let turned = 0;
+  for (let t = 0; t < count; t += 1) {
+    const [nx] = crossOf(cornersOf(positions, caps, t));
+    if (!(nx < 1e-6)) turned += 1;
+    areas[t < along - 2 ? 0 : 1] -= nx / 2;
+  }
+  let beside = 0;
+  const sections = [outline, far].map((shape, end) => {
+    const at = (v) => {
+      const p = 3 * ((end === 0 ? 0 : (rows - 1) * along) + (v % along));
+      return [positions[p + 2] - width / 2, Math.hypot(positions[p], positions[p + 1]) - diameter / 2];
+    };
+    let twice = 0;
+    for (let v = 0; v < along; v += 1) {
+      const [[x, y], [nextX, nextY]] = [at(v), at(v + 1)];
+      beside = Math.max(beside, Math.abs(shape[2 * v] - x), Math.abs(shape[2 * v + 1] - y));
+      twice += x * nextY - nextX * y;
+    }
+    return twice / 2;
+  });
+  return { count, turned, beside, areas, sections };
+}
+
+/**
+ * The first two of these straight pieces that go through each other, by their numbers, or null. Pieces that touch at an end do not.
+ * @param {number[][]} pieces from x, y to x, y in millimetres, none longer than 1
+ */
+export function crossingOf(pieces) {
+  const side = ([ax, ay, bx, by], x, y) => (bx - ax) * (y - ay) - (by - ay) * (x - ax);
+  for (let i = 0; i < pieces.length; i += 1) {
+    const p = pieces[i];
+    for (let k = i + 1; k < pieces.length; k += 1) {
+      const q = pieces[k];
+      if (Math.abs(p[0] - q[0]) > 2 || Math.abs(p[1] - q[1]) > 2) continue;
+      if (side(p, q[0], q[1]) * side(p, q[2], q[3]) < 0 && side(q, p[0], p[1]) * side(q, p[2], p[3]) < 0) return [i, k];
+    }
+  }
+  return null;
+}
+
+/** The points of a ring: how far round it each lies, as a share of the circle from the top, how far from the middle of the band, and how far out from the inside. */
+export function readMesh({ around, along, positions, normals }, { width, diameter }) {
+  return {
+    around,
+    along,
+    at(u, v) {
+      const p = 3 * (u * along + v);
+      const [x, y] = [positions[p], positions[p + 1]];
+      return { turn: Math.atan2(y, x) / (2 * Math.PI) - 0.25, x: positions[p + 2] - width / 2, y: Math.hypot(x, y) - diameter / 2 };
+    },
+    direction: (u, v) => normals.subarray(3 * (u * along + v), 3 * (u * along + v) + 3),
+    position: (u, v) => positions.subarray(3 * (u * along + v), 3 * (u * along + v) + 3),
+  };
+}
+
+/**
  * How many triangles face inward. The band's outline bulges outward everywhere, so a
  * triangle faces outward when its normal points away from the middle of the outline, in the
  * plane through the axis in which the triangle lies.

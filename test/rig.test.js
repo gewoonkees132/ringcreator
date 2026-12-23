@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { HALF, loadLibrary, loadScene } from './helpers/library.js';
 import { beads, grooves, ringWith, step } from './helpers/lines.js';
+import { hammered, sparkle } from './helpers/pattern.js';
 import { buildPicture } from '../core/band.js';
 import { createCutFaces } from '../render/cutface.js';
 import { createRig } from '../render/rig.js';
@@ -97,6 +98,32 @@ test('a ring keeps its triangles while it is dragged, and one with beads gets th
   assert.equal(Buffer.compare(Buffer.from(shown.getAttribute('position').array.buffer), Buffer.from(wide.positions.buffer)), 0);
 });
 
+test('hammered and sparkle keep their triangles as long as their grid keeps its size, and take over no others', () => {
+  const rig = drawing();
+  const [slot] = rig.slots;
+  const put = (details, thickness = 1.8) => {
+    const ring = ringWith(library, 'flat', 5, thickness, details);
+    const mesh = buildPicture(ring, 'drag', library);
+    rig.put(slot, mesh, ring, 'drag');
+    const shown = slot.whole;
+    // Whatever was there before, the ring on show is this one.
+    for (const [mine, theirs] of [[shown.index.array, mesh.indices], [shown.getAttribute('position').array, mesh.positions], [shown.getAttribute('normal').array, mesh.normals]]) {
+      assert.equal(Buffer.compare(Buffer.from(mine.buffer), Buffer.from(theirs.buffer)), 0, JSON.stringify(details));
+    }
+    return shown.id;
+  };
+  const dents = put({ surface: hammered(1.2) });
+  assert.equal(put({ surface: hammered(1.25) }), dents);
+  const facets = put({ surface: sparkle() });
+  assert.notEqual(facets, dents);
+  assert.equal(put({ surface: sparkle() }), facets);
+  assert.notEqual(put({ surface: sparkle() }, 2.2), facets); // more columns
+  put({});
+  put({ edges: beads(), surface: sparkle() });
+  put({ edges: beads(0.45), surface: sparkle() });
+  put({ surface: sparkle() });
+});
+
 test('a ring with beads and one without never take over each other\'s triangles, also when they have as many points', () => {
   // At rest a narrow band with 84 large beads has 84 × 10 columns of 114 points, and a wide one with four lines 360 of 266: 95,760 both.
   const rig = drawing();
@@ -161,8 +188,9 @@ test('a tap finds the ring under it among few triangles, also through the hole o
   // "The stage brings the chosen ring to the front and keeps the other behind it. Tapping the other ring switches too" (section 3.5), within
   // 50 ms (section 12). Going through every triangle of two rings with beads took 210 ms with the page held four times slower.
   const rig = drawing();
-  const ring = ringWith(library, 'court', 7, 1.8, { edges: beads(), middle: beads() });
-  for (const slot of rig.slots) rig.put(slot, buildPicture(ring, 'drag', library), ring, 'drag');
+  // The one behind sparkles: that has as many triangles as beads, and a tap needs none of its facets.
+  const rings = [{ edges: beads(), middle: beads() }, { edges: beads(), surface: sparkle('all') }].map((details) => ringWith(library, 'court', 7, 1.8, details));
+  rig.slots.forEach((slot, index) => rig.put(slot, buildPicture(rings[index], 'drag', library), rings[index], 'drag'));
   const show = (...figures) => {
     rig.place(figures.map((figure) => ({ twin: false, cut: false, patches: null, turn: 0, ...figure })), [0, 0, 0], 0);
     rig.group.updateMatrixWorld(true);

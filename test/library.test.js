@@ -508,6 +508,16 @@ test('sections 27 and 33: how deep the details are cut, and where beads and two 
   assert.deepEqual(details.surface.filter(({ shaped }) => shaped).map(({ id }) => id), ['hammered', 'sparkle']);
 });
 
+test('section 33: the figures of hammered and sparkle', () => {
+  const figures = (id) => Object.fromEntries(Object.entries(findDetail(library, 'surface', id)).filter(([key]) => !['id', 'size', 'where', 'shaped'].includes(key)));
+  // "m apart along the band and 0.86 m across, each moved by up to 0.35 m. The height … is −0.12 mm × (1 − 3 k (r/m)²), … with k between 0.8 and 1.3"
+  assert.deepEqual(figures('hammered'), { across: 0.86, move: 0.35, depth: 0.12, fall: 3, k: { min: 0.8, max: 1.3 } });
+  // "0.62 mm apart along the band, in rows 0.5 mm apart, staggered, each moved by up to 8 %. A facet is a plane that slopes by up to 0.42 both ways,
+  // cut off by six flanks with a slope of 0.78. … No point lies more than 0.3 mm deep." Section 27: "about 0.17 mm high".
+  // The table does not say where the flanks begin. In the pictures the owner chose from they come down from 0.2635 mm above the middle of the facet.
+  assert.deepEqual(figures('sparkle'), { apart: 0.62, rows: 0.5, move: 0.08, height: 0.17, tip: 0.2635, slope: 0.42, flank: 0.78, depth: 0.3 });
+});
+
 test('section 34: how the seven surfaces look', () => {
   // "Hammered and sparkle are polished metal; their shape does the work." The values of the
   // table are starting values, "to tune first, in build step 3". Behind each tuned one stands
@@ -620,7 +630,7 @@ test('section 16: the rounding of the edges, the ridge, the points of the outlin
     drag: { corner: 4, side: 3, face: 21, slope: 8, ridge: 5 },
   });
   // "U = 192 with the 64-point outline while dragging; U = 360 with the 96-point outline at rest and in the file"
-  assert.deepEqual(rules.mesh, { rest: 360, drag: 192 });
+  assert.deepEqual(rules.mesh, { rest: 360, drag: 192, most: 1_000_000 }); // section 33: "every ring the app can make stays under 1,000,000 triangles"
   const total = (o) => 4 * o.corner + 2 * o.side + 2 * o.face;
   assert.equal(total(rules.outline.rest), 96);
   assert.equal(total(rules.outline.drag), 64);
@@ -639,8 +649,12 @@ test('section 33: the corners and the points of a bevel, a step and a groove', (
   assert.deepEqual(rules.lines, { reach: 0.08, clear: 0.01, apart: { rest: 0.1, drag: 0.2 } });
 });
 
-test('section 33: the points of the grid under beads', () => {
-  // "At most 0.06 mm apart for beads …, at rest and in the file; twice that while dragging." Where the channel is deeper than the edge
-  // is round, a point stops at 0.9 of the way to where its neighbours would meet it: a starting value of ours, section 33 has none.
-  assert.deepEqual(rules.relief, { apart: { beads: { rest: 0.06, drag: 0.12 } }, fold: 0.9 });
+test('section 33: the points of the grid under beads, hammering and sparkle, and where a pattern stops', () => {
+  // "At most 0.06 mm apart for beads and sparkle and 0.10 mm for hammering, at rest and in the file; twice that while dragging."
+  // "Hammering and sparkle run out to zero over 0.15 mm beside a bright strip." Where a relief is deeper than the edge
+  // is round, a point stops at 0.9 of the way to where its neighbours would meet it, and on a steep dome at half of the way to the
+  // line beside its strip: starting values of ours, section 33 has none.
+  assert.deepEqual(rules.relief, {
+    apart: { beads: { rest: 0.06, drag: 0.12 }, hammered: { rest: 0.1, drag: 0.2 }, sparkle: { rest: 0.06, drag: 0.12 } }, out: 0.15, fold: 0.9, lip: 0.5,
+  });
 });

@@ -3,20 +3,9 @@
 // surface are in library/finishes.json, those they share in library/rules.json.
 
 import { findFinish } from './library.js';
-import { PI, dcos, dsin } from './math.js';
+import { PI, chance, dcos, dsin } from './math.js';
 
 const REACH = 3; // how many standard deviations lie between the middle and either end of the range
-
-/** Numbers from 0 to 1 that look like chance and are the same every time: mulberry32, in whole numbers only. */
-function chance(seed) {
-  let state = seed >>> 0;
-  return () => {
-    state = (state + 0x6D2B79F5) >>> 0;
-    let t = Math.imul(state ^ (state >>> 15), state | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 /** Adds up strokes, each from nothing to its own height and back. What leaves the picture on one side comes in on the other. */
 function addStrokes(heights, dots, perMm, { count, length: [shortest, longest], spread }, next) {

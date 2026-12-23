@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { HALF, copyOf, loadLibrary } from './helpers/library.js';
 import { BEAD_KINDS, beadSpots, beads, bevel, named, ringWith, shapesOf, step } from './helpers/lines.js';
 import { plainBand } from './helpers/plain.js';
-import { measuresOf } from './helpers/solid.js';
+import { measuresOf, readMesh } from './helpers/solid.js';
 import { buildBand, buildCutBand } from '../core/band.js';
 import { buildOutline, linedOutline } from '../core/profile.js';
 
@@ -30,20 +30,7 @@ function heightOf(s, along, across, end = 0.95 * s) {
   return (-s / 2) * (1 - t * t * (3 - 2 * t));
 }
 
-/** The points of a ring: how far round it each lies, as a share of the circle from the top, how far from the middle of the band, and how far out from the inside. */
-function read(subject, detail, numbers = library) {
-  const { around, along, positions, normals } = buildBand(subject, detail, numbers);
-  return {
-    around,
-    along,
-    at(u, v) {
-      const [x, y, z] = positions.subarray(3 * (u * along + v), 3 * (u * along + v) + 3);
-      return { turn: Math.atan2(y, x) / (2 * Math.PI) - 0.25, x: z - subject.width / 2, y: Math.hypot(x, y) - subject.diameter / 2 };
-    },
-    direction: (u, v) => normals.subarray(3 * (u * along + v), 3 * (u * along + v) + 3),
-    position: (u, v) => positions.subarray(3 * (u * along + v), 3 * (u * along + v) + 3),
-  };
-}
+const read = (subject, detail, numbers = library) => readMesh(buildBand(subject, detail, numbers), subject);
 
 /** The rows of a ring, by hand: "The row lies 0.17 mm + s/2 from the side, or in the middle." */
 const rowsOf = ({ width, edges, middle }) => [

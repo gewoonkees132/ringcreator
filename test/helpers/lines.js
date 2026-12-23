@@ -17,7 +17,7 @@ export const ringWith = (library, type, width, thickness, { edges = NONE, middle
 }, diameter, library);
 
 /** What a ring has, in words, for a message. */
-export const named = ({ profile, width, thickness, diameter, edges, middle }) => `${JSON.stringify(profile)} ${width} × ${thickness} at ${diameter}, ${JSON.stringify([edges, middle])}`;
+export const named = ({ profile, width, thickness, diameter, edges, middle, surface }) => `${JSON.stringify(profile)} ${width} × ${thickness} at ${diameter}, ${JSON.stringify([edges, middle, surface])}`;
 
 export const shapesOf = (library) => library.profiles.map(({ id }) => id);
 

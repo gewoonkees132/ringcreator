@@ -4,7 +4,7 @@
 
 import { clipEars } from './earclip.js';
 import { TAU, dcos, dsin } from './math.js';
-import { linedOutline } from './profile.js';
+import { curvesBeside, linedOutline } from './profile.js';
 import { reliefOf } from './relief.js';
 
 /** What a ring is turned from: its outline, the steps round, the step of the first row, and the outline at a share of the circle. */
@@ -81,7 +81,7 @@ function fillCells(indices, at, row, nextRow, along, { bumps }, points, normals)
  * index u × along + v.
  * @param {import('./profile.js').Ring} ring
  * @param {'rest'|'drag'} detail 'rest' is the mesh of the file and of the picture at rest
- * @param {number} [steps] the number of steps round, if not that of the level of detail or of the beads
+ * @param {number} [steps] the number of steps round, if not that of the level of detail; a relief has its own
  * @returns {{around: number, along: number, positions: Float32Array, normals: Float32Array, indices: Uint32Array, start?: number}}
  *   `positions` in millimetres; `normals` are for the picture; with beads `start` is the step of
  *   the circle of the first points, which is otherwise 0
@@ -108,12 +108,12 @@ export function buildBand(ring, detail, library, steps) {
  * @returns {{rows: number, along: number, positions: Float32Array, normals: Float32Array,
  *   indices: Uint32Array, capStart: number, outline: Float32Array}} point (r, v) has the index
  *   r × along + v; the caps' triangles start at `indices[capStart]`, the cap at `from` first;
- *   `outline` holds the x, y of the points of either cap; with beads also `start`, and then
- *   `outline` is that of the cap at `from` and `far` that of the other
+ *   `outline` holds the x, y of the points of either cap; with a relief it is that of the cap at
+ *   `from`, and `far` that of the other; with beads also `start`
  */
 export function buildCutBand(ring, detail, library, arc) {
   const grid = gridOf(ring, detail, library);
-  const { around, start, sliceAt, outline: { count: along } } = grid;
+  const { around, start, bumps, sliceAt, outline: { count: along } } = grid;
   const first = arc.from * around;
   const last = arc.to * around;
   if (!Number.isInteger(first - start) || !Number.isInteger(last - start) || first < 0 || last <= first || last - first >= around) {
@@ -125,10 +125,10 @@ export function buildCutBand(ring, detail, library, arc) {
   const normals = new Float32Array(3 * rows * along);
   for (let row = 0; row < rows; row++) fillRow(positions, normals, row, first + row, grid, ring.diameter / 2, ring.width / 2);
 
-  // With beads the two ends differ: one goes through a bead, the other maybe through a gap.
+  // With a relief the two ends differ: one goes through a bead, say, and the other through a gap.
   const [near, far] = [first, last].map((step) => sliceAt(step / around).points.slice());
   const ears = clipEars(near, along);
-  const farEars = start ? clipEars(far, along) : ears;
+  const farEars = bumps ? clipEars(far, along) : ears;
   const capStart = 6 * (rows - 1) * along;
   const indices = new Uint32Array(capStart + 2 * ears.length);
   let at = 0;
@@ -143,24 +143,21 @@ export function buildCutBand(ring, detail, library, arc) {
   const end = (rows - 1) * along;
   for (let t = 0; t < farEars.length; t++) indices[at++] = end + farEars[t];
 
-  return { rows, along, positions, normals, indices, capStart, outline: Float32Array.from(near), ...(start && { start, far: Float32Array.from(far) }) };
+  return { rows, along, positions, normals, indices, capStart, outline: Float32Array.from(near), ...(bumps && { far: Float32Array.from(far) }), ...(start && { start }) };
 }
-
-const NEAR = 0.001; // mm: how far beside the end of a strip its curve may begin
 
 /**
  * Which steps of the outline carry the surface: those of the strips that are not bright. A
  * strip begins and ends on a curve, and `rules.edge.bright` of it, from the other side, stays bright.
  * @returns {boolean[]} per step v, from the outline's point v to the next
  */
-function carried({ count, points, curves }, strips, library) {
+function carried(outline, strips, library) {
   const { bright } = library.rules.edge;
   const runs = strips.filter((strip) => !strip.bright).map((strip) => {
-    const [a, b] = curves.filter(([first]) => points[2 * first] > strip.to - NEAR).at(-1);
-    const [c, d] = curves.find(([, last]) => points[2 * last] < strip.from + NEAR);
+    const [[a, b], [c, d]] = curvesBeside(outline, strip);
     return [a + Math.round(bright * (b - a)), d - Math.round(bright * (d - c))];
   });
-  return Array.from({ length: count }, (_, v) => runs.some(([from, to]) => v >= from && v < to));
+  return Array.from({ length: outline.count }, (_, v) => runs.some(([from, to]) => v >= from && v < to));
 }
 
 /**

@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { HALF, loadLibrary } from './helpers/library.js';
 import { BEAD_KINDS, NONE, beadSpots, beads, bevel, groove, grooves, named, ringWith, shapesOf, smallestBand, step, tunings } from './helpers/lines.js';
-import { cornersOf, crossOf, isGrid, surveyOf, topologyOf } from './helpers/solid.js';
+import { facesOf, isGrid, surveyOf, topologyOf } from './helpers/solid.js';
 import { buildBand, buildCutBand } from '../core/band.js';
 import { outlineVolume } from '../core/measure.js';
 import { buildOutline, linedOutline } from '../core/profile.js';
@@ -142,30 +142,14 @@ test('the largest ring with beads stays under 1,000,000 triangles and 50 MB', ()
 
 function checkCut(subject, detail) {
   const name = `${named(subject)}, ${detail}, cut open:`;
-  const { rows, along, positions, indices, capStart, outline, far } = buildCutBand(subject, detail, library, HALF);
-  const caps = indices.subarray(capStart);
-  assert.equal(caps.length, 3 * 2 * (along - 2), name);
-  const areas = [0, 0];
-  for (let t = 0; t < caps.length / 3; t += 1) {
-    const [nx] = crossOf(cornersOf(positions, caps, t));
-    assert.ok(nx < 1e-6, `${name} triangle ${t} of the cut faces is turned over (${nx})`);
-    areas[t < along - 2 ? 0 : 1] -= nx / 2;
-  }
+  const cut = buildCutBand(subject, detail, library, HALF);
+  const { count, turned, beside, areas, sections } = facesOf(cut, subject);
+  assert.equal(count, 2 * (cut.along - 2), name);
+  assert.equal(turned, 0, `${name} triangles of the cut faces that are turned over`);
   // Each face has the shape of its own row of points: the metal as it is cut there, with its bead or its gap.
-  [outline, far].forEach((shape, end) => {
-    const first = 3 * (end === 0 ? 0 : (rows - 1) * along);
-    let twice = 0;
-    for (let v = 0; v < along; v += 1) {
-      const [p, q] = [first + 3 * v, first + 3 * ((v + 1) % along)];
-      const [x, y] = [positions[p + 2] - subject.width / 2, Math.hypot(positions[p], positions[p + 1]) - subject.diameter / 2];
-      const [nextX, nextY] = [positions[q + 2] - subject.width / 2, Math.hypot(positions[q], positions[q + 1]) - subject.diameter / 2];
-      near(shape[2 * v], x, 2e-6, `${name} the outline for the hatching, point ${v}:`);
-      near(shape[2 * v + 1], y, 2e-6, `${name} the outline for the hatching, point ${v}:`);
-      twice += x * nextY - nextX * y;
-    }
-    near(areas[end], twice / 2, 2e-5, `${name} the cut face ${end}:`);
-  });
-  return { rows, along, indices, positions };
+  assert.ok(beside < 2e-6, `${name} the outline for the hatching lies ${beside} mm off`);
+  areas.forEach((area, end) => near(area, sections[end], 2e-5, `${name} the cut face ${end}:`));
+  return cut;
 }
 
 test('cut open, each face has the shape of its own column', () => {
