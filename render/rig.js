@@ -70,7 +70,7 @@ export function createRig({ name, materials, shadows, cutFaces, keep }) {
     const attributes = [['position', mesh.positions, 3], ['normal', mesh.normals, 3], ...(mesh.places ? [['uv', mesh.places, 2]] : [])];
     let geometry = slot.geometries.get(key);
     // The grid keeps its size and its triangles, as long as the same part of the outside carries
-    // the surface; only the points move with the design. With beads (`start`) its triangles change too.
+    // the surface; only the points move with the design. With beads (`start`) as many points can stand in other columns.
     if (geometry && !mesh.start && geometry.userData.carries === mesh.carries && geometry.getAttribute('position').array.length === mesh.positions.length) {
       for (const [attribute, array] of attributes) {
         const target = geometry.getAttribute(attribute);

@@ -46,36 +46,21 @@ function fillRow(positions, normals, row, u, { around, sliceAt }, inner, half) {
   }
 }
 
-/** The square of how far two points of a list lie apart. */
-function square(list, p, q) {
-  const x = list[3 * p] - list[3 * q];
-  const y = list[3 * p + 1] - list[3 * q + 1];
-  const z = list[3 * p + 2] - list[3 * q + 2];
-  return x * x + y * y + z * z;
-}
-
 /**
  * Writes the two triangles of every cell between the row `row` and the row `nextRow`:
  * (u, v), (u + 1, v + 1), (u + 1, v) and (u, v), (u, v + 1), (u + 1, v + 1), v from 0.
- * In this order every normal points outward. Under `bumps` a cell is cut along its shorter diagonal, so
- * that the foot of a bead is round. What two directions differ then counts as a tenth of a millimetre.
+ * In this order every normal points outward.
  * @returns {number} where the next triangle goes
  */
-function fillCells(indices, at, row, nextRow, along, { bumps }, points, normals) {
-  const long = (p, q) => square(points, p, q) + 0.01 * square(normals, p, q);
+function fillCells(indices, at, row, nextRow, along) {
   for (let v = 0; v < along; v++) {
     const up = (v + 1) % along;
-    const a = row * along + v;
-    const b = row * along + up;
-    const c = nextRow * along + v;
-    const d = nextRow * along + up;
-    const other = bumps?.[v] && long(a, d) - long(b, c) > 1e-5;
-    indices[at++] = a;
-    indices[at++] = other ? b : d;
-    indices[at++] = c;
-    indices[at++] = other ? c : a;
-    indices[at++] = b;
-    indices[at++] = d;
+    indices[at++] = row * along + v;
+    indices[at++] = nextRow * along + up;
+    indices[at++] = nextRow * along + v;
+    indices[at++] = row * along + v;
+    indices[at++] = row * along + up;
+    indices[at++] = nextRow * along + up;
   }
   return at;
 }
@@ -104,7 +89,7 @@ export function buildBand(ring, detail, library, steps) {
 
   const indices = new Uint32Array(6 * around * along);
   let at = 0;
-  for (let u = 0; u < around; u++) at = fillCells(indices, at, u, (u + 1) % around, along, grid, positions, normals);
+  for (let u = 0; u < around; u++) at = fillCells(indices, at, u, (u + 1) % around, along);
   return { around, along, positions, normals, indices, ...(start && { start }) };
 }
 
@@ -148,7 +133,7 @@ export function buildCutBand(ring, detail, library, arc) {
   const capStart = 6 * (rows - 1) * along;
   const indices = new Uint32Array(capStart + 2 * ears.length);
   let at = 0;
-  for (let row = 0; row < rows - 1; row++) at = fillCells(indices, at, row, row + 1, along, grid, positions, normals);
+  for (let row = 0; row < rows - 1; row++) at = fillCells(indices, at, row, row + 1, along);
   // An outline that runs anticlockwise looks the way the ring turns. The cap at the start
   // looks the other way, so its triangles are turned over; the cap at the end is as it is.
   for (let t = 0; t < ears.length; t += 3) {

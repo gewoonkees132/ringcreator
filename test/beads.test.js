@@ -42,7 +42,6 @@ function read(subject, detail, numbers = library) {
       return { turn: Math.atan2(y, x) / (2 * Math.PI) - 0.25, x: z - subject.width / 2, y: Math.hypot(x, y) - subject.diameter / 2 };
     },
     direction: (u, v) => normals.subarray(3 * (u * along + v), 3 * (u * along + v) + 3),
-    position: (u, v) => positions.subarray(3 * (u * along + v), 3 * (u * along + v) + 3),
   };
 }
 
@@ -284,34 +283,6 @@ test('a rounded edge keeps its points under a channel: at least 8, and 4 while d
   }
 });
 
-test('under the beads a cell is cut along its shorter diagonal, so that the foot of a bead is round; elsewhere as section 16 says', () => {
-  // How far the ends of a diagonal lie apart, with 0.1 mm for two directions that are at right angles or so.
-  const apart = (mesh, [u, v], [w, z]) => {
-    const [p, q, m, n] = [mesh.position(u, v), mesh.position(w, z), mesh.direction(u, v), mesh.direction(w, z)];
-    return [0, 1, 2].reduce((sum, k) => sum + (p[k] - q[k]) ** 2 + 0.01 * (m[k] - n[k]) ** 2, 0);
-  };
-  for (const detail of DETAILS) {
-    const subject = ring('flat', 5, 1.8, { middle: beads(0.5) });
-    const mesh = read(subject, detail);
-    const { indices, along } = buildBand(subject, detail, library);
-    const { points } = linedOutline(subject, detail, library);
-    let other = 0;
-    for (let u = 0; u < 40; u += 1) {
-      for (let v = 0; v < along; v += 1) {
-        const up = (v + 1) % along;
-        const isUsual = indices[6 * (u * along + v) + 1] === (u + 1) * along + up;
-        const [usual, second] = [apart(mesh, [u, v], [u + 1, up]), apart(mesh, [u, up], [u + 1, v])];
-        // A ball reaches 0.25 from the middle line, and its light half a cell further.
-        const isUnder = Math.min(Math.abs(points[2 * v]), Math.abs(points[2 * up])) < 0.25 + APART[detail] / 2 && points[2 * v + 1] > 1;
-        if (!isUnder) assert.ok(isUsual, `${detail}: column ${u}, point ${v}`);
-        else assert.ok(isUsual ? usual < second + 1.1e-5 : second < usual, `${detail}: column ${u}, point ${v}: ${usual} and ${second}`);
-        if (!isUsual) other += 1;
-      }
-    }
-    assert.ok(other > 40, `${detail}: ${other} cells`);
-  }
-});
-
 test('the beads are cut into the plain band, or into the band with its lines: more points lie on it and it has the same light', () => {
   for (const subject of many()) {
     const { top, half } = plainBand(subject, library);
@@ -432,7 +403,9 @@ test('on a flat band a row takes away what the figures of section 33 say, to abo
     const found = plain - volume(ring('flat', 5, 1.8, { middle: beads(s) }), library);
 
     // The mesh has flat triangles between its points, and these lie inside the ball: most of all at its foot, where it stands upright.
-    // What they hold of it follows from the points alone: `columns` to a bead and `rows` to half of one, each cell cut along the foot.
+    // What they hold of it follows from the points alone: `columns` to a bead and `rows` to half of one. "Cell (u, v) gives the two triangles
+    // (u, v), (u + 1, v + 1), (u + 1, v) and (u, v), (u, v + 1), (u + 1, v + 1)" (section 16): in two quarters of a bead that cut goes from the
+    // corner nearest its middle to the farthest, in the other two it goes between the corners beside these.
     // The beads lie `apart`, a hair more or less than s, because a whole number of them goes round.
     const [columns, rows] = { 0.4: [8, 4], 0.5: [10, 5], 0.6: [12, 5] }[s];
     const apart = (2 * Math.PI * outer) / number;
@@ -440,7 +413,8 @@ test('on a flat band a row takes away what the figures of section 33 say, to abo
     for (let i = 0; i < columns / 2; i += 1) {
       for (let j = 0; j < rows; j += 1) {
         const [a, b, c, d] = [[i, j], [i + 1, j], [i, j + 1], [i + 1, j + 1]].map(([p, q]) => s / 2 + heightOf(s, (p * apart) / columns, (q * s) / 2 / rows));
-        held += (4 * (apart / columns) * (s / 2 / rows) * ((a + b + c) + (b + c + d))) / 6; // a quarter of the ball
+        const [away, beside] = [(a + b + d) + (a + c + d), (a + b + c) + (b + c + d)];
+        held += (2 * (apart / columns) * (s / 2 / rows) * (away + beside)) / 6; // two quarters of each
       }
     }
     const share = held / ((Math.PI * s ** 3) / 12);
@@ -528,33 +502,6 @@ test('the light of a bead is the same on both sides, and between two beads it le
         if (u === columns / 2) near(round, 0, 1e-6, `${detail}, between two beads at ${x}:`);
       }
     }
-  }
-});
-
-test('along the foot of a bead the cells of the grid are cut the way the foot runs', () => {
-  const subject = ring('flat', 5, 1.8, { middle: beads(0.5) });
-  for (const [detail, columns] of [['rest', 10], ['drag', 6]]) {
-    const { along, indices, around } = buildBand(subject, detail, library);
-    const outside = outsideOf(subject, detail);
-    let count = 0;
-    for (let u = 0; u < 3 * columns; u += 1) {
-      for (const [k, { v, x }] of outside.slice(0, -1).entries()) {
-        // The middle of the cell, seen from the middle of its bead.
-        const turned = (u + 0.5) / columns;
-        const [round, across] = [(turned - Math.round(turned)) * 0.4984, (x + outside[k + 1].x) / 2];
-        const r = Math.hypot(round, across);
-        const cell = 0.4984 / columns;
-        if (r < 0.25 - cell || r > 0.25 + cell / 2 || Math.min(Math.abs(round), Math.abs(across)) < 0.3 * r) continue;
-        // One column on and one point on along the outline, where x falls: that way the foot runs where both are on the same side of zero.
-        const isOther = round * across < 0;
-        const at = 6 * (u * along + v);
-        const [first, next] = [u * along + v, ((u + 1) % around) * along + v];
-        const expected = isOther ? [first, first + 1, next, next, first + 1, next + 1] : [first, next + 1, next, first, first + 1, next + 1];
-        assert.deepEqual([...indices.subarray(at, at + 6)], expected, `${detail}: ${round}, ${across}`);
-        count += 1;
-      }
-    }
-    assert.ok(count >= 12, `${detail}: ${count} cells`);
   }
 });
 

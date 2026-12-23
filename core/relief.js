@@ -13,9 +13,9 @@ function gap(list, v, w) {
 
 /**
  * What the grid of a ring needs for its relief, or null without one: how many columns, at which step the
- * first one stands, which steps of the outline have beads, and the outline at a share of the circle.
+ * first one stands, and the outline at a share of the circle.
  * That is one object, filled anew every time; `leans` is how far each direction leans the way round.
- * @returns {{around: number, start: number, bumps: Uint8Array, sliceAt: (share: number) => object} | null}
+ * @returns {{around: number, start: number, sliceAt: (share: number) => object} | null}
  */
 export function reliefOf(ring, outline, detail, library) {
   const { count, points, normals, beads = [] } = outline;
@@ -55,8 +55,6 @@ export function reliefOf(ring, outline, detail, library) {
   });
 
   const slice = { count, points: still.points.slice(), normals: still.normals.slice(), leans: new Float64Array(count) };
-  const bumps = new Uint8Array(count);
-  for (const { balls } of rows) for (const { v } of balls) bumps[v - 1] = bumps[v] = 1;
   const [{ number }] = rows; // the columns follow the beads along the edges, or else those in the middle
   // An even number to a bead: one column in the middle of each, and one between every two.
   const around = 2 * number * Math.ceil((TAU * (inner + ring.thickness)) / (2 * number * apart.beads[detail]) - 1e-9);
@@ -89,5 +87,5 @@ export function reliefOf(ring, outline, detail, library) {
     }
     return slice;
   }
-  return { around, start: around * TOP, bumps, sliceAt };
+  return { around, start: around * TOP, sliceAt };
 }

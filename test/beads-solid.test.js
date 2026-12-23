@@ -35,7 +35,7 @@ function checkSolid(subject, detail) {
   const name = `${named(subject)}, ${detail}:`;
   const { around, along, positions, indices } = buildBand(subject, detail, library);
   assert.equal(along, linedOutline(subject, detail, library).count, name);
-  assert.ok(isGrid(indices, around, along, true), `${name} the grid`);
+  assert.ok(isGrid(indices, around, along), `${name} the grid`);
   assert.ok(indices.length / 3 < 1_000_000, `${name} ${indices.length / 3} triangles`);
 
   const { volume, leastArea, turned, box, leastRadius, mostRadius } = surveyOf(positions, indices, outward(subject, detail, around, along), along);

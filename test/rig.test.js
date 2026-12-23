@@ -90,12 +90,12 @@ test('a ring keeps its triangles while it is dragged, and one with beads gets th
   };
   const [[, first], [, second]] = [put({}, 5), put({}, 5.1)];
   assert.equal(first, second);
-  // A tenth wider the band has as many points, but some cells at the feet of the beads are cut another way.
-  const [[narrow], [wide, shown]] = [put({ edges: beads() }, 5), put({ edges: beads() }, 5.1)];
-  assert.equal(narrow.positions.length, wide.positions.length);
-  assert.notEqual(Buffer.compare(Buffer.from(narrow.indices.buffer), Buffer.from(wide.indices.buffer)), 0);
-  assert.equal(Buffer.compare(Buffer.from(shown.index.array.buffer), Buffer.from(wide.indices.buffer)), 0);
-  assert.equal(Buffer.compare(Buffer.from(shown.getAttribute('position').array.buffer), Buffer.from(wide.positions.buffer)), 0);
+  // With large beads this band has 105 × 6 columns of 88 points. With small ones, on a finger 1 mm larger, it has 165 × 4 of 84: as many
+  // points, and other neighbours.
+  const [[large], [small, shown]] = [put({ edges: beads(0.6) }, 7), put({ edges: beads(0.4), diameter: 18.5 }, 7)];
+  assert.deepEqual([large.around, large.along, small.around, small.along], [630, 88, 660, 84]);
+  assert.equal(Buffer.compare(Buffer.from(shown.index.array.buffer), Buffer.from(small.indices.buffer)), 0);
+  assert.equal(Buffer.compare(Buffer.from(shown.getAttribute('position').array.buffer), Buffer.from(small.positions.buffer)), 0);
 });
 
 test('cut open, both faces are drawn after their own end of the ring: one goes through a bead, the other through a gap', () => {
