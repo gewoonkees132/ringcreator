@@ -307,6 +307,7 @@
   "edges.bevel.name": "Schuine rand",
   "edges.bevel.inline": "schuine rand",
   "edges.bevel.sentence": "Beide randen zijn schuin afgesneden.",
+  "edges.bevel.fact": "Ook een bolle ring kan zo beginnen. Een goudsmid vijlt schuine rand na schuine rand, steeds kleiner, tot je ze niet meer ziet.",
   "edges.step.name": "Verlaagde rand",
   "edges.step.inline": "verlaagde rand",
   "edges.step.sentence": "Beide randen liggen iets lager.",

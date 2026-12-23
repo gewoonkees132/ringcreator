@@ -459,8 +459,7 @@ test('section 27: the seven surfaces and what can be set on them', () => {
 });
 
 test('section 35: what has a fact behind the info button, and its source', () => {
-  // The rows of the table, in its order. A choice that is not in it has no button (section 26). The
-  // bevel is in it, but its source does not say that the maker is a large one, so it waits (Q103).
+  // The rows of the table, in its order. A choice that is not in it has no button (section 26).
   assert.deepEqual(facts.map(({ id, source }) => `${id}: ${source.join(', ')}`), [
     'shape.court: foundation 2.3',
     'width: m2-conventional 1',
@@ -470,6 +469,7 @@ test('section 35: what has a fact behind the info button, and its source', () =>
     'metal.gold-white: foundation 7.5',
     'metal.platinum: foundation 7.5',
     'edges.beads: foundation 5.3, m2-details 4',
+    'edges.bevel: m2-details 4',
     'edges.step: m2-conventional 1',
     'middle.groove: m2-details 3',
     'middle.grooves: m2-details 3',

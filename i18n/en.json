@@ -307,6 +307,7 @@
   "edges.bevel.name": "Bevel",
   "edges.bevel.inline": "bevel",
   "edges.bevel.sentence": "Both edges are cut at a slant.",
+  "edges.bevel.fact": "A rounded ring can start like this too. A goldsmith files bevel after bevel, smaller and smaller, until they disappear.",
   "edges.step.name": "Step",
   "edges.step.inline": "step",
   "edges.step.sentence": "Both edges lie a little lower.",

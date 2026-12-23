@@ -285,6 +285,8 @@ test('copied from section 35: the facts behind the info button', () => {
     'Een kras in platina duwt het metaal opzij. Er gaat bijna niets verloren.');
   same('edges.beads', 'A jeweller can roll these beads in by hand, with a tiny wheel. They wear down slowly over the years.',
     'Een juwelier kan deze bolletjes met de hand inrollen, met een klein wieltje. Ze slijten langzaam, in de loop van jaren.');
+  same('edges.bevel', 'A rounded ring can start like this too. A goldsmith files bevel after bevel, smaller and smaller, until they disappear.',
+    'Ook een bolle ring kan zo beginnen. Een goudsmid vijlt schuine rand na schuine rand, steeds kleiner, tot je ze niet meer ziet.');
   same('edges.step', 'A German ring maker names three design elements for wedding bands: steps, grooves and beads.',
     'Een Duitse ringenmaker noemt drie vormelementen voor trouwringen: treden, groeven en bolletjes.');
   same('middle.groove', 'One chain of ring shops offers grooves from 0.3 to 3.4 mm wide.',

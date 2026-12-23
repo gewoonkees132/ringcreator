@@ -267,10 +267,13 @@ export const SHOTS = [
   { name: 'info-metal-nl', language: 'nl', prepare: `${GO(3)} ${INFO}` },
   { name: 'info-panel', prepare: `${PANEL()} ${INFO}` },
   { name: 'info-panel-nl', language: 'nl', prepare: `${PANEL('sandblasted')} ${INFO}` },
+  { name: 'info-bevel', prepare: `${PLACE('edges', 'bevel')} ${INFO}` },
+  { name: 'info-bevel-nl', language: 'nl', prepare: `${PLACE('edges', 'bevel')} ${INFO}` },
   { name: 'small-info-shape-nl', language: 'nl', layouts: SMALL, prepare: `${GO(1)} ${INFO}` },
   { name: 'small-info-width-nl', language: 'nl', layouts: SMALL, prepare: `${GO(2)} ${INFO}` },
   { name: 'small-info-metal-nl', language: 'nl', layouts: SMALL, prepare: `${change(['setMetal', { metal: 'gold-white-14k' }])} ${GO(3)} ${INFO}` },
   { name: 'small-info-panel-nl', language: 'nl', layouts: SMALL, prepare: `${PANEL('sandblasted')} ${INFO}` },
+  { name: 'small-info-bevel-nl', language: 'nl', layouts: SMALL, prepare: `${PLACE('edges', 'bevel')} ${INFO}` },
   // Each ring, and a shared step that changes ring A only (build step 6a).
   { name: 'each-start', prepare: GO(4) },
   { name: 'each-width', prepare: `${WIDE_B} ${GO(4)} ${PROP(1, 'width')}` },
