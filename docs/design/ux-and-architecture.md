@@ -280,7 +280,7 @@ Google Pixel 6, Chrome. Checked at every milestone review.
 | First visit, download | about 0.7 MB compressed: 3D library 0.4 MB, app code at most 200 KB (D105), fonts about 80 KB, first still at most 40 KB, data and styles at most 30 KB |
 | Picture and working controls | within 1.2 s |
 | 3D takes over | within 3 s on a good 4G connection (9 Mbit/s); within 1 s from cache |
-| A touch on a control | at most 4 ms of work on the main thread; the picture follows within 50 ms (95th percentile) |
+| A touch on a control | at most 4 ms of work on the main thread; the picture follows within 50 ms (95th percentile), or 75 ms on a ring with hammered or sparkle (D149) |
 | Dragging | at least 60 frames a second at lowered quality |
 | 3D file | about 1 s per ring, in the background; the page never freezes longer than 50 ms |
 | Small pictures | one per frame, never all at once |
@@ -1025,6 +1025,7 @@ Decisions D40–D83, D96 and D97 are the owner's answers in the interview (the q
 | D146 [Q105] | The app's own code may be 270 KB in the download of M2. Data and styles stay at 40 KB. | D144 |
 | D147 [Q104] | Under beads, a cell of the grid is cut along the shorter of its two diagonals, so that a bead is round from close by too. Every other cell keeps the cut of section 16. | section 16 |
 | D148 [Q103] | The info button beside Bevel says something nice about how a ring is made. What a maker lists among its options is not needed there. | the facts of section 35 |
+| D149 | On a ring with hammered or sparkle the picture follows a touch within 75 ms instead of 50, and a ring with one of these may miss its speed targets for now. The owner, on 23 December 2026: "its fine if it misses the target for now." and "widen the target a bit". The 75 is how "a bit" was read. | sections 12 and 34 |
 
 ### 24. Changes to the brief
 
@@ -1361,7 +1362,7 @@ All three have the header and the writer of section 16, and pass the same tests 
 | App code | 200 KB (D105) | 270 KB (D146) |
 | Data and styles | 30 KB | 40 KB (D144) |
 
-The rest of section 12 holds as it is, with one addition: the 60 frames a second while dragging hold with beads on both rings, and with sparkle on both. That is not tested yet. It is measured on the Pixel 6 afterwards (D143). If it is too slow, the spacing while dragging grows first; if that is not enough, the owner decides.
+The rest of section 12 holds as it is, with one addition: the 60 frames a second while dragging hold with beads on both rings, and with sparkle on both. That is measured on the Pixel 6 afterwards (D143). If it is too slow, the spacing while dragging grows first; if that is not enough, the owner decides. For now a ring with hammered or sparkle may miss its targets (D149).
 
 **Tests,** added to the table of section 20:
 
