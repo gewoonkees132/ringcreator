@@ -256,6 +256,8 @@ test('copied from section 35: the three files on Done', () => {
     'De ring zoals hij wordt, met elke rand, elke groef, elk bolletje en elk vlakje.');
   same('done.files.plain.text', 'The same band without details. The weight and the value belong to this one.',
     'Dezelfde ring zonder details. Het gewicht en de waarde horen bij deze.');
+  // Where neither ring has a detail with a shape (D152).
+  same('done.files.plain.as-designed', 'The ring as designed.', 'De ring zoals ontworpen.');
   // The figure comes from the library.
   same('done.files.for-wax.text', 'For printing in wax and casting: {extra} mm extra on the outside and the sides, for polishing. No shrinkage allowance, no sprues.',
     'Om in was te printen en te gieten: {extra} mm extra aan de buitenkant en de zijkanten, voor het polijsten. Zonder krimptoeslag, zonder gietkanalen.');

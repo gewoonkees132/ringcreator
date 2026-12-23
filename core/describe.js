@@ -6,6 +6,7 @@
 import { ringDesign } from './design.js';
 import { builtRing, innerPart } from './details.js';
 import { fineTuningOnly, isOwn, ownProperties } from './diff.js';
+import { fileKinds } from './files.js';
 import { PLACES, PLAIN, findDesign, findDetail, findMetal, hasDetail, settingsOf } from './library.js';
 import { startingDesignOf } from './ops.js';
 import { countedMetals } from './price.js';
@@ -343,11 +344,13 @@ export function doneLines(design, library, words) {
 
 /**
  * What stands under the switch of the files (section 30): what a file of this kind holds, and what the rings show that is not
- * in it. That is a sparkle in the one for wax, and a fine surface in all three.
+ * in it. That is a sparkle in the one for wax, and a fine surface in all three. Where no file is called as designed, the plain
+ * one is the ring as designed (D152).
  * @param {string} kind one of FILE_KINDS of core/files.js
  */
 export function fileText(design, kind, library, words) {
-  const sentences = [say(words, `done.files.${kind}.text`, { extra: formatDiameter(library.rules.wax.extra, words) })];
+  const isWhole = kind === 'plain' && !fileKinds(design, library).includes('as-designed');
+  const sentences = [say(words, `done.files.${kind}.${isWhole ? 'as-designed' : 'text'}`, { extra: formatDiameter(library.rules.wax.extra, words) })];
   const surfaces = [...new Set(builtRings(design, library).map(({ surface }) => surface.type))].map((type) => findDetail(library, 'surface', type));
   if (kind === 'for-wax') for (const { id, wax } of surfaces) if (wax === false) sentences.push(word(words, `done.files.${id}`));
   const [a, b] = surfaces.filter(({ id, shaped }) => id !== PLAIN.surface && !shaped);

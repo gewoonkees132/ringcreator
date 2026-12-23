@@ -359,6 +359,8 @@ const HOLDS = {
     'Om in was te printen en te gieten: 0,1 mm extra aan de buitenkant en de zijkanten, voor het polijsten. Zonder krimptoeslag, zonder gietkanalen.',
   ],
 };
+/** Under Plain where no ring has a detail with a shape: the plain file is the ring itself (D152). */
+const PLAIN_IS_ALL = ['The ring as designed.', 'De ring zoals ontworpen.'];
 const NO_SPARKLE = ['Sparkle is cut into the finished ring, so it is not in this file.', 'Fonkeling wordt in de afgewerkte ring geslepen en zit dus niet in dit bestand.'];
 const NO_MATTE = ['Matte is a finish, not a shape: it is on the sheet and not in the file.', 'Mat is een afwerking, geen vorm: het staat op het blad en zit niet in het bestand.'];
 /** What stands under the switch for a kind of file, and the same in Dutch. */
@@ -366,10 +368,22 @@ const holds = (design, kind) => [en, nl].map((language) => fileText(design, kind
 const together = (...parts) => [0, 1].map((language) => parts.map((part) => part[language]).join(' '));
 
 test('one sentence says what the chosen file is', () => {
-  const beaded = apply(classic, 'setEdges', { edges: { type: 'beads', size: 0.5 } });
+  const edges = { type: 'beads', size: 0.5 };
   const dented = apply(classic, 'setSurface', { surface: { type: 'hammered', size: 1.25, where: 'between' } });
-  for (const design of [classic, single, beaded, dented]) for (const kind of FILE_KINDS) assert.deepEqual(holds(design, kind), HOLDS[kind]);
+  for (const design of [apply(classic, 'setEdges', { edges }), own(classic, 'edges', edges), dented]) {
+    for (const kind of FILE_KINDS) assert.deepEqual(holds(design, kind), HOLDS[kind]);
+  }
   assert.throws(() => fileText(classic, 'wax', library, en), RangeError);
+});
+
+test('without a detail that has a shape the plain file is the ring as designed, and its sentence says no more than that (D152)', () => {
+  // Beads need a band of 3.0 mm (section 28): on a narrower one they are left off, and there is nothing to leave out of a file.
+  const leftOff = apply(apply(classic, 'setEdges', { edges: { type: 'beads', size: 0.5 } }), 'setWidth', { width: 2.9 });
+  assert.equal(builtRing(leftOff, 0, library).edges.type, 'none');
+  for (const design of [classic, single, leftOff]) {
+    assert.deepEqual(holds(design, 'plain'), PLAIN_IS_ALL);
+    assert.deepEqual(holds(design, 'for-wax'), HOLDS['for-wax']);
+  }
 });
 
 test('the figure in it is the one the file has', () => {
@@ -381,10 +395,11 @@ test('the figure in it is the one the file has', () => {
 
 test('a fine surface is in no file, and the sentence says so when a ring has one', () => {
   for (const design of [matte, own(classic, 'surface', MATTE), apply(single, 'setSurface', { surface: MATTE })]) {
-    for (const kind of FILE_KINDS) assert.deepEqual(holds(design, kind), together(HOLDS[kind], NO_MATTE));
+    assert.deepEqual(holds(design, 'plain'), together(PLAIN_IS_ALL, NO_MATTE));
+    assert.deepEqual(holds(design, 'for-wax'), together(HOLDS['for-wax'], NO_MATTE));
   }
   // The other three in the same words.
-  const said = (design) => holds(design, 'plain').map((text, language) => text.slice(HOLDS.plain[language].length + 1));
+  const said = (design) => holds(design, 'plain').map((text, language) => text.slice(PLAIN_IS_ALL[language].length + 1));
   const brushed = { type: 'brushed', direction: 'along', where: 'between' };
   assert.deepEqual(said(apply(classic, 'setSurface', { surface: brushed })), [
     'Brushed is a finish, not a shape: it is on the sheet and not in the file.', 'Geborsteld is een afwerking, geen vorm: het staat op het blad en zit niet in het bestand.',

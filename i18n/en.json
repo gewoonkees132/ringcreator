@@ -550,6 +550,7 @@
   "done.files.for-wax": "For wax",
   "done.files.as-designed.text": "The finished ring, with every edge, groove, bead and facet.",
   "done.files.plain.text": "The same band without details. The weight and the value belong to this one.",
+  "done.files.plain.as-designed": "The ring as designed.",
   "done.files.for-wax.text": "For printing in wax and casting: {extra} mm extra on the outside and the sides, for polishing. No shrinkage allowance, no sprues.",
   "done.files.sparkle": "Sparkle is cut into the finished ring, so it is not in this file.",
   "done.files.finish": "{finish} is a finish, not a shape: it is on the sheet and not in the file.",
