@@ -102,9 +102,10 @@ export function measuresOf(positions, indices) {
 /**
  * Whether these are the triangles of a closed grid of this size, in the order of section 16: "cell (u, v) gives the two triangles
  * (u, v), (u + 1, v + 1), (u + 1, v) and (u, v), (u, v + 1), (u + 1, v + 1), where u + 1 and v + 1 start again at 0 after the last".
- * Every edge of such a grid occurs once in each direction (test/band.test.js).
+ * Every edge of such a grid occurs once in each direction (test/band.test.js). With `either` a cell may be cut along its other
+ * diagonal too, as cells are under beads: its four sides are then the same, and so is all of that.
  */
-export function isGrid(indices, around, along) {
+export function isGrid(indices, around, along, either = false) {
   if (indices.length !== 6 * around * along) return false;
   let at = 0;
   for (let u = 0; u < around; u += 1) {
@@ -112,7 +113,7 @@ export function isGrid(indices, around, along) {
     for (let v = 0; v < along; v += 1, at += 6) {
       const [a, up] = [u * along, (v + 1) % along];
       const is = (...corners) => corners.every((corner, k) => indices[at + k] === corner);
-      if (!is(a + v, next + up, next + v, a + v, a + up, next + up)) return false;
+      if (!is(a + v, next + up, next + v, a + v, a + up, next + up) && !(either && is(a + v, a + up, next + v, next + v, a + up, next + up))) return false;
     }
   }
   return true;
@@ -137,7 +138,7 @@ export function surveyOf(positions, indices, away, along) {
     const nz = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
     leastArea = Math.min(leastArea, Math.hypot(nx, ny, nz) / 2);
     six += ax * (by * cz - bz * cy) + ay * (bz * cx - bx * cz) + az * (bx * cy - by * cx);
-    // The cell of a triangle runs from its first corner to the next point of the outline.
+    // The cell of a triangle runs from its first corner to the next point of the outline, whichever way it is cut.
     const v = indices[t] % along;
     const d = a + 3 * (v + 1 === along ? 1 - along : 1);
     if (!(nx * (away[a] + away[d]) + ny * (away[a + 1] + away[d + 1]) + nz * (away[a + 2] + away[d + 2]) > 0)) turned += 1;
