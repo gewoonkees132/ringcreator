@@ -11,8 +11,8 @@
  *   `worker` is for the tests; without it the engine starts in a Web Worker
  * @returns {{
  *   mesh: (slot: string, ring: import('../core/details.js').PictureRing, detail: 'rest'|'drag', cut?: {from: number, to: number}) => Promise<object | null>,
- *   stl: (ring: import('../core/profile.js').Ring) => Promise<Uint8Array>,
- *   testRings: (ring: import('../core/profile.js').Ring, sizes: number[]) => Promise<Uint8Array>,
+ *   stl: (ring: import('../core/profile.js').Ring) => Promise<Blob>,
+ *   testRings: (ring: import('../core/profile.js').Ring, sizes: number[]) => Promise<Blob>,
  *   grain: (surface: string) => Promise<Uint8Array>,
  *   dispose: () => void,
  * }} `mesh` resolves with what buildPicture gives, of the ring cut open when `cut` names the

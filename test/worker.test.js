@@ -13,7 +13,7 @@ import { applyOperation } from '../core/ops.js';
 import { ringOf } from '../core/profile.js';
 import { buildBand, buildCutBand, buildPicture } from '../core/band.js';
 import { drawGrain } from '../core/grain.js';
-import { ringStl } from '../core/stl.js';
+import { STL_TYPE, ringStl } from '../core/stl.js';
 import { testRingsStl } from '../core/testrings.js';
 import { createEngine } from '../worker/engine.js';
 import { createMeshClient } from '../worker/client.js';
@@ -46,6 +46,13 @@ function engine({ init = true } = {}) {
 
 /** The same bytes. A set of test rings or a grain is large: the difference is not worth writing out. */
 const sameBytes = (found, expected) => assert.ok(found instanceof Uint8Array && Buffer.compare(found, expected) === 0, 'other bytes than expected');
+
+/** A 3D file as the browser saves it: a Blob, ready to be handed on, with these very bytes in it (section 12: saving never holds the page). */
+async function sameFile(found, expected) {
+  assert.ok(found instanceof Blob, 'the worker hands over a Blob');
+  assert.equal(found.type, STL_TYPE);
+  sameBytes(new Uint8Array(await found.arrayBuffer()), expected);
+}
 
 /** What deepStrictEqual asks, of answers with a mesh or a file: node takes minutes to write out how two of those differ. */
 const sameAnswer = (found, expected) => assert.ok(isDeepStrictEqual(found, expected), 'another mesh or file than expected');
@@ -162,23 +169,23 @@ test('requests for two slots in one burst are both computed', async () => {
   ]);
 });
 
-test('a file is the bytes of ringStl, passed without copying', async () => {
+test('a file is a Blob with the bytes of ringStl, made here so that the page need not copy 50 MB', async () => {
   const { receive, answered } = engine();
   receive({ type: 'stl', id: 4, ring: ridge });
   const [{ message, transfer }] = await answered(1);
-  sameAnswer(message, { id: 4, result: ringStl(ridge, library) });
-  assert.equal(transfer.length, 1);
-  assert.equal(transfer[0], message.result.buffer);
+  assert.deepEqual(Object.keys(message), ['id', 'result']);
+  assert.equal(message.id, 4);
+  await sameFile(message.result, ringStl(ridge, library));
+  assert.deepEqual(transfer, [], 'a Blob cannot be transferred: the browser refuses the whole message');
 });
 
-test('a set of test rings is the bytes of testRingsStl, passed without copying', async () => {
+test('a set of test rings is a Blob with the bytes of testRingsStl', async () => {
   const { receive, answered } = engine();
   receive({ type: 'testrings', id: 6, ring: ridge, sizes: [17, 17.25] });
   const [{ message, transfer }] = await answered(1);
   assert.equal(message.id, 6);
-  sameBytes(message.result, testRingsStl(ridge, [17, 17.25], library));
-  assert.equal(transfer.length, 1);
-  assert.equal(transfer[0], message.result.buffer);
+  await sameFile(message.result, testRingsStl(ridge, [17, 17.25], library));
+  assert.deepEqual(transfer, []);
 });
 
 test('a grain is the height picture of drawGrain, passed without copying', async () => {
@@ -200,8 +207,8 @@ test('a file asked for between meshes is neither superseded nor supersedes', asy
   await answered(4);
   const byId = new Map(answers.map((a) => [a.message.id, a.message]));
   assert.deepStrictEqual(byId.get(1), { id: 1, superseded: true });
-  sameAnswer(byId.get(2).result, ringStl(ringB, library));
-  sameAnswer(byId.get(3).result, ringStl(ridge, library));
+  await sameFile(byId.get(2).result, ringStl(ringB, library));
+  await sameFile(byId.get(3).result, ringStl(ridge, library));
   sameAnswer(byId.get(4).result, buildBand(ridge, 'drag', library));
 });
 
@@ -259,14 +266,14 @@ test('without a stand-in the client starts engine.js as a module worker', (t) =>
 test('mesh and stl resolve with what the engine made', async () => {
   const client = createMeshClient({ library, worker: standIn() });
   sameAnswer(await client.mesh('a', ringA, 'rest'), buildBand(ringA, 'rest', library));
-  sameAnswer(await client.stl(ringB), ringStl(ringB, library));
+  await sameFile(await client.stl(ringB), ringStl(ringB, library));
 });
 
 test('a set of test rings resolves with its file, for the ring and the sizes asked for', async () => {
   const client = createMeshClient({ library, worker: standIn() });
   const [a, b] = await Promise.all([client.testRings(ringA, [17.5]), client.testRings(ridge, [20, 20.25])]);
-  sameBytes(a, testRingsStl(ringA, [17.5], library));
-  sameBytes(b, testRingsStl(ridge, [20, 20.25], library));
+  await sameFile(a, testRingsStl(ringA, [17.5], library));
+  await sameFile(b, testRingsStl(ridge, [20, 20.25], library));
 });
 
 test('a grain resolves with its height picture, for the surface asked for', async () => {

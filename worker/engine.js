@@ -11,6 +11,9 @@
 //               { type: 'grain', id, surface }                the height picture of a surface
 // Messages out: { id, result } | { id, superseded: true } | { id, error, name }
 //
+// A file comes as a Blob: the largest is 50 MB, and copying that into one held the page for
+// up to 72 ms. The page only gets hold of it.
+//
 // Mesh requests are latest-wins per slot (who the mesh is for): a burst from a drag
 // collapses to its last request. The newest waits for a setTimeout(0), so every message
 // already queued behind it is read first; the ones it replaces answer "superseded" and
@@ -18,13 +21,15 @@
 
 import { buildPicture } from '../core/band.js';
 import { drawGrain } from '../core/grain.js';
-import { ringStl } from '../core/stl.js';
+import { STL_TYPE, ringStl } from '../core/stl.js';
 import { testRingsStl } from '../core/testrings.js';
 
-/** The requests that are answered with bytes, and what makes them. */
-const BYTES = {
-  stl: ({ ring }, library) => ringStl(ring, library),
-  testrings: ({ ring, sizes }, library) => testRingsStl(ring, sizes, library),
+const fileOf = (bytes) => new Blob([bytes], { type: STL_TYPE });
+
+/** The requests that are answered at once, and what makes the answer. */
+const DIRECT = {
+  stl: ({ ring }, library) => fileOf(ringStl(ring, library)),
+  testrings: ({ ring, sizes }, library) => fileOf(testRingsStl(ring, sizes, library)),
   grain: ({ surface }, library) => drawGrain(surface, library),
 };
 
@@ -66,8 +71,8 @@ export function createEngine(post) {
       library = message.library;
       return;
     }
-    const isBytes = Object.hasOwn(BYTES, type);
-    if (type !== 'mesh' && !isBytes) {
+    const isDirect = Object.hasOwn(DIRECT, type);
+    if (type !== 'mesh' && !isDirect) {
       fail(id, new Error(`Unknown engine request: ${type}`));
       return;
     }
@@ -75,8 +80,8 @@ export function createEngine(post) {
       fail(id, new Error('The engine has no library yet: init comes first'));
       return;
     }
-    if (isBytes) {
-      answer(id, () => BYTES[type](message, library), (bytes) => [bytes.buffer]);
+    if (isDirect) {
+      answer(id, () => DIRECT[type](message, library), ({ buffer }) => (buffer ? [buffer] : []));
       return;
     }
     const { slot } = message;
