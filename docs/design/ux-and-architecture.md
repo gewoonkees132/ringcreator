@@ -1022,6 +1022,9 @@ Decisions D40–D83, D96 and D97 are the owner's answers in the interview (the q
 | D143 | The speed of M2 on the Pixel 6 is measured afterwards, not during build step 5. | D127 |
 | D144 [Q101] | The download limits of M2 rise once more: to 240 KB for the app's code and 40 KB for data and styles. | D127 |
 | D145 [Q102] | The sizes on the drawing have two decimals where one would not give the real size, also beside the sliders and on the jeweller's sheet. The side is what the other parts leave of the thickness, so that the parts always add up. | section 3.2 |
+| D146 [Q105] | The app's own code may be 270 KB in the download of M2. Data and styles stay at 40 KB. | D144 |
+| D147 [Q104] | Under beads, a cell of the grid is cut along the shorter of its two diagonals, so that a bead is round from close by too. Every other cell keeps the cut of section 16. | section 16 |
+| D148 [Q103] | The info button beside Bevel says something nice about how a ring is made. What a maker lists among its options is not needed there. | the facts of section 35 |
 
 ### 24. Changes to the brief
 
@@ -1308,7 +1311,7 @@ Page 2, from top to bottom:
 - *Where a pattern stops.* Hammering and sparkle run out to zero over 0.15 mm beside a bright strip. At the sides, they and the channel of the beads run out along the corner curve. The rows of sparkle are measured along the outline, so they lie evenly on a dome.
 - All these figures are *starting values* and live in the library. This table fixes how the shapes are made; the exact bytes follow from the code and are pinned by hashes.
 
-**The grid** stays one closed grid (section 16). Its columns and, under a pattern, its rows lie at most 0.06 mm apart for beads and sparkle and 0.10 mm for hammering, at rest and in the file; twice that while dragging. The number of columns is at least that of section 16, and a multiple of the number of beads in the edge rows (or in the bead line, where there are no edge beads). Rows lie exactly on the border between a bright part and a surface. Every ring the app can make stays under 1,000,000 triangles and 50 MB; a test builds the largest.
+**The grid** stays one closed grid (section 16). Its columns and, under a pattern, its rows lie at most 0.06 mm apart for beads and sparkle and 0.10 mm for hammering, at rest and in the file; twice that while dragging. The number of columns is at least that of section 16, and a multiple of the number of beads in the edge rows (or in the bead line, where there are no edge beads). Rows lie exactly on the border between a bright part and a surface. Under beads a cell is cut along the shorter of its two diagonals, so that a bead is round from close by too; where the directions at the two ends of a diagonal differ, that counts as extra length (D147). Every other cell is cut as in section 16. Every ring the app can make stays under 1,000,000 triangles and 50 MB; a test builds the largest.
 
 **The three files.** *Plain* is the file of M1, byte for byte, unless the new cap on the dome changes the shape. *As designed* is the outline and the heights above. *For wax* starts from the same parts:
 
@@ -1351,11 +1354,11 @@ All three have the header and the writer of section 16, and pass the same tests 
 
 **New modules** *(a starting layout)*: `core/details` (what fits), `core/relief` (the heights), `core/grain`, `core/testrings`, `ui/steps/details`. The import rules of section 20 do not change.
 
-**Budget** (D127, D144). The limits rise with an estimate behind them, and every build step reports the real figures.
+**Budget** (D127, D144, D146). The limits rise with an estimate behind them, and every build step reports the real figures.
 
 | First visit, compressed | M1 | M2 |
 |---|---|---|
-| App code | 200 KB (D105) | 240 KB (D144) |
+| App code | 200 KB (D105) | 270 KB (D146) |
 | Data and styles | 30 KB | 40 KB (D144) |
 
 The rest of section 12 holds as it is, with one addition: the 60 frames a second while dragging hold with beads on both rings, and with sparkle on both. That is not tested yet. It is measured on the Pixel 6 afterwards (D143). If it is too slow, the spacing while dragging grows first; if that is not enough, the owner decides.
@@ -1466,7 +1469,7 @@ As section 13: English and Dutch, figures are examples, and what is not listed h
 | Metal: white gold | On the outside, the coat of rhodium lasts three months to a year. | Aan de buitenkant gaat het laagje rhodium drie maanden tot een jaar mee. | foundation 7.5 |
 | Metal: platinum | A scratch in platinum pushes the metal aside. Hardly any is lost. | Een kras in platina duwt het metaal opzij. Er gaat bijna niets verloren. | foundation 7.5 |
 | Beads | A jeweller can roll these beads in by hand, with a tiny wheel. They wear down slowly over the years. | Een juwelier kan deze bolletjes met de hand inrollen, met een klein wieltje. Ze slijten langzaam, in de loop van jaren. | foundation 5.3, details 4 |
-| Bevel | A large maker of ring blanks lists a bevelled edge among its standard options. | Een grote maker van basisringen heeft een schuine rand als standaardoptie. | making 1 |
+| Bevel | A rounded ring can start like this too. A goldsmith files bevel after bevel, smaller and smaller, until they disappear. | Ook een bolle ring kan zo beginnen. Een goudsmid vijlt schuine rand na schuine rand, steeds kleiner, tot je ze niet meer ziet. | details 4 |
 | Step | A German ring maker names three design elements for wedding bands: steps, grooves and beads. | Een Duitse ringenmaker noemt drie vormelementen voor trouwringen: treden, groeven en bolletjes. | conventional 1 |
 | Groove, two grooves | One chain of ring shops offers grooves from 0.3 to 3.4 mm wide. | Een keten van ringenwinkels biedt groeven aan van 0,3 tot 3,4 mm breed. | details 3 |
 | Polished | Polished was the finish ordered most at a German ring maker in 2025. Daily wear slowly makes it a little more matte. | Gepolijst was in 2025 de meest bestelde afwerking bij een Duitse ringenmaker. Door dagelijks dragen wordt het langzaam iets matter. | conventional 1, foundation 7.5 |
