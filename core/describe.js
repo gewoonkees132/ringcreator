@@ -344,15 +344,15 @@ export function doneLines(design, library, words) {
 
 /**
  * What stands under the switch of the files (section 30): what a file of this kind holds, and what the rings show that is not
- * in it. That is a sparkle in the one for wax, and a fine surface in all three. Where no file is called as designed, the plain
- * one is the ring as designed (D152).
+ * in it. That is a pattern in the one for wax (D153), and a fine surface in all three. Where no file is called as designed, the
+ * plain one is the ring as designed (D152).
  * @param {string} kind one of FILE_KINDS of core/files.js
  */
 export function fileText(design, kind, library, words) {
   const isWhole = kind === 'plain' && !fileKinds(design, library).includes('as-designed');
   const sentences = [say(words, `done.files.${kind}.${isWhole ? 'as-designed' : 'text'}`, { extra: formatDiameter(library.rules.wax.extra, words) })];
   const surfaces = [...new Set(builtRings(design, library).map(({ surface }) => surface.type))].map((type) => findDetail(library, 'surface', type));
-  if (kind === 'for-wax') for (const { id, wax } of surfaces) if (wax === false) sentences.push(word(words, `done.files.${id}`));
+  if (kind === 'for-wax') for (const { id, shaped } of surfaces) if (shaped) sentences.push(word(words, `done.files.${id}`));
   const [a, b] = surfaces.filter(({ id, shaped }) => id !== PLAIN.surface && !shaped);
   if (a) {
     const name = word(words, `surface.${a.id}.name`);

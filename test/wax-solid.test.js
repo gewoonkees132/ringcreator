@@ -1,7 +1,7 @@
 // The solid for wax with lines on it (design document, sections 33 and 34): over every shape, every edge and every middle at the ends
 // of their ranges it is one closed piece that goes nowhere through itself, that is nowhere thinner than the ring as designed, 0.1 mm
 // thicker where the outside and the sides moved, and no thicker where something stays (test/helpers/wax.js). By hand it is in
-// test/wax.test.js; with beads and dents in test/wax-relief.test.js.
+// test/wax.test.js; with beads in test/wax-relief.test.js.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

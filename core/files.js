@@ -30,8 +30,8 @@ export function fileKinds(design, library) {
  * What a file holds of one ring, for `ringStl` of core/stl.js.
  * - as designed: the ring of the picture, with every detail that is built;
  * - plain: the band of page 1 of the sheet, and nothing else;
- * - for wax: the ring as designed with `extra` on its outside and its sides, to be polished away, and without a surface that is
- *   cut into the finished ring, as sparkle is.
+ * - for wax: the ring as designed with `extra` on its outside and its sides, to be polished away. It is polished: dents are
+ *   hammered into the finished ring and facets are cut into it (D153).
  * @returns {import('./profile.js').Ring}
  */
 export function fileRing(design, index, kind, library) {
@@ -40,9 +40,7 @@ export function fileRing(design, index, kind, library) {
   const ring = ringDesign(design, index);
   const { diameter } = design.rings[index].size;
   if (kind === 'as-designed') return pictureRing(ring, diameter, library);
-  const isCast = findDetail(library, 'surface', ring.surface.type).wax !== false;
-  const surface = isCast ? ring.surface : { type: PLAIN.surface };
-  return { ...pictureRing({ ...ring, surface }, diameter, library), extra: library.rules.wax.extra };
+  return { ...pictureRing({ ...ring, surface: { type: PLAIN.surface } }, diameter, library), extra: library.rules.wax.extra };
 }
 
 // ── The names (sections 3.6 and 30) ─────────────────────────────────────────

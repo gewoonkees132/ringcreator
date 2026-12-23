@@ -552,6 +552,7 @@
   "done.files.plain.text": "The same band without details. The weight and the value belong to this one.",
   "done.files.plain.as-designed": "The ring as designed.",
   "done.files.for-wax.text": "For printing in wax and casting: {extra} mm extra on the outside and the sides, for polishing. No shrinkage allowance, no sprues.",
+  "done.files.hammered": "The dents are hammered into the finished ring, so they are not in this file.",
   "done.files.sparkle": "Sparkle is cut into the finished ring, so it is not in this file.",
   "done.files.finish": "{finish} is a finish, not a shape: it is on the sheet and not in the file.",
   "done.files.finish.two": "{finish} are finishes, not shapes: they are on the sheet and not in the file.",

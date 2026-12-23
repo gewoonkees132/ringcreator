@@ -512,7 +512,7 @@ export function linedOutline(ring, detail, library) {
       const first = out.index - 1;
       const { x } = part.at(part.length / 2);
       const isShaped = shaped.some((strip) => x > strip.from && x < strip.to);
-      const apart = isShaped ? shareOf(part) * relief.apart[surface.type][detail] : part.apart ?? shareOf(part) * lines.apart[detail];
+      const apart = isShaped ? relief.apart[surface.type][detail] : part.apart ?? shareOf(part) * lines.apart[detail];
       // Under a pattern the points keep their places while a width or a line is dragged.
       if (isShaped && !part.least) addSteps(out, part, apart);
       else addBetween(out, part, 0, part.length, (part.steps ?? Math.max(part.least ?? 1, Math.ceil(part.length / apart - 1e-9))) - 1);
@@ -542,9 +542,9 @@ export function linedOutline(ring, detail, library) {
 
 const NEAR = 0.001; // mm: how far beside the end of a strip its curve may begin
 
-/** The curves at both ends of a strip of the outside, the right one first. A strip begins and ends on one, or where a channel ends: as designed, for wax too. */
-export function curvesBeside({ points, bed = points, curves }, { from, to }) {
-  return [curves.filter(([first]) => bed[2 * first] > to - NEAR).at(-1), curves.find(([, last]) => bed[2 * last] < from + NEAR)];
+/** The curves at both ends of a strip of the outside, the right one first. A strip begins and ends on one, or where a channel ends. */
+export function curvesBeside({ points, curves }, { from, to }) {
+  return [curves.filter(([first]) => points[2 * first] > to - NEAR).at(-1), curves.find(([, last]) => points[2 * last] < from + NEAR)];
 }
 
 /**

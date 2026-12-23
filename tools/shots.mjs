@@ -383,6 +383,7 @@ export const SHOTS = [
   { name: 'files-plain', prepare: `${FLAT(5)} ${LINED(LINES.beads)} ${FILES('plain')}` },
   { name: 'files-wax', prepare: `${FLAT(5)} ${LINED(LINES.beads)} ${FILES('for-wax')}` },
   { name: 'files-wax-sparkle-nl', language: 'nl', prepare: `${LINED(LINES.beads)} ${change(['setSurface', { surface: MATTE }], ['overrideRing', { ring: 1, property: 'surface', value: SPARKLE }])} ${FILES('for-wax')}` },
+  { name: 'files-wax-patterns', prepare: `${PATTERNS} ${FILES('for-wax')}` },
   { name: 'files-two', prepare: FILES('plain') },
   { name: 'files-two-matte-nl', language: 'nl', prepare: `${change(['setSurface', { surface: MATTE }], ['overrideRing', { ring: 1, property: 'surface', value: OTHERS[0] }])} ${FILES('for-wax')}` },
   { name: 'files-one-nl', language: 'nl', prepare: `${change(['setRingCount', { count: 1 }], ['setName', { ring: 0, name: 'Sam' }], ['setSurface', { surface: HAMMERED }])} ${FILES('for-wax')}` },

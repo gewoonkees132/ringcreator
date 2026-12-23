@@ -362,6 +362,7 @@ const HOLDS = {
 /** Under Plain where no ring has a detail with a shape: the plain file is the ring itself (D152). */
 const PLAIN_IS_ALL = ['The ring as designed.', 'De ring zoals ontworpen.'];
 const NO_SPARKLE = ['Sparkle is cut into the finished ring, so it is not in this file.', 'Fonkeling wordt in de afgewerkte ring geslepen en zit dus niet in dit bestand.'];
+const NO_DENTS = ['The dents are hammered into the finished ring, so they are not in this file.', 'De deukjes worden in de afgewerkte ring gehamerd en zitten dus niet in dit bestand.'];
 const NO_MATTE = ['Matte is a finish, not a shape: it is on the sheet and not in the file.', 'Mat is een afwerking, geen vorm: het staat op het blad en zit niet in het bestand.'];
 /** What stands under the switch for a kind of file, and the same in Dutch. */
 const holds = (design, kind) => [en, nl].map((language) => fileText(design, kind, library, language));
@@ -369,8 +370,7 @@ const together = (...parts) => [0, 1].map((language) => parts.map((part) => part
 
 test('one sentence says what the chosen file is', () => {
   const edges = { type: 'beads', size: 0.5 };
-  const dented = apply(classic, 'setSurface', { surface: { type: 'hammered', size: 1.25, where: 'between' } });
-  for (const design of [apply(classic, 'setEdges', { edges }), own(classic, 'edges', edges), dented]) {
+  for (const design of [apply(classic, 'setEdges', { edges }), own(classic, 'edges', edges), apply(single, 'setMiddle', { middle: { type: 'groove', width: 0.5, place: 0.5 } })]) {
     for (const kind of FILE_KINDS) assert.deepEqual(holds(design, kind), HOLDS[kind]);
   }
   assert.throws(() => fileText(classic, 'wax', library, en), RangeError);
@@ -415,16 +415,23 @@ test('a fine surface is in no file, and the sentence says so when a ring has one
   assert.equal(said(own(apply(classic, 'setSurface', { surface: brushed }), 'surface', { ...brushed, direction: 'across' }))[0], 'Brushed is a finish, not a shape: it is on the sheet and not in the file.');
 });
 
-test('sparkle is in the ring as designed and not in the one for wax, and the sentence there says so', () => {
-  const sparkle = { type: 'sparkle', where: 'between' };
-  for (const design of [apply(classic, 'setSurface', { surface: sparkle }), own(classic, 'surface', sparkle)]) {
-    assert.deepEqual(holds(design, 'as-designed'), HOLDS['as-designed']);
-    assert.deepEqual(holds(design, 'plain'), HOLDS.plain);
-    assert.deepEqual(holds(design, 'for-wax'), together(HOLDS['for-wax'], NO_SPARKLE));
+test('dents and facets are in the ring as designed and not in the one for wax, and the sentences there say so (D153)', () => {
+  const [hammered, sparkle] = [{ type: 'hammered', size: 1.25, where: 'between' }, { type: 'sparkle', where: 'between' }];
+  for (const [surface, text] of [[hammered, NO_DENTS], [sparkle, NO_SPARKLE]]) {
+    for (const design of [apply(classic, 'setSurface', { surface }), apply(single, 'setSurface', { surface }), own(classic, 'surface', surface)]) {
+      assert.deepEqual(holds(design, 'as-designed'), HOLDS['as-designed']);
+      assert.deepEqual(holds(design, 'plain'), HOLDS.plain);
+      assert.deepEqual(holds(design, 'for-wax'), together(HOLDS['for-wax'], text));
+    }
+    assert.deepEqual(holds(own(matte, 'surface', surface), 'for-wax'), together(HOLDS['for-wax'], text, NO_MATTE));
+    // Both need 1.5 mm (section 28): what is left off is not missing from a file.
+    assert.deepEqual(holds(apply(apply(classic, 'setSurface', { surface }), 'setThickness', { thickness: 1.4 }), 'for-wax'), HOLDS['for-wax']);
   }
-  assert.deepEqual(holds(own(matte, 'surface', sparkle), 'for-wax'), together(HOLDS['for-wax'], NO_SPARKLE, NO_MATTE));
-  // Sparkle needs 1.5 mm (section 28): what is left off is not missing from a file.
-  assert.deepEqual(holds(apply(apply(classic, 'setSurface', { surface: sparkle }), 'setThickness', { thickness: 1.4 }), 'for-wax'), HOLDS['for-wax']);
+  // One of each: both sentences, in the order of the rings.
+  assert.deepEqual(holds(own(apply(classic, 'setSurface', { surface: hammered }), 'surface', sparkle), 'for-wax'), together(HOLDS['for-wax'], NO_DENTS, NO_SPARKLE));
+  assert.deepEqual(holds(own(apply(classic, 'setSurface', { surface: sparkle }), 'surface', hammered), 'for-wax'), together(HOLDS['for-wax'], NO_SPARKLE, NO_DENTS));
+  // Two sizes of dents are dents.
+  assert.deepEqual(holds(own(apply(classic, 'setSurface', { surface: hammered }), 'surface', { ...hammered, size: 1.6 }), 'for-wax'), together(HOLDS['for-wax'], NO_DENTS));
 });
 
 // ── Each ring: the other ring's value (sections 3.5 and 13) ─────────────────

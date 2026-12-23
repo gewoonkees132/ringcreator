@@ -1,6 +1,7 @@
-// What the solid for wax has to be beside the ring as designed (design document, section 33, "The three files"), whatever is
-// on the ring: closed, nowhere through itself, and nowhere thinner. Where the outside and the sides moved it is 0.1 mm thicker,
-// and where the text says that something stays it is not. Held on the cross-sections of both, at places round the ring.
+// What the solid for wax has to be beside the ring as designed (design document, section 33, "The three files"), whatever lines
+// and beads are on the ring: closed, nowhere through itself, and nowhere thinner. Where the outside and the sides moved it is
+// 0.1 mm thicker, and where the text says that something stays it is not. Held on the cross-sections of both, at places round
+// the ring. A pattern is in no file for wax (D153): test/files.test.js.
 
 import assert from 'node:assert/strict';
 import { buildBand } from '../../core/band.js';
@@ -8,7 +9,7 @@ import { buildOutline, linedOutline } from '../../core/profile.js';
 import { reliefOf } from '../../core/relief.js';
 import { waxOf } from './files.js';
 import { copyOf } from './library.js';
-import { NONE, beads, bevel, groove, grooves, named, ringWith, shapesOf, step, tunings } from './lines.js';
+import { named } from './lines.js';
 import { plainBand } from './plain.js';
 import { crossingOf, isGrid, reachOf, surveyOf } from './solid.js';
 
@@ -28,21 +29,19 @@ const rowsOf = ({ width, edges, middle }) => [
   ...(middle.type === 'beads' ? [{ x: 0, size: middle.size }] : []),
 ];
 
-/** Where round the ring two beads touch: half a bead past the one that stands at the top. For the row along the edges, or else the one in the middle. */
-function betweenBeads(subject, library) {
+/** How many beads stand round a ring: in the rows along the edges, or else in the one in the middle. */
+export function beadsRound(subject, library) {
   const [{ x, size }] = rowsOf(subject);
-  const round = 2 * Math.PI * (subject.diameter / 2 + plainBand(subject, library).top(x));
-  return 0.25 + 0.5 / Math.round(round / size);
+  return Math.round((2 * Math.PI * (subject.diameter / 2 + plainBand(subject, library).top(x))) / size);
 }
 
-/** Where round the ring its relief is cut: through the bead that stands at the top, where two beads touch, and at a place like any other. */
-export const sharesOf = (subject, library) => [0.25, rowsOf(subject).length ? betweenBeads(subject, library) : 0.4127, 0.8903];
+/** Where round the ring its beads are cut: through the one that stands at the top, where two touch, and at a place like any other. */
+export const sharesOf = (subject, library) => [0.25, 0.25 + 0.5 / beadsRound(subject, library), 0.8903];
 
 /** The same shapes with points close together, so that a cross-section says more exactly where the metal is. The figures of the shapes are the library's. */
 export function closeUp(library) {
   const fine = copyOf(library);
   fine.rules.relief.apart.beads.rest = 0.02;
-  fine.rules.relief.apart.hammered.rest = 0.04;
   return fine;
 }
 
@@ -114,28 +113,19 @@ function rulesOf(subject, library) {
  */
 export function checkSections(subject, detail, shares, library) {
   const name = `${named(subject)}, ${detail}, wax:`;
-  const wax = waxOf(library, subject);
-  const isDented = wax.surface.type === 'hammered';
-  // "Sparkle is left out, so that part is smooth": the wax is then that of the ring without it.
-  const smooth = subject.surface.type === 'sparkle' ? { ...subject, surface: { type: 'polished' } } : subject;
-  const [ring, cast] = [smooth, wax].map((one) => sectionsOf(one, detail, library));
+  const [ring, cast] = [subject, waxOf(library, subject)].map((one) => sectionsOf(one, detail, library));
   const ruleOf = rulesOf(subject, library);
   const { points, normals, count } = ring.outline;
   const rules = Array.from({ length: count }, (_, v) => ruleOf(points[2 * v], points[2 * v + 1], normals[2 * v], normals[2 * v + 1]));
-  // A point of the one lies beside a straight piece of the other by no more than that lies beside the round. Across the ridge between
-  // two dents that is more: it grows with how far apart the points lie. Where a dent stops at the edge of the band the metal goes straight
-  // up, and that wall stands somewhere between two points: as much as they lie apart. At the foot of a bead a rounded edge comes down as
-  // steeply from the other side, and how deep that narrow V is hangs on where its points lie: twice as much.
+  // A point of the one lies beside a straight piece of the other by no more than that lies beside the round. At the foot of a bead a
+  // rounded edge comes down steeply from the other side, and how deep that narrow V is hangs on where its points lie: twice as far as
+  // they lie apart.
   const band = buildOutline(subject, 'rest', library);
-  const { apart } = library.rules.relief;
-  const dent = isDented ? 0.35 * apart.hammered[detail] : 0;
-  const bead = 2 * apart.beads[detail];
-  const { half, outer } = plainBand(subject, library);
-  const wallAt = (x) => (isDented && Math.abs(x) > half - outer - apart.hammered[detail] ? apart.hammered[detail] - dent : 0);
+  const bead = 2 * library.rules.relief.apart.beads[detail];
   const rows = rowsOf(subject).map((row) => ({ ...row, y: plainBand(subject, library).top(row.x) }));
   const besideBeads = (x, y) => rows.some((row) => Math.hypot(x - row.x, y - row.y) < 0.95 * row.size + EXTRA);
-  const [ofRing, round, ofBand] = [ring.outline, cast.outline, band].map((one) => 1e-6 + flatOf(one) + dent);
-  assert.ok(Math.max(ofRing, round, ofBand) - dent < { rest: 0.012, drag: 0.07 }[detail], `${name} the check would let too much go by`);
+  const [ofRing, round, ofBand] = [ring.outline, cast.outline, band].map((one) => 1e-6 + flatOf(one));
+  assert.ok(Math.max(ofRing, round, ofBand) < { rest: 0.012, drag: 0.07 }[detail], `${name} the check would let too much go by`);
   let [moved, stayed] = [0, 0];
   const heights = [];
   for (const share of shares) {
@@ -173,7 +163,7 @@ export function checkSections(subject, detail, shares, library) {
         stayed += 1;
       } else if (rules[v] === 'moves') {
         const beside = depthIn(is, x + EXTRA * normals[2 * v], y + EXTRA * normals[2 * v + 1]);
-        assert.ok(Math.abs(beside) < round + wallAt(points[2 * v]), `${name} at ${share} the wax lies ${beside} mm beside its place at ${x}, ${y}`);
+        assert.ok(Math.abs(beside) < round, `${name} at ${share} the wax lies ${beside} mm beside its place at ${x}, ${y}`);
         moved += 1;
       }
     }
@@ -189,39 +179,6 @@ export function checkSections(subject, detail, shares, library) {
   return { moved, stayed, heights };
 }
 
-const EDGES = [NONE, bevel(0.5), bevel(1.1), step(0.5), step(1.1), beads(0.4), beads(0.6)];
-const MIDDLES = [NONE, groove(0.3, 0.25), groove(1.2, 0.5), grooves(0.3), grooves(1.2), beads(0.4), beads(0.6)];
-
-/** The same for every edge with every middle on every shape, with beads or dents on it: the bands and the fine-tuning by turns. */
-export function checkEveryPair(surface, library) {
-  const fine = closeUp(library);
-  let [count, moved, stayed] = [0, 0, 0];
-  const beaded = [];
-  for (const type of shapesOf(library)) {
-    const ends = [...tunings(library, type)];
-    let turn = 0;
-    for (const edges of EDGES) {
-      for (const middle of MIDDLES) {
-        for (const [width, thickness] of [[3.5, 1.6], [4.3, 3], [6.5, 2.4]]) {
-          turn += 1;
-          const subject = ringWith(library, type, width, thickness, { edges, middle, surface, tuning: ends[turn % ends.length], diameter: turn % 2 ? 14 : 24 });
-          const rows = rowsOf(subject).length;
-          if (!rows && subject.surface.type !== 'hammered') continue;
-          const held = checkSections(subject, 'rest', sharesOf(subject, library).slice(0, turn % 4 === 0 ? 3 : 2), fine);
-          count += 1;
-          moved += held.moved;
-          stayed += held.stayed;
-          if (rows) beaded.push([Math.min(...held.heights.slice(0, rows)), held.heights[rows]]);
-        }
-      }
-    }
-  }
-  assert.ok(moved > 60 * count && stayed > 60 * count, `${count} rings, ${moved} points that moved and ${stayed} that stayed`);
-  // The first cut goes over the tops of the beads, and the second between two of them: at the floor, or a hair above it where they stand a little closer than they are wide.
-  assert.ok(beaded.length > 200 && beaded.every(([top, foot]) => top > 1 - 1e-9 && foot < 0.1), 'the tops of the beads and the floor between them');
-  return count;
-}
-
 /**
  * Holds the mesh of the wax against section 33: "the wax solid measures W + 0.2 and T + 0.1 mm with the same inside diameter",
  * and it passes "the same tests for a closed solid".
@@ -233,28 +190,21 @@ export function checkSolid(subject, detail, library) {
   const mesh = buildBand(wax, detail, library);
   const { around, along, positions, indices, start = 0 } = mesh;
   const outline = linedOutline(wax, detail, library);
-  const { count, points, normals } = outline;
+  const { count, normals } = outline;
   assert.equal(along, count, name);
   assert.ok(isGrid(indices, around, along, reachOf(mesh, outline, wax)), `${name} the grid`);
   assert.ok(indices.length / 3 < 1_000_000, `${name} ${indices.length / 3} triangles`);
 
-  // Which way is out at every point: square to the outline before beads and dents. On a Ridge the points beside the middle go down at a slant.
-  const isFan = subject.profile.type === 'knife-edge' && wax.surface.type === 'hammered';
+  // Which way is out at every point: square to the outline before the beads.
   const away = new Float32Array(3 * around * along);
   for (let u = 0; u < around; u += 1) {
     const theta = (2 * Math.PI * (start + u)) / around;
     const [cos, sin] = [Math.cos(theta), Math.sin(theta)];
     for (let v = 0; v < along; v += 1) {
       const p = 3 * (u * along + v);
-      let [nx, ny] = [normals[2 * v], normals[2 * v + 1]];
-      if (isFan && ny > 0.3 && Math.abs(points[2 * v]) < subject.width / 2) {
-        const far = Math.hypot(positions[p], positions[p + 1]) - subject.diameter / 2;
-        const [dx, dy] = [points[2 * v] - (positions[p + 2] - subject.width / 2 - EXTRA), points[2 * v + 1] - far];
-        if (Math.hypot(dx, dy) > 1e-3) [nx, ny] = [dx, dy];
-      }
-      away[p] = ny * cos;
-      away[p + 1] = ny * sin;
-      away[p + 2] = nx;
+      away[p] = normals[2 * v + 1] * cos;
+      away[p + 1] = normals[2 * v + 1] * sin;
+      away[p + 2] = normals[2 * v];
     }
   }
   const { volume, leastArea, turned, box, leastRadius, mostRadius } = surveyOf(positions, indices, away, along);
@@ -266,8 +216,8 @@ export function checkSolid(subject, detail, library) {
   near(box.max[2], subject.width + 2 * EXTRA, 1e-6, 'its width:');
   const outer = subject.diameter / 2 + subject.thickness + EXTRA;
   assert.ok(mostRadius <= outer + 1e-6, `${name} ${mostRadius} is more than ${outer}`);
-  // A groove in the middle of a dome takes its highest place away, and so does a dent on a narrow band.
-  const isWhole = wax.surface.type !== 'hammered' && (!subject.middle.type.startsWith('groove') || subject.middle.at.every((at) => Math.abs(at) > subject.middle.width / 2 + 0.09));
+  // A groove in the middle of a dome takes its highest place away.
+  const isWhole = !subject.middle.type.startsWith('groove') || subject.middle.at.every((at) => Math.abs(at) > subject.middle.width / 2 + 0.09);
   if (isWhole) near(mostRadius, outer, 1e-6, 'its outside radius:');
   return { around, along, indices, volume };
 }

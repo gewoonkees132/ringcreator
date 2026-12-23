@@ -1,9 +1,9 @@
 // The file for wax, by hand (design document, sections 30 and 33, "The three files"): "the outside line
 // and the two sides are moved outward by 0.1 mm, square to themselves, and the inside line is continued
-// to the new sides, so the size stays what it is; bevels and hammering move with the outside; the floors
-// of grooves, steps and channels and the walls of grooves and steps stay where they are; beads keep their
-// floor and stand 0.1 mm higher". What is expected is worked out here from those words and from the sizes
-// of the band. Every combination is in test/wax-solid.test.js.
+// to the new sides, so the size stays what it is". Bevels move with the outside; "the floors of grooves,
+// steps and channels and the walls of grooves and steps stay where they are; beads keep their floor and
+// stand 0.1 mm higher". What is expected is worked out here from those words and from the sizes of the
+// band. Every combination is in test/wax-solid.test.js, and with beads in test/wax-relief.test.js.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,10 +11,8 @@ import { waxOf } from './helpers/files.js';
 import { copyOf, loadLibrary } from './helpers/library.js';
 import { beads, bevel, groove, grooves, ringWith, step } from './helpers/lines.js';
 import { has, list, rounds } from './helpers/outline.js';
-import { hammered } from './helpers/pattern.js';
 import { readMesh } from './helpers/solid.js';
 import { buildBand } from '../core/band.js';
-import { patternOf } from '../core/pattern.js';
 import { buildOutline, linedOutline } from '../core/profile.js';
 
 const library = loadLibrary();
@@ -22,7 +20,6 @@ const DETAILS = [['rest', 8], ['drag', 4]]; // and how many points a corner has
 const ring = (...band) => ringWith(library, ...band);
 const waxed = (subject, detail = 'rest', numbers = library) => linedOutline(waxOf(numbers, subject), detail, numbers);
 const near = (value, expected, within, message) => assert.ok(Math.abs(value - expected) <= within, `${message ?? ''} ${value}, not ${expected} ± ${within}`);
-const mirrored = ([x, y]) => [-x, y];
 /** From 0 to 1, level at both ends. */
 const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 /** The rounding of a flat band of 1.8 mm thick, section 16: 0.02 + 0.2 × (0.45 × 1.8 − 0.02). */
@@ -331,92 +328,6 @@ test('beads along the edges: the channel runs out along the rounded edge, which 
   assert.ok(held > 500 && floor > 500, `${held}, ${floor}`);
 });
 
-// ── Hammering ───────────────────────────────────────────────────────────────
-
-test('hammering moves with the outside: the same dents in the same places, 0.1 mm further out', () => {
-  for (const size of [1, 1.25, 1.6]) {
-    const subject = ring('flat', 5, 1.8, { surface: hammered(size) });
-    // The dents are counted on the ring as designed. At 1.25 mm that is 53; round the wax itself there would be 54.
-    const round = 2 * Math.PI * (8.75 + 1.8);
-    const pattern = patternOf(subject.surface, round, 7, library);
-    if (size === 1.25) assert.deepEqual([pattern.number, Math.round((2 * Math.PI * (8.75 + 1.9)) / 1.25)], [53, 54]);
-    const mesh = readMesh(buildBand(waxOf(library, subject), 'rest', library), { width: 5.2, diameter: 17.5 });
-    let [held, deep] = [0, 0];
-    for (let v = 0; v < mesh.along; v += 1) {
-      if (mesh.at(0, v).y < 1 || Math.abs(mesh.at(0, v).x) > 2.5 - R - 1e-6) continue;
-      for (let u = 0; u < mesh.around; u += 1) {
-        const { turn, x, y } = mesh.at(u, v);
-        const { height } = pattern.at(turn * round, x);
-        near(y - 1.9, height, 1e-5, `${size}: ${turn} from the top, ${x} from the middle:`);
-        held += 1;
-        deep = Math.min(deep, height);
-      }
-    }
-    assert.ok(held > 20_000 && deep < -0.119, `${held}, ${deep}`);
-  }
-});
-
-test('on a dome the dents lie where they did along the outline as designed, and go as deep', () => {
-  const { radius } = arcOf(2, 0.612, 1.7);
-  const subject = ring('court', 4, 1.7, { surface: hammered() });
-  const round = 2 * Math.PI * (8.75 + 1.7);
-  const pattern = patternOf(subject.surface, round, 7, library);
-  const mesh = readMesh(buildBand(waxOf(library, subject), 'rest', library), { width: 4.2, diameter: 17.5 });
-  const { count, points, normals } = waxed(subject);
-  let held = 0;
-  for (let v = 0; v < count; v += 1) {
-    const [x, y] = [points[2 * v], points[2 * v + 1]];
-    const angle = Math.asin(normals[2 * v]);
-    // The dome before its rounded edges.
-    if (y < 1 || Math.abs(Math.hypot(x, y - 1.7 + radius) - radius - 0.1) > 1e-9 || Math.abs(angle) * radius > Math.asin(2 / radius) * radius - 0.2008) continue;
-    for (let u = 0; u < mesh.around; u += 1) {
-      const point = mesh.at(u, v);
-      const out = radius + 0.1 + pattern.at(point.turn * round, angle * radius).height;
-      near(point.x, out * Math.sin(angle), 1e-5, `at ${x}:`);
-      near(point.y, 1.7 - radius + out * Math.cos(angle), 1e-5, `at ${x}:`);
-      held += 1;
-    }
-  }
-  assert.ok(held > 10_000, `${held}`);
-});
-
-test('beside a groove on a dome the dents run out where they did, and before the wall of the wax', () => {
-  // A High dome of 4.0 × 2.4 mm is half a circle of 2 round (0, 0.4). A groove of 0.8 at a quarter has its walls at −0.6 and −1.4, and one of 1.15 at −0.425 and −1.575.
-  const held = [0, 0, 0, 0];
-  for (const width of [0.8, 1.15]) {
-    const [a, b] = [-1 + width / 2, -1 - width / 2];
-    const subject = ring('half-round', 4, 2.4, { middle: groove(width, 0.25), surface: hammered(1.25, 'all') });
-    const round = 2 * Math.PI * (8.75 + 2.4);
-    const pattern = patternOf(subject.surface, round, 7, library);
-    const wax = waxOf(library, subject);
-    const mesh = readMesh(buildBand(wax, 'rest', library), { width: 4.2, diameter: 17.5 });
-    const { count, points, normals } = linedOutline(wax, 'rest', library);
-    // How far along the outline as designed the corner of a wall ends that stands at x under an outside of this radius: 0.08 further on.
-    const stop = (x, radius) => 2 * Math.asin(x / radius) + 0.08;
-    // To the right of the groove the wax reaches further to the left than the ring does, and to its left further to the right.
-    const [right, left] = [[stop(a, 2), stop(a, 2.1)], [stop(b, 2) - 0.16, stop(b, 2.1) - 0.16]];
-    assert.ok(right[1] - right[0] > 0.02 && left[1] - left[0] > 0.08, `${right} ${left}`);
-    for (let v = 0; v < count; v += 1) {
-      const [x, y] = [points[2 * v], points[2 * v + 1]];
-      if (Math.abs(Math.hypot(x, y - 0.4) - 2.1) > 1e-9) continue;
-      const along = 2 * Math.asin(normals[2 * v]);
-      if (along > 1 || along < -2.6) continue; // the rounded edges come from 0.116 before the side, at 3.14
-      const isRight = x > a;
-      const ease = isRight ? smooth((along - Math.max(...right)) / 0.15) : smooth((Math.min(...left) - along) / 0.15);
-      // On this steep side a dent goes at most halfway to the wall of the groove, as designed. The wax also has metal above that wall: no dent there, and no bump.
-      const most = isRight ? 1 : (0.5 * (b - 2 * Math.sin(along / 2))) / Math.sin(-along / 2);
-      for (let u = 0; u < mesh.around; u += 7) {
-        const point = mesh.at(u, v);
-        const deep = 2.1 - Math.hypot(point.x, point.y - 0.4);
-        const height = pattern.at(point.turn * round, along).height;
-        near(deep, Math.min(-ease * height, Math.max(most, 0)), 1e-5, `${isRight ? 'right' : 'left'} of the groove of ${width}, ${along} along:`);
-        held[most < 0 ? 3 : ease === 0 ? 0 : isRight ? 1 : 2] += 1;
-      }
-    }
-  }
-  assert.ok(held.every((number) => number > 90), `${held}`);
-});
-
 // ── The points ──────────────────────────────────────────────────────────────
 
 test('the points lie as close as on the ring itself, measured on the wax, which is larger', () => {
@@ -427,7 +338,6 @@ test('the points lie as close as on the ring itself, measured on the wax, which 
   };
   // Half a circle of 1.25 becomes one of 1.35: 8 % longer.
   apart(ring('half-round', 2.5, 2.4, { middle: groove(0.3) }), 0.1, (x, y) => x > 0.24 && x < 1.2 && y > 1.45);
-  apart(ring('half-round', 2.5, 2.4, { surface: hammered() }), 0.1, (x, y) => Math.abs(x) < 1.2 && y > 1.45);
   apart(ring('half-round', 4, 2.4, { middle: beads() }), 0.06, (x, y) => Math.abs(x) < 0.27 && y > 1.45);
   // The softest edges of a flat band of 3.0 mm thick are rounded over 0.45 × 3 = 1.35 mm. The channel takes the upper part of that, and below it the edge goes on.
   apart(ring('flat', 5, 3, { edges: beads(0.6), tuning: { edge: 1 } }), 0.1, (x, y, nx, ny) => x > 0 && nx > 1e-9 && ny > -1e-9);
@@ -440,20 +350,13 @@ test('the points lie as close as on the ring itself, measured on the wax, which 
     assert.equal(around % (2 * number), 0);
     assert.ok(between(around) <= 0.06 + 1e-9 && between(around - 2 * number) > 0.06, `${between(around)} mm between two columns`);
   }
-  // Under dents they lie 0.10 mm apart, and without beads their number is a multiple of 4.
-  const { around } = buildBand(waxOf(library, ring('flat', 5, 1.8, { surface: hammered() })), 'rest', library);
-  const round = 2 * Math.PI * (8.75 + 1.9);
-  assert.equal(around % 4, 0);
-  assert.ok(round / around <= 0.1 + 1e-9 && round / (around - 4) > 0.1, `${around} columns under dents`);
 });
 
 test('a rounded edge gets no more points than its length asks for', () => {
   // The crispest edges of a flat band are rounded over 0.02 mm: 0.033 mm of curve, in the 7 steps of section 16. In the wax that is a quarter of a circle
   // of 0.1 mm longer, 0.19 mm in all, for which 4 steps of 0.06 would do: 7 are enough. Nothing else on a flat band gets longer.
-  for (const surface of [undefined, hammered()]) {
-    const crisp = ring('flat', 5, 1.8, { edges: beads(), surface, tuning: { edge: 0 } });
-    assert.equal(waxed(crisp).count, linedOutline(crisp, 'rest', library).count);
-  }
+  const crisp = ring('flat', 5, 1.8, { edges: beads(), tuning: { edge: 0 } });
+  assert.equal(waxed(crisp).count, linedOutline(crisp, 'rest', library).count);
   // The standard ones are rounded over 0.178 mm, all of it in the channel: from the middle line of the row to the side it is 0.456 mm, and the channel is 0.475 wide.
   // The curve is 0.289 mm, and in its middle it bends √2 ÷ R: at 0.06 mm that takes 0.289 × (1 + 0.1 × √2 ÷ 0.178) ÷ 0.06 = 8.6 steps, and two places divide it.
   const curve = list(waxed(ring('flat', 5, 1.8, { edges: beads() }))).filter(([x, , nx, ny]) => x > 0 && nx > 1e-9 && ny > 1e-9);
@@ -461,7 +364,7 @@ test('a rounded edge gets no more points than its length asks for', () => {
   assert.ok(Math.max(...apart) <= 0.06 + 1e-9 && curve.length >= 7 && curve.length <= 9 + 2, `${curve.length} points, at most ${Math.max(...apart)} mm apart`);
 });
 
-test('how much is left to polish away is a number of the library, and so is what is not cast', () => {
+test('how much is left to polish away is a number of the library', () => {
   const tuned = copyOf(library);
   tuned.rules.wax.extra = 0.25;
   const subject = ring('flat', 5, 1.8, { middle: groove() });
@@ -469,15 +372,10 @@ test('how much is left to polish away is a number of the library, and so is what
   has(outline, [0.33, 2.05], [0, 1]);
   assert.equal(Math.max(...list(outline).map(([x]) => x)), 2.75);
   has(outline, [0, 1.3], [0, 1]);
-  // A surface that is cut into the finished ring is marked as such.
-  const shown = { ...subject, surface: hammered() };
-  assert.equal(waxOf(library, shown).surface.type, 'hammered');
-  tuned.details.surface.find(({ id }) => id === 'hammered').wax = false;
-  assert.equal(waxOf(tuned, shown).surface.type, 'polished');
 });
 
 test('the mesh of the wax stands on its side like any other: 0.1 mm of it below and 0.1 above', () => {
-  for (const subject of [ring('flat', 5, 1.8), ring('court', 4, 1.7, { edges: beads(), middle: groove() }), ring('d-shape', 6, 2, { edges: bevel(), middle: grooves(), surface: hammered() })]) {
+  for (const subject of [ring('flat', 5, 1.8), ring('court', 4, 1.7, { edges: beads(), middle: groove() }), ring('d-shape', 6, 2, { edges: bevel(), middle: grooves() })]) {
     const { positions } = buildBand(waxOf(library, subject), 'rest', library);
     let [low, high, inner, outer] = [Infinity, -Infinity, Infinity, 0];
     for (let p = 0; p < positions.length; p += 3) {

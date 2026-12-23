@@ -509,7 +509,7 @@ test('sections 27 and 33: how deep the details are cut, and where beads and two 
 });
 
 test('section 33: the figures of hammered and sparkle', () => {
-  const figures = (id) => Object.fromEntries(Object.entries(findDetail(library, 'surface', id)).filter(([key]) => !['id', 'size', 'where', 'shaped', 'wax'].includes(key)));
+  const figures = (id) => Object.fromEntries(Object.entries(findDetail(library, 'surface', id)).filter(([key]) => !['id', 'size', 'where', 'shaped'].includes(key)));
   // "m apart along the band and 0.86 m across, each moved by up to 0.35 m. The height … is −0.12 mm × (1 − 3 k (r/m)²), … with k between 0.8 and 1.3"
   assert.deepEqual(figures('hammered'), { across: 0.86, move: 0.35, depth: 0.12, fall: 3, k: { min: 0.8, max: 1.3 } });
   // "0.62 mm apart along the band, in rows 0.5 mm apart, staggered, each moved by up to 8 %. A facet is a plane that slopes by up to 0.42 both ways,
@@ -659,8 +659,7 @@ test('section 33: the points of the grid under beads, hammering and sparkle, and
   });
 });
 
-test('sections 30 and 33: what the file for wax adds, and what it leaves out', () => {
-  // "0.1 mm extra on the outside and on the two sides for polishing", and "no sparkle, which is cut into the finished ring".
+test('sections 30 and 33: what the file for wax adds', () => {
+  // "0.1 mm extra on the outside and on the two sides for polishing". No surface has a mark for it: neither dents nor facets are cast (D153).
   assert.deepEqual(rules.wax, { extra: 0.1 });
-  assert.deepEqual(PLACES.flatMap((place) => details[place]).filter(({ wax }) => wax !== undefined).map(({ id, wax }) => [id, wax]), [['sparkle', false]]);
 });

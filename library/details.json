@@ -83,7 +83,7 @@
     {
       "id": "sparkle",
       "where": { "options": ["between", "all"], "start": "between" },
-      "shaped": true, "wax": false,
+      "shaped": true,
       "apart": 0.62, "rows": 0.5, "move": 0.08,
       "height": 0.17, "tip": 0.2635, "slope": 0.42, "flank": 0.78, "depth": 0.3
     }

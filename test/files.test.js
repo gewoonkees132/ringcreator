@@ -178,7 +178,7 @@ test('where a ring has no detail with a shape, its file as designed is the plain
   assert.ok(!same(b[0], b[1]), 'ring B');
 });
 
-test('the file for wax has everything but the sparkle', () => {
+test('the file for wax has every edge and every middle, and is that of the same ring polished', () => {
   const wide = apply(classic, ['setWidth', { width: 6 }]);
   const wax = (design) => ringStl(fileRing(design, 0, 'for-wax', library), library);
   const files = new Set();
@@ -187,12 +187,14 @@ test('the file for wax has everything but the sparkle', () => {
     for (const middle of [NONE, groove(), grooves(), beads()]) {
       const bare = apply(wide, set('edges', edges), set('middle', middle));
       const smooth = wax(bare);
-      // Sparkle "is cut into the finished ring", and a fine surface is a finish, not a shape. The files take turns; that nothing of the sparkle is left holds for all.
-      const surface = others[files.size % others.length];
+      // The dents are hammered into the finished ring (D153), sparkle "is cut into" it, and a fine surface is a finish, not a shape.
+      // The files of the last two take turns; that nothing is left of a pattern holds for all.
+      const other = others[files.size % others.length];
       files.add(createHash('sha256').update(smooth).digest('hex'));
-      assert.ok(same(wax(apply(bare, set('surface', surface))), smooth), `${edges.type}, ${middle.type}, ${surface.type}`);
-      for (const cut of [sparkle(), sparkle('all')]) assert.deepEqual(...[apply(bare, set('surface', cut)), bare].map((design) => fileRing(design, 0, 'for-wax', library)));
-      assert.ok(!same(wax(apply(bare, set('surface', hammered()))), smooth), `${edges.type}, ${middle.type}: the dents are in it`);
+      for (const surface of [hammered(), other]) assert.ok(same(wax(apply(bare, set('surface', surface))), smooth), `${edges.type}, ${middle.type}, ${surface.type}`);
+      for (const surface of [hammered(1), hammered(1.6, 'all'), sparkle(), sparkle('all')]) {
+        assert.deepEqual(...[apply(bare, set('surface', surface)), bare].map((design) => fileRing(design, 0, 'for-wax', library)));
+      }
     }
   }
   assert.equal(files.size, 16, 'every edge and every middle gives a file of its own');

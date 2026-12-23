@@ -104,6 +104,7 @@ test('every id of the library has its words', () => {
   for (const size of ['width', 'thickness']) keys.push(`fit.back.${size}`, `fit.make.${size}`);
   for (const { id } of library.facts) keys.push(`${id}.fact`);
   for (const kind of FILE_KINDS) keys.push(`done.files.${kind}`, `done.files.${kind}.text`);
+  for (const { id, shaped } of library.details.surface) if (shaped) keys.push(`done.files.${id}`);
   for (const system of library.sizes.systems) keys.push(`system.${system.id}.short`, `system.${system.id}.name`);
   for (const id of library.sizes.methods) keys.push(`method.${id}.found`, `method.${id}.sheet`, `way.${id}.title`, `way.${id}.line`);
 
@@ -263,6 +264,9 @@ test('copied from section 35: the three files on Done', () => {
     'Om in was te printen en te gieten: {extra} mm extra aan de buitenkant en de zijkanten, voor het polijsten. Zonder krimptoeslag, zonder gietkanalen.');
   same('done.files.sparkle', 'Sparkle is cut into the finished ring, so it is not in this file.',
     'Fonkeling wordt in de afgewerkte ring geslepen en zit dus niet in dit bestand.');
+  // And so it is with the dents (D153).
+  same('done.files.hammered', 'The dents are hammered into the finished ring, so they are not in this file.',
+    'De deukjes worden in de afgewerkte ring gehamerd en zitten dus niet in dit bestand.');
   // "Matte is a finish", and so are the other three.
   same('done.files.finish', '{finish} is a finish, not a shape: it is on the sheet and not in the file.',
     '{finish} is een afwerking, geen vorm: het staat op het blad en zit niet in het bestand.');

@@ -1,12 +1,12 @@
 // The relief of a ring (design document, section 33): beads, hammering and sparkle, as heights that are
 // cut into the outside, square to its outline. The points of the grid move and the grid stays, so the
-// solid stays closed. For wax everything is laid out as designed too, in the outline's `bed`: as many beads
-// and dents, in the same places. Then the floor of a channel stays, and what stands above it comes out.
+// solid stays closed. A ring for wax has no pattern (D153), only beads. Those are laid out as designed, in the
+// outline's `bed`: as many, in the same places. The floor of a channel stays, and what stands above it comes out.
 
 import { findDetail } from './library.js';
 import { TAU, clamp, dcos, dsin } from './math.js';
 import { patternOf } from './pattern.js';
-import { curvesBeside, linedOutline, shapedStrips } from './profile.js';
+import { curvesBeside, shapedStrips } from './profile.js';
 
 const TOP = 0.25; // a relief is counted from the top of the ring, where the picture cuts it open
 
@@ -95,12 +95,11 @@ function setLight(slice, v, x, y, lean) {
 
 /**
  * Hammering or sparkle on the strips that carry it.
- * @param {object} designed the outline as designed, which for wax ends elsewhere beside a wall
  * @returns {{reach: number[], cut: (slice: object, share: number) => void}} the points of the outline that it moves, and what
  *   gives a slice its pattern
  */
-function layPattern(ring, outline, designed, strips, library) {
-  const { points: places, bed: points, normals, across, corner, shape } = outline;
+function layPattern(ring, outline, strips, library) {
+  const { points, normals, across, corner, shape } = outline;
   const { out, fold, lip } = library.rules.relief;
   const { depth: deepest } = findDetail(library, 'surface', ring.surface.type);
   const [half, inner, outer] = [ring.width / 2, ring.diameter / 2, ring.diameter / 2 + ring.thickness];
@@ -124,18 +123,15 @@ function layPattern(ring, outline, designed, strips, library) {
 
   const spots = strips.flatMap((strip) => {
     // Beside a line it runs out from where the rounding of that line ends, at a side of the band along the rounded edge.
-    const [isRight, isLeft] = [strip.to >= half, strip.from <= -half];
-    const endsOf = (one) => {
-      const [[a, b], [c, d]] = curvesBeside(one, strip);
-      return [isRight ? a : b, isLeft ? d : c];
-    };
-    const [first, last] = endsOf(outline);
-    // For wax from there and from where it ran out as designed: no dent gets deeper.
-    const [right, left] = endsOf(designed).map((v) => designed.across[v]);
-    const [from, to] = [Math.min(right, across[first]), Math.max(left, across[last])];
-    const easeAt = (v) => Math.min(smooth((from - across[v]) / (isRight ? corner : out)), smooth((across[v] - to) / (isLeft ? corner : out)));
+    const [[a, b], [c, d]] = curvesBeside(outline, strip);
+    const [isRight, isLeft] = [points[2 * a] >= half, points[2 * d] <= -half];
+    const [first, last] = [isRight ? a : b, isLeft ? d : c];
+    const easeAt = (v) => Math.min(
+      smooth((across[first] - across[v]) / (isRight ? corner : out)),
+      smooth((across[v] - across[last]) / (isLeft ? corner : out)),
+    );
     // On a steep dome a point also goes sideways: at most halfway to the line beside its strip, so that metal stays between them.
-    const asideAt = (x, way) => (way ? Math.max(way > 0 ? x - strip.from : strip.to - x, 0) / Math.abs(way) : Infinity);
+    const asideAt = (x, way) => (way ? (way > 0 ? x - strip.from : strip.to - x) / Math.abs(way) : Infinity);
     const limitAt = (v) => Math.min(deepest, fold * roomFor(points, ways, v), lip * asideAt(points[2 * v], ways[2 * v]));
     return Array.from({ length: Math.max(last - first - 1, 0) }, (_, k) => {
       const v = first + 1 + k;
@@ -143,7 +139,7 @@ function layPattern(ring, outline, designed, strips, library) {
       const change = (of) => (of(v - 1) - of(v + 1)) / long; // per millimetre to the right
       return {
         v, y: across[v],
-        px: places[2 * v], py: places[2 * v + 1], nx: normals[2 * v], ny: normals[2 * v + 1], dx: ways[2 * v], dy: ways[2 * v + 1],
+        px: points[2 * v], py: points[2 * v + 1], nx: normals[2 * v], ny: normals[2 * v + 1], dx: ways[2 * v], dy: ways[2 * v + 1],
         ex: change((w) => ways[2 * w]), ey: change((w) => ways[2 * w + 1]),
         ease: easeAt(v), easing: change(easeAt),
         limit: limitAt(v), limiting: change((w) => (w > first && w < last ? limitAt(w) : 0)),
@@ -194,8 +190,7 @@ export function reliefOf(ring, outline, detail, library) {
 
   const still = { points: points.slice(), normals: normals.slice() }; // with the channels, still without the beads
   const rows = beads.length ? rowsOfBeads(ring, outline, still, detail, library) : [];
-  const designed = ring.extra && strips.length ? linedOutline({ ...ring, extra: 0 }, detail, library) : outline;
-  const layers = [...rows, ...(strips.length ? [layPattern(ring, outline, designed, strips, library)] : [])];
+  const layers = [...rows, ...(strips.length ? [layPattern(ring, outline, strips, library)] : [])];
   const bumps = new Uint8Array(count);
   for (const { reach } of layers) for (const v of reach) bumps[v - 1] = bumps[v] = 1;
 
