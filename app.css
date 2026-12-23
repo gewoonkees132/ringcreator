@@ -388,6 +388,7 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
 /* The info button. The words keep room for it behind the last one, so it never goes to a line of
    its own, and it lies over that room, so it makes no line higher. */
 .info-room { padding-right: 25px; }
+.info-room :empty { display: none; } /* or Chrome breaks the line before it */
 .info, .info-holder { position: relative; }
 .info-holder > .info { position: absolute; }
 .info-button { position: absolute; right: 0; top: 50%; width: 24px; height: 24px; margin-top: -12px; border-radius: 50%; color: var(--ink-2); outline-offset: -2px; display: grid; place-items: center; }
@@ -990,6 +991,7 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .settings > * { flex: none; }
   .settings > .pick { align-self: flex-end; }
   .settings > :is(.scale, .note, .left-off) { flex: 1; min-width: 0; }
+  .settings > .scale { min-width: 190px; } /* beside a long word the row can be swiped */
   .settings > :is(.note, .left-off) { align-self: start; }
   .left-off .note ~ .note { display: none; }
   .setting-name { display: none; }

@@ -110,12 +110,13 @@ export function createPlaces({ model, info, onShape }) {
   function createToggle(key, options) {
     const label = el('span.setting-name');
     const toggle = createSwitch({ options, onChoose: (option) => model.set(model.place(), set(key, option)) });
+    const wordOf = (built, option) => words.t(`${key}.${option === 'between' ? innerPart(built) : option}`);
     return {
       element: el('div.setting', {}, label, toggle.element),
+      says: (built) => wordOf(built, built[model.place()][key]),
       update(built) {
-        const wordOf = (option) => words.t(`${key}.${option === 'between' ? innerPart(built) : option}`);
         setText(label, words.t(key));
-        toggle.update({ name: words.t(key), labels: options.map(wordOf), chosen: built[model.place()][key] });
+        toggle.update({ name: words.t(key), labels: options.map((option) => wordOf(built, option)), chosen: built[model.place()][key] });
       },
     };
   }
@@ -141,11 +142,16 @@ export function createPlaces({ model, info, onShape }) {
     };
     const [slider, ruler] = [createSlider(listeners), createRuler(listeners)];
     const element = el('div.setting.scale');
+    const scaleOf = () => settingScale(model.ring(), model.place(), key, library, words.all);
     return {
       element,
       arrange: () => element.replaceChildren((phone ? ruler : slider).element),
+      says() {
+        const { text, unit } = scaleOf();
+        return unit ? words.t('format.mm', { value: text }) : text;
+      },
       update() {
-        const scale = settingScale(model.ring(), model.place(), key, library, words.all);
+        const scale = scaleOf();
         if (!phone) slider.update(scale);
         // Stacked the reason takes the place of the value, once the ruler stands at its end.
         else ruler.update({ ...scale, tag: scale.name, hint: scale.end, lessName: words.t('control.less', scale), moreName: words.t('control.more', scale) });
@@ -165,10 +171,10 @@ export function createPlaces({ model, info, onShape }) {
     const { options } = PLACES.flatMap((place) => library.details[place]).find((choice) => choice[key])[key];
     return { key, ...(options ? createToggle(key, options) : createScale(key)) };
   });
-  // Stacked one ruler shows at a time. This names the other setting and its value, and brings it up.
+  // Stacked a ruler has its row to itself. This names the other setting and its value, and brings it up.
   const [otherName, otherValue] = [el('span.pick-name'), el('b.pick-value')];
   const other = el('button.pick', { on: { click() { second = !second; model.refresh(); } } }, otherName, otherValue);
-  let second = false; // whether the second ruler of the choice shows
+  let second = false; // whether the second setting of the choice shows
   const settings = el('div.settings', {}, ...controls.map(({ element }) => element), other);
   const why = createNote();
   const leftOff = createLeftOff({ model, onShape });
@@ -180,18 +186,17 @@ export function createPlaces({ model, info, onShape }) {
     return !text || text.toLowerCase() === words.t(`${place}.${id}.name`).toLowerCase() ? '' : ` ${text}`;
   }
 
-  function updateSettings(keys, place, built) {
-    const scales = phone ? controls.filter(({ key, arrange }) => arrange && keys.includes(key)) : [];
-    const away = scales.length > 1 ? scales[second ? 0 : 1] : null;
+  function updateSettings(keys, built) {
+    const here = controls.filter(({ key }) => keys.includes(key));
+    const away = phone && here.length > 1 && here.some(({ arrange }) => arrange) ? here[second ? 0 : 1] : null;
     for (const control of controls) {
-      control.element.hidden = !keys.includes(control.key) || control === away;
+      control.element.hidden = !here.includes(control) || control === away;
       if (!control.element.hidden) control.update(built);
     }
     other.hidden = away === null;
     if (away === null) return;
-    const { name: title, text, unit } = settingScale(model.ring(), place, away.key, library, words.all);
-    setText(otherName, title);
-    setText(otherValue, unit ? words.t('format.mm', { value: text }) : text);
+    setText(otherName, words.t(away.key));
+    setText(otherValue, away.says(built));
   }
 
   return {
@@ -239,7 +244,7 @@ export function createPlaces({ model, info, onShape }) {
       shown = [place, wish.type];
       // Stacked the reason stands where the settings were, under the cards.
       const keys = phone && reason ? [] : settingsShown(built, place, library);
-      updateSettings(keys, place, built);
+      updateSettings(keys, built);
       // Undo can take away the setting that has the focus.
       if (hadFocus && hadFocus.closest('[hidden]')) cards.focus();
 
