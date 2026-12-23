@@ -22,8 +22,8 @@ function* walk(from, to, step) {
   yield to;
 }
 
-/** The metal of an outline at x, measured straight down from the outside to the inside. */
-function metalAt({ count, points }, x) {
+/** The height of the inside and of the outside of an outline at x. @returns {[number, number]} */
+export function spanAt({ count, points }, x) {
   let [low, high] = [Infinity, -Infinity];
   for (let k = 0; k < count; k += 1) {
     const next = (k + 1) % count;
@@ -33,7 +33,7 @@ function metalAt({ count, points }, x) {
     low = Math.min(low, y);
     high = Math.max(high, y);
   }
-  return nm(high - low);
+  return [low, high];
 }
 
 /**
@@ -101,7 +101,8 @@ export function fitDetails(ring, library) {
       const lines = [-free / 2, ...at.flatMap((x) => [x - half, x + half]), free / 2];
       if (lines.some((x, k) => k % 2 === 1 && x - lines[k - 1] < beside)) return edges.type === 'none' ? 'narrow' : 'room';
       // There is least metal where the floor lies farthest from the middle.
-      const metal = metalAt(plain(), mm(Math.max(...at.map(Math.abs)) + floor));
+      const [low, high] = spanAt(plain(), mm(Math.max(...at.map(Math.abs)) + floor));
+      const metal = nm(high - low);
       const depth = Math.min(Math.max(size, least), most, metal - nm(fits.under));
       if (depth < least) return 'thin';
       ends = lines;

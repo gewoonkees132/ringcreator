@@ -875,7 +875,7 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .details > .lede { display: none; }
   .details > h1 { margin-bottom: 4px; }
   .places .icon { display: none; }
-  .places .pick { height: 44px; padding: 0 10px; }
+  .places .pick { min-height: 44px; padding: 2px 10px; }
   .choices { margin-top: 8px; }
   .choices .card-picture, .choices.surface .card-picture { height: 40px; }
   .choices .card-words { padding: 5px 5px 6px; text-align: center; }

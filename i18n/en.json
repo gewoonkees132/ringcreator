@@ -180,6 +180,8 @@
   "drawing.inside": "inside curve",
   "drawing.r": "R",
   "drawing.finger": "inside, against your finger",
+  "drawing.under": "left underneath",
+  "drawing.place": "from the left",
   "width.question": "How wide and how thick should the band be?",
   "width.label": "Width",
   "width.hint": "Most wedding rings are {from} to {to} mm wide.",

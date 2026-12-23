@@ -26,10 +26,13 @@ const WIDE_B = change(['overrideRing', { ring: 1, property: 'width', value: 5 }]
 const GO = (steps) => `for (let step = 0; step < ${steps}; step += 1) app.model.next();`;
 // A size in the hand: the band cut open with that size marked, on a phone with its ruler. The
 // picture is drawn at rest, as it is for the moment after the hand lets go.
-const USE = (part) => `
-  [...document.querySelectorAll('.step-panel.width .pick')][${part === 'width' ? 0 : 1}]?.click();
+const HOLD = (part) => `
   app.model.hold(true, '${part}');
   app.stage.setMoving(false);
+`;
+const USE = (part) => `
+  [...document.querySelectorAll('.step-panel.width .pick')][${part === 'width' ? 0 : 1}]?.click();
+  ${HOLD(part)}
 `;
 
 // Details: opens a place, and chooses a card and a direction in it, by presses.
@@ -133,6 +136,7 @@ const LINES = {
 const LINED = ([edges, middle]) => change(['setEdges', { edges }], ['setMiddle', { middle }]);
 // A flat pair of this width; what it had room for before is left off or built smaller.
 const FLAT = (width) => change(['setProfile', { profile: 'flat' }], ['setWidth', { width }]);
+const THICK = (thickness) => change(['setThickness', { thickness }]);
 // From close by, as a visitor gets there: the arrow keys turn the outside to the front, the wheel zooms all the way in.
 const NEAR = `{
   const canvas = document.querySelector('#stage');
@@ -232,6 +236,18 @@ export const SHOTS = [
   { name: 'fit-each-shape', prepare: `${FLAT(5)} ${LINED(LINES.beads)} ${change(['overrideRing', { ring: 1, property: 'profile', value: { type: 'half-round', dome: 0.5, inside: 0, edge: 0.2 } }])} ${GO(4)} ${PROP(1, 'shape')}` },
   { name: 'small-fit-shape-nl', language: 'nl', layouts: SMALL, prepare: `${FLAT(7)} ${LINED([LINES.bevel[0], LINES.groove[1]])} ${change(['setProfile', { profile: 'knife-edge' }])} ${GO(1)}` },
   { name: 'small-fit-width-nl', language: 'nl', layouts: SMALL, prepare: `${FLAT(5)} ${LINED([LINES.beads[0], LINES.grooves[1]])} ${FLAT(2.5)} ${GO(2)} ${USE('width')}` },
+  // The drawing on the cut while the slider of a detail is in use.
+  { name: 'draw-groove', prepare: `${FLAT(5)} ${THICK(1.8)} ${LINED(LINES.groove)} ${PLACE('middle')} ${HOLD('middle.width')}` },
+  { name: 'draw-place-nl', language: 'nl', prepare: `${FLAT(5)} ${THICK(1.8)} ${LINED(LINES.groove)} ${PLACE('middle')} ${HOLD('middle.place')}` },
+  { name: 'draw-grooves-nl', language: 'nl', prepare: `${FLAT(5)} ${LINED([LINES.bevel[0], { type: 'grooves', width: 0.3 }])} ${PLACE('middle')} ${HOLD('middle.width')}` },
+  { name: 'draw-line', prepare: `${LINED(LINES['bead-line'])} ${PLACE('middle')} ${HOLD('middle.size')}` },
+  { name: 'draw-bevel', prepare: `${FLAT(5)} ${THICK(1.8)} ${LINED(LINES.bevel)} ${PLACE('edges')} ${HOLD('edges.width')}` },
+  { name: 'draw-step-nl', language: 'nl', prepare: `${LINED([{ type: 'step', width: 1.1 }, NONE])} ${PLACE('edges')} ${HOLD('edges.width')}` },
+  { name: 'draw-beads-nl', language: 'nl', prepare: `${LINED(LINES.beads)} ${PLACE('edges')} ${HOLD('edges.size')}` },
+  { name: 'draw-tune-bevel', prepare: `${LINED(LINES.bevel)} ${GO(1)} app.model.tune('edge');` },
+  { name: 'draw-tune-step-nl', language: 'nl', prepare: `${LINED(LINES.step)} ${GO(1)} app.model.tune('dome');` },
+  { name: 'draw-each-nl', language: 'nl', prepare: `${FLAT(5)} ${change(['overrideRing', { ring: 1, property: 'edges', value: LINES.bevel[0] }])} ${ROW(1, null, null, 'edges')} ${HOLD('edges.width')}` },
+  { name: 'small-draw-nl', language: 'nl', layouts: SMALL, prepare: `${FLAT(5)} ${LINED(LINES.groove)} ${PLACE('middle')} ${HOLD('middle.width')}` },
   { name: 'small-edges-nl', language: 'nl', layouts: SMALL, prepare: PLACE('edges', 'beads') },
   { name: 'small-middle-nl', language: 'nl', layouts: SMALL, prepare: `${FLAT(5)} ${PLACE('middle', 'groove')}` },
   { name: 'small-fit-card-nl', language: 'nl', layouts: SMALL, prepare: `${FLAT(2.5)} ${PLACE('edges', 'beads')}` },

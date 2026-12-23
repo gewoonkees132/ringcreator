@@ -180,6 +180,8 @@
   "drawing.inside": "bolling binnenkant",
   "drawing.r": "R",
   "drawing.finger": "binnenkant, tegen je vinger",
+  "drawing.under": "blijft eronder",
+  "drawing.place": "van links",
   "width.question": "Hoe breed en hoe dik moet de ring worden?",
   "width.label": "Breedte",
   "width.hint": "De meeste trouwringen zijn {from} tot {to} mm breed.",

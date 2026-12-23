@@ -3,9 +3,11 @@
 // from the core's outline and their places from the stage, so the drawing always lies on
 // the metal it measures. It shows only in the pose the app sets: turning hides it.
 
-import { formatMm, formatParts, formatRounding } from '../core/describe.js';
+import { formatDiameter, formatMm, formatParts, formatRounding, say } from '../core/describe.js';
+import { builtRing, spanAt } from '../core/details.js';
+import { findDetail } from '../core/library.js';
 import { ringSizes } from '../core/measure.js';
-import { buildOutline, ringOf } from '../core/profile.js';
+import { buildOutline } from '../core/profile.js';
 import { el, svg } from './dom.js';
 
 const TOP = 0.25; // the share of the circle where the ring is cut
@@ -28,17 +30,68 @@ export function sizesOnCut(ring, library) {
     { part: 'inside', key: 'inside', from: 0, to: inside },
   ].filter((row) => row.to > row.from);
 
-  // The R is the largest of the four: at the outside edge on the left, unless the inside is rounder.
+  // The R is the largest of the four: at the outside edge on the left, unless the inside is rounder. A bevel takes
+  // that edge away and beads break it up; a step lowers it (section 33).
   const outline = buildOutline(ring, 'rest', library);
   const [, , outer, inner] = outline.rounding;
-  const corner = { x: -width / 2, y: inner > outer + 1e-9 ? inside : thickness - dome };
+  const { type, depth } = ring.edges ?? {};
+  const isInside = inner > outer + 1e-9 || type === 'bevel' || type === 'beads';
+  const corner = { x: -width / 2, y: isInside ? inside : thickness - dome };
   let nearest = { x: 0, y: 0, away: Infinity };
   for (let index = 0; index < outline.count; index += 1) {
     const [x, y] = [outline.points[2 * index], outline.points[2 * index + 1]];
     const away = (x - corner.x) ** 2 + (y - corner.y) ** 2;
     if (away < nearest.away) nearest = { x, y, away };
   }
-  return { width, thickness, dome, inside, rows, rounding: { value: rounding, x: nearest.x, y: nearest.y } };
+  const lower = !isInside && type === 'step' ? depth : 0;
+  return { width, thickness, dome, inside, rows, rounding: { value: rounding, x: nearest.x, y: nearest.y - lower } };
+}
+
+/**
+ * The two sizes the drawing measures: one along the finger, above the cut, and one straight down, beside it. They
+ * are the width and the thickness, or while the slider of a detail is in use its size and what it leaves (section 26).
+ * @param {object} ring a ring as it is built (core/details.js)
+ * @param {string | null} using the size whose control is in use, that of a detail as "middle.width"
+ * @returns {{name: string, value: string, on: boolean, from: {x: number, y: number}, to: {x: number, y: number}}[]}
+ */
+export function measured(ring, using, library, words) {
+  const { width, thickness, dome, inside } = ringSizes(ring, library);
+  const half = width / 2;
+  const mm = (text) => say(words, 'format.mm', { value: text });
+  const [place, key] = (using ?? '').split('.');
+  const detail = ring[place];
+  if (detail?.[key] === undefined) {
+    const y = (inside + thickness - dome) / 2;
+    const size = (name, value, from, to) => ({ name: say(words, `drawing.${name}`), value: mm(formatMm(value, words)), on: using === name, from, to });
+    return [size('width', width, { x: -half, y }, { x: half, y }), size('thickness', thickness, { x: 0, y: thickness }, { x: 0, y: 0 })];
+  }
+
+  const { type, depth, under } = detail;
+  const isBeads = type === 'beads';
+  const isEdge = place === 'edges';
+  const long = isBeads ? detail.size : detail.width;
+  // Of two edges or grooves the one on the right, near what stands beside the cut.
+  const middle = isEdge ? half - (isBeads ? findDetail(library, place, type).inset : 0) - long / 2 : detail.at.at(-1);
+  const [left, right] = [middle - long / 2, middle + long / 2];
+  const outline = buildOutline(ring, 'rest', library);
+  // The top of the side of the band, which a bevel and a step bring down.
+  const top = thickness - dome - (ring.edges.type === 'beads' ? 0 : ring.edges.depth ?? 0);
+  const surface = (x) => ({ x, y: half - Math.abs(x) < 1e-9 ? top : spanAt(outline, x)[1] - (isBeads ? depth : 0) });
+  // There is least metal where the floor lies farthest from the middle of the band.
+  const x = isEdge ? half : -left > right ? left : right;
+  const low = isEdge ? inside : spanAt(outline, x)[0];
+  const high = isEdge ? top : low + under;
+  const text = formatDiameter(key === 'place' ? half + middle : long, words);
+  const rest = isEdge && isBeads ? formatParts({ thickness, dome, inside }, words).side : formatDiameter(high - low, words);
+  return [{
+    name: say(words, key === 'place' ? 'drawing.place' : `${place}.${type}.inline`),
+    value: isEdge || isBeads || key === 'place' ? mm(text) : say(words, 'line.size', { width: text, thickness: formatDiameter(depth, words) }),
+    on: true,
+    from: surface(key === 'place' ? -half : left),
+    to: surface(key === 'place' ? middle : right),
+  }, {
+    name: say(words, isEdge ? 'drawing.side' : 'drawing.under'), value: mm(rest), on: false, from: { x, y: high }, to: { x, y: low },
+  }];
 }
 
 /**
@@ -68,6 +121,16 @@ const line = (x1, y1, x2, y2, kind = 'size') => svg('line', { class: kind, x1, y
 const arrow = (x, y, dx, dy) => svg('path', {
   class: 'arrow', d: `M${x} ${y}L${x - 8 * dx + 3.5 * dy} ${y - 8 * dy + 3.5 * dx}L${x - 8 * dx - 3.5 * dy} ${y - 8 * dy - 3.5 * dx}Z`,
 });
+/** A size from one place to another. Where its arrows have no room between the two they point at them from outside. */
+const span = (x1, y1, x2, y2) => {
+  const long = Math.hypot(x2 - x1, y2 - y1);
+  const [dx, dy] = [(x2 - x1) / long, (y2 - y1) / long];
+  const [out, way] = long < 22 ? [14, -1] : [0, 1];
+  return [
+    line(x1 - out * dx, y1 - out * dy, x2 + out * dx, y2 + out * dy),
+    arrow(x1, y1, -way * dx, -way * dy), arrow(x2, y2, way * dx, way * dy),
+  ];
+};
 const write = (text, x, y, kind, anchor = 'start') => {
   const node = svg('text', { class: kind, x, y, 'text-anchor': anchor });
   node.textContent = text;
@@ -88,6 +151,13 @@ export function createDrawing({ model, tools }) {
   function widthOf(text, weight, size) {
     ruler.font = `${weight} ${size}px Inter, system-ui, sans-serif`;
     return ruler.measureText(text.replace(/\d/g, '0')).width;
+  }
+
+  /** How far the buttons on the picture reach to the right where they are in the way of these words, or 0. */
+  function inTheWay(x1, y1, x2, y2) {
+    const [own, taken] = [element, tools].map((node) => node.getBoundingClientRect());
+    const isFree = x2 < taken.left - own.left || x1 > taken.right - own.left || y2 < taken.top - own.top || y1 > taken.bottom - own.top;
+    return isFree ? 0 : taken.right - own.left;
   }
 
   /** A value in a blue pill, its middle at y, with less blue round it where there is little room. @returns {[Node[], number]} and how wide it is */
@@ -117,8 +187,10 @@ export function createDrawing({ model, tools }) {
     const { width, height } = element.getBoundingClientRect();
     const small = width < SMALL;
     const index = model.ringInHand();
-    const sizes = sizesOnCut(ringOf(model.design(), index), library);
+    const ring = builtRing(model.design(), index, library);
+    const sizes = sizesOnCut(ring, library);
     const using = model.sizeInUse();
+    const [over, beside] = measured(ring, using, library, all);
     const tuning = model.tuning() !== null;
     const half = sizes.width / 2;
     const middle = (sizes.rows.find((row) => row.key === 'side').from + sizes.rows.find((row) => row.key === 'side').to) / 2;
@@ -126,47 +198,52 @@ export function createDrawing({ model, tools }) {
     // The inside edge of the band below the cut, to keep its label off the metal.
     const edge = Array.from({ length: 12 }, (_, k) => at(half, 0, TOP - 0.01 * k));
     const places = stage.project([
-      at(-half, middle), at(half, middle), at(0, sizes.thickness), at(0, 0), at(sizes.rounding.x, sizes.rounding.y),
-      ...sizes.rows.map((row) => at(0, row.from)), ...edge,
+      ...[over.from, over.to, beside.from, beside.to, sizes.rounding].map(({ x, y }) => at(x, y)),
+      at(half, middle), at(0, sizes.thickness), at(0, 0), ...sizes.rows.map((row) => at(0, row.from)), ...edge,
     ]);
     if (places.includes(null)) return parts;
-    const [left, right, top, bottom, round] = places;
-    const rows = sizes.rows.map((row, k) => ({ ...row, upper: k === 0 ? top.y : places[5 + k - 1].y, lower: places[5 + k].y }));
-    const inner = places.slice(5 + rows.length);
+    const [left, right, high, low, round, side, top, bottom] = places;
+    const rows = sizes.rows.map((row, k) => ({ ...row, upper: k === 0 ? top.y : places[8 + k - 1].y, lower: places[8 + k].y }));
+    const inner = places.slice(8 + rows.length);
     const mm = (value) => words.t('format.mm', { value: formatMm(value, all) });
 
-    // The width, above the cut.
+    // The size along the finger, above the cut.
     const above = Math.max(44, top.y - (small ? 32 : 37));
-    const centre = (left.x + right.x) / 2;
+    const long = widthOf(over.value, 600, 13.5) + 18;
+    const beam = Math.max(long, widthOf(over.name, 400, 12)) / 2;
+    let centre = (left.x + right.x) / 2;
+    const taken = inTheWay(centre - beam, above - 46, centre + beam, above - 2);
+    if (taken) centre = taken + 8 + beam;
     parts.push(
       line(left.x, left.y, left.x, above - 6, 'help'), line(right.x, right.y, right.x, above - 6, 'help'),
-      line(left.x, above, right.x, above), arrow(left.x, above, -1, 0), arrow(right.x, above, 1, 0),
+      ...span(left.x, above, right.x, above),
     );
-    if (using === 'width') {
-      const wide = widthOf(mm(sizes.width), 600, 13.5) + 18;
-      parts.push(...pill(mm(sizes.width), centre - wide / 2, above - 18)[0], write(words.t('drawing.width'), centre, above - 35, 'word', 'middle'));
+    if (over.on) {
+      parts.push(...pill(over.value, centre - long / 2, above - 18)[0], write(over.name, centre, above - 35, 'word', 'middle'));
     } else {
-      parts.push(write(mm(sizes.width), centre, above - 11, 'value', 'middle'), write(words.t('drawing.width'), centre, above - 28, 'word', 'middle'));
+      parts.push(write(over.value, centre, above - 11, 'value', 'middle'), write(over.name, centre, above - 28, 'word', 'middle'));
     }
 
-    // What stands on the right: the thickness, or while fine-tuning every size of the shape.
-    const tight = small && width - right.x < 110;
-    const x = right.x + (tight ? 9 : small ? 16 : 44);
+    // What stands on the right: the size straight down, or while fine-tuning every size of the shape.
+    const tight = small && width - side.x < 110;
+    const x = side.x + (tight ? 9 : small ? 16 : 44);
     const textX = x + (tight ? 7 : small ? 10 : 14);
     const room = width - textX - 4;
-    parts.push(line(top.x, top.y, x + 7, top.y, 'help'), line(bottom.x, bottom.y, x + 7, bottom.y, 'help'));
+    parts.push(line(high.x, high.y, x + 7, high.y, 'help'), line(low.x, low.y, x + 7, low.y, 'help'));
     if (!tuning) {
-      const y = (top.y + bottom.y) / 2;
-      parts.push(line(x, top.y, x, bottom.y), arrow(x, top.y, 0, -1), arrow(x, bottom.y, 0, 1));
-      if (using === 'thickness') parts.push(...pill(mm(sizes.thickness), textX, y - 4)[0], write(words.t('drawing.thickness'), textX + 3, y + 22, 'word'));
-      else parts.push(write(mm(sizes.thickness), textX, y, 'value'), write(words.t('drawing.thickness'), textX, y + 16, 'word'));
-      parts.push(...finger(right, bottom, inner, { width, height }));
+      const y = (high.y + low.y) / 2;
+      const [inset, drop] = beside.on ? [3, 22] : [0, 16];
+      parts.push(
+        ...span(x, high.y, x, low.y), ...(beside.on ? pill(beside.value, textX, y - 4)[0] : [write(beside.value, textX, y, 'value')]),
+        ...wrap(beside.name, room).map((text, k) => write(text, textX + inset, y + drop + 14 * k, 'word')),
+        ...finger(side, bottom, inner, { width, height }),
+      );
       return parts;
     }
 
     for (const row of rows) {
       parts.push(line(x, row.upper, x, row.lower), line(x - 4, row.lower + 4, x + 4, row.lower - 4));
-      if (row !== rows.at(-1)) parts.push(line(right.x + 6, row.lower, x + 7, row.lower, 'help'));
+      if (row !== rows.at(-1)) parts.push(line(side.x + 6, row.lower, x + 7, row.lower, 'help'));
     }
     parts.push(line(x - 4, top.y + 4, x + 4, top.y - 4));
     const figures = formatParts(sizes, all);
@@ -230,9 +307,7 @@ export function createDrawing({ model, tools }) {
     const lines = words.t('drawing.finger').split(/(?<=,) /);
     const end = text + Math.max(...lines.map((part) => widthOf(part, 400, 12)));
     if (y > height - 20 || end > width - 4) return [];
-    const [own, taken] = [element, tools].map((node) => node.getBoundingClientRect());
-    const under = y + 8 + (lines.length - 1) * 16;
-    if (end > taken.left - own.left && x < taken.right - own.left && under > taken.top - own.top && y - 10 < taken.bottom - own.top) return [];
+    if (inTheWay(x, y - 10, end, y + 8 + (lines.length - 1) * 16)) return [];
     return [
       svg('circle', { class: 'dot quiet', cx: x, cy: y, r: 2.5 }), line(x, y, x + 28, y, 'quiet'),
       ...lines.map((part, k) => write(part, text, y + 4 + k * 16, 'word quiet')),
