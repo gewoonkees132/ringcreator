@@ -631,3 +631,9 @@ test('section 16: the rounding of the edges, the ridge, the points of the outlin
     assert.ok(o.corner >= 2 && o.side >= 1);
   }
 });
+
+test('section 33: the corners and the points of a bevel, a step and a groove', () => {
+  // "A reach of 0.08 mm", and a point "at least … every 0.1 mm at rest and in the file, 0.2 mm while dragging". The 0.01 mm of side
+  // that stays straight between a new edge and the rounding of the inside corner is a starting value of ours: section 33 has none.
+  assert.deepEqual(rules.lines, { reach: 0.08, clear: 0.01, apart: { rest: 0.1, drag: 0.2 } });
+});

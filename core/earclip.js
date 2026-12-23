@@ -4,6 +4,9 @@
 // too, so the grooves of M2 need no change. Only +, − and × are used: the same shape gives
 // the same triangles in every engine.
 
+/** Twice an area in mm² that is none: points in one line on a slanted side lie this much beside it at the most. */
+const NONE = 1e-12;
+
 /**
  * Cuts a shape into triangles.
  * @param {ArrayLike<number>} points x, y per point of a closed outline that runs anticlockwise
@@ -32,9 +35,9 @@ export function clipEars(points, count) {
   const isEar = (b) => {
     const a = before[b];
     const c = next[b];
-    if (!(turn(a, b, c) > 0)) return false;
+    if (!(turn(a, b, c) > NONE)) return false;
     for (let p = next[c]; p !== a; p = next[p]) {
-      if (turn(a, b, p) >= 0 && turn(b, c, p) >= 0 && turn(c, a, p) >= 0) return false;
+      if (turn(a, b, p) >= -NONE && turn(b, c, p) >= -NONE && turn(c, a, p) >= -NONE) return false;
     }
     return true;
   };

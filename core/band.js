@@ -7,7 +7,7 @@
 
 import { clipEars } from './earclip.js';
 import { TAU, dcos, dsin } from './math.js';
-import { buildOutline } from './profile.js';
+import { linedOutline } from './profile.js';
 
 /**
  * Writes one row of the grid: the outline turned to step u of `around`.
@@ -67,7 +67,7 @@ function fillCells(indices, at, row, nextRow, along) {
  */
 export function buildBand(ring, detail, library, around = library.rules.mesh[detail]) {
   if (!around) throw new RangeError(`Unknown level of detail: ${detail}`);
-  const outline = buildOutline(ring, detail, library);
+  const outline = linedOutline(ring, detail, library);
   const along = outline.count;
 
   const positions = new Float32Array(3 * around * along);
@@ -106,7 +106,7 @@ export function buildCutBand(ring, detail, library, arc) {
   if (!Number.isInteger(first) || !Number.isInteger(last) || first < 0 || last <= first || last - first >= around) {
     throw new RangeError(`A cut from ${arc.from} to ${arc.to} does not fall on the ${around} steps of the mesh`);
   }
-  const outline = buildOutline(ring, detail, library);
+  const outline = linedOutline(ring, detail, library);
   const along = outline.count;
   const rows = last - first + 1;
 
@@ -132,36 +132,37 @@ export function buildCutBand(ring, detail, library, arc) {
   return { rows, along, positions, normals, indices, capStart, outline: Float32Array.from(outline.points) };
 }
 
-/** The point of the outline in the middle of the outside: the points on either side mirror each other. */
-const topOf = ({ corner, side, face }) => 2 * corner + side + (face - 1) / 2;
+const NEAR = 0.001; // mm: how far beside the end of a strip its curve may begin
 
 /**
- * Which steps of the outline carry the surface: those of the strips that are not bright, up to
- * where the rounding of the edge has come `rules.edge.bright` of the way from the side.
+ * Which steps of the outline carry the surface: those of the strips that are not bright. A
+ * strip begins and ends on a curve, and `rules.edge.bright` of it, from the other side, stays bright.
  * @returns {boolean[]} per step v, from the outline's point v to the next
  */
-function carried({ count, points }, strips, detail, library) {
-  const counts = library.rules.outline[detail];
-  const from = counts.corner + counts.side + Math.round(library.rules.edge.bright * (counts.corner - 1));
-  const to = 2 * topOf(counts) - from;
-  return Array.from({ length: count }, (_, v) => {
-    const middle = (points[2 * v] + points[2 * ((v + 1) % count)]) / 2;
-    return v >= from && v < to && strips.some((strip) => !strip.bright && middle > strip.from && middle < strip.to);
+function carried({ count, points, curves }, strips, library) {
+  const { bright } = library.rules.edge;
+  const runs = strips.filter((strip) => !strip.bright).map((strip) => {
+    const [a, b] = curves.filter(([first]) => points[2 * first] > strip.to - NEAR).at(-1);
+    const [c, d] = curves.find(([, last]) => points[2 * last] < strip.from + NEAR);
+    return [a + Math.round(bright * (b - a)), d - Math.round(bright * (d - c))];
   });
+  return Array.from({ length: count }, (_, v) => runs.some(([from, to]) => v >= from && v < to));
 }
 
 /**
  * Where the grain lies: the place in its picture of every point of the grid. The lines of the
  * grain run along the first of the two places, so the direction of the surface is in the
  * places and not in the picture. Round the ring lies a whole number of pictures, so that the
- * grain closes; across the band it is measured along the outline, from the middle.
+ * grain closes; across the band it is measured along the outline, from the middle. With lines
+ * it is from the right edge, so that it stays put on both sides of a groove that moves.
  */
-function placeGrain({ count, points }, rows, first, around, ring, detail, library) {
+function placeGrain({ count, points, curves }, rows, first, around, ring, detail, library) {
   const { tile } = library.rules.grain;
-  const top = topOf(library.rules.outline[detail]);
-  const across = new Float64Array(count); // from the middle of the outside, along the outline
+  const last = count - library.rules.outline[detail].face - 1; // of the curve at C4
+  const start = curves.length > 2 ? curves[0][0] : last / 2;
+  const across = new Float64Array(count);
   for (const way of [1, -1]) {
-    for (let v = top + way; v >= 0 && v <= 2 * top; v += way) {
+    for (let v = start + way; v >= 0 && v <= last; v += way) {
       const [dx, dy] = [points[2 * v] - points[2 * (v - way)], points[2 * v + 1] - points[2 * (v - way) + 1]];
       across[v] = across[v - way] + way * Math.sqrt(dx * dx + dy * dy);
     }
@@ -199,8 +200,8 @@ export function buildPicture(ring, detail, library, arc) {
   const mesh = arc ? buildCutBand(ring, detail, library, arc) : buildBand(ring, detail, library);
   if (!ring.strips?.some((strip) => !strip.bright)) return mesh;
   const { along } = mesh;
-  const outline = buildOutline(ring, detail, library);
-  const carries = carried(outline, ring.strips, detail, library);
+  const outline = linedOutline(ring, detail, library);
+  const carries = carried(outline, ring.strips, library);
   const cells = (mesh.capStart ?? mesh.indices.length) / 6;
   const rows = cells / along + 1; // with the last one, which in a whole ring is the first again
   const around = library.rules.mesh[detail];

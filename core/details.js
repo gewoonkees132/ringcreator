@@ -77,18 +77,21 @@ export function fitDetails(ring, library) {
     return { type: PLAIN[place] };
   };
 
+  let outline;
+  const plain = () => (outline ??= buildOutline(ring, 'rest', library));
   let free = width; // the free outside: what lies between the edge details
   const edges = fill('edges', (size, choice, isBeads) => {
     const reach = isBeads ? nm(choice.inset) + size / 2 + Math.round(choice.channel.rim * size) : size;
     if (width - 2 * reach < beside) return 'narrow';
     free = width - 2 * reach;
-    return { depth: mm(isBeads ? size / 2 : Math.min(nm(choice.depth), nm(shape.side) - nm(side.least))) };
+    if (isBeads) return { depth: mm(size / 2) };
+    // The rounding of the inside corner does not change, so an edge stays clear of it.
+    const stays = Math.max(nm(side.least), nm(plain().rounding[0] + library.rules.lines.clear));
+    return { depth: mm(Math.min(nm(choice.depth), nm(shape.side) - stays)) };
   });
 
   let ends = [-free / 2, free / 2]; // the free outside, and where each line in it begins and ends
-  let outline;
   const middle = fill('middle', (size, choice, isBeads) => {
-    outline ??= buildOutline(ring, 'rest', library);
     const half = isBeads ? Math.round(choice.channel.rim * size) : size / 2;
     const floor = isBeads ? Math.round(choice.channel.floor * size) : half;
     const [least, most] = isBeads ? [size / 2, size / 2] : [nm(choice.depth.min), nm(choice.depth.max)];
@@ -97,7 +100,7 @@ export function fitDetails(ring, library) {
       const lines = [-free / 2, ...at.flatMap((x) => [x - half, x + half]), free / 2];
       if (lines.some((x, k) => k % 2 === 1 && x - lines[k - 1] < beside)) return edges.type === 'none' ? 'narrow' : 'room';
       // There is least metal where the floor lies farthest from the middle.
-      const metal = metalAt(outline, mm(Math.max(...at.map(Math.abs)) + floor));
+      const metal = metalAt(plain(), mm(Math.max(...at.map(Math.abs)) + floor));
       const depth = Math.min(Math.max(size, least), most, metal - nm(fits.under));
       if (depth < least) return 'thin';
       ends = lines;
@@ -141,9 +144,9 @@ export function fitDetails(ring, library) {
 }
 
 /**
- * What the picture needs of one ring: what the geometry needs, with the surface as it is
- * built and where the outside carries it.
- * @typedef {import('./profile.js').Ring & {surface: object, strips: {from: number, to: number, bright: boolean}[]}} PictureRing
+ * What the picture needs of one ring: what the geometry needs, with the details as they are
+ * built and where the outside carries the surface.
+ * @typedef {import('./profile.js').Ring & {edges: object, middle: object, surface: object, strips: {from: number, to: number, bright: boolean}[]}} PictureRing
  */
 
 /**
@@ -152,9 +155,10 @@ export function fitDetails(ring, library) {
  */
 export function pictureRing(ring, diameter, library) {
   const { profile, width, thickness } = ring;
-  // Until lines are drawn (build step 5a) a link that holds one leaves no bright place for it.
-  const { surface, strips } = fitDetails({ ...ring, edges: { type: 'none' }, middle: { type: 'none' } }, library);
-  return { profile, width, thickness, diameter, surface, strips };
+  // Beads are not drawn until build step 5b, so a link that holds them leaves no bright place for them.
+  const drawn = (place) => (ring[place].type === 'beads' ? { type: PLAIN[place] } : ring[place]);
+  const { edges, middle, surface, strips } = fitDetails({ ...ring, edges: drawn('edges'), middle: drawn('middle') }, library);
+  return { profile, width, thickness, diameter, edges, middle, surface, strips };
 }
 
 /**

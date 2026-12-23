@@ -5,8 +5,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadLibrary } from './helpers/library.js';
+import { PAIRS, named, ringWith, shapesOf } from './helpers/lines.js';
 import { standardProfile } from '../core/library.js';
-import { buildOutline } from '../core/profile.js';
+import { buildOutline, linedOutline } from '../core/profile.js';
 import { outlineArea } from '../core/measure.js';
 import { clipEars } from '../core/earclip.js';
 
@@ -43,7 +44,7 @@ function check(points, count, area, label) {
   for (let t = 0; t < triangles.length; t += 3) {
     const [a, b, c] = triangles.subarray(t, t + 3);
     const size = twice(points, a, b, c) / 2;
-    assert.ok(size > 0, `${label}: triangle ${a}, ${b}, ${c} is empty or runs clockwise (${size})`);
+    assert.ok(size > 1e-9, `${label}: triangle ${a}, ${b}, ${c} is empty or runs clockwise (${size})`);
     sum += size;
     const x = (points[2 * a] + points[2 * b] + points[2 * c]) / 3;
     const y = (points[2 * a + 1] + points[2 * b + 1] + points[2 * c + 1]) / 3;
@@ -92,6 +93,26 @@ test('points in one line along a side leave no empty triangle', () => {
   check([0, 0, 1, 0, 2, 0, 2, 1, 2, 2, 1, 2, 0, 2, 0, 1], 8, 4, 'square with points on its sides');
   // Three points in a row on the long sides, and the start in the middle of a side.
   check([1, 0, 2, 0, 3, 0, 4, 0, 4, 1, 3, 1, 2, 1, 1, 1, 0, 1, 0, 0], 10, 4, 'strip');
+});
+
+test('nor do points in one line along a slanted side, as a bevel has, which lie a hair beside it in the numbers of a computer', () => {
+  // A band of 6 × 2 without a corner of 0.7 × 0.3, and a point at every tenth of the slant: 12 − 0.105 mm².
+  const slant = Array.from({ length: 11 }, (_, k) => [6 - (0.7 * k) / 10, 1.7 + (0.3 * k) / 10]);
+  check([...slant.flat(), 0, 2, 0, 0, 6, 0], 14, 11.895, 'bevel');
+});
+
+test('the outline of a band with any bevel, step or grooves', () => {
+  for (const type of shapesOf(library)) {
+    for (const [width, thickness] of [[2.5, 1.8], [5, 1.8], [10, 3]]) {
+      for (const pair of PAIRS) {
+        const ring = ringWith(library, type, width, thickness, pair);
+        for (const detail of ['rest', 'drag']) {
+          const outline = linedOutline(ring, detail, library);
+          check(outline.points, outline.count, outlineArea(outline), `${named(ring)}, ${detail}`);
+        }
+      }
+    }
+  }
 });
 
 test('the outline of every shape, at rest and while dragging, at its standard and at the ends of its ranges', () => {
