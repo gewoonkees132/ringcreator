@@ -63,6 +63,19 @@ export function operationFor(action, value, { design, ring, library }) {
 }
 
 /**
+ * The button of a choice that has no room, as one undo step (section 32): what makes room first,
+ * then the choice, which the undo line names.
+ * @param {{property: 'width'|'thickness', value: number, ring: 0|1|null}} change what `adviceOn`
+ *   of core/details.js found
+ * @param {{design: object, ring: 0|1|null, library: object}} on the ring the choice is for
+ * @returns {{operation: string, args: object}[]}
+ */
+export const roomSteps = (change, place, value, on) => [
+  operationFor(change.property, change.value, { ...on, ring: change.ring }),
+  operationFor(place, value, on),
+];
+
+/**
  * One ring of a design as a design of its own, for a picture that shows only that ring:
  * what the other ring does makes no new picture.
  */

@@ -4,6 +4,7 @@
 
 import { ringDesign } from '../core/design.js';
 import { onlyLine, redoLine, undoLine } from '../core/describe.js';
+import { builtRing } from '../core/details.js';
 import { PROFILE_PARTS, findMetal, findProfile, hasDetail } from '../core/library.js';
 import { ringVolume } from '../core/measure.js';
 import { applyOperation } from '../core/ops.js';
@@ -69,7 +70,7 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
   function restingView() {
     const design = store.design();
     if (ui.step === 'each' && design.rings.length > 1) return 'each';
-    return ui.step === 'done' && design.rings.some((_, index) => hasDetail(ringDesign(design, index))) ? 'details' : 'pair';
+    return ui.step === 'done' && design.rings.some((_, index) => hasDetail(builtRing(design, index, library))) ? 'details' : 'pair';
   }
 
   function view() {
@@ -159,6 +160,8 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
     ringInHand,
     /** What the ring in hand shows: its shape, width, thickness, metal, edges, middle and surface. */
     ring: () => ringDesign(store.design(), ringInHand()),
+    /** The ring in hand as it is built, with what is left off (section 28). */
+    built: () => builtRing(store.design(), ringInHand(), library),
     /**
      * The line above a shared control that changes ring A only, or null (section 3.5).
      * @param {'slider'|'cards'|'sliders'|'rows'|'choice'} control what the line calls it
@@ -271,13 +274,15 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
     },
 
     undo() {
+      const from = store.design();
       const step = store.undo();
-      if (step) notice(undoLine(step.change, step.design, library, words.all));
+      if (step) notice(undoLine(step.change, step.design, library, words.all, from));
     },
 
     redo() {
+      const from = store.design();
       const step = store.redo();
-      if (step) notice(redoLine(step.change, step.design, library, words.all));
+      if (step) notice(redoLine(step.change, step.design, library, words.all, from));
     },
 
     /** The Cut open button: stays from step to step, and switches Real size off. */

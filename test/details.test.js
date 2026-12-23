@@ -664,6 +664,20 @@ test('makeRoom: for both rings by ring A, or for one ring alone', () => {
   assert.deepEqual([makeRoom(single, 0, 'edges', beads(), library).change, both(single, 'edges', beads()).change], [null, null]);
 });
 
+test('makeRoom for both rings costs ring B nothing', () => {
+  // Ring A is a High dome of 5.0 × 2.1 mm. At 3.0 mm its dome is 1.5 high and leaves 0.6 of side for beads; at 5.0 mm it is 0.9 × 2.1
+  // high, and no thickness up to 3.0 mm leaves more than 0.5 (section 33: 3.0 − 2.5). Ring B is flat, with a middle of its own.
+  const dome = apply(pairOf('half-round', 5, 2.1), ['overrideRing', { ring: 1, property: 'profile', value: standardProfile(library, 'flat') }]);
+  const with_ = (middle) => apply(dome, ['overrideRing', { ring: 1, property: 'middle', value: middle }]);
+  assert.deepEqual(both(dome, 'edges', beads()), { reason: 'side', change: wider(3) });
+  // Two grooves need 4.0 mm, and at 3.0 mm the beads leave a groove 0.3 mm: 3.0 − 2 × 0.895 = 1.21.
+  assert.deepEqual(both(with_(grooves()), 'edges', beads()), { reason: 'side', change: null });
+  assert.deepEqual(both(with_(groove()), 'edges', beads()), { reason: 'side', change: wider(3) });
+  // Nothing is lost where ring B has a width of its own, or where the change is ring A's alone.
+  assert.deepEqual(both(apply(with_(grooves()), ['overrideRing', { ring: 1, property: 'width', value: 6 }]), 'edges', beads()), { reason: 'side', change: wider(3) });
+  assert.deepEqual(makeRoom(with_(grooves()), 0, 'edges', beads(), library), { reason: 'side', change: wider(3) });
+});
+
 test('makeRoom changes nothing, and what it says works as two operations in one step', () => {
   const design = pairOf('court', 2.5, undefined, { surface: matte() });
   const text = writeDesign(design);
@@ -687,6 +701,8 @@ test('makeRoom against every width and every thickness', () => {
     let design = pairOf(random.pick(SHAPES), (15 + random.below(random.chance(0.6) ? 31 : 86)) / 10, random.chance(0.5) ? (8 + random.below(23)) / 10 : undefined,
       Object.fromEntries(PLACES.map((place) => [place, random.pick(values[place])])));
     if (random.chance(0.3)) design = apply(design, ['overrideRing', { ring: 1, property: 'width', value: (15 + random.below(86)) / 10 }]);
+    if (random.chance(0.3)) design = apply(design, ['overrideRing', { ring: 1, property: 'profile', value: standardProfile(library, random.pick(SHAPES)) }]);
+    if (random.chance(0.3)) design = apply(design, ['overrideRing', { ring: 1, property: 'middle', value: random.pick(values.middle) }]);
     const ring = random.pick([null, 0, 1]);
     const index = ring ?? 0;
     const place = random.pick(PLACES);
@@ -704,8 +720,14 @@ test('makeRoom against every width and every thickness', () => {
       continue;
     }
     assert.equal(answer.reason, missing.reason, name);
-    const keep = [place, ...PLACES.filter((other) => other !== place && isBuilt(design, index, other))];
-    const works = (property, to) => keep.every((one) => isBuilt(set(chosen, property, to), index, one));
+    // The choice and all that is built now; on the other ring what it has now, as far as the choice leaves it that.
+    const keep = [0, 1].map((at) => PLACES.filter((one) => (at === index
+      ? one === place || isBuilt(design, at, one)
+      : isBuilt(chosen, at, one) && (one === place || isBuilt(design, at, one)))));
+    const works = (property, to) => {
+      const next = set(chosen, property, to);
+      return keep.every((list, at) => list.every((one) => isBuilt(next, at, one)));
+    };
     const present = ringDesign(design, index);
     // Every change that works, and the smallest of them in millimetres.
     const all = [

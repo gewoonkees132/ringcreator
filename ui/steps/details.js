@@ -12,7 +12,7 @@ import { createOnly } from '../values/only.js';
 import { createNext } from './parts.js';
 
 export function createDetails({ model, say }) {
-  const { words, stage } = model;
+  const { library, words, stage } = model;
 
   // The row: a picture of the ring from close by, what it has, and a plus or a pencil. Stacked
   // it is a chip beside Next, with the words only.
@@ -60,9 +60,9 @@ export function createDetails({ model, say }) {
   }
 
   function updateRow() {
-    const { text, other, action } = detailsRow(model.design(), words.all);
+    const { text, other, action } = detailsRow(model.design(), library, words.all);
     const behind = other === null ? '' : `${words.t('format.separator')}${other}`;
-    const has = hasDetail(model.ring());
+    const has = hasDetail(model.built());
     setText(rowName, words.t('details.title'));
     setText(rowText, text);
     setText(rowOther, behind);

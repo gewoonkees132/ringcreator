@@ -1,14 +1,17 @@
 // The design in words (design document, section 13): numbers written for a language, the
 // name of a ring, and every sentence put together from a design. The patterns are in the
 // language files; this module only chooses and fills them. Every function gets the words
-// (`words`, the parsed language file) and, where it needs one, the library.
+// (`words`, the parsed language file) and, where it needs one, the library. What a ring has at
+// its edges, in its middle and on its surface is what is built, never what is left off (section
+// 28); only the lines about what was chosen, for one ring or in one step, give the choice itself.
 //
 // No Intl, no toLocaleString and no Date: they differ between browsers and machines. Numbers
 // are worked in whole numbers and rounded once, a half up.
 
 import { ringDesign } from './design.js';
+import { builtRing, innerPart } from './details.js';
 import { fineTuningOnly, isOwn, ownProperties } from './diff.js';
-import { PLACES, PLAIN, findDesign, findMetal, hasDetail } from './library.js';
+import { PLACES, PLAIN, findDesign, findDetail, findMetal, hasDetail, settingsOf } from './library.js';
 import { startingDesignOf } from './ops.js';
 import { countedMetals } from './price.js';
 import { widthClass, thicknessClass } from './suggest.js';
@@ -178,37 +181,70 @@ export function metalName(metalId, library, words, capitalFirst = false) {
 /** The family alone, without karat: "yellow gold". */
 const familyName = (metalId, library, words) => word(words, `metal.${metalOf(metalId, library).family}.inline`);
 const shapeName = (profile, words) => word(words, `shape.${profile.type}.name`);
+
+/**
+ * What is set on a choice, in a sentence: "1.1 mm", "one third", "across", "all of the outside".
+ * A place between two marks is measured from the left side of the band: "2.0 mm from the left".
+ * @param {object} ring what `builtRing` gives
+ * @param {'size'|'width'|'place'|'direction'|'where'} key
+ * @returns {string | null} null where there is nothing to say: a surface that covers all there is
+ */
+export function settingText(ring, place, key, library, words) {
+  const { type, at, [key]: value } = ring[place];
+  if (key === 'direction') return word(words, `direction.${value}`).toLowerCase();
+  if (key === 'where') {
+    const part = innerPart(ring);
+    return part && word(words, `where.${value === 'all' ? 'all' : part}.inline`);
+  }
+  if (key !== 'place') return mm(formatDiameter(value, words), words);
+  const mark = findDetail(library, place, type).place.marks.find((one) => one.value === value);
+  if (mark) return word(words, `mark.${mark.id}`);
+  return at ? say(words, 'place.from-left', { value: formatDiameter(ring.width / 2 + at[0], words) }) : null;
+}
+
 /**
  * The choice for one of the three places: "bevel", "matte". Beside another ring that has the same
- * one in another direction, the direction is named too: "brushed, across".
+ * one, what is set on it otherwise is named too: "brushed, across", "bevel, 1.1 mm".
  */
-function detailName(ring, place, words, capitalFirst = false, beside = null) {
-  const { type, direction } = ring[place];
-  const name = word(words, `${place}.${type}.${capitalFirst ? 'name' : 'inline'}`);
-  const turned = beside !== null && beside[place].type === type && beside[place].direction !== direction;
-  return turned ? commas([name, word(words, `direction.${direction}`).toLowerCase()], words) : name;
+function detailName(ring, place, library, words, capitalFirst = false, beside = null) {
+  const { type } = ring[place];
+  const items = [word(words, `${place}.${type}.${capitalFirst ? 'name' : 'inline'}`)];
+  if (beside?.[place].type === type) {
+    for (const key of settingsOf(findDetail(library, place, type))) {
+      const text = beside[place][key] !== ring[place][key] && settingText(ring, place, key, library, words);
+      if (text) items.push(text);
+    }
+  }
+  return commas(items, words);
 }
 
 /**
  * What a ring has in the three places, in the order edges, middle, surface: "bevel, matte"
  * (section 26). Polished is named only when nothing else is chosen.
- * @param {{edges: object, middle: object, surface: object}} ring what ringDesign gives
+ * @param {{edges: object, middle: object, surface: object}} ring what `builtRing` gives
  * @param {boolean} [capitalFirst] "Bevel, matte"
  * @param {object | null} [beside] the other ring, where the words say what differs between the two
  */
-export function detailsName(ring, words, capitalFirst = false, beside = null) {
+export function detailsName(ring, library, words, capitalFirst = false, beside = null) {
   const chosen = PLACES.filter((place) => ring[place].type !== PLAIN[place]);
   if (chosen.length === 0) chosen.push('surface');
-  return commas(chosen.map((place, index) => detailName(ring, place, words, capitalFirst && index === 0, beside)), words);
+  return commas(chosen.map((place, index) => detailName(ring, place, library, words, capitalFirst && index === 0, beside)), words);
 }
 
+/** The rings of a design as they are built. */
+const builtRings = (design, library) => design.rings.map((_, index) => builtRing(design, index, library));
+
+/** Whether the words for ring B's details are other ones than those for ring A's. */
+const detailsDiffer = ([a, b], library, words) => b !== undefined
+  && detailsName(a, library, words, false, b) !== detailsName(b, library, words, false, a);
+
 /** The words of one property of one ring, as the open row and the undo line name it. */
-function valueText(property, ring, library, words) {
+function valueText(property, ring, library, words, beside) {
   if (property === 'width' || property === 'thickness') return mm(formatMm(ring[property], words), words);
   if (property === 'profile') return shapeName(ring.profile, words);
   if (property === 'metal') return metalName(ring.metal, library, words);
-  if (property === 'details') return detailsName(ring, words);
-  if (PLACES.includes(property)) return detailName(ring, property, words);
+  if (property === 'details') return detailsName(ring, library, words, false, beside);
+  if (PLACES.includes(property)) return detailName(ring, property, library, words, false, beside);
   throw new RangeError(`Unknown property: ${property}`);
 }
 
@@ -217,10 +253,8 @@ const propertyWord = (property, words) => word(words, `property.${PROPERTY_WORD[
 
 // ── The rail (section 2) ────────────────────────────────────────────────────
 
-/** "B differs" where ring B has one of these of its own, otherwise null. */
-const bDiffers = (properties, design, words) => (properties.some((property) => isOwn(design, property))
-  ? say(words, 'frame.rail.ring', { ring: railName(design, 1, words) })
-  : null);
+/** "B differs". */
+const bDiffers = (design, words) => say(words, 'frame.rail.ring', { ring: railName(design, 1, words) });
 
 /**
  * The words under each step on the rail.
@@ -229,9 +263,10 @@ const bDiffers = (properties, design, words) => (properties.some((property) => i
  */
 export function railLines(design, library, words) {
   const pair = design.rings.length > 1;
-  const a = ringDesign(design, 0);
+  const rings = builtRings(design, library);
+  const [a] = rings;
   const owned = ownProperties(design);
-  const withB = (text, ...properties) => joinWith([text, bDiffers(properties, design, words)].filter(Boolean), words);
+  const withB = (text, differs) => (differs ? joinWith([text, bDiffers(design, words)], words) : text);
 
   const startParts = [word(words, pair ? 'frame.rail.pair' : 'frame.rail.one')];
   const chosen = startingDesignOf(design, library);
@@ -250,28 +285,29 @@ export function railLines(design, library, words) {
 
   return {
     start: joinWith(startParts, words),
-    shape: withB(shapeName(a.profile, words), 'profile'),
-    width: withB(say(words, 'line.size', { width: formatMm(a.width, words), thickness: formatMm(a.thickness, words) }), 'width', 'thickness'),
-    metal: withB(metalName(a.metal, library, words, true), 'metal'),
-    details: hasDetail(a) || owned.includes('details') ? withB(detailsName(a, words, true), 'details') : null,
+    shape: withB(shapeName(a.profile, words), owned.includes('profile')),
+    width: withB(say(words, 'line.size', { width: formatMm(a.width, words), thickness: formatMm(a.thickness, words) }),
+      owned.includes('width') || owned.includes('thickness')),
+    metal: withB(metalName(a.metal, library, words, true), owned.includes('metal')),
+    details: rings.some(hasDetail) ? withB(detailsName(a, library, words, true), detailsDiffer(rings, library, words)) : null,
     each: joinWith(eachParts, words),
   };
 }
 
 /** What the row Details reads for a ring, on Metal and on Each ring: its choices, or "Polished, no extras". */
-export const detailsText = (ring, words) => (hasDetail(ring) ? detailsName(ring, words, true) : word(words, 'details.plain'));
+export const detailsText = (ring, library, words) => (hasDetail(ring) ? detailsName(ring, library, words, true) : word(words, 'details.plain'));
 
 /**
  * The row Details on Metal (section 26): ring A's choices, or "Polished, no extras".
  * @returns {{text: string, other: string | null, action: string}} `other` is "B differs", which
  *   stands behind the text; `action` is what its button does: "Add" or "Change"
  */
-export function detailsRow(design, words) {
-  const a = ringDesign(design, 0);
+export function detailsRow(design, library, words) {
+  const rings = builtRings(design, library);
   return {
-    text: detailsText(a, words),
-    other: bDiffers(['details'], design, words),
-    action: word(words, hasDetail(a) ? 'details.change' : 'details.add'),
+    text: detailsText(rings[0], library, words),
+    other: detailsDiffer(rings, library, words) ? bDiffers(design, words) : null,
+    action: word(words, hasDetail(rings[0]) ? 'details.change' : 'details.add'),
   };
 }
 
@@ -304,11 +340,14 @@ export function designCardLines(designId, ringCount, library, words) {
 
 // ── Done (section 3.6) ──────────────────────────────────────────────────────
 
-/** What ring B has of its own, item by item, in the order of the rows of Each ring. */
+/** In what ring B differs, item by item, in the order of the rows of Each ring. */
 function ownItems(design, library, words, short) {
-  const b = ringDesign(design, 1);
+  const rings = builtRings(design, library);
+  const [a, b] = rings;
   const number = short ? formatShort : formatMm;
-  return ownProperties(design).map((property) => {
+  const owned = ownProperties(design).filter((property) => property !== 'details');
+  if (detailsDiffer(rings, library, words)) owned.push('details');
+  return owned.map((property) => {
     if (property === 'width') return say(words, short ? 'line.reader.width' : 'line.width', { width: number(b.width, words) });
     if (property === 'thickness') return say(words, short ? 'line.reader.thickness' : 'line.thickness', { thickness: number(b.thickness, words) });
     if (property === 'profile') {
@@ -317,7 +356,7 @@ function ownItems(design, library, words, short) {
       return short ? name.toLowerCase() : name;
     }
     if (property === 'metal') return short ? familyName(b.metal, library, words) : metalName(b.metal, library, words);
-    return detailsName(b, words, false, ringDesign(design, 0));
+    return detailsName(b, library, words, false, a);
   });
 }
 
@@ -333,12 +372,12 @@ const ownRingName = (design, words) => ringName(design, 1, words, 'start');
  * @returns {string[]}
  */
 export function doneLines(design, library, words) {
-  const a = ringDesign(design, 0);
+  const a = builtRing(design, 0, library);
   const lines = [joinWith([
     shapeName(a.profile, words),
     say(words, 'line.size', { width: formatMm(a.width, words), thickness: formatMm(a.thickness, words) }),
     metalName(a.metal, library, words),
-    ...(hasDetail(a) ? [detailsName(a, words)] : []),
+    ...(hasDetail(a) ? [detailsName(a, library, words)] : []),
   ], words)];
   if (design.rings.length > 1) {
     const ring = ownRingName(design, words);
@@ -367,7 +406,10 @@ export function otherRingLine(design, index, property, library, words) {
     return say(words, 'each.other.shape', { ring: name, shape });
   }
   if (property === 'metal') return say(words, 'each.other.metal', { ring: name, metal: metalName(ring.metal, library, words) });
-  if (property === 'details') return say(words, 'each.other.details', { ring: name, details: detailsName(ring, words, false, ringDesign(design, 1 - index)) });
+  if (property === 'details') {
+    const rings = builtRings(design, library);
+    return say(words, 'each.other.details', { ring: name, details: detailsName(rings[index], library, words, false, rings[1 - index]) });
+  }
   throw new RangeError(`Unknown property: ${property}`);
 }
 
@@ -393,7 +435,7 @@ export function onlyLine(design, property, control, library, words) {
     thickness: formatMm(ring.thickness, words),
     shape: shapeName(ring.profile, words),
     metal: metalName(ring.metal, library, words),
-    ...Object.fromEntries(PLACES.map((place) => [place, detailName(ring, place, words, false, ringDesign(design, 0))])),
+    ...Object.fromEntries(PLACES.map((place) => [place, detailName(ring, place, library, words, false, ringDesign(design, 0))])),
   };
   const other = { other: ringName(design, 0, words, 'inline') };
   return {
@@ -401,6 +443,43 @@ export function onlyLine(design, property, control, library, words) {
     text: `${say(words, `each.${differs ? 'own' : 'now'}.${key}`, values)} ${say(words, `each.${differs ? 'changes' : 'still'}.${control}`, other)}`,
     action: word(words, differs ? 'each.own.action' : 'each.now.action'),
   };
+}
+
+// ── What fits (sections 28 and 35) ──────────────────────────────────────────
+
+/** The choices whose words are more than one thing: "beads need", "a bevel needs". */
+const MANY = ['edges.beads', 'middle.grooves'];
+
+/**
+ * The line about a choice that has no room, and the words of its one button: "Beads need a band of
+ * at least 3.0 mm." with "Make it 3.0 mm wide". For a detail that the rings had: "The beads are
+ * left off: this band is too narrow for them. They come back from 3.0 mm."
+ * @param {object} advice what `adviceOn` of core/details.js gives for it
+ * @param {{place: string, type: string, off?: boolean, ring?: 0|1|null}} about the choice; `off`
+ *   for one that is left off, then with the one ring of a pair that lacks it
+ * @returns {{text: string, action: string | null}} no words for a button where nothing helps. The
+ *   button changes what `advice.change` says, or else it opens Shape
+ */
+export function roomLine({ reason, change, shape }, { place, type, off = false, ring = null }, design, library, words) {
+  const inline = word(words, `${place}.${type}.inline`);
+  const many = MANY.includes(`${place}.${type}`);
+  // "{need|needs}": the first for several things, the second for one.
+  const pattern = (key, values) => fill(word(words, key).replace(/\{([^{}|]*)\|([^{}|]*)\}/g, many ? '$1' : '$2'), values);
+  let choice = place === 'surface' || (many && !off) ? inline : say(words, off ? 'fit.the' : 'fit.a', { choice: inline });
+  if (ring !== null) choice = say(words, 'fit.of', { choice, ring: ringName(design, ring, words, 'inline') });
+
+  // The figure is that of the button, or without one that of the rule.
+  const property = change?.property ?? (reason === 'thin' ? 'thickness' : 'width');
+  const limit = formatMm(change?.value ?? library.rules.fits[place][type][property] ?? library.rules[property].max, words);
+  const lines = [pattern(`fit.${off ? 'off.' : ''}${reason}`, { choice, limit })];
+  if (off && change?.more) lines.push(pattern(`fit.back.${property}`, { limit }));
+
+  let action = null;
+  if (change) {
+    const who = change.ring === null ? word(words, 'fit.it') : ringName(design, change.ring, words, 'inline');
+    action = say(words, `fit.make.${property}`, { ring: who, value: limit });
+  } else if (shape) action = word(words, 'fit.make.shape');
+  return { text: lines.map(capital).join(' '), action };
 }
 
 // ── The info button (sections 26 and 35) ────────────────────────────────────
@@ -421,12 +500,12 @@ export function metalFact(metalId, library, words) {
 
 /** The sentence that describes the picture: "Two rings, rounded all round, 4 mm wide, yellow gold." */
 export function readerSentence(design, library, words) {
-  const a = ringDesign(design, 0);
+  const a = builtRing(design, 0, library);
   const pair = design.rings.length > 1;
   const sentences = [say(words, pair ? 'line.reader.pair' : 'line.reader.one', {
     shape: shapeName(a.profile, words).toLowerCase(),
     width: formatShort(a.width, words),
-    metal: commas([familyName(a.metal, library, words), ...(hasDetail(a) ? [detailsName(a, words)] : [])], words),
+    metal: commas([familyName(a.metal, library, words), ...(hasDetail(a) ? [detailsName(a, library, words)] : [])], words),
   })];
   if (pair) {
     const items = ownItems(design, library, words, true);
@@ -494,7 +573,14 @@ export function alsoLine(also, words) {
 
 // ── Undo and redo (section 8) ───────────────────────────────────────────────
 
-function stepLine(direction, change, design, library, words) {
+/** What a step chose for a ring: as it is built, or the choice itself where that is left off. */
+function chosenOn(design, index, library) {
+  const [ring, built] = [ringDesign(design, index), builtRing(design, index, library)];
+  for (const place of PLACES) if (built[place].type === ring[place].type) ring[place] = built[place];
+  return ring;
+}
+
+function stepLine(direction, change, design, library, words, from) {
   const { property, ring } = change;
   const key = (name) => `line.${direction}.${name}`;
   if (property === 'design') return word(words, key('design'));
@@ -516,7 +602,7 @@ function stepLine(direction, change, design, library, words) {
   const index = named ? ring : 0;
   const value = property === 'size'
     ? mm(formatDiameter(design.rings[index].size.diameter, words), words)
-    : valueText(property, ringDesign(design, index), library, words);
+    : valueText(property, chosenOn(design, index, library), library, words, from.rings[index] && chosenOn(from, index, library));
   const values = { property: propertyWord(property, words), value };
   return named ? say(words, key('value.ring'), { ...values, ring: named }) : say(words, key('value'), values);
 }
@@ -525,17 +611,20 @@ function stepLine(direction, change, design, library, words) {
  * The line after an undo: "Undone: width back to 4.0 mm".
  * @param {{property: string, ring: 0|1|null}} change what changeOf of core/diff.js gives
  * @param {object} design the design the step went back to
+ * @param {object} [from] the design it left. Where a detail stayed and only a setting of it
+ *   changed, the line names that: "Undone: edges back to bevel, 0.8 mm"
  */
-export function undoLine(change, design, library, words) {
-  return stepLine('undo', change, design, library, words);
+export function undoLine(change, design, library, words, from = design) {
+  return stepLine('undo', change, design, library, words, from);
 }
 
 /**
  * The line after a redo: "Redone: width 4.5 mm".
  * @param {object} design the design the step went forward to
+ * @param {object} [from] the design it left
  */
-export function redoLine(change, design, library, words) {
-  return stepLine('redo', change, design, library, words);
+export function redoLine(change, design, library, words, from = design) {
+  return stepLine('redo', change, design, library, words, from);
 }
 
 // ── The sentence for the two numbers (section 3.3) ──────────────────────────

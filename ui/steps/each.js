@@ -141,7 +141,7 @@ export function createEach({ model, ways }) {
   const valueOf = (property, ring) => {
     if (property === 'width' || property === 'thickness') return words.t('format.mm', { value: formatMm(ring[property], words.all) });
     if (property === 'profile') return words.t(`shape.${ring.profile.type}.name`);
-    return property === 'metal' ? metalName(ring.metal, library, words.all, true) : detailsText(ring, words.all);
+    return property === 'metal' ? metalName(ring.metal, library, words.all, true) : detailsText(model.built(), library, words.all);
   };
 
   /** "On a larger hand a band looks narrower. For the same look as ring A: 4.5 mm. Use 4.5 mm". */
