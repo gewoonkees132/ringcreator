@@ -100,8 +100,11 @@ Couples who choose different rings often want one linking element (foundation 2.
 | Hammered | dented by hand; hammering spreads the ring, so it grows [W10] ✔ (secondary) | no source gives a dent's width or depth | hides scratches better than a smooth band [W11] ✔ (secondary) |
 | Sparkle | cut with a diamond tool on a lathe or mill, after casting [W12] (secondary) | no source | softens slowly; can be recut by a skilled jeweller [W12] (secondary) |
 | Beaded edge | rolled by hand with a small wheel, or modelled | hand wheels 0.27–0.65 mm (foundation 5.3); a sample CAD row had 0.4 mm beads [W13] ✔ | the beads wear down over years [K12] |
+| Bevelled edge | filed by hand: one flat facet all round the corner, at about 45 degrees [W17] ✔ (secondary) | no source | no source |
 | Stepped edge | turned or milled; can be cast | step at least 0.3–0.35 mm (foundation 5.4) | Estimate: lasts as long as the band |
 | Groove | turned or milled; can be cast | 0.3 mm wide in the shop [K5]; 0.3–0.35 mm for casting (foundation 5.4) | Estimate: collects dirt, lasts |
+
+**From a bevel to a dome** (added on 23 December 2026, for D148). A jeweller files a domed band out of a flat one with bevels alone: "use faceting (the file cut should be uniform) and then you cut the facets smaller and smaller, using your references, until they disappear" [W16] ✔ (secondary). Done well it is "indistinguishable from a lathe turned band" [W17] ✔ (secondary).
 
 ### What belongs in the 3D file
 
@@ -294,6 +297,8 @@ The throwaway builder with seven kinds of detail is 3.3 KB compressed. That is t
 - [W13] Ganoksin, "CAD/CAM Techniques" (trade press). <https://www.ganoksin.com/article/cad-cam-techniques/>
 - [W14] Blue Nile, resizing. <https://www.bluenile.com/services/free-resizing>
 - [W15] Quick Jewelry Repairs, resizing and patterns (secondary). <https://quickjewelryrepairs.com/?p=141224>
+- [W16] John Donivan, "About Files and Filing", a jeweller's blog on Ganoksin, 2009 (secondary). <https://userblogs.ganoksin.com/johndonivan/2009/03/06/about-files-and-filing/>
+- [W17] Orchid, the forum of Ganoksin, "Files, their applications and how to use them", 2013; the post is by the same writer (secondary). <https://orchid.ganoksin.com/t/files-their-applications-and-how-to-use-them/45989?page=2>
 
 ### Offering extras
 

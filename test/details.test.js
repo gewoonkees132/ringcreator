@@ -172,6 +172,17 @@ test('section 33: a bevel is 0.6 deep, or what leaves 0.25 mm of side; a step 0.
   for (const width of [0.5, 1.1]) assert.deepEqual(fit('flat', 5, 1.8, { edges: bevel(width) }).edges, { type: 'bevel', width, depth: 0.6 });
 });
 
+test('an edge stays clear of the rounding of the inside corner, which takes up to 45 % of the side', () => {
+  // "The two inside corners do not change." With the softest edges they take more than 0.25 mm of a low side, and 0.01 mm stays straight.
+  const depths = (shape, width, thickness, tuning) => [bevel(), step()].map((edges) => fit(shape, width, thickness, { edges }, { edge: 1, ...tuning }).edges.depth);
+  // Flat, 0.8 thick: 0.45 × 0.8 = 0.36 is rounded, which leaves 0.8 − 0.37.
+  assert.deepEqual(depths('flat', 2.5, 0.8), [0.43, 0.35]);
+  // Rounded all round, 1.5 thick with a dome of 0.38 and an inside curve of 0.22: 0.6 of side, the least there can be. 0.27 of it is rounded.
+  assert.deepEqual(depths('court', 4, 1.5, { dome: 0.38 }), [0.32, 0.32]);
+  // With more side the 0.25 mm of section 28 is the larger of the two, as it always is at the standard fine-tuning.
+  assert.deepEqual(depths('flat', 2.5, 0.8, { edge: 0.5 }), [0.55, 0.35]);
+});
+
 test('section 33: a groove is as deep as it is wide, at least 0.3 and at most 0.5, and less where 0.8 mm would not remain', () => {
   const middle = (thickness, width) => fit('flat', 5, thickness, { middle: groove(width) }).middle;
   // "On the drawing: groove 0.5 × 0.5 · 1.3 left underneath", on 1.8 mm.
@@ -406,7 +417,7 @@ function checkAnswer(ring, answer, name) {
   const half = halfOf(middle);
   const zones = [[-width / 2, reach - width / 2], ...(middle.at ?? []).map((x) => [x - half, x + half]), [width / 2 - reach, width / 2]];
   for (let k = 1; k < zones.length; k += 1) assert.ok(zones[k][0] - zones[k - 1][1] >= 0.3 - SLACK, `${name}: too close`);
-  // Never less than 0.25 mm of side under a bevel or a step, nor 0.8 mm of metal under a line.
+  // Never less than 0.25 mm of side under a bevel or a step at the standard fine-tuning, nor 0.8 mm of metal under a line.
   if (edges.type === 'bevel' || edges.type === 'step') assert.ok(edges.depth >= 0.35 - SLACK && edges.depth <= 0.6, name);
   if (middle.type !== 'none') {
     assert.ok(middle.under >= 0.8, name);
@@ -534,6 +545,7 @@ test('every limit and every figure is read from the library', () => {
   }
   assert.deepEqual(leftOff(answer((rules) => { rules.fits.beside = 2.5; }, ...flat({ middle: groove() }))), { middle: 'narrow' });
   assert.equal(answer((rules) => { rules.side.least = 1.3; }, ...flat({ edges: bevel() })).edges.depth, 0.5);
+  assert.equal(answer((rules) => { rules.lines.clear = 1.2; }, ...flat({ edges: bevel() })).edges.depth, 0.422); // 1.8 − 0.178 of rounding − 1.2
   // The figures of section 33.
   assert.equal(answer((_, { edges }) => { edges.bevel.depth = 0.7; }, ...flat({ edges: bevel() })).edges.depth, 0.7);
   assert.equal(answer((_, { edges }) => { edges.step.depth = 0.4; }, ...flat({ edges: step() })).edges.depth, 0.4);
@@ -652,6 +664,20 @@ test('makeRoom: for both rings by ring A, or for one ring alone', () => {
   assert.deepEqual([makeRoom(single, 0, 'edges', beads(), library).change, both(single, 'edges', beads()).change], [null, null]);
 });
 
+test('makeRoom for both rings costs ring B nothing', () => {
+  // Ring A is a High dome of 5.0 × 2.1 mm. At 3.0 mm its dome is 1.5 high and leaves 0.6 of side for beads; at 5.0 mm it is 0.9 × 2.1
+  // high, and no thickness up to 3.0 mm leaves more than 0.5 (section 33: 3.0 − 2.5). Ring B is flat, with a middle of its own.
+  const dome = apply(pairOf('half-round', 5, 2.1), ['overrideRing', { ring: 1, property: 'profile', value: standardProfile(library, 'flat') }]);
+  const with_ = (middle) => apply(dome, ['overrideRing', { ring: 1, property: 'middle', value: middle }]);
+  assert.deepEqual(both(dome, 'edges', beads()), { reason: 'side', change: wider(3) });
+  // Two grooves need 4.0 mm, and at 3.0 mm the beads leave a groove 0.3 mm: 3.0 − 2 × 0.895 = 1.21.
+  assert.deepEqual(both(with_(grooves()), 'edges', beads()), { reason: 'side', change: null });
+  assert.deepEqual(both(with_(groove()), 'edges', beads()), { reason: 'side', change: wider(3) });
+  // Nothing is lost where ring B has a width of its own, or where the change is ring A's alone.
+  assert.deepEqual(both(apply(with_(grooves()), ['overrideRing', { ring: 1, property: 'width', value: 6 }]), 'edges', beads()), { reason: 'side', change: wider(3) });
+  assert.deepEqual(makeRoom(with_(grooves()), 0, 'edges', beads(), library), { reason: 'side', change: wider(3) });
+});
+
 test('makeRoom changes nothing, and what it says works as two operations in one step', () => {
   const design = pairOf('court', 2.5, undefined, { surface: matte() });
   const text = writeDesign(design);
@@ -675,6 +701,8 @@ test('makeRoom against every width and every thickness', () => {
     let design = pairOf(random.pick(SHAPES), (15 + random.below(random.chance(0.6) ? 31 : 86)) / 10, random.chance(0.5) ? (8 + random.below(23)) / 10 : undefined,
       Object.fromEntries(PLACES.map((place) => [place, random.pick(values[place])])));
     if (random.chance(0.3)) design = apply(design, ['overrideRing', { ring: 1, property: 'width', value: (15 + random.below(86)) / 10 }]);
+    if (random.chance(0.3)) design = apply(design, ['overrideRing', { ring: 1, property: 'profile', value: standardProfile(library, random.pick(SHAPES)) }]);
+    if (random.chance(0.3)) design = apply(design, ['overrideRing', { ring: 1, property: 'middle', value: random.pick(values.middle) }]);
     const ring = random.pick([null, 0, 1]);
     const index = ring ?? 0;
     const place = random.pick(PLACES);
@@ -692,8 +720,14 @@ test('makeRoom against every width and every thickness', () => {
       continue;
     }
     assert.equal(answer.reason, missing.reason, name);
-    const keep = [place, ...PLACES.filter((other) => other !== place && isBuilt(design, index, other))];
-    const works = (property, to) => keep.every((one) => isBuilt(set(chosen, property, to), index, one));
+    // The choice and all that is built now; on the other ring what it has now, as far as the choice leaves it that.
+    const keep = [0, 1].map((at) => PLACES.filter((one) => (at === index
+      ? one === place || isBuilt(design, at, one)
+      : isBuilt(chosen, at, one) && (one === place || isBuilt(design, at, one)))));
+    const works = (property, to) => {
+      const next = set(chosen, property, to);
+      return keep.every((list, at) => list.every((one) => isBuilt(next, at, one)));
+    };
     const present = ringDesign(design, index);
     // Every change that works, and the smallest of them in millimetres.
     const all = [

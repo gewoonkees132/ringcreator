@@ -4,17 +4,17 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { copyOf, loadLibrary } from './helpers/library.js';
+import { HALF, copyOf, loadLibrary } from './helpers/library.js';
+import { BEAD_KINDS, KINDS, NONE, beads, bevel, groove, grooves, named, ringWith, step } from './helpers/lines.js';
 import { standardDetail, standardProfile } from '../core/library.js';
 import { firstDesign, ringDesign } from '../core/design.js';
 import { pictureRing } from '../core/details.js';
 import { applyOperation } from '../core/ops.js';
-import { ringOf } from '../core/profile.js';
+import { linedOutline, ringOf } from '../core/profile.js';
 import { buildBand, buildCutBand, buildPicture } from '../core/band.js';
 
 const library = loadLibrary();
 const { tile } = library.rules.grain;
-const HALF = { from: 0.25, to: 0.75 };
 const MATTE = { type: 'matte', where: 'between' };
 const brushed = (direction) => ({ type: 'brushed', direction, where: 'between' });
 const near = (value, expected, within, message) => assert.ok(Math.abs(value - expected) <= within, `${message ?? ''} ${value}, not ${expected} ± ${within}`);
@@ -61,11 +61,16 @@ function walk(mesh, subject, from, to, visit) {
 
 // ── What the picture needs of a ring ────────────────────────────────────────
 
-test('the picture gets the shape and the sizes of a ring, its surface as it is built and where the outside carries it', () => {
+test('the picture gets the shape and the sizes of a ring, its details as they are built and where the outside carries the surface', () => {
   const design = applyOperation(firstDesign(library), 'setSurface', { surface: MATTE }, library).design;
   assert.deepEqual(pictureRing(ringDesign(design, 0), design.rings[0].size.diameter, library), {
-    ...ringOf(design, 0), surface: MATTE, strips: [{ from: -2, to: 2, bright: false }],
+    ...ringOf(design, 0), edges: NONE, middle: NONE, surface: MATTE, strips: [{ from: -2, to: 2, bright: false }],
   });
+  // On 4.0 × 1.7 mm a bevel goes 0.46 deep. Between two of 0.8 lie 2.4 mm, so a groove at 0.33 of that is 0.17 × 2.4 = 0.408 left of the
+  // middle, and the narrower strip, on its left, stays bright (section 27).
+  const lined = pictureRing({ ...ringDesign(design, 0), edges: bevel(), middle: groove(0.5, 0.33) }, 17.5, library);
+  assert.deepEqual([lined.edges, lined.middle.at, lined.middle.depth], [{ type: 'bevel', width: 0.8, depth: 0.464 }, [-0.408], 0.5]);
+  assert.deepEqual(lined.strips, [{ from: -2, to: -0.158, bright: true }, { from: -0.158, to: 1.2, bright: false }, { from: 1.2, to: 2, bright: true }]);
 });
 
 test('hammered and sparkle on a band under 1.5 mm are not built, so the ring is polished', () => {
@@ -77,9 +82,18 @@ test('hammered and sparkle on a band under 1.5 mm are not built, so the ring is 
   }
 });
 
-test('a line that a link made by hand holds is not drawn yet, so it leaves no bright place either', () => {
-  const design = { ...ringDesign(firstDesign(library), 0), middle: { type: 'groove', width: 0.5, place: 0.33 }, surface: MATTE };
-  assert.deepEqual(pictureRing(design, 17.5, library).strips, [{ from: -2, to: 2, bright: false }]);
+test('a row of beads is a bright strip as wide as its channel, and what is built of it goes to the picture', () => {
+  const subject = ringWith(library, 'flat', 5, 1.8, { edges: beads(0.5), middle: beads(0.4), surface: MATTE });
+  // The rows along the edges lie at 2.5 − 0.17 − 0.25 = 2.08, and their channels end 0.95 × 0.5 = 0.475 from there; that of the line 0.38 from the middle.
+  const strips = [
+    { from: -2.5, to: -1.605, bright: true }, { from: -1.605, to: -0.38, bright: false }, { from: -0.38, to: 0.38, bright: true },
+    { from: 0.38, to: 1.605, bright: false }, { from: 1.605, to: 2.5, bright: true },
+  ];
+  assert.deepEqual(subject.strips, strips);
+  assert.deepEqual(subject.edges, { type: 'beads', size: 0.5, depth: 0.25 });
+  assert.deepEqual([subject.middle.type, subject.middle.size, subject.middle.at], ['beads', 0.4, [0]]);
+  // "Beads are always bright", on all of the outside too.
+  assert.deepEqual(ringWith(library, 'flat', 5, 1.8, { edges: beads(0.5), middle: beads(0.4), surface: { ...MATTE, where: 'all' } }).strips, strips);
 });
 
 // ── Two parts ───────────────────────────────────────────────────────────────
@@ -96,13 +110,15 @@ test('a polished ring is the mesh as it was, in one part', () => {
 });
 
 test('the two parts of a ring together are the old mesh: the same triangles, each once', () => {
-  for (const detail of ['rest', 'drag']) {
+  const lined = ringWith(library, 'court', 5, 1.8, { edges: step(), middle: groove(0.5, 0.33), surface: MATTE });
+  const beaded = ringWith(library, 'court', 5, 1.8, { edges: beads(), middle: beads(0.4), surface: MATTE });
+  for (const [subject, detail] of [[classic, 'rest'], [classic, 'drag'], [lined, 'drag'], [beaded, 'drag']]) {
     for (const [label, old, mesh] of [
-      ['whole', buildBand(classic, detail, library), buildPicture(classic, detail, library)],
-      ['cut open', buildCutBand(classic, detail, library, HALF), buildPicture(classic, detail, library, HALF)],
-      ['one step of the grid', ...[buildCutBand, buildPicture].map((build) => build(classic, detail, library, { from: 0, to: 1 / library.rules.mesh[detail] }))],
+      ['whole', buildBand(subject, detail, library), buildPicture(subject, detail, library)],
+      ['cut open', buildCutBand(subject, detail, library, HALF), buildPicture(subject, detail, library, HALF)],
+      ...(subject === beaded ? [] : [['one step of the grid', ...[buildCutBand, buildPicture].map((build) => build(subject, detail, library, { from: 0, to: 1 / library.rules.mesh[detail] }))]]),
     ]) {
-      const where = `${label}, ${detail}`;
+      const where = `${named(subject)}, ${label}, ${detail}`;
       assert.equal(mesh.indices.length, old.indices.length, where);
       assert.ok(mesh.split > 0 && mesh.split < (mesh.capStart ?? mesh.indices.length) && mesh.split % 3 === 0, `${where}: ${mesh.split}`);
       const [found, expected] = [triangles(mesh).sort(), triangles(old).sort()];
@@ -113,11 +129,14 @@ test('the two parts of a ring together are the old mesh: the same triangles, eac
 });
 
 test('the caps of a cut ring stay last, and the cut face finds its points where they were', () => {
-  const [old, mesh] = [buildCutBand(classic, 'rest', library, HALF), buildPicture(classic, 'rest', library, HALF)];
-  assert.equal(mesh.capStart, old.capStart);
-  same(mesh.indices.subarray(mesh.capStart), old.indices.subarray(old.capStart), 'the caps');
-  for (const key of ['positions', 'normals', 'outline']) same(mesh[key], old[key], key);
-  assert.deepEqual([mesh.rows, mesh.along], [old.rows, old.along]);
+  const beaded = ringWith(library, 'flat', 5, 1.8, { edges: beads(), surface: MATTE });
+  for (const [subject, keys] of [[classic, ['positions', 'normals', 'outline']], [beaded, ['positions', 'normals', 'outline', 'far']]]) {
+    const [old, mesh] = [buildCutBand(subject, 'rest', library, HALF), buildPicture(subject, 'rest', library, HALF)];
+    assert.equal(mesh.capStart, old.capStart);
+    same(mesh.indices.subarray(mesh.capStart), old.indices.subarray(old.capStart), 'the caps');
+    for (const key of keys) same(mesh[key], old[key], key);
+    assert.deepEqual([mesh.rows, mesh.along, mesh.far === undefined], [old.rows, old.along, subject === classic]);
+  }
 });
 
 test('the inside and the two sides are polished; the outside carries the surface up to the rounding of its edges (D116)', () => {
@@ -171,25 +190,120 @@ test('where the surface ends is a number of the library', () => {
   assert.deepEqual(amounts, [96 - 26 - 14, 96 - 26 - 2 * 3, 96 - 26]);
 });
 
-test('a bright strip stays polished, and the surface goes on at either side of it', () => {
-  // Section 27: "A surface stops at the lines by itself." 1.5 mm of the outside is bright, off the middle.
-  const strips = [{ from: -2.5, to: -0.5, bright: false }, { from: -0.5, to: 1, bright: true }, { from: 1, to: 2.5, bright: false }];
-  const subject = { ...ring('flat', 5, 1.8), strips };
-  for (const arc of [undefined, HALF]) {
-    const mesh = buildPicture(subject, 'rest', library, arc);
-    const seen = { left: 0, bright: 0, right: 0 };
-    // A step of the outside goes by its middle, and the middle of a triangle lies a sixth of a step
-    // beside that: 0.03 mm.
-    walk(mesh, subject, mesh.split, mesh.capStart ?? mesh.indices.length, (x) => {
-      assert.ok(x < -0.5 + 0.04 || x > 1 - 0.04, `the surface at ${x}`);
-      seen[x < 0 ? 'left' : 'right'] += 1;
-    });
-    walk(mesh, subject, 0, mesh.split, (x, y) => {
-      if (y < 1.7 || Math.abs(x) > 2) return; // the inside, the sides and the edges
-      assert.ok(x > -0.5 - 0.04 && x < 1 + 0.04, `polished at ${x}`);
-      seen.bright += 1;
-    });
-    assert.ok(Math.min(...Object.values(seen)) > 0, JSON.stringify(seen));
+// ── Beside a line ───────────────────────────────────────────────────────────
+
+/** The stretches of the outline that carry the surface, from the right: where each begins and ends. */
+function stretches(subject, detail, arc) {
+  const mesh = buildPicture(subject, detail, library, arc);
+  const { carries, along } = mesh;
+  const { points, count } = linedOutline(subject, detail, library);
+  assert.equal(carries.length, count);
+  // The triangles of the second part are those of these steps, and there are as many as it takes.
+  const [end, rows] = arc ? [mesh.capStart, mesh.rows] : [mesh.indices.length, mesh.around + 1];
+  assert.equal(end - mesh.split, 6 * (rows - 1) * [...carries].filter((one) => one === '1').length);
+  for (let t = mesh.split; t < end; t += 3) {
+    const steps = [0, 1, 2].map((k) => mesh.indices[t + k] % along);
+    assert.equal(carries[Math.min(...steps)], '1', `the triangle ${t / 3}`);
+  }
+  const at = (v) => [points[2 * v], points[2 * v + 1]];
+  return Array.from(carries.matchAll(/1+/g), ({ index, 0: run }) => [at(index), at(index + run.length)]);
+}
+
+/** A corner of section 33: the curve reaches `before` along the part that comes from p, and `after` along the one to r. Its point at t. */
+function onCorner([px, py], [qx, qy], [rx, ry], before, after, t) {
+  const [a, b] = [before / Math.hypot(px - qx, py - qy), after / Math.hypot(rx - qx, ry - qy)];
+  return [[px, qx, rx], [py, qy, ry]].map(([p, q, r]) => (1 - t) ** 2 * (q + (p - q) * a) + 2 * (1 - t) * t * q + t ** 2 * (q + (r - q) * b));
+}
+
+test('a surface stops at the lines, on the rounding of each: 0.7 of it from the line stays bright (section 27)', () => {
+  // On a flat band of 5.0 × 1.8 mm, all by hand. A corner is named by what lies before it, the corner itself and what lies after it, from
+  // right to left. New corners reach 0.08 mm, those of the band 0.02 + 0.2 × (0.45 × 1.8 − 0.02) = 0.178.
+  const top = 1.8;
+  const corners = {
+    edge: [[2.5, 0], [2.5, top], [0, top], 0.178, 0.178],
+    foot: [[2.5, 0], [2.5, 1.2], [1.7, top], 0.08, 0.08], // of a bevel of 0.8 × 0.6
+    bevel: [[2.5, 1.2], [1.7, top], [0, top], 0.08, 0.08],
+    tread: [[2.5, 0], [2.5, 1.45], [1.7, 1.45], 0.178, 0.178], // of a step of 0.8 × 0.35
+    step: [[1.7, 1.45], [1.7, top], [0, top], 0.08, 0.08],
+    into: (x) => [[x + 1, top], [x, top], [x, 1.3], 0.08, 0.08], // the wall of a groove at x, from the outside down
+    out: (x) => [[x, 1.3], [x, top], [x - 1, top], 0.08, 0.08], // and up again
+    rim: (x) => [[x + 1, top], [x, top], [x - 1, top], 0, 0], // the end of a channel of beads, which has no corner
+  };
+  const { edge, foot, tread, into, out, rim } = corners;
+  const left = ([p, q, r, before, after]) => [...[r, q, p].map(([x, y]) => [-x, y]), after, before];
+  const all = (type) => ({ type, where: 'all' });
+  const rows = [
+    [{ edges: bevel() }, MATTE, [corners.bevel, left(corners.bevel)]],
+    [{ edges: step() }, MATTE, [corners.step, left(corners.step)]],
+    // "A single groove in the middle … the surface on both sides."
+    [{ middle: groove() }, MATTE, [edge, into(0.25), out(-0.25), left(edge)]],
+    // "The narrower side beside a groove that is off the middle": 0.17 × 5 = 0.85 to the left, so the left one.
+    [{ middle: groove(0.5, 0.33) }, MATTE, [edge, into(-0.6)]],
+    [{ middle: groove(0.5, 0.67) }, MATTE, [out(0.6), left(edge)]],
+    // "The strips outside two grooves": 1.4 from the middle.
+    [{ middle: grooves() }, MATTE, [out(1.15), into(-1.15)]],
+    // Between two bevels lie 3.4 mm: 0.28 × 3.4 = 0.952.
+    [{ edges: bevel(), middle: grooves() }, MATTE, [out(0.702), into(-0.702)]],
+    [{ edges: step(), middle: groove() }, MATTE, [corners.step, into(0.25), out(-0.25), left(corners.step)]],
+    // "All of the outside": over bevels, steps, grooves and every strip.
+    [{ edges: bevel(), middle: groove() }, all('matte'), [foot, left(foot)]],
+    [{ edges: step(), middle: grooves() }, all('sandblasted'), [tread, left(tread)]],
+    [{ middle: groove(0.5, 0.33) }, all('matte'), [edge, left(edge)]],
+    // "Hammered and sparkle also cover every strip, but leave bevels, steps and grooves as they are."
+    [{ edges: bevel(), middle: grooves() }, all('sparkle'), [corners.bevel, into(1.202), out(0.702), into(-0.702), out(-1.202), left(corners.bevel)]],
+    // Beside beads it begins where their channel ends (section 33): 0.95 s from the row, which lies 0.17 + s/2 from the side.
+    [{ edges: beads() }, MATTE, [rim(1.605), rim(-1.605)]],
+    [{ middle: beads(0.6) }, MATTE, [edge, rim(0.57), rim(-0.57), left(edge)]],
+    [{ edges: bevel(), middle: beads() }, MATTE, [corners.bevel, rim(0.475), rim(-0.475), left(corners.bevel)]],
+    // Between two rows of 0.4 lie 2 × 1.75 mm; 0.17 of that to the left is 0.595, and the strip beyond the groove is the narrower one.
+    [{ edges: beads(0.4), middle: groove(0.5, 0.33) }, MATTE, [rim(1.75), into(-0.345)]],
+    // "Beads are always bright."
+    [{ edges: beads(), middle: beads(0.4) }, all('matte'), [rim(1.605), rim(0.38), rim(-0.38), rim(-1.605)]],
+    [{ edges: beads(), middle: groove() }, all('matte'), [rim(1.605), rim(-1.605)]],
+    [{ edges: step(), middle: beads() }, all('brushed'), [tread, rim(0.475), rim(-0.475), left(tread)]],
+  ];
+  for (const [details, surface, borders] of rows) {
+    const subject = ringWith(library, 'flat', 5, 1.8, { ...details, surface });
+    for (const [detail, share] of [['rest', 5 / 7], ['drag', 2 / 3]]) { // to the nearest step of the curve: 5 of 7, or 2 of 3
+      for (const arc of [undefined, HALF]) {
+        const found = stretches(subject, detail, arc).flat();
+        const name = `${named(subject)}, ${surface.type} ${surface.where}, ${detail}`;
+        assert.equal(found.length, borders.length, name);
+        // The first of each two is where the surface begins, the second where it ends.
+        borders.forEach((corner, k) => {
+          const expected = onCorner(...corner, k % 2 === 0 ? share : 1 - share);
+          assert.ok(Math.hypot(found[k][0] - expected[0], found[k][1] - expected[1]) < 1e-9, `${name}: ${found[k]}, not ${expected}`);
+        });
+      }
+    }
+  }
+});
+
+test('a surface stops at the lines on round bands and soft edges too, and leaves the inside and the sides alone', () => {
+  for (const [type, width, thickness, tuning] of [['court', 5, 1.8, {}], ['half-round', 4, 2.6, {}], ['knife-edge', 6.5, 2.5, {}], ['flat', 4.1, 3, { edge: 1 }], ['d-shape', 4.1, 1.8, { edge: 0 }]]) {
+    for (const pair of [...KINDS, ...BEAD_KINDS]) {
+      for (const where of ['between', 'all']) {
+        const subject = ringWith(library, type, width, thickness, { ...pair, tuning, surface: { type: 'matte', where } });
+        const { edges, middle } = subject;
+        // Where a channel of beads ends there is a point of the outline, to half a thousandth of a millimetre.
+        const rims = [...(edges.type === 'beads' ? [width / 2 - 0.17 - 1.45 * edges.size] : []), ...(middle.type === 'beads' ? [0.95 * middle.size] : [])];
+        const isRim = (x) => rims.some((rim) => Math.abs(Math.abs(x) - rim) < 1e-6);
+        for (const detail of rims.length ? ['drag'] : ['rest', 'drag']) { // with beads the mesh at rest has ten times the triangles
+          const name = `${named(subject)}, ${where}, ${detail}`;
+          const expected = subject.strips.filter(({ bright }) => !bright).reverse();
+          const found = stretches(subject, detail);
+          assert.equal(found.length, expected.length, name);
+          found.forEach(([[from], [to]], k) => {
+            // Within the strip, and at the most the rounding of a corner short of its end: half the reach of a new one; the edge of the band has its own.
+            const [right, left] = [expected[k].to - from, to - expected[k].from];
+            const reach = (x) => (Math.abs(x) === width / 2 ? 0.3 * linedOutline(subject, detail, library).rounding[1] + 0.35 : 0.08);
+            for (const [gap, x] of [[right, expected[k].to], [left, expected[k].from]]) {
+              assert.ok(isRim(x) ? Math.abs(gap) < 5e-4 : gap > 0 && gap < reach(x), `${name}: ${gap} beside ${x}`);
+            }
+          });
+        }
+      }
+    }
   }
 });
 
@@ -296,7 +410,12 @@ test('the grain lies in the same place in the cut ring and in the lighter mesh, 
     const subject = ring('court', 4, 1.7, brushed(direction));
     const rest = buildPicture(subject, 'rest', library);
     const cut = buildPicture(subject, 'rest', library, HALF);
-    same(cut.places, rest.places.slice(2 * 90 * 96, 2 * 271 * 96), `${direction}, cut open`);
+    // From the bottom, three quarters round, to the top. Past the last column of the whole ring the grain runs on.
+    same(cut.places.slice(0, 2 * 91 * 96), rest.places.slice(2 * 270 * 96), `${direction}, cut open, up to where the ring closes`);
+    for (const row of [91, 135, 180]) {
+      const steps = [0, 1].map((k) => cut.places[2 * (96 * row + MIDDLE.rest) + k] - rest.places[2 * (96 * (row - 90) + MIDDLE.rest) + k]);
+      for (const step of steps) near(step, Math.round(step), 1e-5, `${direction}, cut open, ${row}:`);
+    }
     const drag = buildPicture(subject, 'drag', library);
     const wider = buildPicture(ring('court', 6, 1.7, brushed(direction)), 'rest', library);
     // An eighth of the way round, in the middle of the outside.
@@ -305,6 +424,55 @@ test('the grain lies in the same place in the cut ring and in the lighter mesh, 
       near(found[0], expected[0], 1e-5, `${direction}:`);
       near(found[1], expected[1], 1e-5, `${direction}:`);
     }
+  }
+});
+
+test('beads leave the grain where it was: on the whole ring, which then starts at the top, and on the cut one', () => {
+  for (const direction of ['along', 'across', 'slanted']) {
+    const [plain, beaded] = [{}, { edges: beads() }].map((pair) => ringWith(library, 'court', 5, 1.8, { ...pair, surface: brushed(direction) }));
+    const [before, after] = [plain, beaded].map((subject) => buildPicture(subject, 'rest', library));
+    const { points } = linedOutline(beaded, 'rest', library);
+    const middle = Array.from({ length: after.along }, (_, v) => v).find((v) => points[2 * v] === 0 && points[2 * v + 1] > 1);
+    // At the top, at the bottom, and all the way round, where it is some whole pictures on.
+    for (const share of [0, 0.5, 1]) {
+      const [found, expected] = [placeOf(after, share * after.around, middle), placeOf(before, (90 + share * 360) % 360, MIDDLE.rest)];
+      found.forEach((value, k) => {
+        const pictures = (value - expected[k]) / tile;
+        near(pictures, share === 1 ? Math.round(pictures) : 0, 1e-5, `${direction}, ${share} from the top:`);
+      });
+    }
+    const cut = buildPicture(beaded, 'rest', library, HALF);
+    same(cut.places, after.places.slice(-cut.places.length), `${direction}, cut open: from the bottom on`);
+  }
+});
+
+test('the grain runs on over a bevel, a step and a groove, as long as the metal is', () => {
+  for (const pair of KINDS) {
+    const subject = ringWith(library, 'court', 5, 1.8, { ...pair, surface: { ...brushed('along'), where: 'all' } });
+    const mesh = buildPicture(subject, 'rest', library);
+    // From the inside corner on the right to that on the left: the inside of 25 points comes last.
+    for (let v = 0; v < mesh.along - 26; v += 1) {
+      const [p, q] = [placeOf(mesh, 3, v), placeOf(mesh, 3, v + 1)];
+      const [from, to] = [3 * v, 3 * (v + 1)];
+      const metal = Math.hypot(...[0, 1, 2].map((k) => mesh.positions[from + k] - mesh.positions[to + k]));
+      near(q[1] - p[1], metal, 2e-5, `${named(subject)}, at ${v}:`);
+    }
+  }
+});
+
+test('the grain on either side of a groove stays where it is while the groove moves', () => {
+  for (const direction of ['along', 'across', 'slanted']) {
+    const [first, ...others] = [0.3, 0.42, 0.5, 0.7].map((place) => {
+      const subject = ringWith(library, 'flat', 5, 1.8, { middle: groove(0.5, place), surface: { ...brushed(direction), where: 'all' } });
+      const mesh = buildPicture(subject, 'rest', library);
+      const { points } = linedOutline(subject, 'rest', library);
+      // Where the rounding of either edge ends: 0.178 from the side, on top.
+      return [2.322, -2.322].map((x) => {
+        const v = Array.from({ length: mesh.along }, (_, k) => k).find((k) => Math.abs(points[2 * k] - x) < 1e-9 && points[2 * k + 1] === 1.8);
+        return placeOf(mesh, 7, v);
+      });
+    });
+    for (const other of others) other.flat().forEach((value, k) => near(value, first.flat()[k], 2e-5, `${direction}:`));
   }
 });
 

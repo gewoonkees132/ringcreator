@@ -4,6 +4,7 @@
 
 import { ringDesign } from './design.js';
 import { formatDate, formatDiameter, formatEuro, formatGrams, formatMm, formatNumber, say } from './describe.js';
+import { builtRing } from './details.js';
 import { isOwn } from './diff.js';
 import { findMetal } from './library.js';
 import { countedMetals } from './price.js';
@@ -81,8 +82,8 @@ function finishOf({ type, direction }, words) {
   return direction ? `${name}${say(words, 'format.list.middle')}${say(words, `direction.${direction}`).toLowerCase()}` : name;
 }
 
-/** The property of the design behind a row that can carry the dot. */
-const PROPERTIES = { width: 'width', thickness: 'thickness', shape: 'profile', metal: 'metal', finish: 'surface' };
+/** The property of the design behind a row that can carry the dot. The finish goes by what is built. */
+const PROPERTIES = { width: 'width', thickness: 'thickness', shape: 'profile', metal: 'metal' };
 
 /**
  * The rows of one ring's table, from top to bottom.
@@ -93,13 +94,14 @@ const PROPERTIES = { width: 'width', thickness: 'thickness', shape: 'profile', m
  *   which ring B alone carries, and never for a size, a weight or a metal value
  */
 export function sheetRows(design, index, price, library, words) {
-  const { profile, width, thickness, metal, surface } = ringDesign(design, index);
+  const { profile, width, thickness, metal, surface } = builtRing(design, index, library);
+  const isOther = { finish: JSON.stringify(surface) !== JSON.stringify(builtRing(design, 0, library).surface) };
   const { diameter, method } = design.rings[index].size;
   const { weight, value } = price.rings[index];
   const mm = (text) => say(words, 'format.mm', { value: text });
   const about = (text) => say(words, 'frame.figure', { price: text });
   const row = (id, text, quiet = '', lines = []) => ({
-    id, label: say(words, `sheet.row.${id}`), value: text, about: quiet, lines, differs: index === 1 && id in PROPERTIES && isOwn(design, PROPERTIES[id]),
+    id, label: say(words, `sheet.row.${id}`), value: text, about: quiet, lines, differs: isOther[id] ?? (index === 1 && id in PROPERTIES && isOwn(design, PROPERTIES[id])),
   });
   return [
     row('size', mm(formatDiameter(diameter, words)), say(words, 'sheet.row.diameter'), [sizeLine(diameter, library, words), say(words, `method.${method}.sheet`)]),

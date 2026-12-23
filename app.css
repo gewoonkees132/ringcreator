@@ -342,6 +342,10 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
 .chip[aria-pressed='true'] { border-color: var(--blue); background: var(--blue-wash); color: var(--blue); font-weight: 500; }
 .chip[aria-pressed='true']::before { content: ''; width: 9px; height: 5px; border-left: 1.6px solid; border-bottom: 1.6px solid; transform: rotate(-45deg) translateY(-1px); }
 
+/* A press on a picture is one on its button. A new picture can take the place of the one that was pressed
+   before the mouse button comes up, and then the browser gives no click. */
+.card-picture, .row-picture { pointer-events: none; }
+
 .card { border: 1px solid var(--line); border-radius: 12px; background: var(--veil); text-align: left; display: flex; flex-direction: column; }
 .card-picture { display: block; width: 100%; border-radius: 11px 11px 0 0; background: var(--tent); border-bottom: 1px solid var(--line); overflow: hidden; }
 .card-picture > * { display: block; width: 100%; height: 100%; }
@@ -374,17 +378,21 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
 .row[aria-checked='true']::after { content: ''; position: absolute; inset: -1px; border: 2px solid var(--blue); border-radius: 12px; pointer-events: none; }
 .explain { font-size: 12px; line-height: 1.4; color: var(--ink-2); }
 
-/* Details: the row under the metals, and in the panel the choices with what can be set on one. */
+/* Details: the row under the metals; in the panel the three places, their choices, and what can be set on one. */
 .row-sign { flex: none; align-self: center; color: var(--blue); }
 .row-sign .icon { width: 22px; height: 22px; }
 .choices .card-text { display: none; }
+.places .icon { width: 72px; height: 18px; color: var(--ink-3); stroke-width: 1.4; }
 .setting { display: flex; align-items: center; gap: 12px; }
+.scale > * { flex: 1; min-width: 0; }
+.scale .number-plain { font-size: 13.5px; font-weight: 600; letter-spacing: 0; }
 .setting .switch { align-self: center; }
 .setting-name { color: var(--ink-2); }
 
 /* The info button. The words keep room for it behind the last one, so it never goes to a line of
    its own, and it lies over that room, so it makes no line higher. */
 .info-room { padding-right: 25px; }
+.info-room :empty { display: none; } /* or Chrome breaks the line before it */
 .info, .info-holder { position: relative; }
 .info-holder > .info { position: absolute; }
 .info-button { position: absolute; right: 0; top: 50%; width: 24px; height: 24px; margin-top: -12px; border-radius: 50%; color: var(--ink-2); outline-offset: -2px; display: grid; place-items: center; }
@@ -437,7 +445,7 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
 .signed:is(.tune, .restart) { gap: 6px; }
 .signed:is(.tune, .restart) .icon { width: 18px; height: 18px; }
 .back[aria-disabled] { color: var(--ink-3); text-decoration: none; }
-.card-line i { white-space: nowrap; }
+:is(.card-line, .sentence) i { white-space: nowrap; }
 .term { margin-left: 4px; font-size: 14px; font-weight: 400; letter-spacing: 0; color: var(--ink-2); }
 
 /* A slider, and what stands round it. The one in use lies on a sheet of its own. */
@@ -462,6 +470,7 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
 .track { position: relative; height: 28px; margin-top: 4px; }
 .track::before { content: ''; position: absolute; inset: 12px 0 auto; height: 4px; border-radius: 2px; background: var(--paper-2); }
 .track .band { position: absolute; top: 9px; height: 10px; border-radius: 3px; }
+.track .band.at { min-width: 2px; margin-left: -1px; border-radius: 1px; background: var(--ink-3); }
 .band.recommended { background: #C5D2E7; }
 .band.warning { background: repeating-linear-gradient(135deg, #DDBF7E 0 2px, var(--amber-wash) 2px 5px); }
 .band.beyond { background: repeating-linear-gradient(135deg, #C9C4BB 0 2px, var(--paper) 2px 5px); }
@@ -480,6 +489,7 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
 .range:focus-visible::-moz-range-thumb { outline: 2px solid var(--blue); outline-offset: 2px; }
 .ticks { position: relative; height: 16px; font-size: 11px; line-height: 16px; color: var(--ink-2); }
 .ticks span { position: absolute; transform: translateX(-50%); }
+.ticks.named span { font-size: 12px; white-space: nowrap; cursor: pointer; }
 .ticks.ends { display: flex; justify-content: space-between; }
 .ticks.ends span { position: static; transform: none; }
 .hint { margin-top: 4px; font-size: 12px; color: var(--ink-2); }
@@ -516,7 +526,7 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
 .note.warning { background: var(--amber-wash); color: var(--amber); }
 .note.blocked { background: var(--red-wash); color: var(--red); }
 .note.info { background: var(--blue-wash); color: var(--blue); }
-.note .link { color: inherit; text-decoration-color: currentColor; }
+.note .link { color: inherit; text-decoration-color: currentColor; text-align: start; }
 
 .dialog { width: min(420px, calc(100vw - 32px)); max-height: calc(100% - 32px); padding: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--tent); color: var(--ink); }
 .dialog::backdrop { background: rgb(34 32 29 / .28); }
@@ -720,14 +730,40 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .row-words { flex: 1; align-self: center; padding: 6px 10px 7px 12px; }
   .row-figures { align-self: center; padding-right: 12px; }
   .row-short { display: none; }
-  /* Where the window is too low for all of them, the metals pass behind the row Details: it stays in sight. */
-  .details-row { position: sticky; bottom: 0; margin-top: 12px; background: var(--tent); box-shadow: 0 0 0 6px #F8F6F3, 0 -8px 10px 6px #F8F6F3; }
+  /* Where the window is too low the metals pass behind the row Details, and the shapes behind the note about a detail. */
+  .details-row, .shape > .panel-body > .left-off, .prop .left-off { --sheet: #F8F6F3; position: sticky; bottom: 0; margin-top: 12px; background: var(--tent); box-shadow: 0 0 0 6px var(--sheet), 0 -8px 10px 6px var(--sheet); }
+  .prop .left-off { --sheet: var(--tent); }
   .metal > .panel-body:not(.details) { scroll-padding-bottom: 92px; }
   .row-sign { padding-right: 12px; }
   .details > h1 { width: fit-content; outline-offset: 0; border-radius: 4px; }
-  .choices .card-picture { height: 90px; }
-  .details .sentence { margin-top: 14px; font-size: 14px; }
+  .places { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .places .pick { height: auto; padding: 10px 11px 8px; white-space: normal; }
+  .places .icon { display: block; margin: 0 auto 7px; }
+  .places .pick[aria-checked] .pick-name { font-size: 13px; font-weight: 600; color: var(--ink); }
+  .places .pick-value { font-size: 12px; font-weight: 400; color: var(--ink-2); }
+  .places .pick[aria-checked='true'] { background: var(--tent); box-shadow: inset 0 0 0 1px var(--ink); }
+  .details > .lede { text-wrap: balance; }
+  .choices { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
+  .choices.surface { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .choices .card-picture { height: 56px; }
+  .choices.surface .card-picture { height: 64px; }
+  .choices .card-words { padding: 7px 7px 9px 9px; }
+  .choices .card-title { font-size: 12px; }
+  .details .sentence, .choices ~ .note, .left-off { margin-top: 14px; }
+  .details .sentence { font-size: 14px; }
+  .left-off { display: grid; gap: 8px; }
+  .shape .left-off .note:nth-child(n + 4) { display: none; }
+  .box .left-off { margin-top: 8px; }
+  .left-off .note { margin: 0; }
   .setting { margin-top: 10px; }
+  .setting-name, .scale .field-name { min-width: 52px; font-weight: 400; color: var(--ink-2); }
+  /* A size in one row: its name, the slider with its marks, and the value. */
+  .scale .field { display: grid; grid-template-columns: auto minmax(0, 1fr) 76px; column-gap: 14px; line-height: 28px; }
+  .scale .field-head { display: contents; }
+  .scale .number-plain { order: 1; line-height: 28px; text-align: right; }
+  .scale .track { margin: 0; }
+  .scale .ticks { order: 2; grid-column: 2; }
+  .scale .hint { order: 3; grid-column: 2 / -1; line-height: 1.4; }
   .step-panel > .panel-body > .note { margin-bottom: 10px; }
   .box > .note:first-child { margin: 0 0 8px; }
   .names { margin-top: 10px; }
@@ -736,7 +772,7 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .props { margin-top: 10px; border-top: 1px solid var(--line); }
   .prop { margin: 0 -12px; padding: 0 12px; border: 1px solid transparent; border-radius: 12px; }
   .prop:not(.open) .prop-head { border-bottom: 1px solid var(--line); }
-  .prop-head { width: 100%; min-height: 42px; display: grid; grid-template-columns: 78px minmax(0, 1fr) auto 14px; align-items: center; column-gap: 8px; text-align: left; }
+  .prop-head { width: 100%; min-height: 42px; padding: 6px 0; display: grid; grid-template-columns: 78px minmax(0, 1fr) auto 14px; align-items: center; column-gap: 8px; text-align: left; }
   .prop-head > .icon { width: 14px; height: 14px; color: var(--ink-2); transform: rotate(-90deg); }
   .prop-name { color: var(--ink-2); }
   .prop-value { font-weight: 600; }
@@ -755,8 +791,7 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .prop-body .box { margin: 0; padding: 8px 0; border: 0; }
   .prop-body .switch + .rows { margin-top: 8px; }
   .prop-body .tune { margin-top: 8px; }
-  .prop-body .choices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .prop-body .choices .card-picture { height: 60px; }
+  .prop-body .choices .card-picture { height: 52px; }
   .each .explain { margin: 10px 0 0; }
   .done .lede { margin-bottom: 12px; }
   .done-block + .done-block { margin-top: 8px; }
@@ -783,7 +818,7 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
 }
 /* What can be set on a choice stays in sight under the cards. */
 @media (min-width: 900px) and (max-height: 689.98px) {
-  .choices .card-picture { height: 70px; }
+  .choices .card-picture, .choices.surface .card-picture { height: 48px; }
 }
 @media (min-width: 900px) and (max-width: 1099.98px) {
   body { grid-template-columns: 164px 400px minmax(0, 1fr); }
@@ -836,21 +871,26 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .instruction { font-size: 13px; max-width: none; }
   .prop-head { grid-template-columns: 64px minmax(0, 1fr) auto 14px; }
   .prop-body > .field > .field-head { left: 84px; }
-  .prop-head .mark span:not(.mark-sign) { display: none; }
+  .prop-head .mark span:not(.mark-sign) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .chips { margin: 8px 0; }
   .sheet-sign { display: none; }
   .chips-group { flex-wrap: nowrap; overflow: auto hidden; scrollbar-width: none; }
   .panel-body > .promise { max-width: none; margin-top: 12px; }
   .details-row { position: static; }
   .details > .lede { display: none; }
-  .details > h1 { margin-bottom: 8px; }
-  .choices { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-  .choices .card-picture { height: 50px; }
+  .details > h1 { margin-bottom: 4px; }
+  .places .icon { display: none; }
+  .places .pick { min-height: 44px; padding: 2px 10px; }
+  .choices { margin-top: 8px; }
+  .choices .card-picture, .choices.surface .card-picture { height: 40px; }
   .choices .card-words { padding: 5px 5px 6px; text-align: center; }
   .choices .card-title { font-size: 11.5px; }
   .details .sentence { margin-top: 9px; }
   .setting { margin-top: 6px; }
   .setting-name { display: none; }
+  :is(.shape, .prop) .left-off .note ~ .note { display: none; }
+  .scale .field { grid-template-columns: 44px minmax(0, 1fr) 60px; column-gap: 8px; }
+  .scale :is(.field-name, .number-plain) { font-size: 12.5px; }
 }
 
 /* ── Stacked ──────────────────────────────────────────────────────────────── */
@@ -948,10 +988,30 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .details-row .row-text span { min-width: 0; white-space: pre; overflow: hidden; text-overflow: ellipsis; }
   .details-row .row-text span:last-child { flex: none; max-width: 75%; }
   .choices .card { flex-basis: 106px; }
-  .choices .card-picture { height: 66px; }
-  .settings { min-height: 50px; padding: 6px 14px 0; }
-  .details ~ .panel-foot .back { display: inline-flex; min-height: 44px; }
+  .choices .card-picture { height: 48px; }
+  .settings { min-height: 68px; padding: 6px 14px 0; display: flex; gap: 8px; overflow: auto hidden; scrollbar-width: none; }
+  .settings > * { flex: none; }
+  .settings > .pick { align-self: flex-end; }
+  .settings > :is(.scale, .note, .left-off) { flex: 1; min-width: 0; }
+  .settings > .scale { min-width: 170px; } /* beside a long word the row can be swiped */
+  .settings > :is(.note, .left-off) { align-self: start; }
+  .left-off .note ~ .note { display: none; }
   .setting-name { display: none; }
+  .places { min-width: 0; overflow: auto hidden; scrollbar-width: none; scroll-padding: 14px; }
+  .places .icon { display: none; }
+  /* A ruler between its two buttons, with the value over it. */
+  .scale .dial { display: grid; grid-template: 18px 44px / 44px minmax(0, 1fr) 44px; column-gap: 6px; }
+  .scale .dial-head { display: contents; }
+  .scale .dial-value { grid-area: 1 / 1 / 2 / 4; flex-direction: row; justify-content: center; gap: 5px; }
+  .scale .dial-value .number-plain { font-size: 14px; line-height: 18px; }
+  .scale .dial-value small { font-size: 12px; }
+  .scale .tag { order: -1; padding: 0; background: none; color: var(--ink-2); font-size: 12px; line-height: 18px; }
+  .scale .round:first-child { grid-area: 2 / 1; }
+  .scale .round:last-child { grid-area: 2 / 3; }
+  .scale .ruler { grid-area: 2 / 2; height: 44px; margin: 0; mask: linear-gradient(90deg, #0000, #000 12px calc(100% - 12px), #0000); }
+  .scale .ruler-mark { height: 24px; }
+  .scale .hint { grid-area: 1 / 1 / 2 / 4; margin: 0; padding: 0; line-height: 18px; white-space: nowrap; }
+  .scale .dial:has(.hint:not([hidden])) .dial-value { visibility: hidden; }
 
   /* Each ring: the ring, the control in hand, one line about the other ring, and the chips. */
   .each { padding: 6px 0 8px; }
@@ -959,7 +1019,7 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .each .panel-foot { display: none; }
   .who { justify-content: space-between; gap: 8px; padding: 0 14px; }
   .who .next { margin-left: auto; }
-  .who .switch { min-width: 0; }
+  .who .switch { flex: 0 1 auto; min-width: 0; }
   .who .switch .segment { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .pane { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; }
   .size-block { padding: 0 14px; }
@@ -972,12 +1032,18 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .names { padding: 6px 14px 0; }
   .name { height: 44px; font-size: 16px; }
   .prop-body { display: block; margin: 0; }
-  .prop-body .choices .card-picture { height: 46px; }
+  /* A ruler leaves the pictures less room: the dock keeps its height. */
+  .prop-body .choices .card-picture { height: 31px; }
   .prop-body .choices .card-words { padding: 4px 8px 5px; }
-  .prop-body .settings { min-height: 44px; padding: 0; }
+  .prop-body .settings { min-height: 62px; padding: 0 14px; }
+  .prop-body .sentence { display: none; }
   .prop-body .switch { display: flex; width: max-content; margin: 0 auto; }
-  .step-panel > .panel-body > .note { margin: 4px 14px; padding: 6px 10px; line-height: 1.35; }
+  .place-row { display: flex; gap: 6px; padding: 0 14px; }
+  .place-row > .round { flex: none; }
+  .step-panel > .panel-body > :is(.note, .left-off) { margin: 4px 14px; }
+  .panel-body > .note, .left-off .note { padding: 6px 10px; line-height: 1.35; }
   .prop-body .note { margin: 4px 14px 0; padding: 4px 10px; line-height: 1.35; }
+  .prop-body .settings .note { margin-inline: 0; }
   .each .tune-row ~ .other { min-height: 24px; }
   .each .dial .hint:not(.why) { display: none; }
   .each .dial .hint.why { margin-top: 0; line-height: 15px; }
@@ -1025,6 +1091,18 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .brand { margin-right: 6px; }
   .pick { padding: 0 9px; }
 }
+@media (max-width: 335px) {
+  /* A name just past the edge of the ruler stays in sight, for a thumb. One further away does not. */
+  .scale .ruler { container-type: inline-size; }
+  .scale .ruler-number {
+    --x: calc(var(--at) + var(--by));
+    --most: calc(50cqw - 4px);
+    --past: calc(var(--x) - clamp(-1 * var(--most), var(--x), var(--most)));
+    --pull: clamp(-14px, var(--past), 14px);
+    transform: translateX(calc(-50% - var(--pull) + clamp(-14px, var(--past) - var(--pull), 14px)));
+    transition: inherit;
+  }
+}
 
 /* A finger needs 44 px in both directions (section 11): what is drawn smaller reaches further. */
 @media (pointer: coarse) {
@@ -1047,6 +1125,8 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   /* The larger slider and the larger number over it keep clear of each other. */
   .track { margin-top: 16px; }
   .range { top: -8px; height: 44px; }
+  /* A name reaches down only: over it lies the slider, where a tap near a mark lands on it. */
+  .named span::after { content: ''; position: absolute; inset: 0 -12px -8px; }
 }
 @media (pointer: coarse) and (min-width: 900px) {
   .chips { gap: 16px; }

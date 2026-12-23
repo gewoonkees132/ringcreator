@@ -1,107 +1,268 @@
-// One of the three places of Details as a control (design document, sections 26, 27 and 29), for
-// the panel on Metal and for an open row of Each ring: its choices as cards with a picture from
-// close by, the sentence of the choice, and what can be set on it. It shows and changes the ring
-// in hand; ui/hand.js decides which operation that is.
+// The three places of Details as a control (design document, sections 26 to 29), for the panel on
+// Metal and for an open row of Each ring: which place is open, its choices as cards, the sentence
+// of the choice, and what can be set on it. It shows and changes the ring in hand.
 
 import { factAbout } from '../../core/describe.js';
-import { PLACES, PLAIN, standardDetail } from '../../core/library.js';
+import { fitDetails, innerPart } from '../../core/details.js';
+import { PLACES, PLAIN, SETTINGS, standardDetail, standardProfile } from '../../core/library.js';
 import { createCards } from '../controls/cards.js';
+import { createNote } from '../controls/note.js';
+import { createPicks } from '../controls/picks.js';
+import { createRuler } from '../controls/ruler.js';
+import { createSlider } from '../controls/slider.js';
 import { createSwitch } from '../controls/switch.js';
-import { el, setText } from '../dom.js';
+import { el, icon, setText } from '../dom.js';
 import { ringAlone } from '../hand.js';
-
-/** The settings of a choice that are a few words to pick from, in the order in which they show. */
-const SWITCHES = ['direction'];
+import { createLeftOff, roomNote } from './room.js';
+import { settingScale, settingsShown } from './setting.js';
 
 const plain = Object.fromEntries(PLACES.map((place) => [place, { type: PLAIN[place] }]));
 
 /**
- * @param {{model: object, place: 'edges'|'middle'|'surface', info?: object}} options `info` is the
- *   info button that stands behind the sentence, where there is one
+ * @param {{model: object, info?: object, onShape: () => void}} options `info` is the info button
+ *   that stands behind the sentence, where there is one; `onShape` brings up the shapes
  */
-export function createPlace({ model, place, info }) {
+export function createPlaces({ model, info, onShape }) {
   const { library, words, stage } = model;
-  // A choice whose shape the rings do not get yet is not on offer.
-  const choices = library.details[place].filter((choice) => !choice.shaped);
-  const cards = createCards({ ids: choices.map((choice) => choice.id), onChoose: choose });
-  cards.element.classList.add('choices');
+  let phone = false;
+  let asked = null; // the choice without room that was pressed: { place, id, ring, design }
+
+  const nameOf = (place, { type }) => words.t(`${place}.${type}.name`);
+
+  function createChoices(place) {
+    const choices = library.details[place];
+    const cards = createCards({ ids: choices.map((choice) => choice.id), onChoose: choose });
+    cards.element.classList.add('choices', place);
+    const advice = new Map(); // what to do about each choice, or null for one that fits
+    let looked = ''; // the ring `advice` is for, without what it has in this place
+    let drawn = '';
+    let last = null; // the choice the cards showed last
+
+    function choose(id) {
+      asked = null;
+      // The choice the ring already has changes nothing, what is set on it included.
+      const isNew = id !== model.ring()[place].type;
+      if (isNew && !advice.get(id)) model.set(place, standardDetail(library, place, id));
+      else {
+        if (isNew) asked = { place, id, ring: model.ringInHand(), design: model.design() };
+        model.refresh();
+      }
+      // In a low window what the card brings up would stand below the edge of the panel.
+      for (const part of [leftOff.element, asked && !phone ? why.element : settings]) part.scrollIntoView({ block: 'nearest' });
+    }
+
+    /** Finds what has no room, which a slider of this place does not change. */
+    function look() {
+      const next = JSON.stringify([model.designWith(place, plain[place]), model.ringFor(place)]);
+      if (next === looked) return;
+      looked = next;
+      for (const { id } of choices) advice.set(id, model.advice(place, standardDetail(library, place, id)));
+    }
+
+    /** Why a choice has no room, with the button that makes it fit; null for one that fits. */
+    const note = (id) => advice.get(id) && roomNote(model, advice.get(id), { place, type: id }, { onShape, value: standardDetail(library, place, id), then: cards.focus });
+
+    /**
+     * Puts the pictures on the cards: the ring in hand with that one choice at its start values,
+     * or a flat band in its metal where it has no room for it.
+     */
+    function draw() {
+      const slot = cards.slot();
+      if (!slot) return;
+      const own = ringAlone(model.design(), model.ringInHand());
+      const wanted = JSON.stringify([{ ...own.base, ...plain }, own.rings, slot, window.devicePixelRatio]);
+      if (wanted === drawn) return;
+      drawn = wanted;
+      const { shape, width, thickness } = library.rules.interface.cardBand;
+      for (const { id } of choices) {
+        const base = { ...own.base, ...plain, [place]: standardDetail(library, place, id) };
+        if (fitDetails(base, library).leftOff.length) Object.assign(base, { profile: standardProfile(library, shape), width, thickness });
+        stage.picture({ view: 'detailCard', design: { ...own, base }, ...slot }).then((canvas) => { if (drawn === wanted) cards.setPicture(id, canvas); }, () => {});
+      }
+    }
+
+    return {
+      cards,
+      note,
+      draw,
+      update() {
+        const { type } = model.ring()[place];
+        look();
+        cards.update({
+          name: words.t(`details.${place}`),
+          sorted: { matching: choices, others: [], none: false },
+          // Neither the sentence nor the reason is on the card, but its name says both to a screen reader.
+          words: (id) => ({ title: words.t(`${place}.${id}.name`), lines: [[words.t(`${place}.${id}.sentence`), note(id)?.text].filter(Boolean).join(' ')] }),
+          chosen: type,
+          barred: (id) => advice.get(id) !== null,
+        });
+        // A tap on half a card, or Undo, can choose a card that is not in sight.
+        if (last !== null && last !== type) cards.reveal(type, true);
+        last = type;
+        draw();
+      },
+    };
+  }
+
+  const set = (key, value) => ({ ...model.ring()[model.place()], [key]: value });
+
+  function createToggle(key, options) {
+    const label = el('span.setting-name');
+    const toggle = createSwitch({ options, onChoose: (option) => model.set(model.place(), set(key, option)) });
+    const wordOf = (built, option) => words.t(`${key}.${option === 'between' ? innerPart(built) : option}`);
+    return {
+      element: el('div.setting', {}, label, toggle.element),
+      says: (built) => wordOf(built, built[model.place()][key]),
+      update(built) {
+        setText(label, words.t(key));
+        toggle.update({ name: words.t(key), labels: options.map((option) => wordOf(built, option)), chosen: built[model.place()][key] });
+      },
+    };
+  }
+
+  /** A size or a place to set: a slider, or the ruler under the thumb. */
+  function createScale(key) {
+    let held = null; // what was asked for and what is built, when it was taken in hand
+    // A thumb that stands where the band ends keeps what was asked for: it shows again where there is room.
+    const kept = (value) => set(key, value === held.built ? held.wish : value);
+    const listeners = {
+      onHold(on) {
+        const place = model.place();
+        if (on) held = { wish: model.ring()[place][key], built: model.built()[place][key] };
+        // Everything under Surface leaves the band whole (D108).
+        model.hold(on, place === 'surface' ? null : `${place}.${key}`);
+      },
+      onInput: (value) => model.drag(model.place(), kept(value)),
+      onCommit(value) {
+        if (value === null) model.revert();
+        else model.set(model.place(), kept(value));
+      },
+      typed: false,
+    };
+    const [slider, ruler] = [createSlider(listeners), createRuler(listeners)];
+    const element = el('div.setting.scale');
+    const scaleOf = () => settingScale(model.ring(), model.place(), key, library, words.all);
+    return {
+      element,
+      arrange: () => element.replaceChildren((phone ? ruler : slider).element),
+      says() {
+        const { text, unit } = scaleOf();
+        return unit ? words.t('format.mm', { value: text }) : text;
+      },
+      update() {
+        const scale = scaleOf();
+        if (!phone) slider.update(scale);
+        // Stacked the reason takes the place of the value, once the ruler stands at its end.
+        else ruler.update({ ...scale, tag: scale.name, hint: scale.end, lessName: words.t('control.less', scale), moreName: words.t('control.more', scale) });
+      },
+    };
+  }
+
+  const picks = createPicks({ options: PLACES, onChoose: (place) => model.openPlace(place) });
+  picks.element.classList.add('places');
+  PLACES.forEach((place, at) => picks.element.children[at].prepend(icon(place)));
+  const places = Object.fromEntries(PLACES.map((place) => [place, createChoices(place)]));
   const [name, says, term] = [el('b'), el('span'), el('i')];
   const line = el('span', {}, name, ' ', says, term);
   const sentence = el('p.sentence', {}, el('span', {}, line));
   info?.behind(line);
-  const settings = SWITCHES.filter((key) => choices.some((choice) => choice[key])).map((key) => {
-    const { options } = choices.find((choice) => choice[key])[key];
-    const label = el('span.setting-name');
-    const toggle = createSwitch({ options, onChoose: (option) => set(key, option) });
-    return { key, options, label, toggle, element: el('div.setting', {}, label, toggle.element) };
+  const controls = SETTINGS.map((key) => {
+    const { options } = PLACES.flatMap((place) => library.details[place]).find((choice) => choice[key])[key];
+    return { key, ...(options ? createToggle(key, options) : createScale(key)) };
   });
-  let drawn = '';
-  let last = null; // the choice the cards showed last
-
-  function choose(id) {
-    // The choice the ring already has changes nothing, what is set on it included.
-    if (id !== model.ring()[place].type) model.set(place, standardDetail(library, place, id));
-  }
-
-  function set(key, option) {
-    const now = model.ring()[place];
-    if (option !== now[key]) model.set(place, { ...now, [key]: option });
-  }
+  // Stacked a ruler has its row to itself. This names the other setting and its value, and brings it up.
+  const [otherName, otherValue] = [el('span.pick-name'), el('b.pick-value')];
+  const other = el('button.pick', { on: { click() { second = !second; model.refresh(); } } }, otherName, otherValue);
+  let second = false; // whether the second setting of the choice shows
+  const settings = el('div.settings', {}, ...controls.map(({ element }) => element), other);
+  const why = createNote();
+  const leftOff = createLeftOff({ model, onShape });
+  let shown = []; // the place and the choice on show
 
   /** " ijsmat", or nothing where a choice has no word of the trade, or its name is that word. */
-  function termOf(id) {
+  function termOf(place, id) {
     const text = words.all[`${place}.${id}.term`] ?? '';
     return !text || text.toLowerCase() === words.t(`${place}.${id}.name`).toLowerCase() ? '' : ` ${text}`;
   }
 
-  /** Puts the pictures on the cards: the shape and the metal of the ring in hand, with that one choice at its start values. */
-  function draw() {
-    const slot = cards.slot();
-    if (!slot) return;
-    const own = ringAlone(model.design(), model.ringInHand());
-    const design = { ...own, base: { ...own.base, ...plain } };
-    const wanted = JSON.stringify([design, slot, window.devicePixelRatio]);
-    if (wanted === drawn) return;
-    drawn = wanted;
-    for (const { id } of choices) {
-      const one = { ...design, base: { ...design.base, [place]: standardDetail(library, place, id) } };
-      stage.picture({ view: 'detailCard', design: one, ...slot }).then((canvas) => { if (drawn === wanted) cards.setPicture(id, canvas); }, () => {});
+  function updateSettings(keys, built) {
+    const here = controls.filter(({ key }) => keys.includes(key));
+    const away = phone && here.length > 1 && here.some(({ arrange }) => arrange) ? here[second ? 0 : 1] : null;
+    for (const control of controls) {
+      control.element.hidden = !here.includes(control) || control === away;
+      if (!control.element.hidden) control.update(built);
     }
+    other.hidden = away === null;
+    if (away === null) return;
+    setText(otherName, words.t(away.key));
+    setText(otherValue, away.says(built));
   }
 
   return {
-    cards: cards.element,
-    sentence,
-    settings: settings.map((setting) => setting.element),
-    draw,
-    /** Brings the card of the choice in sight on a film strip. */
-    reveal: () => cards.reveal(model.ring()[place].type),
-    update() {
-      const now = model.ring()[place];
-      cards.update({
-        name: words.t(`details.${place}`),
-        sorted: { matching: choices, others: [], none: false },
-        // The sentence is not on the card, but its name says it to a screen reader.
-        words: (id) => ({ title: words.t(`${place}.${id}.name`), lines: [words.t(`${place}.${id}.sentence`)] }),
-        chosen: now.type,
+    picks: picks.element,
+
+    /** From top to bottom. */
+    arrange(layout) {
+      phone = layout === 'phone';
+      for (const { arrange } of controls) arrange?.();
+      const cards = PLACES.map((place) => places[place].cards.element);
+      if (phone) settings.append(why.element, leftOff.element);
+      return phone ? [sentence, ...cards, settings] : [picks.element, ...cards, why.element, sentence, settings, leftOff.element];
+    },
+
+    draw: () => places[model.place()].draw(),
+    /** Brings the place and the card of the choice in sight, each in its row. */
+    reveal() {
+      const place = model.place();
+      if (phone) picks.reveal(place);
+      places[place].cards.reveal(model.ring()[place].type);
+    },
+
+    /** @param {boolean} [taken] stacked: another line has the place of the sentence */
+    update(taken = false) {
+      const place = model.place();
+      const { cards, note, update } = places[place];
+      const built = model.built();
+      const wish = model.ring()[place];
+      const hadFocus = settings.contains(document.activeElement) && document.activeElement;
+      picks.update({
+        name: words.t('details.title'), chosen: place,
+        items: Object.fromEntries(PLACES.map((one) => [one, { name: words.t(`details.${one}`), value: nameOf(one, built[one]) }])),
       });
-      setText(name, `${words.t(`${place}.${now.type}.name`)}.`);
-      setText(says, words.t(`${place}.${now.type}.sentence`));
-      setText(term, termOf(now.type));
-      info?.update(factAbout(`${place}.${now.type}`, library, words.all));
-      for (const { key, options, label, toggle, element } of settings) {
-        const gone = now[key] === undefined;
-        // Undo can take away the switch that has the focus: the chosen card gets it.
-        if (gone && element.contains(document.activeElement)) cards.element.querySelector('[aria-checked="true"]')?.focus({ preventScroll: true });
-        element.hidden = gone;
-        if (gone) continue;
-        setText(label, words.t(key));
-        toggle.update({ name: words.t(key), labels: options.map((option) => words.t(`${key}.${option}`)), chosen: now[key] });
+      for (const one of PLACES) places[one].cards.element.hidden = one !== place;
+      update();
+      if (asked && (asked.place !== place || asked.ring !== model.ringInHand() || asked.design !== model.design())) asked = null;
+      const reason = asked && note(asked.id);
+      why.update(reason);
+
+      if (shown[0] !== place) {
+        cards.reveal(wish.type);
+        picks.reveal(place);
       }
-      // A tap on half a card, or Undo, can choose a card that is not in sight.
-      if (last !== null && last !== now.type) cards.reveal(now.type, true);
-      last = now.type;
-      draw();
+      if (shown[0] !== place || shown[1] !== wish.type) second = false;
+      shown = [place, wish.type];
+      // Stacked the reason stands where the settings were, under the cards.
+      const keys = phone && reason ? [] : settingsShown(built, place, library);
+      updateSettings(keys, built);
+      // Undo can take away the setting that has the focus.
+      if (hadFocus && hadFocus.closest('[hidden]')) cards.focus();
+
+      setText(name, `${nameOf(place, wish)}.`);
+      setText(says, words.t(`${place}.${wish.type}.sentence`));
+      setText(term, termOf(place, wish.type));
+      info?.update(factAbout(`${place}.${wish.type}`, library, words.all));
+      // Side by side what is left off stands at the foot. Stacked there is room for one note: under the cards where
+      // nothing can be set, or else in the place of the sentence, which Each ring does not have.
+      if (!phone) {
+        leftOff.update(place);
+        sentence.hidden = asked !== null;
+        return;
+      }
+      const isFree = keys.length === 0;
+      const isAbove = leftOff.update(reason ? null : place, !isFree && (taken || model.step() === 'each')) && !isFree;
+      if (isAbove && sentence.previousSibling !== leftOff.element) sentence.before(leftOff.element);
+      else if (!isAbove && leftOff.element.parentNode !== settings) settings.append(leftOff.element);
+      sentence.hidden = taken || isAbove;
     },
   };
 }

@@ -1,23 +1,19 @@
-// What a control changes (design document, sections 3.5, 15 "Base and own" and 29). On Shape,
-// Width and Metal a control changes both rings through a base setter, or ring A alone where
-// ring B had its own value when the step was opened. On Each ring it changes the chosen ring.
-// Pure: this module only says which operation that is.
+// Which operation a control is (design document, sections 3.5, 15 and 29). On Shape, Width and
+// Metal it changes both rings through a base setter, or ring A alone where ring B had its own
+// value when the step was opened. On Each ring it changes the chosen ring.
 
 import { ringDesign } from '../core/design.js';
 import { isOwn } from '../core/diff.js';
 import { PLACES, standardProfile } from '../core/library.js';
 import { suggestThickness } from '../core/suggest.js';
 
-/** What the controls of a shared step change. Edges, middle and surface each stand by themselves. */
+/** What the controls of a shared step change. */
 const ON_STEP = { shape: ['profile'], width: ['width', 'thickness'], metal: ['metal', ...PLACES] };
 
-/** The properties a shared step opens on with a value of ring B's own: their controls change ring A only. */
+/** Those of which ring B has its own value: their controls change ring A only. */
 export const ownOnStep = (step, design) => (ON_STEP[step] ?? []).filter((property) => isOwn(design, property));
 
-/**
- * What a control can do: the property it changes; the base setter, for both rings; and the
- * whole value it gives one ring, from what that ring shows.
- */
+/** What a control can do: its property; the base setter, for both rings; and the whole value it gives one ring. */
 const ACTIONS = {
   shape: {
     property: 'profile',
@@ -39,17 +35,16 @@ const ACTIONS = {
   surface: { property: 'surface', both: (surface) => ['setSurface', { surface }], one: (surface) => surface },
 };
 
-/** The property an action changes. */
 export const propertyOf = (action) => ACTIONS[action].property;
 
 /**
  * The operation behind a control.
- * @param {'shape'|'tuning'|'standard'|'width'|'thickness'|'suggestion'|'metal'|'edges'|'middle'|'surface'} action
+ * @param {string} action one of ACTIONS
  * @param {*} value what the control was set to: an id, millimetres, `{ dome: 0.4 }`, or a whole
- *   choice for one of the three places, as the design holds it
+ *   choice for one of the three places
  * @param {{design: object, ring: 0|1|null, library: object}} on `ring` is null for both rings
- * @returns {{operation: string, args: object} | null} null where the control does nothing: a
- *   card of the shape the ring already has leaves its fine-tuning alone
+ * @returns {{operation: string, args: object} | null} null for the shape the ring already has:
+ *   its card leaves the fine-tuning alone
  */
 export function operationFor(action, value, { design, ring, library }) {
   const { property, both, one } = ACTIONS[action];
@@ -63,9 +58,16 @@ export function operationFor(action, value, { design, ring, library }) {
 }
 
 /**
- * One ring of a design as a design of its own, for a picture that shows only that ring:
- * what the other ring does makes no new picture.
+ * The button of a choice that has no room, as one undo step (section 32): what makes room, then
+ * the choice, which the undo line names. Without a `value` it only makes room.
+ * @param {object} change what `adviceOn` of core/details.js found
  */
+export const roomSteps = (change, place, value, on) => [
+  operationFor(change.property, change.value, { ...on, ring: change.ring }),
+  ...(value ? [operationFor(place, value, on)] : []),
+];
+
+/** One ring as a design of its own, for its picture: what the other ring does makes no new one. */
 export function ringAlone(design, index) {
   const { size } = design.rings[index];
   return { ...design, base: { ...design.base, ...ringDesign(design, index), thicknessFollows: false }, rings: [{ size }] };

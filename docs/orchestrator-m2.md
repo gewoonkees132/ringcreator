@@ -18,7 +18,7 @@ On 22 December 2026 the owner asked for an orchestrator in a T3 thread of its ow
 | 8 Speed | Phases 5b and 6 measure on this machine. The Pixel 6 comes afterwards (D143). |
 | 10 Checks | The orchestrator checks every phase and starts the reviewers. |
 | 11 Questions | An agent puts a question in its report. The orchestrator brings it to the owner. |
-| Ground rules, the download | At most 240 KB of code and 40 KB of data and styles (D144). |
+| Ground rules, the download | At most 270 KB of code (D146) and 40 KB of data and styles (D144). |
 
 ## For the orchestrator
 
@@ -84,7 +84,7 @@ What the files do not say: <an answer of the owner, the live address, what a rev
 - *The address.* `git log -p <base>..HEAD` has the address of the live app in no commit at all: everything you push is public, also what a later commit takes out again. A link copied from the app starts with it. A commit that has it, and is not pushed yet, is made again without it.
 - *The tests.* `npm test` passes, run by you. Read `git diff <base>..HEAD -- test/`. An expectation that was changed or removed has its reason from the design document in the commit message. Hold the numbers in the new tests against the tables and formulas of the design document. Then change one number in the new code, see a test fail, and put it back.
 - *The screens.* Open the agent's pictures and take one or two yourself (the `verify` skill says how). Compare them with the mockups in the notes of the phase.
-- *The size.* `node .scratch/8b/weigh.mjs` stays within 240 KB of code and 40 KB of data and styles (Brotli; D144).
+- *The size.* `node .scratch/8b/weigh.mjs` stays within 270 KB of code and 40 KB of data and styles (Brotli; D144, D146).
 - *The plan.* The Handover and the lists say what is really there.
 
 What does not pass goes back to the same agent with `t3_thread_send`: what you saw, the command with its output, and what you expect.
@@ -104,7 +104,7 @@ Hold every finding against the design document yourself. The real ones go back t
 
 ```text
 **2a is done:** <what a couple or a goldsmith notices, in one sentence>.
-Tests: `npm test`, 702 pass, 0 fail. Live: not yet, together with 2b. Size: 190 of 240 KB, 30 of 40 KB.
+Tests: `npm test`, 702 pass, 0 fail. Live: not yet, together with 2b. Size: 190 of 270 KB, 30 of 40 KB.
 Open questions: none.
 Now: 2b, in <the link of its thread>.
 ```

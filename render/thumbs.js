@@ -6,9 +6,12 @@
 
 import { ringDesign } from '../core/design.js';
 import { pictureRing } from '../core/details.js';
-import { standardProfile } from '../core/library.js';
+import { findDetail, standardProfile } from '../core/library.js';
 import { suggestThickness } from '../core/suggest.js';
 import { composeView } from './views.js';
+
+/** Pictures with whole rings on them, so small that the points of a pattern need not lie as close as in the file. */
+const SMALL = ['designCard', 'metalRow'];
 
 /**
  * @param {{
@@ -26,14 +29,19 @@ export function createThumbs({ library, scene, meshes, rig, ready, draw, paint, 
   const kept = new Map(); // what was asked, as text → the picture
   let line = Promise.resolve(); // one picture is made at a time
 
-  /** The rings of a request with their surfaces, and their metals. */
+  /** Whether a ring has hammering or sparkle: a surface with a shape. */
+  const isPattern = ({ surface }) => findDetail(library, 'surface', surface.type).shaped === true;
+  /** What a ring is without anything that is cut into it. */
+  const plain = (ring) => ({ ...ring, edges: { type: 'none' }, middle: { type: 'none' }, ...(isPattern(ring) && { surface: { type: 'polished' } }) });
+
+  /** The rings of a request with their details, and their metals. */
   function subjects(request) {
     const { design } = request;
     if (request.view === 'shapeCard') {
       // "The standard shape at 5 mm wide and its suggested thickness", in the metal and surface of ring A.
       const { width } = scene.views.shapeCard;
       const ring = {
-        ...ringDesign(design, 0),
+        ...plain(ringDesign(design, 0)),
         profile: standardProfile(library, request.shape),
         width,
         thickness: suggestThickness(request.shape, width, library),
@@ -41,7 +49,7 @@ export function createThumbs({ library, scene, meshes, rig, ready, draw, paint, 
       return { rings: [pictureRing(ring, library.sizes.average[0], library)], metals: [ring.metal] };
     }
     return {
-      rings: design.rings.map(({ size }, index) => pictureRing(ringDesign(design, index), size.diameter, library)),
+      rings: design.rings.map(({ size }, index) => pictureRing((request.bare ? plain : (ring) => ring)(ringDesign(design, index)), size.diameter, library)),
       metals: design.rings.map((_, index) => ringDesign(design, index).metal),
     };
   }
@@ -71,19 +79,20 @@ export function createThumbs({ library, scene, meshes, rig, ready, draw, paint, 
       if (figure.twin) continue;
       const slot = rig.slots[figure.ring];
       const ring = rings[figure.ring];
-      const whole = await meshes.mesh(slot.key, ring, 'rest');
-      const cut = figure.cut ? await meshes.mesh(`${slot.key}-cut`, ring, 'rest', { from: scene.views.cut.keep[0], to: scene.views.cut.keep[1] }) : null;
+      const detail = isPattern(ring) && SMALL.includes(request.view) ? 'drag' : 'rest';
+      const whole = await meshes.mesh(slot.key, ring, detail);
+      const cut = figure.cut ? await meshes.mesh(`${slot.key}-cut`, ring, detail, { from: scene.views.cut.keep[0], to: scene.views.cut.keep[1] }) : null;
       if (!whole || (figure.cut && !cut)) throw new Error('The mesh of a small picture was overtaken');
       await ready(ring.surface.type);
-      made.push({ slot, ring, metal: metals[figure.ring], whole, cut });
+      made.push({ slot, ring, detail, metal: metals[figure.ring], whole, cut });
     }
 
     const canvas = await draw(() => {
       rig.slots.forEach((slot) => rig.clear(slot));
-      for (const { slot, ring, metal, whole, cut } of made) {
+      for (const { slot, ring, detail, metal, whole, cut } of made) {
         rig.setMetal(slot, metal);
-        rig.put(slot, whole, ring, 'rest');
-        if (cut) rig.put(slot, cut, ring, 'rest');
+        rig.put(slot, whole, ring, detail);
+        if (cut) rig.put(slot, cut, ring, detail);
       }
       rig.place(shot.figures, shot.aim.target, 0);
       return paint(shot.aim, size, region, scale, scene.views[request.view]?.lines);
@@ -96,15 +105,16 @@ export function createThumbs({ library, scene, meshes, rig, ready, draw, paint, 
      * Makes a picture, or gives the one that was made before for the same request.
      * @param {{view: string, design: object, shape?: string, front?: number, layout?: string,
      *   width: number, height: number, ratio?: number, pixelsPerMm?: number, crop?: boolean,
-     *   maxWidth?: number, keep?: boolean}} request `width` and `height` in CSS pixels;
+     *   maxWidth?: number, bare?: boolean, keep?: boolean}} request `width` and `height` in CSS pixels;
      *   `ratio` the pixels per CSS pixel, by default the screen's, at most that of the slots;
-     *   `crop` cuts the picture to the frame the camera fitted; `keep: false` makes it anew
+     *   `crop` cuts the picture to the frame the camera fitted; `bare` leaves out what is cut into
+     *   the band; `keep: false` makes it anew
      * @returns {Promise<{canvas: HTMLCanvasElement, frame: number[], size: number[] | null}>}
      *   the canvas is shared by everyone who asked for this picture: show it, do not draw on it
      */
     picture(request) {
       const key = JSON.stringify([request.view, request.shape, request.front, request.layout, request.width, request.height,
-        request.ratio ?? Math.min(ratio(), scene.slots.pixelRatio), request.pixelsPerMm, request.crop, request.maxWidth, request.design]);
+        request.ratio ?? Math.min(ratio(), scene.slots.pixelRatio), request.pixelsPerMm, request.crop, request.maxWidth, request.bare, request.design]);
       if (request.keep !== false && kept.has(key)) return kept.get(key);
       const result = line.then(() => make(request));
       // A picture that failed does not hold up the next one.

@@ -1,12 +1,12 @@
 // What fits (design document, sections 27, 28, 32 and 33). A design holds what the couple asked
 // for. This module says what of it is built on their band, and which change of width or
-// thickness makes room for the rest. The limits are in rules.json, the figures in details.json.
-//
-// Lengths are whole nanometres here, so that a limit that is met exactly is met (D141): in
-// plain arithmetic the side of a Ridge of 6.5 × 2.5 mm lies a hair under its 0.6 mm.
+// thickness makes room for the rest. Lengths are whole nanometres here, so that a limit that is
+// met exactly is met (D141): in plain arithmetic the side of a Ridge of 6.5 × 2.5 mm lies a hair
+// under its 0.6 mm.
 
 import { ringDesign } from './design.js';
-import { PLACES, PLAIN, findDetail } from './library.js';
+import { isOwn } from './diff.js';
+import { PLACES, PLAIN, findDetail, standardProfile } from './library.js';
 import { applyOperation } from './ops.js';
 import { buildOutline, resolveProfile } from './profile.js';
 
@@ -14,15 +14,14 @@ const UNIT = 1e6;
 const nm = (value) => Math.round(value * UNIT);
 const mm = (length) => length / UNIT;
 
-/** The values from one to another, both included, a step at a time. */
 function* walk(from, to, step) {
   const way = Math.sign(to - from);
   for (let value = from; (to - value) * way > 0; value += way * step) yield value;
   yield to;
 }
 
-/** The metal of an outline at x, measured straight down from the outside to the inside. */
-function metalAt({ count, points }, x) {
+/** The height of the inside and of the outside of an outline at x. @returns {[number, number]} */
+export function spanAt({ count, points }, x) {
   let [low, high] = [Infinity, -Infinity];
   for (let k = 0; k < count; k += 1) {
     const next = (k + 1) % count;
@@ -32,7 +31,7 @@ function metalAt({ count, points }, x) {
     low = Math.min(low, y);
     high = Math.max(high, y);
   }
-  return nm(high - low);
+  return [low, high];
 }
 
 /**
@@ -40,9 +39,9 @@ function metalAt({ count, points }, x) {
  * surface, each at the largest size that fits.
  * @param {object} ring what a ring shows, as `ringDesign` gives it
  * @returns {{edges: object, middle: object, surface: object, strips: {from: number, to: number, bright: boolean}[], leftOff: {place: string, reason: 'ridge'|'side'|'narrow'|'room'|'thin'}[]}}
- *   Each choice at its final size, in millimetres, with its `depth`; a line in the middle also
- *   with `at`, its places from the middle of the band (left is negative), and `under`, the
- *   metal below it. `strips` cover the outside from left to right, bright or with the surface
+ *   Each choice as it is built, in millimetres, with its `depth`; a line in the middle also with
+ *   `at`, its places from the middle of the band (left is negative), and `under`, the metal below
+ *   it. `strips` cover the outside from left to right
  */
 export function fitDetails(ring, library) {
   const { fits, side } = library.rules;
@@ -56,8 +55,7 @@ export function fitDetails(ring, library) {
     if (ridge === false && shape.outside === 'ridge') return 'ridge';
     return under('side') ? 'side' : under('width') ? 'narrow' : under('thickness') ? 'thin' : null;
   };
-  // Fills one place, from the size asked for down to the smallest. `build` gives what is built
-  // at a size, or the reason why nothing is.
+  // From the size asked for down to the smallest: `build` gives what is built, or why nothing is.
   const fill = (place, build) => {
     const wish = ring[place];
     const { type } = wish;
@@ -77,18 +75,21 @@ export function fitDetails(ring, library) {
     return { type: PLAIN[place] };
   };
 
+  let outline;
+  const plain = () => (outline ??= buildOutline(ring, 'rest', library));
   let free = width; // the free outside: what lies between the edge details
   const edges = fill('edges', (size, choice, isBeads) => {
     const reach = isBeads ? nm(choice.inset) + size / 2 + Math.round(choice.channel.rim * size) : size;
     if (width - 2 * reach < beside) return 'narrow';
     free = width - 2 * reach;
-    return { depth: mm(isBeads ? size / 2 : Math.min(nm(choice.depth), nm(shape.side) - nm(side.least))) };
+    if (isBeads) return { depth: mm(size / 2) };
+    // The rounding of the inside corner does not change, so an edge stays clear of it.
+    const stays = Math.max(nm(side.least), nm(plain().rounding[0] + library.rules.lines.clear));
+    return { depth: mm(Math.min(nm(choice.depth), nm(shape.side) - stays)) };
   });
 
   let ends = [-free / 2, free / 2]; // the free outside, and where each line in it begins and ends
-  let outline;
   const middle = fill('middle', (size, choice, isBeads) => {
-    outline ??= buildOutline(ring, 'rest', library);
     const half = isBeads ? Math.round(choice.channel.rim * size) : size / 2;
     const floor = isBeads ? Math.round(choice.channel.floor * size) : half;
     const [least, most] = isBeads ? [size / 2, size / 2] : [nm(choice.depth.min), nm(choice.depth.max)];
@@ -97,7 +98,8 @@ export function fitDetails(ring, library) {
       const lines = [-free / 2, ...at.flatMap((x) => [x - half, x + half]), free / 2];
       if (lines.some((x, k) => k % 2 === 1 && x - lines[k - 1] < beside)) return edges.type === 'none' ? 'narrow' : 'room';
       // There is least metal where the floor lies farthest from the middle.
-      const metal = metalAt(outline, mm(Math.max(...at.map(Math.abs)) + floor));
+      const [low, high] = spanAt(plain(), mm(Math.max(...at.map(Math.abs)) + floor));
+      const metal = nm(high - low);
       const depth = Math.min(Math.max(size, least), most, metal - nm(fits.under));
       if (depth < least) return 'thin';
       ends = lines;
@@ -140,55 +142,108 @@ export function fitDetails(ring, library) {
   return { edges, middle, surface, strips, leftOff };
 }
 
-/**
- * What the picture needs of one ring: what the geometry needs, with the surface as it is
- * built and where the outside carries it.
- * @typedef {import('./profile.js').Ring & {surface: object, strips: {from: number, to: number, bright: boolean}[]}} PictureRing
- */
+/** A ring with its details as they are built. */
+export const builtOf = (ring, library) => ({ ...ring, ...fitDetails(ring, library) });
+
+/** The same for one ring of a design. */
+export const builtRing = (design, index, library) => builtOf(ringDesign(design, index), library);
+
+/** What a surface that stops at the lines covers: the part between them, one side of a groove, or null for all (section 27). */
+export function innerPart({ edges, middle }) {
+  if (edges.type !== PLAIN.edges || middle.type === 'grooves') return 'between';
+  return middle.type === 'groove' && middle.place !== 0.5 ? 'line' : null;
+}
 
 /**
- * @param {object} ring what a ring shows, as `ringDesign` gives it
- * @returns {PictureRing}
+ * What the picture needs of one ring: the details as they are built, and where the surface lies.
+ * @typedef {import('./profile.js').Ring & {edges: object, middle: object, surface: object, strips: {from: number, to: number, bright: boolean}[]}} PictureRing
  */
+
+/** @returns {PictureRing} */
 export function pictureRing(ring, diameter, library) {
   const { profile, width, thickness } = ring;
-  // Until lines are drawn (build step 5a) a link that holds one leaves no bright place for it.
-  const { surface, strips } = fitDetails({ ...ring, edges: { type: 'none' }, middle: { type: 'none' } }, library);
-  return { profile, width, thickness, diameter, surface, strips };
+  const { edges, middle, surface, strips } = fitDetails(ring, library);
+  return { profile, width, thickness, diameter, edges, middle, surface, strips };
 }
+
+const changed = (design, ring, property, value, library) => (ring === null
+  ? applyOperation(design, `set${property[0].toUpperCase()}${property.slice(1)}`, { [property]: value }, library)
+  : applyOperation(design, 'overrideRing', { ring, property, value }, library)).design;
 
 /**
  * What makes room for a choice: the smallest change of width or thickness, on the steps of
  * their sliders, with which it is built and all that is built now stays. A new width takes the
  * thickness along where that follows.
- * @param {0|1|null} ring the ring that changes; null for both, by their base, looking at ring A
- * @param {'edges'|'middle'|'surface'} place
+ * @param {0|1|null} ring the ring that changes; null for both, without costing ring B a detail
  * @param {object} value the whole choice, as the design holds it
  * @returns {{reason: string, change: {property: 'width'|'thickness', value: number} | null} | null}
  *   null when the choice fits, if need be smaller; no change where none helps
  */
 export function makeRoom(design, ring, place, value, library) {
   const index = ring ?? 0;
-  const set = (from, property, to) => (ring === null
-    ? applyOperation(from, `set${property[0].toUpperCase()}${property.slice(1)}`, { [property]: to }, library)
-    : applyOperation(from, 'overrideRing', { ring, property, value: to }, library)).design;
-  const fit = (from) => fitDetails(ringDesign(from, index), library);
-  const builtIn = (answer) => PLACES.filter((one) => answer[one].type !== PLAIN[one]);
+  // What is built on the rings that change, as "0.edges".
+  const builtIn = (from) => (ring === null ? design.rings.map((_, at) => at) : [ring]).flatMap((at) => {
+    const built = builtRing(from, at, library);
+    return PLACES.filter((one) => built[one].type !== PLAIN[one]).map((one) => `${at}.${one}`);
+  });
 
-  const chosen = set(design, place, value);
-  const missing = fit(chosen).leftOff.find((detail) => detail.place === place);
+  const chosen = changed(design, ring, place, value, library);
+  const present = builtRing(chosen, index, library);
+  const missing = present.leftOff.find((detail) => detail.place === place);
   if (!missing) return null;
 
-  const wanted = [place, ...builtIn(fit(design))];
-  const present = ringDesign(design, index);
+  // What has to be there afterwards. The choice itself may cost ring B one of its own.
+  const now = builtIn(chosen);
+  const wanted = [`${index}.${place}`, `1.${place}`, ...builtIn(design)].filter((one) => one.startsWith(index) || now.includes(one));
   // The smallest change in millimetres first; between equals the thickness.
   const tries = ['thickness', 'width'].flatMap((property) => {
     const { min, max, sliderStep } = library.rules[property];
     return Array.from(walk(nm(min), nm(max), nm(sliderStep)), (to) => ({ property, value: mm(to), by: Math.abs(to - nm(present[property])) }));
   }).sort((a, b) => a.by - b.by);
   const found = tries.find((change) => {
-    const built = builtIn(fit(set(chosen, change.property, change.value)));
+    const built = builtIn(changed(chosen, ring, change.property, change.value, library));
     return wanted.every((one) => built.includes(one));
   });
   return { reason: missing.reason, change: found ? { property: found.property, value: found.value } : null };
+}
+
+/**
+ * What `makeRoom` found, with what core/describe.js needs to say it: the one ring of a pair that
+ * the change is for, whether it is `more`, and where no change helps, whether another shape does.
+ */
+export function adviceOn(design, ring, place, value, library) {
+  const room = makeRoom(design, ring, place, value, library);
+  if (!room) return null;
+  const { reason, change } = room;
+  const shown = ringDesign(design, ring ?? 0);
+  if (change) {
+    const { property } = change;
+    const one = design.rings.length > 1 ? ring ?? (isOwn(design, property) ? 0 : null) : null;
+    return { reason, shape: false, change: { ...change, ring: one, more: change.value > shown[property] } };
+  }
+  const shape = library.profiles.some(({ id }) => {
+    if (id === shown.profile.type) return false;
+    const other = changed(design, ring, 'profile', ring === null ? id : standardProfile(library, id), library);
+    return makeRoom(other, ring, place, value, library)?.change !== null;
+  });
+  // A High dome that is too narrow for an edge has too little side once it is wider.
+  return { reason: shape && place === 'edges' ? 'side' : reason, change, shape };
+}
+
+/**
+ * What is left off, by place and by ring; the same choice on every ring is one, with null for its ring.
+ * @param {0|1|null} [only] one ring by itself, as on Each ring
+ * @returns {{place: string, type: string, reason: string, ring: 0|1|null, advice: () => object}[]}
+ */
+export function leftOffs(design, library, only = null) {
+  const lost = design.rings.flatMap((_, ring) => {
+    const wish = ringDesign(design, ring);
+    return (only ?? ring) !== ring ? [] : builtRing(design, ring, library).leftOff.map(({ place, reason }) => ({
+      place, type: wish[place].type, reason, ring, advice: () => adviceOn(design, only ?? (ring || null), place, wish[place], library),
+    }));
+  });
+  return PLACES.flatMap((place) => {
+    const here = lost.filter((one) => one.place === place);
+    return here.length === design.rings.length && here.every(({ type }) => type === here[0].type) ? [{ ...here[0], ring: null }] : here;
+  });
 }

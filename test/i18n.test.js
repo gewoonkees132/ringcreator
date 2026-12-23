@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { loadLibrary } from './helpers/library.js';
-import { PLACES, PROFILE_PARTS, findDetail } from '../core/library.js';
+import { PLACES, PROFILE_PARTS, findDetail, settingsOf } from '../core/library.js';
 
 const read = (file) => readFileSync(new URL(`../i18n/${file}`, import.meta.url), 'utf8');
 const en = JSON.parse(read('en.json'));
@@ -86,12 +86,21 @@ test('every id of the library has its words', () => {
     keys.push(`property.${place}`);
     for (const { id } of library.details[place]) keys.push(`${place}.${id}.name`, `${place}.${id}.inline`);
   }
-  // The panel Details names its place, says what each surface is, and what can be set on one.
-  keys.push('details.surface');
-  for (const { id, direction } of library.details.surface) {
-    keys.push(`surface.${id}.sentence`);
-    if (direction) keys.push('direction', ...direction.options.map((option) => `direction.${option}`));
+  // The panel Details names its places, says what each choice is, and what can be set on it: with
+  // the names of the marks and of the options, and why it is left off.
+  for (const place of PLACES) {
+    keys.push(`details.${place}`, `each.own.${place}`, `each.now.${place}`);
+    for (const choice of library.details[place]) {
+      keys.push(`${place}.${choice.id}.sentence`);
+      for (const key of settingsOf(choice)) {
+        const { options = [], marks = [] } = choice[key];
+        keys.push(key, ...options.map((option) => `${key}.${option}`), ...marks.map(({ id }) => `mark.${id}`));
+      }
+    }
   }
+  for (const part of ['between', 'line', 'all']) keys.push(`where.${part}`, `where.${part}.inline`);
+  for (const reason of ['ridge', 'side', 'narrow', 'room', 'thin']) keys.push(`fit.${reason}`, `fit.off.${reason}`);
+  for (const size of ['width', 'thickness']) keys.push(`fit.back.${size}`, `fit.make.${size}`);
   for (const { id } of library.facts) keys.push(`${id}.fact`);
   for (const system of library.sizes.systems) keys.push(`system.${system.id}.short`, `system.${system.id}.name`);
   for (const id of library.sizes.methods) keys.push(`method.${id}.found`, `method.${id}.sheet`, `way.${id}.title`, `way.${id}.line`);
@@ -195,6 +204,19 @@ test('copied from section 35: the row Details and the panel behind it', () => {
   same('details.add', 'Add', 'Toevoegen');
   same('details.change', 'Change', 'Wijzigen');
   same('details.back', 'Back to Metal', 'Terug naar Metaal');
+  same('details.edges', 'Edges', 'Randen');
+  same('details.middle', 'Middle', 'Midden');
+  same('details.surface', 'Surface', 'Oppervlak');
+  same('edges.none.sentence', 'The edges as your shape has them.', 'De randen zoals de vorm ze heeft.');
+  same('edges.beads.sentence', 'A row of tiny beads along both edges.', 'Een rij kleine bolletjes langs beide randen.');
+  same('edges.beads.term', 'milgrain', 'milgrain');
+  same('edges.bevel.sentence', 'Both edges are cut at a slant.', 'Beide randen zijn schuin afgesneden.');
+  same('edges.step.sentence', 'Both edges lie a little lower.', 'Beide randen liggen iets lager.');
+  same('middle.none.sentence', 'The middle stays as it is.', 'Het midden blijft zoals het is.');
+  same('middle.groove.sentence', 'One fine line round the ring.', 'Eén fijne lijn rondom de ring.');
+  same('middle.grooves.sentence', 'A line near each edge.', 'Een lijn langs elke rand.');
+  same('middle.beads.sentence', 'One row of tiny beads round the middle.', 'Eén rij kleine bolletjes rond het midden.');
+  same('middle.beads.term', 'milgrain', 'milgrain');
   same('surface.polished.sentence', 'Mirror bright.', 'Glanzend als een spiegel.');
   same('surface.matte.sentence', 'Soft and even.', 'Zacht en egaal.');
   same('surface.brushed.sentence', 'Fine lines in one direction.', 'Fijne lijntjes in één richting.');
@@ -204,9 +226,19 @@ test('copied from section 35: the row Details and the panel behind it', () => {
   same('direction.along', 'Along', 'In de lengte');
   same('direction.across', 'Across', 'Overdwars');
   same('direction.slanted', 'Slanted', 'Schuin');
-  // Until the panel has its three places, its line is the one of docs/build-plan-m2.md.
-  assert.equal(en['details.intro'], 'Plain is a fine choice. Or choose another surface.');
-  assert.ok(nl['details.intro'].startsWith('Glad is een prima keuze. Of '), 'the first half is that of section 35');
+  // "Size: small · medium · large", "Width: fine · medium · wide", "Place: one third · middle · two thirds".
+  const setting = (key, name, marks) => {
+    same(key, ...name);
+    for (const [id, english, dutch] of marks) same(`mark.${id}`, english, dutch);
+  };
+  setting('size', ['Size', 'Maat'], [['small', 'small', 'klein'], ['medium', 'medium', 'middel'], ['large', 'large', 'groot']]);
+  setting('width', ['Width', 'Breedte'], [['fine', 'fine', 'fijn'], ['medium', 'medium', 'middel'], ['wide', 'wide', 'breed']]);
+  setting('place', ['Place', 'Plek'], [['one-third', 'one third', 'een derde'], ['middle', 'middle', 'midden'], ['two-thirds', 'two thirds', 'twee derde']]);
+  same('where', 'Where', 'Waar');
+  same('where.between', 'Between the edges', 'Tussen de randen');
+  same('where.line', 'One side of the line', 'Eén kant van de lijn');
+  same('where.all', 'All of the outside', 'De hele buitenkant');
+  same('details.intro', 'Plain is a fine choice. Or add something in one of three places.', 'Glad is een prima keuze. Of voeg op één van drie plekken iets toe.');
   // Section 27: "Ice matte (ijsmat)".
   same('surface.ice-matte.term', 'ijsmat', 'ijsmat');
   // Section 29: on Each ring the row, and the chip on a phone, take the place of Finish.
@@ -253,6 +285,8 @@ test('copied from section 35: the facts behind the info button', () => {
     'Een kras in platina duwt het metaal opzij. Er gaat bijna niets verloren.');
   same('edges.beads', 'A jeweller can roll these beads in by hand, with a tiny wheel. They wear down slowly over the years.',
     'Een juwelier kan deze bolletjes met de hand inrollen, met een klein wieltje. Ze slijten langzaam, in de loop van jaren.');
+  same('edges.bevel', 'A rounded ring can start like this too. A goldsmith files bevel after bevel, smaller and smaller, until they disappear.',
+    'Ook een bolle ring kan zo beginnen. Een goudsmid vijlt schuine rand na schuine rand, steeds kleiner, tot je ze niet meer ziet.');
   same('edges.step', 'A German ring maker names three design elements for wedding bands: steps, grooves and beads.',
     'Een Duitse ringenmaker noemt drie vormelementen voor trouwringen: treden, groeven en bolletjes.');
   same('middle.groove', 'One chain of ring shops offers grooves from 0.3 to 3.4 mm wide.',

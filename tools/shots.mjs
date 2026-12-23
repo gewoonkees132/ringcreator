@@ -26,24 +26,35 @@ const WIDE_B = change(['overrideRing', { ring: 1, property: 'width', value: 5 }]
 const GO = (steps) => `for (let step = 0; step < ${steps}; step += 1) app.model.next();`;
 // A size in the hand: the band cut open with that size marked, on a phone with its ruler. The
 // picture is drawn at rest, as it is for the moment after the hand lets go.
-const USE = (part) => `
-  [...document.querySelectorAll('.step-panel.width .pick')][${part === 'width' ? 0 : 1}]?.click();
+const HOLD = (part) => `
   app.model.hold(true, '${part}');
   app.stage.setMoving(false);
 `;
-
-// Details: chooses a card and a direction in the place it is open, by presses.
-const SURFACE = (place, card, direction) => `
-  ${card === null ? '' : `document.querySelectorAll('${place} .card')[${['polished', 'matte', 'brushed', 'ice-matte', 'sandblasted'].indexOf(card)}].click();`}
-  ${direction === null ? '' : `document.querySelectorAll('${place} .segment')[${['along', 'across', 'slanted'].indexOf(direction)}].click();`}
+const USE = (part) => `
+  [...document.querySelectorAll('.step-panel.width .pick')][${part === 'width' ? 0 : 1}]?.click();
+  ${HOLD(part)}
 `;
-// On Metal: opens the panel Details by a press on its row, and chooses in it.
-const PANEL = (card = null, direction = null) => `
+
+// Details: opens a place, and chooses a card and a direction in it, by presses.
+const CARDS = {
+  edges: ['none', 'beads', 'bevel', 'step'],
+  middle: ['none', 'groove', 'grooves', 'beads'],
+  surface: ['polished', 'matte', 'brushed', 'ice-matte', 'sandblasted', 'hammered', 'sparkle'],
+};
+const CHOOSE = (place, card, direction) => `
+  const seen = (selector) => [...document.querySelectorAll(selector)].filter((one) => one.offsetParent);
+  seen('.places .pick')[${Object.keys(CARDS).indexOf(place)}].click();
+  ${card === null ? '' : `seen('.choices .card')[${CARDS[place].indexOf(card)}].click();`}
+  ${direction === null ? '' : `seen('.settings .segment')[${['along', 'across', 'slanted'].indexOf(direction)}].click();`}
+`;
+// On Metal: opens the panel Details by a press on its row, and chooses in one of its places.
+const PLACE = (place, card = null, direction = null) => `
   ${GO(3)}
   document.querySelector('.details-row').click();
   document.activeElement.blur();
-  ${SURFACE('.panel-body.details', card, direction)}
+  ${CHOOSE(place, card, direction)}
 `;
+const PANEL = (card, direction) => PLACE('surface', card, direction);
 
 // On Each ring: chooses a ring and opens one of its properties, by a press as a visitor does.
 const PROP = (ring, property) => `
@@ -61,7 +72,7 @@ const INFO = `
   info.blur();
 `;
 // On Each ring: opens the row Details for a ring, and chooses in it.
-const ROW = (ring, card = null, direction = null) => `${GO(4)} ${PROP(ring, 'details')} ${SURFACE('.prop-body.details', card, direction)}`;
+const ROW = (ring, card = null, direction = null, place = 'surface') => `${GO(4)} ${PROP(ring, 'details')} ${CHOOSE(place, card, direction)}`;
 // Find my size: opens the list for a ring, and with a way the page of it, by presses.
 const FIND = (ring, way) => `
   app.model.setFront(${ring});
@@ -99,11 +110,12 @@ const LINK_OVER = (theirs, mine) => `${theirs} const link = await app.share.link
 
 const METALS = ['gold-yellow-14k', 'gold-yellow-18k', 'gold-white-14k', 'gold-white-18k', 'gold-rose-14k', 'gold-rose-18k', 'platinum-950', 'silver-925'];
 const SURFACES = [{ type: 'polished' }, MATTE];
-// The other surfaces. Hammered and sparkle are not on offer yet: only a design or a link brings them (M2).
+// The other surfaces.
+const HAMMERED = { type: 'hammered', size: 1.25, where: 'between' };
+const SPARKLE = { type: 'sparkle', where: 'between' };
 const OTHERS = [
   ...['along', 'across', 'slanted'].map((direction) => ({ type: 'brushed', direction, where: 'between' })),
-  { type: 'ice-matte', where: 'between' }, { type: 'sandblasted', where: 'between' },
-  { type: 'hammered', size: 1.25, where: 'between' }, { type: 'sparkle', where: 'between' },
+  { type: 'ice-matte', where: 'between' }, { type: 'sandblasted', where: 'between' }, HAMMERED, SPARKLE,
 ];
 const nameOf = ({ type, direction }) => (direction ? `${type}-${direction}` : type);
 // A round ring A and a flat ring B, 5 mm wide, with this surface.
@@ -111,6 +123,23 @@ const ROUND_AND_FLAT = (surface, metal = 'gold-yellow-14k') => change(
   ['setWidth', { width: 5 }], ['setMetal', { metal }], ['setSurface', { surface }],
   ['overrideRing', { ring: 1, property: 'profile', value: { type: 'flat', dome: 0, inside: 0, edge: 0.2 } }],
 );
+// The lines in the metal.
+const NONE = { type: 'none' };
+const LINES = {
+  bevel: [{ type: 'bevel', width: 0.8 }, NONE],
+  step: [{ type: 'step', width: 0.8 }, NONE],
+  groove: [NONE, { type: 'groove', width: 0.5, place: 0.33 }],
+  grooves: [NONE, { type: 'grooves', width: 0.5 }],
+  beads: [{ type: 'beads', size: 0.5 }, NONE],
+  'bead-line': [NONE, { type: 'beads', size: 0.5 }],
+  'beads-and-line': [{ type: 'beads', size: 0.6 }, { type: 'beads', size: 0.4 }],
+};
+const LINED = ([edges, middle]) => change(['setEdges', { edges }], ['setMiddle', { middle }]);
+// Hammered on ring A and sparkle on ring B.
+const PATTERNS = change(['setSurface', { surface: HAMMERED }], ['overrideRing', { ring: 1, property: 'surface', value: SPARKLE }]);
+// A flat pair of this width; what it had room for before is left off or built smaller.
+const FLAT = (width) => change(['setProfile', { profile: 'flat' }], ['setWidth', { width }]);
+const THICK = (thickness) => change(['setThickness', { thickness }]);
 // From close by, as a visitor gets there: the arrow keys turn the outside to the front, the wheel zooms all the way in.
 const NEAR = `{
   const canvas = document.querySelector('#stage');
@@ -178,13 +207,77 @@ export const SHOTS = [
   { name: 'panel-own', prepare: `${FLAT_B} ${PANEL()}` },
   { name: 'panel-own-nl', language: 'nl', prepare: `${NAMES} ${FLAT_B} ${PANEL('brushed')}` },
   { name: 'panel-now-nl', language: 'nl', prepare: `${FLAT_B} ${PANEL('matte')}` },
-  { name: 'panel-back', prepare: `${PANEL('sandblasted')} document.querySelector('.details ~ .panel-foot .back').click();` },
+  { name: 'panel-back', prepare: `${PANEL('sandblasted')} (document.querySelector('.details ~ .panel-foot .back') ?? document.querySelectorAll('.rail .step')[3]).click();` },
   { name: 'done-detail', prepare: `${change(['setSurface', { surface: MATTE }])} ${GO(5)}` },
   { name: 'done-detail-b-nl', language: 'nl', prepare: `${change(['overrideRing', { ring: 1, property: 'surface', value: MATTE }])} ${GO(5)}` },
   { name: 'small-panel-nl', language: 'nl', layouts: SMALL, prepare: PANEL('brushed', 'slanted') },
   { name: 'small-panel-plain-nl', language: 'nl', layouts: SMALL, prepare: PANEL() },
   { name: 'small-panel-own-nl', language: 'nl', layouts: SMALL, prepare: `${NAMES} ${FLAT_B} ${PANEL('brushed')}` },
   { name: 'small-metal-own-nl', language: 'nl', layouts: SMALL, prepare: `${FLAT_B} ${GO(3)}` },
+  // Hammered and sparkle, on their own, beside a line, and on a band that is too thin (M2, phase 6).
+  { name: 'panel-hammered', prepare: PANEL('hammered') },
+  { name: 'panel-hammered-nl', language: 'nl', prepare: `${FLAT(5)} ${LINED(LINES.bevel)} ${PANEL('hammered')}` },
+  { name: 'panel-sparkle', prepare: `${FLAT(5)} ${LINED(LINES.beads)} ${PANEL('sparkle')}` },
+  { name: 'panel-sparkle-nl', language: 'nl', prepare: `${change(['setMetal', { metal: 'gold-rose-14k' }])} ${PANEL('sparkle')}` },
+  { name: 'fit-hammered', prepare: `${THICK(1.2)} ${PANEL('hammered')}` },
+  { name: 'fit-sparkle-nl', language: 'nl', prepare: `${THICK(1.2)} ${PANEL('sparkle')}` },
+  { name: 'fit-off-hammered-nl', language: 'nl', prepare: `${change(['setSurface', { surface: HAMMERED }])} ${THICK(1.2)} ${PANEL()}` },
+  { name: 'fit-width-sparkle', prepare: `${change(['setSurface', { surface: SPARKLE }])} ${THICK(1.2)} ${GO(2)} ${USE('thickness')}` },
+  { name: 'each-hammered-nl', language: 'nl', prepare: `${NAMES} ${FLAT(5)} ${LINED(LINES.groove)} ${ROW(1, 'hammered')}` },
+  { name: 'each-sparkle', prepare: ROW(1, 'sparkle') },
+  { name: 'done-patterns', prepare: `${PATTERNS} ${GO(5)}` },
+  { name: 'small-hammered-nl', language: 'nl', layouts: SMALL, prepare: `${FLAT(5)} ${LINED(LINES.bevel)} ${PANEL('hammered')}` },
+  { name: 'small-sparkle', layouts: SMALL, prepare: PANEL('sparkle') },
+  { name: 'small-ring-hammered-nl', language: 'nl', layouts: SMALL, prepare: `${NAMES} ${FLAT(5)} ${LINED(LINES.groove)} ${ROW(1, 'hammered')}` },
+  { name: 'small-fit-sparkle-nl', language: 'nl', layouts: SMALL, prepare: `${THICK(1.2)} ${PANEL('sparkle')}` },
+  // Its places Edges and Middle, and what does not fit (M2, phase 5c).
+  { name: 'panel-edges', prepare: PLACE('edges') },
+  { name: 'panel-edges-beads-nl', language: 'nl', prepare: PLACE('edges', 'beads') },
+  { name: 'panel-edges-bevel', prepare: `${FLAT(5)} ${PLACE('edges', 'bevel')}` },
+  { name: 'panel-edges-own-nl', language: 'nl', prepare: `${FLAT(5)} ${change(['overrideRing', { ring: 1, property: 'edges', value: LINES.beads[0] }])} ${PLACE('edges')}` },
+  { name: 'panel-middle-groove-nl', language: 'nl', prepare: `${FLAT(5)} ${PLACE('middle', 'groove')}` },
+  { name: 'panel-middle-line', prepare: `${FLAT(5)} ${PLACE('middle', 'beads')}` },
+  { name: 'panel-where-nl', language: 'nl', prepare: `${FLAT(5)} ${LINED(LINES.bevel)} ${PANEL('brushed')}` },
+  { name: 'fit-card', prepare: `${FLAT(2.5)} ${PLACE('edges', 'beads')}` },
+  { name: 'fit-card-nl', language: 'nl', prepare: `${FLAT(2.5)} ${PLACE('edges', 'beads')}` },
+  { name: 'fit-ridge-nl', language: 'nl', prepare: `${change(['startFrom', { design: 'ridge' }])} ${PLACE('middle', 'groove')}` },
+  { name: 'fit-slider-nl', language: 'nl', prepare: `${FLAT(4)} ${change(['setThickness', { thickness: 1.6 }])} ${LINED([LINES.beads[0], LINES.grooves[1]])} ${PLACE('middle')}` },
+  { name: 'fit-place', prepare: `${FLAT(2.5)} ${LINED([NONE, { type: 'groove', width: 1.2, place: 0.25 }])} ${PLACE('middle')}` },
+  { name: 'fit-off-nl', language: 'nl', prepare: `${FLAT(5)} ${LINED(LINES.beads)} ${FLAT(2.5)} ${PLACE('edges')}` },
+  { name: 'fit-off-other', prepare: `${FLAT(5)} ${LINED([LINES.beads[0], LINES.groove[1]])} ${FLAT(2.5)} ${PLACE('middle')}` },
+  { name: 'fit-off-b-nl', language: 'nl', prepare: `${FLAT(5)} ${LINED(LINES.beads)} ${change(['overrideRing', { ring: 1, property: 'width', value: 2.5 }])} ${PLACE('edges')}` },
+  { name: 'fit-off-own-nl', language: 'nl', prepare: `${FLAT(5)} ${LINED(LINES.bevel)} ${change(['overrideRing', { ring: 1, property: 'edges', value: LINES.beads[0] }], ['overrideRing', { ring: 1, property: 'width', value: 2.5 }])} ${PLACE('edges')}` },
+  // The same where the change was made: on Shape, on Width and on Each ring.
+  { name: 'fit-shape', prepare: `${FLAT(5)} ${LINED(LINES.beads)} ${change(['setProfile', { profile: 'half-round' }])} ${GO(1)}` },
+  { name: 'fit-shape-nl', language: 'nl', prepare: `${FLAT(7)} ${LINED([LINES.bevel[0], LINES.groove[1]])} ${change(['setProfile', { profile: 'knife-edge' }])} ${GO(1)}` },
+  { name: 'fit-width', prepare: `${FLAT(5)} ${LINED([LINES.beads[0], LINES.grooves[1]])} ${FLAT(2.5)} ${GO(2)} ${USE('width')}` },
+  { name: 'fit-width-b-nl', language: 'nl', prepare: `${NAMES} ${FLAT(5)} ${LINED(LINES.beads)} ${change(['overrideRing', { ring: 1, property: 'width', value: 2.5 }])} ${GO(2)}` },
+  { name: 'fit-each-nl', language: 'nl', prepare: `${FLAT(5)} ${LINED(LINES.beads)} ${change(['overrideRing', { ring: 1, property: 'width', value: 2.5 }])} ${GO(4)} ${PROP(1, 'width')}` },
+  { name: 'fit-each-shape', prepare: `${FLAT(5)} ${LINED(LINES.beads)} ${change(['overrideRing', { ring: 1, property: 'profile', value: { type: 'half-round', dome: 0.5, inside: 0, edge: 0.2 } }])} ${GO(4)} ${PROP(1, 'shape')}` },
+  { name: 'small-fit-shape-nl', language: 'nl', layouts: SMALL, prepare: `${FLAT(7)} ${LINED([LINES.bevel[0], LINES.groove[1]])} ${change(['setProfile', { profile: 'knife-edge' }])} ${GO(1)}` },
+  { name: 'small-fit-width-nl', language: 'nl', layouts: SMALL, prepare: `${FLAT(5)} ${LINED([LINES.beads[0], LINES.grooves[1]])} ${FLAT(2.5)} ${GO(2)} ${USE('width')}` },
+  // The same places on Each ring, for the chosen ring.
+  { name: 'each-edges', prepare: `${FLAT(5)} ${ROW(1, 'bevel', null, 'edges')}` },
+  { name: 'each-middle-nl', language: 'nl', prepare: `${NAMES} ${FLAT(5)} ${LINED(LINES.groove)} ${change(['overrideRing', { ring: 1, property: 'middle', value: { type: 'groove', width: 1.2, place: 0.33 } }])} ${ROW(1, null, null, 'middle')}` },
+  { name: 'each-fit-nl', language: 'nl', prepare: `${FLAT(5)} ${change(['overrideRing', { ring: 1, property: 'width', value: 2.5 }])} ${ROW(1, 'beads', null, 'edges')}` },
+  { name: 'small-ring-edges-nl', language: 'nl', layouts: SMALL, prepare: `${NAMES} ${FLAT(5)} ${ROW(1, 'step', null, 'edges')}` },
+  { name: 'small-ring-fit-nl', language: 'nl', layouts: SMALL, prepare: `${FLAT(5)} ${LINED(LINES.beads)} ${change(['overrideRing', { ring: 1, property: 'width', value: 2.5 }])} ${ROW(1, null, null, 'edges')}` },
+  // The drawing on the cut while the slider of a detail is in use.
+  { name: 'draw-groove', prepare: `${FLAT(5)} ${THICK(1.8)} ${LINED(LINES.groove)} ${PLACE('middle')} ${HOLD('middle.width')}` },
+  { name: 'draw-place-nl', language: 'nl', prepare: `${FLAT(5)} ${THICK(1.8)} ${LINED(LINES.groove)} ${PLACE('middle')} ${HOLD('middle.place')}` },
+  { name: 'draw-grooves-nl', language: 'nl', prepare: `${FLAT(5)} ${LINED([LINES.bevel[0], { type: 'grooves', width: 0.3 }])} ${PLACE('middle')} ${HOLD('middle.width')}` },
+  { name: 'draw-line', prepare: `${LINED(LINES['bead-line'])} ${PLACE('middle')} ${HOLD('middle.size')}` },
+  { name: 'draw-bevel', prepare: `${FLAT(5)} ${THICK(1.8)} ${LINED(LINES.bevel)} ${PLACE('edges')} ${HOLD('edges.width')}` },
+  { name: 'draw-step-nl', language: 'nl', prepare: `${LINED([{ type: 'step', width: 1.1 }, NONE])} ${PLACE('edges')} ${HOLD('edges.width')}` },
+  { name: 'draw-beads-nl', language: 'nl', prepare: `${LINED(LINES.beads)} ${PLACE('edges')} ${HOLD('edges.size')}` },
+  { name: 'draw-tune-bevel', prepare: `${LINED(LINES.bevel)} ${GO(1)} app.model.tune('edge');` },
+  { name: 'draw-tune-step-nl', language: 'nl', prepare: `${LINED(LINES.step)} ${GO(1)} app.model.tune('dome');` },
+  { name: 'draw-each-nl', language: 'nl', prepare: `${FLAT(5)} ${change(['overrideRing', { ring: 1, property: 'edges', value: LINES.bevel[0] }])} ${ROW(1, null, null, 'edges')} ${HOLD('edges.width')}` },
+  { name: 'small-draw-nl', language: 'nl', layouts: SMALL, prepare: `${FLAT(5)} ${LINED(LINES.groove)} ${PLACE('middle')} ${HOLD('middle.width')}` },
+  { name: 'small-edges-nl', language: 'nl', layouts: SMALL, prepare: PLACE('edges', 'beads') },
+  { name: 'small-middle-nl', language: 'nl', layouts: SMALL, prepare: `${FLAT(5)} ${PLACE('middle', 'groove')}` },
+  { name: 'small-fit-card-nl', language: 'nl', layouts: SMALL, prepare: `${FLAT(2.5)} ${PLACE('edges', 'beads')}` },
+  { name: 'small-fit-off-nl', language: 'nl', layouts: SMALL, prepare: `${FLAT(5)} ${LINED([LINES.beads[0], LINES.groove[1]])} ${FLAT(2.5)} ${PLACE('middle')}` },
   // The info button beside the sentence of a choice, with its note open (M2, phase 4b).
   { name: 'info-shape', prepare: `${GO(1)} ${INFO}` },
   { name: 'info-shape-nl', language: 'nl', prepare: `${GO(1)} ${INFO}` },
@@ -193,10 +286,15 @@ export const SHOTS = [
   { name: 'info-metal-nl', language: 'nl', prepare: `${GO(3)} ${INFO}` },
   { name: 'info-panel', prepare: `${PANEL()} ${INFO}` },
   { name: 'info-panel-nl', language: 'nl', prepare: `${PANEL('sandblasted')} ${INFO}` },
+  { name: 'info-hammered', prepare: `${PANEL('hammered')} ${INFO}` },
+  { name: 'info-sparkle-nl', language: 'nl', prepare: `${PANEL('sparkle')} ${INFO}` },
+  { name: 'info-bevel', prepare: `${PLACE('edges', 'bevel')} ${INFO}` },
+  { name: 'info-bevel-nl', language: 'nl', prepare: `${PLACE('edges', 'bevel')} ${INFO}` },
   { name: 'small-info-shape-nl', language: 'nl', layouts: SMALL, prepare: `${GO(1)} ${INFO}` },
   { name: 'small-info-width-nl', language: 'nl', layouts: SMALL, prepare: `${GO(2)} ${INFO}` },
   { name: 'small-info-metal-nl', language: 'nl', layouts: SMALL, prepare: `${change(['setMetal', { metal: 'gold-white-14k' }])} ${GO(3)} ${INFO}` },
   { name: 'small-info-panel-nl', language: 'nl', layouts: SMALL, prepare: `${PANEL('sandblasted')} ${INFO}` },
+  { name: 'small-info-bevel-nl', language: 'nl', layouts: SMALL, prepare: `${PLACE('edges', 'bevel')} ${INFO}` },
   // Each ring, and a shared step that changes ring A only (build step 6a).
   { name: 'each-start', prepare: GO(4) },
   { name: 'each-width', prepare: `${WIDE_B} ${GO(4)} ${PROP(1, 'width')}` },
@@ -293,14 +391,28 @@ export const SHOTS = [
     name: `surface-${nameOf(surface)}-${metal}`,
     prepare: ROUND_AND_FLAT(surface, metal),
   }))),
-  ...[MATTE, ...OTHERS.slice(0, 5)].map((surface) => ({
+  ...[MATTE, ...OTHERS].map((surface) => ({
     name: `surface-near-${nameOf(surface)}`,
     prepare: `${change(['setRingCount', { count: 1 }], ['setWidth', { width: 5 }], ['setSurface', { surface }])} ${NEAR}`,
   })),
+  { name: 'surface-patterns-cut', prepare: `${FLAT(5)} ${PATTERNS} app.model.toggleCut();` },
+  { name: 'surface-patterns-real', prepare: `${FLAT(5)} ${PATTERNS} ${SCREEN(6)} app.model.toggleReal();` },
   { name: 'surface-each', prepare: `${ROUND_AND_FLAT(OTHERS[1], 'gold-rose-18k')} ${GO(4)}` },
   { name: 'surface-cut', prepare: `${ROUND_AND_FLAT(OTHERS[3])} app.stage.setView('cut');` },
   { name: 'surface-shape-cards', prepare: `${ROUND_AND_FLAT(OTHERS[0], 'gold-white-14k')} ${GO(1)}` },
   { name: 'surface-real', prepare: `${ROUND_AND_FLAT(OTHERS[4])} ${SCREEN(6)} app.model.toggleReal();` },
+  // Every line on a round and a flat band, polished and with a surface beside it; from close by; cut open; and in the other views.
+  ...Object.entries(LINES).flatMap(([name, line]) => [
+    { name: `line-${name}`, prepare: `${ROUND_AND_FLAT({ type: 'polished' })} ${LINED(line)} ${PANEL()}` },
+    { name: `line-${name}-matte`, prepare: `${ROUND_AND_FLAT(MATTE, 'platinum-950')} ${LINED(line)} ${PANEL()}` },
+    { name: `line-${name}-patterns`, prepare: `${FLAT(5)} ${PATTERNS} ${LINED(line)} ${PANEL()}` },
+    { name: `line-near-${name}`, prepare: `${change(['setRingCount', { count: 1 }], ['setWidth', { width: 5 }])} ${LINED(line)} ${NEAR}` },
+    { name: `line-cut-${name}`, prepare: `${ROUND_AND_FLAT(MATTE)} ${LINED(line)} app.model.toggleCut();` },
+  ]),
+  { name: 'line-everywhere', prepare: `${ROUND_AND_FLAT({ type: 'matte', where: 'all' })} ${LINED([LINES.bevel[0], LINES.grooves[1]])} ${PANEL()}` },
+  { name: 'line-each', prepare: `${ROUND_AND_FLAT(MATTE)} ${LINED(LINES.step)} ${change(['overrideRing', { ring: 1, property: 'edges', value: NONE }], ['overrideRing', { ring: 1, property: 'middle', value: LINES.groove[1] }])} ${GO(4)}` },
+  { name: 'line-real', prepare: `${ROUND_AND_FLAT(MATTE)} ${LINED(LINES.grooves)} ${SCREEN(6)} app.model.toggleReal();` },
+  { name: 'line-shape-cards', prepare: `${ROUND_AND_FLAT(MATTE)} ${LINED(LINES.step)} ${GO(1)}` },
   // The six starting designs, and one ring alone.
   ...DESIGNS.filter((design) => design !== 'classic').map((design) => ({
     name: `design-${design}`,

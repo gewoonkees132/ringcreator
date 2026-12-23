@@ -1,7 +1,7 @@
-// The cut face (design document, section 17, "The cut face"): where the band is cut open,
-// the metal shows as a drawing. It is drawn unlit: the cut colour, hatching in drafting
-// blue and a blue outline. Every number comes from the `cut` part of library/scene.json.
-// The lines keep their thickness on screen however near the camera stands.
+// The cut face (design document, section 17): where the band is cut open, the metal shows as a
+// drawing, unlit: the cut colour, hatching in drafting blue and a blue outline. The lines keep
+// their thickness on screen however near the camera stands. The numbers are the `cut` part of
+// library/scene.json.
 
 import {
   BufferAttribute, BufferGeometry, Color, DoubleSide, DynamicDrawUsage, Group, Mesh, ShaderMaterial,
@@ -65,10 +65,9 @@ export function createCutFaces(cut) {
       colour: { value: new Color(cut.colour) },
       hatch: { value: new Color(cut.hatch.colour) },
       opacity: { value: cut.hatch.opacity },
-      // The direction across the lines, in the outline's own x and y. The camera of the
-      // cut-open view sees the outline's x run from right to left, so on screen the
-      // lines fall from the upper left to the lower right, as in the approved pictures.
-      across: { value: [Math.sin(angle), -Math.cos(angle)] },
+      // The direction across the lines, in the outline's own x and y: they fall from the
+      // upper left to the lower right, as in the approved pictures.
+      across: { value: [Math.sin(angle), Math.cos(angle)] },
       every: { value: cut.hatch.every },
       line: { value: 1 },
     },
@@ -107,12 +106,12 @@ export function createCutFaces(cut) {
     /**
      * Gives the cut faces the shape of a mesh from buildCutBand.
      * @param {Group} group from `make`
-     * @param {{rows: number, along: number, positions: Float32Array, indices: Uint32Array, capStart: number, outline: Float32Array}} mesh
+     * @param {{rows: number, along: number, positions: Float32Array, indices: Uint32Array, capStart: number, outline: Float32Array, far?: Float32Array}} mesh
      * @param {number[]} keep the part of the circle that was kept, as two shares: where the two faces are
      */
     fill(group, mesh, keep) {
       const [face, edge] = group.children;
-      const { rows, along, positions, indices, capStart, outline } = mesh;
+      const { rows, along, positions, indices, capStart, outline, far = outline } = mesh;
       if (!group.userData.sets.has(along)) {
         const pair = [new BufferGeometry(), new BufferGeometry()];
         made.push(...pair);
@@ -127,7 +126,7 @@ export function createCutFaces(cut) {
       points.set(positions.subarray(3 * last, 3 * (last + along)), 3 * along);
       const place = new Float32Array(4 * along);
       place.set(outline, 0);
-      place.set(outline, 2 * along);
+      place.set(far, 2 * along);
       const triangles = new Uint32Array(indices.length - capStart);
       for (let k = 0; k < triangles.length; k++) {
         const index = indices[capStart + k];
@@ -141,14 +140,15 @@ export function createCutFaces(cut) {
       const inward = new Float32Array(12 * along);
       const strip = new Uint32Array(12 * along);
       for (let cap = 0; cap < 2; cap++) {
+        const shape = cap ? far : outline;
         const theta = 2 * Math.PI * keep[cap];
         const cos = Math.cos(theta);
         const sin = Math.sin(theta);
         for (let v = 0; v < along; v++) {
           const before = (v + along - 1) % along;
           const after = (v + 1) % along;
-          const tx = outline[2 * after] - outline[2 * before];
-          const ty = outline[2 * after + 1] - outline[2 * before + 1];
+          const tx = shape[2 * after] - shape[2 * before];
+          const ty = shape[2 * after + 1] - shape[2 * before + 1];
           const length = Math.hypot(tx, ty) || 1;
           // Along the finger is the ring's axis; outward is away from the axis.
           const nx = -ty / length;

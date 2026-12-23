@@ -6,6 +6,7 @@
   { "id": "metal.gold-white", "source": ["foundation 7.5"], "link": null },
   { "id": "metal.platinum", "source": ["foundation 7.5"], "link": null },
   { "id": "edges.beads", "source": ["foundation 5.3", "m2-details 4"], "link": null },
+  { "id": "edges.bevel", "source": ["m2-details 4"], "link": null },
   { "id": "edges.step", "source": ["m2-conventional 1"], "link": null },
   { "id": "middle.groove", "source": ["m2-details 3"], "link": null },
   { "id": "middle.grooves", "source": ["m2-details 3"], "link": null },

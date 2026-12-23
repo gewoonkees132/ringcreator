@@ -1,10 +1,9 @@
-// What the interface knows and does, apart from how it looks: the step on show, the chips,
-// the view of the stage, the figure, undo, and what is kept in the browser. The steps and
-// the frame read it and call it; a design changes through the store only.
+// What the interface knows and does, apart from how it looks. A design changes through the store.
 
 import { ringDesign } from '../core/design.js';
 import { onlyLine, redoLine, undoLine } from '../core/describe.js';
-import { PROFILE_PARTS, findMetal, findProfile, hasDetail } from '../core/library.js';
+import { adviceOn, builtRing } from '../core/details.js';
+import { PLACES, PROFILE_PARTS, findMetal, findProfile, hasDetail } from '../core/library.js';
 import { ringVolume } from '../core/measure.js';
 import { applyOperation } from '../core/ops.js';
 import { priceRings } from '../core/price.js';
@@ -20,11 +19,10 @@ const IDLE_STEPS = ['start', 'done'];
  *   library: object, words: object, store: object, persist: object, stage: object,
  *   prices: object, ui: object, returning: boolean, cutReturn: number, system: string,
  *   device: () => string, zoomed: () => boolean,
- * }} options `prices` is store/prices.js; `ui` is the interface state of the last visit (store/interface.js); `returning`
- *   says whether there was a saved design, which opens every step; `cutReturn` is how long
- *   the band stays cut open after a control is let go, in milliseconds; `system` is the size
- *   system of a first visit; `device` names the screen as it is now (ui/size/device.js), and
- *   `zoomed` says whether the page is pinched in
+ * }} options `ui` is the interface state of the last visit (store/interface.js); `returning` whether
+ *   there was a saved design, which opens every step; `cutReturn` how many milliseconds the band
+ *   stays cut open after a control is let go; `system` the size system of a first visit; `device`
+ *   names the screen as it is now (ui/size/device.js)
  */
 export function createModel({ library, words, store, persist, stage, prices, ui: saved, returning, cutReturn, system, device, zoomed }) {
   const listeners = new Set();
@@ -35,15 +33,16 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
   let ui = screenFor(saved, device());
   // On a first visit a step opens once Next has reached it (D6).
   const reached = new Set(returning ? STEPS : STEPS.slice(0, STEPS.indexOf(ui.step) + 1));
-  let cutOpen = false; // the button
-  let realSize = false; // the button
-  let inUse = false; // a control that cuts the band open is in use, or was a moment ago
+  let [cutOpen, realSize] = [false, false]; // the two buttons
+  let inUse = false; // a control cuts the band open, or did a moment ago
+  let isHeld = false; // a control is in the hand
   let size = null; // the size that control changes, for the drawing
   let tuning = null; // fine-tuning stands open, with this slider in use
-  let place = null; // the place of Details that is open: in the panel on Metal, or in the row on Each ring
+  let place = null; // the place of Details that is open, on Metal or on Each ring
+  let [lastPlace] = PLACES; // the one that was open last: it opens again
   let front = 0; // the chosen ring on Each ring
-  let only = new Set(); // on Shape, Width and Metal: the properties whose control changes ring A only
-  let karatB = null; // the karat ring B's switch showed last, for this visit
+  let only = new Set(); // the properties whose shared control changes ring A only
+  let karatB = null; // the karat ring B's switch showed last
   let timer = 0;
   const volumes = new Map(); // a ring, as text → its volume
 
@@ -58,32 +57,30 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
     return volumes.get(key);
   }
 
-  /** Weight and value of a design: per ring and together, rounded as they show. */
   const priceOf = (design) => priceRings(design.rings.map((_, index) => ({
     volume: volumeOf(ringOf(design, index)), metal: ringDesign(design, index).metal,
   })), prices.current(), library);
 
   // ── The view of the stage (sections 9 and 26) ─────────────────────────────
 
-  /** What the step shows when it opens. On Done a pair with a detail stands as it does in the panel Details (D108). */
+  /** What a step shows when it opens. On Done a pair with a detail stands as in the panel Details (D108). */
   function restingView() {
     const design = store.design();
     if (ui.step === 'each' && design.rings.length > 1) return 'each';
-    return ui.step === 'done' && design.rings.some((_, index) => hasDetail(ringDesign(design, index))) ? 'details' : 'pair';
+    return ui.step === 'done' && design.rings.some((_, index) => hasDetail(builtRing(design, index, library))) ? 'details' : 'pair';
   }
 
   function view() {
-    // While Real size is on, a control does not cut the band open.
+    // Also while a control is in use.
     if (realSize) return 'real';
     if (cutOpen || inUse || tuning) return 'cut';
     if (place === null) return restingView();
     return ui.step === 'each' ? 'eachDetails' : 'details';
   }
 
-  /** The ring in hand, whose values the controls show and which is cut open: on Each ring the chosen one, otherwise ring A. */
+  /** The ring whose values the controls show and which is cut open: on Each ring the chosen one, otherwise ring A. */
   const ringInHand = () => (ui.step === 'each' ? Math.min(front, store.design().rings.length - 1) : 0);
 
-  /** The sliders a shape has. */
   const slidersOf = (profileId) => PROFILE_PARTS.filter((part) => findProfile(library, profileId)[part] !== null);
 
   function look() {
@@ -96,23 +93,22 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
   function setInterface(change) {
     ui = { ...ui, ...change };
     persist.saveInterface(ui);
-    // A visitor who looked round without changing anything has a design to come back to as well.
+    // Who looked round without changing anything has a design to come back to as well.
     persist.saveDesign(store.state());
   }
 
   // ── Which ring a control changes (sections 3.5 and 15) ────────────────────
 
   /**
-   * A shared step looks which controls open on a value of ring B's own: those change ring A
-   * only. It looks when it is opened and after an undo or a redo, and at no other time, so
-   * that bringing ring A to ring B's value never drags ring B along.
+   * Which controls of a shared step open on a value of ring B's own: those change ring A only. It
+   * looks when the step opens and after an undo or a redo, not while ring A comes to ring B's value.
    */
   const lookAgain = () => { only = new Set(ownOnStep(ui.step, store.design())); };
 
-  const stepFor = (action, value) => {
-    const ring = ui.step === 'each' ? ringInHand() : only.has(propertyOf(action)) ? 0 : null;
-    return operationFor(action, value, { design: store.design(), ring, library });
-  };
+  /** The one ring a control changes, or null for both. */
+  const ringFor = (property) => (ui.step === 'each' ? ringInHand() : only.has(property) ? 0 : null);
+
+  const stepFor = (action, value) => operationFor(action, value, { design: store.design(), ring: ringFor(propertyOf(action)), library });
 
   const karatOf = (index) => findMetal(library, ringDesign(store.design(), index).metal).karat;
 
@@ -136,9 +132,7 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
     // ── To read ─────────────────────────────────────────────────────────────
 
     design: () => store.design(),
-    /** Whether the visitor has a design of their own: at least one step of history (section 8). */
     hasOwnDesign: () => store.hasOwnDesign(),
-    /** 1 or 2. */
     ringCount: () => store.design().rings.length,
     step: () => ui.step,
     tags: () => ui.tags,
@@ -155,14 +149,14 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
     realSize: () => realSize,
     view,
     restingView,
-    /** The ring in hand: 0 for ring A, 1 for ring B. */
     ringInHand,
-    /** What the ring in hand shows: its shape, width, thickness, metal, edges, middle and surface. */
+    /** What the ring in hand shows, with every detail that was asked for. */
     ring: () => ringDesign(store.design(), ringInHand()),
-    /**
-     * The line above a shared control that changes ring A only, or null (section 3.5).
-     * @param {'slider'|'cards'|'sliders'|'rows'|'choice'} control what the line calls it
-     */
+    /** The same as it is built, with what is left off (section 28). */
+    built: () => builtRing(store.design(), ringInHand(), library),
+    ringFor,
+    advice: (at, value) => adviceOn(store.design(), ringFor(at), at, value, library),
+    /** The line above a shared control that changes ring A only, or null (section 3.5). */
     onlyLine: (property, control) => (only.has(property) ? onlyLine(store.design(), property, control, library, words.all) : null),
     /** The design a tap on a control would give. */
     designWith(action, value) {
@@ -176,16 +170,14 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
       const sliders = slidersOf(model.ring().profile.type);
       return sliders.includes(tuning) ? tuning : sliders[0];
     },
-    /** The place of Details that is open: 'edges', 'middle' or 'surface'; null while the metals show, and while the row on Each ring is shut. */
     place: () => place,
-    /** The size a control is changing: width, thickness, dome, inside or edge; null when none is. */
+    /** The size a control is changing: 'width', 'dome', 'middle.width', or null. */
     sizeInUse: () => model.tuning() ?? (inUse ? size : null),
-    /** The karat the switch shows: that of the ring in hand while it is a gold, otherwise the one it showed last. */
+    isHeld: () => isHeld,
+    /** What the switch shows: the karat of the ring in hand while it is a gold, otherwise the one it showed last. */
     karat: () => karatOf(ringInHand()) ?? (ringInHand() === 1 ? karatB : null) ?? ui.karat,
-    /** The size system on show: the one chosen, or that of the browser's language. */
     system: () => ui.system ?? system,
 
-    /** How many pixels a millimetre takes on this screen, or null until it has been set up. */
     pixelsPerMm: () => ui.screen?.pixelsPerMm ?? null,
     /** The page is pinched in, so nothing on it has its true size. */
     zoomed,
@@ -195,11 +187,7 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
     change: (operation, args) => store.change(operation, args),
     /** One undo step: an operation with its arguments, or a list of `{ operation, args }`. */
     commit: (operation, args) => store.commit(operation, args),
-    /**
-     * Shows what a control is dragged to: on Shape, Width and Metal for both rings, or for ring A
-     * alone; on Each ring for the chosen ring. The actions are those of ui/hand.js.
-     * @returns {object[]} the notes of the operation
-     */
+    /** Shows what a control is dragged to. The actions are those of ui/hand.js. @returns {object[]} the notes of the operation */
     drag(action, value) {
       const step = stepFor(action, value);
       return step ? store.change(step.operation, step.args) : [];
@@ -218,10 +206,9 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
       if (differs) store.commit('linkRing', { ring: 1, property });
       else emit('view');
     },
-    /** Takes back what a drag showed. */
     revert: () => store.revert(),
 
-    /** Opens a step that has been reached. Metal always opens with the metals, also from its own panel Details. */
+    /** Opens a step that has been reached. Metal always opens with the metals. */
     goTo(step) {
       if (!reached.has(step) || (step === ui.step && (place === null || step === 'each'))) return;
       clearTimeout(timer);
@@ -241,7 +228,6 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
       model.goTo('done');
     },
 
-    /** Next: the step after this one, reached from now on. */
     next() {
       const step = model.neighbour(1);
       if (!step) return;
@@ -271,16 +257,18 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
     },
 
     undo() {
+      const from = store.design();
       const step = store.undo();
-      if (step) notice(undoLine(step.change, step.design, library, words.all));
+      if (step) notice(undoLine(step.change, step.design, library, words.all, from));
     },
 
     redo() {
+      const from = store.design();
       const step = store.redo();
-      if (step) notice(redoLine(step.change, step.design, library, words.all));
+      if (step) notice(redoLine(step.change, step.design, library, words.all, from));
     },
 
-    /** The Cut open button: stays from step to step, and switches Real size off. */
+    /** Cut open stays from step to step, and switches Real size off. */
     toggleCut() {
       cutOpen = !cutOpen;
       if (cutOpen) realSize = false;
@@ -288,7 +276,7 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
       emit('view');
     },
 
-    /** The Real size button: stays from step to step, and switches Cut open off. */
+    /** Real size stays from step to step, and switches Cut open off. */
     toggleReal() {
       realSize = !realSize;
       if (realSize) cutOpen = false;
@@ -296,7 +284,6 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
       emit('view');
     },
 
-    /** Keeps what the set-up of the screen found (section 5). */
     setScreen(pixelsPerMm) {
       setInterface({ screen: { pixelsPerMm, device: device() } });
       look();
@@ -314,15 +301,16 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
     },
 
     /**
-     * A control that changes the band is taken in hand (true) or let go (false). The band is
-     * cut open meanwhile and for a moment after (D41), and the picture is drawn lighter.
-     * @param {string} [part] the size it changes, which the drawing marks
+     * A control that changes the band is taken in hand (true) or let go (false). Meanwhile the
+     * picture is drawn lighter, and the band is cut open until a moment after (D41).
+     * @param {string} [part] the size it changes, for the drawing; without one the band stays whole
      */
     hold(on, part = null) {
       clearTimeout(timer);
+      isHeld = on;
       stage.setMoving(on);
       if (on) {
-        inUse = true;
+        inUse = part !== null;
         size = part;
       } else {
         timer = setTimeout(() => {
@@ -335,7 +323,7 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
       emit('view');
     },
 
-    /** Cuts the band open for a moment, as choosing a shape does (section 3.2). */
+    /** Cuts the band open for a moment (section 3.2). */
     flashCut(part = null) {
       model.hold(false);
       inUse = true;
@@ -344,10 +332,7 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
       emit('view');
     },
 
-    /**
-     * Opens fine-tuning with this slider in use, or closes it with null. The band stays cut
-     * open for as long as it stands open.
-     */
+    /** Opens fine-tuning with this slider in use, or closes it with null. */
     tune(part) {
       if (tuning === part) return;
       tuning = part;
@@ -355,14 +340,11 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
       emit('view');
     },
 
-    /**
-     * Opens the panel Details on Metal at one of the three places, or goes back to the metals
-     * with null; on Each ring it does the same for the row Details. For as long as it is open the
-     * pair stands turned further, or on Each ring the chosen ring.
-     */
-    openPlace(next) {
+    /** Opens Details at one of its three places, or closes it with null. */
+    openPlace(next = lastPlace) {
       if (place === next) return;
       place = next;
+      lastPlace = next ?? lastPlace;
       look();
       emit('view');
     },
@@ -399,15 +381,14 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
     },
 
     /**
-     * Shows one line for a moment. With `stays` it stands until the visitor closes it, also
+     * Shows one line for a moment. With `stays: true` it stands until the visitor closes it, also
      * after another line has been shown over it; null takes such a line away.
-     * @type {(text: string | null, options?: {stays?: boolean}) => void}
      */
     notice,
-    /** Something on show changed that is not in the design: a refusal, the size on the ruler. */
+    /** Something on show changed that is not in the design. */
     refresh: () => emit('view'),
 
-    /** Listens to every change, with its kind: those of the store, `step`, `tags`, `view`, `karat`, `front`, `system`, `language`, and `prices`. */
+    /** Listens to every change, with its kind: those of the store and those of `emit`. */
     on: (listener) => { listeners.add(listener); },
     onNotice: (listener) => { noticeListeners.add(listener); },
   };

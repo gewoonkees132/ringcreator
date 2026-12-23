@@ -148,3 +148,18 @@ export function datan2(y, x) {
 export function radians(deg) {
   return (deg * PI) / 180;
 }
+
+/**
+ * Numbers from 0 to 1 that look like chance and are the same every time: mulberry32, in whole numbers only.
+ * @param {number} seed a whole number
+ * @returns {() => number}
+ */
+export function chance(seed) {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6D2B79F5) >>> 0;
+    let t = Math.imul(state ^ (state >>> 15), state | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}

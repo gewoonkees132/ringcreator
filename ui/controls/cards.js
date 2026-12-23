@@ -1,13 +1,11 @@
-// Cards with a picture, of which one is chosen: the starting designs and the shapes (design
-// document, sections 3.1 and 3.2). Side by side they stand in two columns, with a divider
-// before the ones that do not match the chips; stacked they are a film strip.
+// Cards with a picture, of which one is chosen (design document, sections 3.1, 3.2 and 26). Side by
+// side they stand in columns, with a divider before the ones that do not match the chips;
+// stacked they are a film strip.
 
 import { listenToArrows, setTabStop } from '../a11y.js';
 import { el, icon, setAttribute, setText } from '../dom.js';
 
-/**
- * @param {{ids: string[], onChoose: (id: string) => void}} options
- */
+/** @param {{ids: string[], onChoose: (id: string) => void}} options */
 export function createCards({ ids, onChoose }) {
   const divider = el('p.cards-divider');
   const none = el('p.cards-none');
@@ -34,11 +32,11 @@ export function createCards({ ids, onChoose }) {
      *   name: string,
      *   sorted: {matching: {id: string}[], others: {id: string}[], none: boolean},
      *   words: (id: string) => {title: string, lines: (string | Node)[]},
-     *   divider?: string, none?: string, chosen: string | null,
-     * }} state `sorted` is what core/tags.js gives; `words` are the words on a card; `divider`
-     *   and `none` belong to cards that chips can sort
+     *   divider?: string, none?: string, chosen: string | null, barred?: (id: string) => boolean,
+     * }} state `sorted` is what core/tags.js gives; `divider` and `none` belong to cards that chips
+     *   can sort; `barred` cards can be reached and pressed: `onChoose` says why they do not fit
      */
-    update({ name, sorted, words, divider: dividerText = '', none: noneText = '', chosen }) {
+    update({ name, sorted, words, divider: dividerText = '', none: noneText = '', chosen, barred = () => false }) {
       setAttribute(element, 'aria-label', name);
       setText(divider, dividerText);
       setText(none, noneText);
@@ -66,10 +64,14 @@ export function createCards({ ids, onChoose }) {
         // Stacked the lines are not on show; the name still says all of it.
         setAttribute(button, 'aria-label', [heading, ...lines.map((line) => line.textContent ?? line)].join('. '));
         setAttribute(button, 'aria-checked', String(id === chosen));
-        button.classList.toggle('dim', id !== chosen && sorted.others.some((card) => card.id === id));
+        setAttribute(button, 'aria-disabled', barred(id) ? 'true' : null);
+        button.classList.toggle('dim', barred(id) || (id !== chosen && sorted.others.some((card) => card.id === id)));
       }
       setTabStop(buttons(), cards.get(chosen)?.button);
     },
+
+    /** For when what had the focus is gone. */
+    focus: () => element.querySelector('[aria-checked="true"]')?.focus({ preventScroll: true }),
 
     /** Puts a picture on a card: a canvas the stage made, or an image kept from the last visit. */
     setPicture(id, picture) {

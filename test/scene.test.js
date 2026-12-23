@@ -136,8 +136,8 @@ test('section 17: camera and views', () => {
   // Each ring: the chosen ring turned 34°; the other about 80 mm behind it and 30 mm to the left.
   assert.deepEqual(views.each, { turn: 34, behind: 80, left: 30 });
   // Cut open: 2°, 78° round to the side and 8° up; the band's width takes 36 % of the stage (44 %).
-  // "Half of the ring kept, the cut faces at the top and the bottom": from a quarter to three quarters of the circle.
-  assert.deepEqual(views.cut, { keep: [0.25, 0.75], fieldOfView: 2, round: 78, up: 8, bandShare: { laptop: 0.36, phone: 0.44 } });
+  // "Half of the ring kept, the cut faces at the top and the bottom": from three quarters of the circle, the bottom, to a quarter of the next round.
+  assert.deepEqual(views.cut, { keep: [0.75, 1.25], fieldOfView: 2, round: 78, up: 8, bandShare: { laptop: 0.36, phone: 0.44 } });
   // Shape card: the standard shape at 5 mm wide; 20°, 74° round and 14° up; twice the band's width across.
   assert.deepEqual(views.shapeCard, { width: 5, fieldOfView: 20, round: 74, up: 14, bandWidthsAcross: 2, lines: views.shapeCard.lines });
   // Starting-design card: as the pair, margin 1.22. Metal row: ring A, turned 32°, margin 1.25.
@@ -152,7 +152,7 @@ test('section 34: the views of Details', () => {
   // "Card of a choice: one ring lying down, seen from outside; 20° up and 14° to the side, 12.5 mm of the band
   // in view". The angle of view is not given: it is that of the pair. Nor is where the camera looks:
   // halfway the band, but on one wider than 5 mm no higher than that, or no edge would be in view.
-  assert.deepEqual(views.detailCard, { fieldOfView: 20, up: 20, round: -14, across: 12.5, highest: 2.5 });
+  assert.deepEqual(views.detailCard, { fieldOfView: 20, up: 20, round: -14, across: 12.5, down: 5.05, highest: 2.5 });
 });
 
 test('the cut face: the thickness of its lines, which the document does not give', () => {

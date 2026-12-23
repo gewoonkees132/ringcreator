@@ -1,0 +1,81 @@
+// The plain band as sections 14, 16 and 33 of the design document describe it, worked out apart
+// from the core and with the language's own Math: where the metal begins and ends at any place
+// along the finger, rounded edges included. x runs from the middle of the band, y outward from the
+// smallest inside radius.
+
+/** One curve of the band, from the line through its two corners: its length, its height at x, and the point at a distance from the corner with its slope. */
+function curve(half, rise, isRidge) {
+  if (isRidge) {
+    // "The two slopes run … towards the point V = (0, T + 0.02 mm). They stop where they reach the height T − 0.02 mm."
+    const tip = rise + 0.02;
+    const top = (half * 0.04) / tip;
+    const length = Math.hypot(half, tip);
+    return {
+      length,
+      height: (x) => (x < top ? rise - 0.02 * (x / top) ** 2 : tip * (1 - x / half)),
+      on: (s) => [half * (1 - s / length), (tip * s) / length, tip / half],
+    };
+  }
+  if (rise === 0) return { length: 2 * half, height: () => 0, on: (s) => [half - s, 0, 0] };
+  const radius = (half ** 2 + rise ** 2) / (2 * rise);
+  const open = Math.atan2(half, radius - rise);
+  return {
+    length: 2 * radius * open,
+    height: (x) => Math.sqrt(radius ** 2 - x ** 2) - (radius - rise),
+    on: (s) => {
+      const angle = open - s / radius;
+      return [radius * Math.sin(angle), radius * Math.cos(angle) - (radius - rise), Math.tan(angle)];
+    },
+  };
+}
+
+/**
+ * The height of a curve at x once its corner is rounded: by the quadratic curve that starts `under`
+ * the corner, on the side, and ends at `end`, a point of the curve with its slope. Its control point
+ * lies on the line of the side.
+ */
+function rounded({ height }, half, under, [ex, ey, slope]) {
+  const control = ey - slope * (half - ex);
+  return (at) => {
+    const x = Math.abs(at);
+    if (x <= ex) return height(x);
+    const t = Math.sqrt((half - x) / (half - ex));
+    return -under * (1 - t) ** 2 + 2 * control * (1 - t) * t + ey * t ** 2;
+  };
+}
+
+/**
+ * @param {{profile: object, width: number, thickness: number}} ring
+ * @returns {{half: number, upper: number, side: number, inside: number, outer: number, inner: number, top: (x: number) => number, bottom: (x: number) => number, tread: (from: number, down: number, under: number) => (x: number) => number}}
+ *   `upper` is the height of the upper corner of the side; `outer` and `inner` how far the outside and
+ *   the inside corners are rounded; `tread` the outside `down` lower, with a corner that has only `under`
+ *   of the side, for a step whose wall stands at `from`
+ */
+export function plainBand({ profile, width, thickness }, library) {
+  const half = width / 2;
+  const isRidge = library.profiles.find(({ id }) => id === profile.type).outside === 'ridge';
+  const inside = Math.min(profile.inside * thickness, half);
+  const dome = Math.min(profile.dome * thickness, thickness - inside - 0.25, isRidge ? Infinity : half);
+  const side = thickness - dome - inside;
+  const [over, below] = [curve(half, dome, isRidge), curve(half, inside, false)];
+  // "with c = 45 % of the length of the shorter of the two parts that meet there, r = 0.02 mm + edge × (c − 0.02 mm)"
+  const [outer, inner] = [over, below].map(({ length }) => 0.02 + profile.edge * (0.45 * Math.min(length, side) - 0.02));
+  const upper = thickness - dome;
+  const [outside, underside] = [rounded(over, half, outer, over.on(outer)), rounded(below, half, inner, below.on(inner))];
+  const top = (x) => upper + outside(x);
+  return {
+    half, upper, side, inside, outer, inner,
+    top,
+    bottom: (x) => inside - underside(x),
+    tread: (from, down, under) => {
+      let end = over.on(outer);
+      // Where the wall stands on the rounding itself, the corner of the step begins there.
+      if (from > end[0]) end = [from, outside(from), slopeOf(outside, from)];
+      const lower = rounded({ height: outside }, half, under, end);
+      return (x) => upper - down + lower(x);
+    },
+  };
+}
+
+/** How steeply a height falls at x. The curves here are quadratic, so the middle of two points gives it to about eight figures. */
+const slopeOf = (height, x) => (height(x - 1e-6) - height(x + 1e-6)) / 2e-6;

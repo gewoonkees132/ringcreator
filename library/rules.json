@@ -27,7 +27,18 @@
     "rest": { "corner": 8, "side": 7, "face": 25, "slope": 9, "ridge": 7 },
     "drag": { "corner": 4, "side": 3, "face": 21, "slope": 8, "ridge": 5 }
   },
-  "mesh": { "rest": 360, "drag": 192 },
+  "lines": { "reach": 0.08, "clear": 0.01, "apart": { "rest": 0.1, "drag": 0.2 } },
+  "relief": {
+    "apart": {
+      "beads": { "rest": 0.06, "drag": 0.12 },
+      "hammered": { "rest": 0.1, "drag": 0.2 },
+      "sparkle": { "rest": 0.06, "drag": 0.12 }
+    },
+    "out": 0.15,
+    "fold": 0.9,
+    "lip": 0.5
+  },
+  "mesh": { "rest": 360, "drag": 192, "most": 1000000 },
   "grain": { "dots": 1024, "tile": 8 },
   "wideRingFrom": 6,
   "nameLength": 24,
@@ -44,5 +55,5 @@
     "line": 50,
     "code": { "size": 26, "margin": 4 }
   },
-  "interface": { "noticeTime": 5 }
+  "interface": { "noticeTime": 5, "cardBand": { "shape": "flat", "width": 5, "thickness": 1.8 } }
 }

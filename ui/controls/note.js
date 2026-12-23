@@ -16,7 +16,7 @@ export function createNote() {
       click() {
         act?.();
         // A button that did its work goes, and would take the focus with it.
-        if (!button.offsetParent) element.closest('[role="tabpanel"]')?.focus({ preventScroll: true });
+        if (!button.offsetParent && [button, document.body].includes(document.activeElement)) element.closest('[role="tabpanel"]')?.focus({ preventScroll: true });
       },
     },
   });
