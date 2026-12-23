@@ -129,6 +129,9 @@ test('cut open, both faces are drawn after their own end of the ring: one goes t
       const [across, out] = [inward[2], inward[0] * Math.cos(turn) + inward[1] * Math.sin(turn)];
       assert.ok(Math.abs(Math.hypot(across, out) - 1) < 1e-6, `end ${end}, point ${v}`);
       assert.ok(isInside([x + 1e-3 * across, y + 1e-3 * out]), `end ${end}: the line at ${x}, ${y} lies outside the metal`);
+      // And it is square to the line there: it leans to one side of the edge before the point and to the other side of the edge after it.
+      const leans = ([ax, ay], [bx, by]) => (across * (bx - ax) + out * (by - ay)) / Math.hypot(bx - ax, by - ay);
+      assert.ok(leans(shape.at(v - 1), [x, y]) * leans([x, y], shape[(v + 1) % shape.length]) < 1e-6, `end ${end}: the line at ${x}, ${y} is laid askew`);
     });
   }
   assert.ok(Math.abs(highest[0] - 1.8) < 1e-5 && Math.abs(highest[1] - 1.57) < 1e-3, `${highest}`);
