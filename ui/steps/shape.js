@@ -6,6 +6,7 @@ import { createChips } from '../controls/chips.js';
 import { createInfo } from '../controls/info.js';
 import { el, setText } from '../dom.js';
 import { createOnly } from '../values/only.js';
+import { byShape, createLeftOff } from '../values/room.js';
 import { createShapeCards, createTuning } from '../values/shape.js';
 import { createBack, createNext } from './parts.js';
 
@@ -26,6 +27,7 @@ export function createShape({ model, say }) {
   const sentence = el('p.sentence', {}, says);
   const info = createInfo({ model, say });
   const tuning = createTuning({ model });
+  const leftOff = createLeftOff({ model, onShape: () => model.tune(null) });
   const back = createBack(model);
   const next = createNext(model);
 
@@ -38,6 +40,8 @@ export function createShape({ model, say }) {
   const pickRow = el('div.tune-row');
 
   let phone = false;
+  let low = false;
+  let lost = false; // whether a note tells that a detail is left off
   let overlooked = null; // the chips that matched nothing when a card was tapped: its sentence is back
 
   return {
@@ -47,15 +51,16 @@ export function createShape({ model, say }) {
 
     arrange(layout, stageHeading, compact) {
       phone = layout === 'phone';
+      low = compact;
       title.classList.toggle('unseen', phone);
       if (phone) {
         pickRow.append(tuning.all, tuning.picks);
-        body.replaceChildren(title, only.element, sentence, holder, chips.element, tuning.ruler, pickRow);
+        body.replaceChildren(title, leftOff.element, only.element, sentence, holder, chips.element, tuning.ruler, pickRow);
         foot.replaceChildren(tuning.open, tuning.standard, next.element);
         info.behind(says);
       } else {
         // In a low window the foot has room for Back and Next only.
-        body.replaceChildren(tuning.all, title, lede, only.element, chips.element, holder, ...tuning.boxes, tuning.standard, ...(compact ? [tuning.open] : []));
+        body.replaceChildren(tuning.all, title, lede, only.element, chips.element, holder, ...tuning.boxes, tuning.standard, ...(compact ? [tuning.open] : []), leftOff.element);
         foot.replaceChildren(back.element, ...(compact ? [] : [tuning.open]), next.element);
         info.over(holder);
       }
@@ -70,7 +75,9 @@ export function createShape({ model, say }) {
       pickRow.hidden = using === null;
       setText(name, using === null ? model.stepName('shape') : words.t(`shape.${chosen}.name`));
       setText(term, using === null ? '' : ` ${words.t(`shape.${chosen}.term`)}`);
-      const alone = only.update();
+      // Stacked it takes the place of the other lines, and the dock keeps its height until the hand lets go.
+      if (!phone || !model.isHeld()) lost = leftOff.update({ about: byShape, most: phone || low ? 1 : 3, shapes: using !== null }).length > 0;
+      const alone = only.update(!phone || !lost);
       // Where the cards change ring A only, the line says so in place of "Both rings get this shape."
       setText(lede, words.tn('shape.intro', alone ? 1 : model.ringCount()));
       if (using === null) {
@@ -78,7 +85,7 @@ export function createShape({ model, say }) {
         // Stacked the sentence says it when the chips match no shape, until a card is tapped.
         const none = cards.update().none && phone && overlooked !== String(model.tags());
         if (phone) {
-          sentence.hidden = alone;
+          sentence.hidden = alone || lost;
           const line = none ? el('span', {}, words.t('shape.none')) : cards.line(chosen);
           if (says.textContent !== line.textContent) says.replaceChildren(line);
         }

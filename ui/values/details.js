@@ -262,7 +262,8 @@ export function createPlaces({ model, info, onShape }) {
         sentence.hidden = asked !== null;
         return;
       }
-      const [lost] = leftOff.update({ first: place, only: taken || model.step() === 'each' ? place : undefined, most: reason ? 0 : 1 });
+      const isAlone = taken || model.step() === 'each';
+      const [lost] = leftOff.update({ first: place, about: (entry) => !isAlone || entry.place === place, most: reason ? 0 : 1 });
       const isAbove = lost !== undefined && lost.place !== place;
       if (isAbove && sentence.previousSibling !== leftOff.element) sentence.before(leftOff.element);
       else if (!isAbove && leftOff.element.parentNode !== settings) settings.append(leftOff.element);

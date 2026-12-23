@@ -16,6 +16,7 @@ import { createSizeBlock } from '../size/block.js';
 import { createPlaces } from '../values/details.js';
 import { createMeasure } from '../values/measure.js';
 import { createMetals } from '../values/metal.js';
+import { byShape, createLeftOff } from '../values/room.js';
 import { createShapeCards, createTuning } from '../values/shape.js';
 import { createBack, createNext } from './parts.js';
 
@@ -58,6 +59,7 @@ export function createEach({ model, ways }) {
   const tuning = createTuning({ model });
   const metals = createMetals({ model });
   const places = createPlaces({ model, onShape: () => choose('profile') });
+  const leftOff = createLeftOff({ model, onShape: () => choose('profile') });
   const sameLook = createNote();
   const tuneRow = el('div.tune-row');
 
@@ -115,6 +117,8 @@ export function createEach({ model, ways }) {
   let picked = 'size'; // the property in hand: the open row, or the chip that is chosen
   let atPlaces = false; // stacked: whether the three places stand in the row of the chips
   let tall = 0; // how high the row Details stood open last, side by side
+  let lost = false; // whether a note tells that a detail is left off
+  let low = false;
 
   /** Opens the control of one property, or none of the rows with `size`. One is open at a time. */
   function choose(property) {
@@ -190,6 +194,12 @@ export function createEach({ model, ways }) {
       region.hidden = !open;
       if (!open) continue;
       controls[property].update();
+      // What the shape and the sizes of the ring leave no room for. Stacked the dock keeps its height until the hand lets go.
+      if (['width', 'thickness', 'profile'].includes(property) && !(phone && model.isHeld())) {
+        if (other.previousSibling !== leftOff.element) other.before(leftOff.element);
+        const isShape = property === 'profile';
+        lost = leftOff.update({ about: isShape ? byShape : (entry, { change }) => change, most: phone || low ? 1 : 3, shapes: !isShape || model.tuning() !== null }).length > 0;
+      }
       otherMark.update(differs, differs ? otherRingLine(design, 1 - index, property, library, words.all) : undefined);
       setText(match, words.t('each.match', { ring: inline(1 - index) }));
       match.hidden = !differs;
@@ -204,9 +214,12 @@ export function createEach({ model, ways }) {
     if (phone) {
       // One line under the control: what is wrong or unusual, or else about the other ring.
       for (const [property, measure] of [['width', width], ['thickness', thickness]]) {
-        const kind = picked === property ? measure.remark()?.kind : null;
-        if (kind === 'info') measure.note.update(null);
-        else if (kind) rows.find((row) => row.property === property).other.hidden = true;
+        if (picked !== property) continue;
+        const kind = measure.remark()?.kind;
+        const refused = kind === 'blocked';
+        if (refused) leftOff.update({ most: 0 });
+        else if (lost || kind === 'info') measure.note.update(null);
+        if (lost || (kind && kind !== 'info')) rows.find((row) => row.property === property).other.hidden = true;
       }
       const chip = (property) => ({
         name: words.t(`each.chip.${wordOf(property)}`), value: valueOf(property, ring), dot: differing.includes(property) ? words.t('each.different') : null,
@@ -225,8 +238,9 @@ export function createEach({ model, ways }) {
     element,
     heading: null,
 
-    arrange(layout) {
+    arrange(layout, stageHeading, compact) {
       phone = layout === 'phone';
+      low = compact;
       title.classList.toggle('unseen', phone);
       const at = phone ? 'phone' : 'laptop';
       controls.details[at] = places.arrange(layout);

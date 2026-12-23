@@ -9,7 +9,10 @@ import { createNote } from '../controls/note.js';
 import { el } from '../dom.js';
 import { roomSteps } from '../hand.js';
 
-/** @param {{model: object, onShape: () => void}} options `onShape` brings up the shapes */
+/** On Shape: a band that is too narrow for a detail is so in every shape. */
+export const byShape = ({ reason }) => reason !== 'narrow';
+
+/** @param {{model: object, onShape?: () => void}} options `onShape` brings up the shapes */
 export function createLeftOff({ model, onShape }) {
   const { library, words } = model;
   const element = el('div.left-off');
@@ -38,15 +41,15 @@ export function createLeftOff({ model, onShape }) {
   return {
     element,
     /**
-     * @param {{but?: string, first?: string, only?: string, most?: number, shapes?: boolean}} [what]
-     *   `but` leaves out one reason, which has nothing to do with this step; `first` is the place
-     *   that goes before the others, `only` the one place it is about; `most` is how many notes there is
-     *   room for; `shapes` is false where the shapes are on show already
+     * @param {{about?: (entry: object, advice: object) => boolean, first?: string, most?: number, shapes?: boolean}} [what]
+     *   `about` keeps to what this step can bring about; `first` is the place that goes before the
+     *   others; `most` is how many notes there is room for; `shapes` is false where the shapes
+     *   are on show already
      * @returns {{place: string}[]} what the notes are about
      */
-    update({ but, first, only, most = Infinity, shapes = true } = {}) {
+    update({ about = () => true, first, most = Infinity, shapes = true } = {}) {
       const list = leftOffs(model.design(), library, model.step() === 'each' ? model.ringInHand() : null)
-        .filter(({ place, reason }) => reason !== but && (only ?? place) === place)
+        .filter((entry) => about(entry, adviceFor(entry)))
         .sort((a, b) => (b.place === first) - (a.place === first)).slice(0, most);
       while (notes.length < list.length) {
         const note = createNote();

@@ -726,8 +726,9 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .row-words { flex: 1; align-self: center; padding: 6px 10px 7px 12px; }
   .row-figures { align-self: center; padding-right: 12px; }
   .row-short { display: none; }
-  /* Where the window is too low for all of them, the metals pass behind the row Details: it stays in sight. */
-  .details-row { position: sticky; bottom: 0; margin-top: 12px; background: var(--tent); box-shadow: 0 0 0 6px #F8F6F3, 0 -8px 10px 6px #F8F6F3; }
+  /* Where the window is too low, the metals pass behind the row Details, and the shapes behind the note about a detail: both stay in sight. */
+  .details-row, .shape > .panel-body > .left-off, .prop .left-off { --sheet: #F8F6F3; position: sticky; bottom: 0; margin-top: 12px; background: var(--tent); box-shadow: 0 0 0 6px var(--sheet), 0 -8px 10px 6px var(--sheet); }
+  .prop .left-off { --sheet: var(--tent); }
   .metal > .panel-body:not(.details) { scroll-padding-bottom: 92px; }
   .row-sign { padding-right: 12px; }
   .details > h1 { width: fit-content; outline-offset: 0; border-radius: 4px; }
@@ -747,6 +748,8 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .details .sentence, .choices ~ .note, .left-off { margin-top: 14px; }
   .details .sentence { font-size: 14px; }
   .left-off { display: grid; gap: 8px; }
+  .box .left-off { margin-top: 8px; }
+  .left-off .note { margin: 0; }
   .setting { margin-top: 10px; }
   .setting-name, .scale .field-name { min-width: 52px; font-weight: 400; color: var(--ink-2); }
   /* A size in one row: its name, the slider with its marks, and the value. */

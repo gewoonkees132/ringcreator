@@ -7,6 +7,7 @@ import { createPicks } from '../controls/picks.js';
 import { el, setText } from '../dom.js';
 import { createMeasure } from '../values/measure.js';
 import { createOnly } from '../values/only.js';
+import { createLeftOff } from '../values/room.js';
 import { createBack, createNext } from './parts.js';
 
 const PARTS = ['width', 'thickness'];
@@ -26,6 +27,8 @@ export function createWidth({ model, say }) {
   const feel = el('p.feel', {}, feelText);
   const info = createInfo({ model, say });
   info.behind(feelText);
+  // What a size leaves no room for, at the size that brings it back.
+  const leftOff = Object.fromEntries(PARTS.map((part) => [part, createLeftOff({ model })]));
   const [before, link, after] = [el('span'), el('button.link', { on: { click: () => model.goTo('each') } }), el('span')];
   const plain = el('span');
   const pointer = el('p.pointer', {}, before, link, plain, after);
@@ -50,12 +53,12 @@ export function createWidth({ model, say }) {
         // One line above the ruler: what is wrong or unusual, or else the two sizes in words.
         // Where the ruler changes ring A only, that comes first.
         body.replaceChildren(title, el('div.message', {},
-          only.width.element, only.thickness.element, width.note.element, thickness.note.element, feel), width.ruler, thickness.ruler);
+          leftOff.width.element, only.width.element, only.thickness.element, width.note.element, thickness.note.element, feel), width.ruler, thickness.ruler);
         foot.replaceChildren(picks.element, next.element);
       } else {
         for (const part of PARTS) {
           boxes[part].prepend(only[part].element);
-          boxes[part].append(sizes[part].note.element);
+          boxes[part].append(sizes[part].note.element, leftOff[part].element);
         }
         body.replaceChildren(title, boxes.width, boxes.thickness, feel, pointer);
         foot.replaceChildren(back.element, next.element);
@@ -78,14 +81,21 @@ export function createWidth({ model, say }) {
         // The other size may have something to say as well; the one in hand goes first.
         const speaks = remarks[picked] ? picked : PARTS.find((part) => remarks[part]);
         const refused = remarks[speaks]?.kind === 'blocked';
-        for (const part of PARTS) if (only[part].update(part === picked && !refused) && part === picked) says = !refused;
-        for (const part of PARTS) if (part !== speaks || (says && remarks[part]?.kind === 'info')) remarks[part] = null;
+        const lost = leftOff.width.update({ about: (entry, { change }) => change, most: refused ? 0 : 1 }).length > 0;
+        for (const part of PARTS) if (only[part].update(part === picked && !refused && !lost) && part === picked) says = !refused;
+        says ||= lost;
+        for (const part of PARTS) if (part !== speaks || lost || (says && remarks[part]?.kind === 'info')) remarks[part] = null;
         const item = (part, key) => ({ name: words.t(key), value: words.t('format.mm', { value: formatMm(ring[part], words.all) }) });
         picks.update({
           name: words.t('width.question'), chosen: picked,
           items: { width: item('width', 'width.label'), thickness: item('thickness', 'width.thickness.label') },
         });
-      } else for (const part of PARTS) only[part].update();
+      } else {
+        for (const part of PARTS) {
+          only[part].update();
+          leftOff[part].update({ about: (entry, { change }) => change?.property === part });
+        }
+      }
       for (const part of PARTS) sizes[part].note.update(remarks[part]);
 
       const sentence = feelSentence(ring.width, ring.thickness, ring.profile.type, library, words.all);
