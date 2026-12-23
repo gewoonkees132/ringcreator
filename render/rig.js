@@ -86,7 +86,7 @@ export function createRig({ name, materials, shadows, cutFaces, keep }) {
         geometry.addGroup(0, mesh.split, 0);
         geometry.addGroup(mesh.split, drawn - mesh.split, 1);
       }
-      geometry.userData.carries = mesh.carries;
+      geometry.userData.carries = mesh.start ? null : mesh.carries; // null: nor can a ring without beads take these over
       slot.geometries.set(key, geometry);
     }
     geometry.userData.surface = mesh.places ? ring.surface.type : 'polished';

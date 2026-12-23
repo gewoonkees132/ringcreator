@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { loadLibrary } from './helpers/library.js';
-import { beads, ringWith } from './helpers/lines.js';
+import { beads, grooves, ringWith, step } from './helpers/lines.js';
 import { buildPicture } from '../core/band.js';
 import { createCutFaces } from '../render/cutface.js';
 import { createRig } from '../render/rig.js';
@@ -96,6 +96,18 @@ test('a ring keeps its triangles while it is dragged, and one with beads gets th
   assert.deepEqual([large.around, large.along, small.around, small.along], [630, 88, 660, 84]);
   assert.equal(Buffer.compare(Buffer.from(shown.index.array.buffer), Buffer.from(small.indices.buffer)), 0);
   assert.equal(Buffer.compare(Buffer.from(shown.getAttribute('position').array.buffer), Buffer.from(small.positions.buffer)), 0);
+});
+
+test('a ring with beads and one without never take over each other\'s triangles, also when they have as many points', () => {
+  // At rest a narrow band with 84 large beads has 84 × 10 columns of 114 points, and a wide one with four lines 360 of 266: 95,760 both.
+  const rig = drawing();
+  const [slot] = rig.slots;
+  const [narrow, wide] = [ringWith(library, 'flat', 3, 1, { edges: beads(0.6), diameter: 14 }), ringWith(library, 'flat', 10, 2, { edges: step(1.1), middle: grooves(0.8) })];
+  assert.deepEqual([narrow, wide, narrow].map((ring) => {
+    const mesh = buildPicture(ring, 'rest', library);
+    rig.put(slot, mesh, ring, 'rest');
+    return [mesh.around, mesh.along, Buffer.compare(Buffer.from(slot.whole.index.array.buffer), Buffer.from(mesh.indices.buffer))];
+  }), [[840, 114, 0], [360, 266, 0], [840, 114, 0]]);
 });
 
 test('cut open, both faces are drawn after their own end of the ring: one goes through a bead, the other through a gap', () => {
