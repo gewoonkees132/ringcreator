@@ -142,6 +142,12 @@ export function checkSections(subject, detail, shares, library) {
     const [was, is] = [ring.at(share), cast.at(share)];
     const lines = Array.from({ length: is.length / 2 }, (_, v) => [is[2 * v], is[2 * v + 1], is[(2 * v + 2) % is.length], is[(2 * v + 3) % is.length]]);
     assert.equal(crossingOf(lines), null, `${name} the cross-section at ${share} goes through itself`);
+    // A side that goes up, down again and up once more crosses nothing: it lies on itself.
+    const back = lines.findIndex(([ax, ay, bx, by], v) => {
+      const [, , cx, cy] = lines[(v + 1) % lines.length];
+      return (bx - ax) * (cx - bx) + (by - ay) * (cy - by) < -0.9999 * Math.hypot(bx - ax, by - ay) * Math.hypot(cx - bx, cy - by);
+    });
+    assert.equal(back, -1, `${name} the cross-section at ${share} goes straight back at ${lines[back]?.slice(2)}`);
 
     // "Beads keep their floor and stand 0.1 mm higher." On the middle line of a row both have a point: the higher it stands in the bead, the
     // further it came out, from nothing on the floor to 0.1 mm at the top.

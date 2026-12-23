@@ -420,25 +420,31 @@ test('beside a groove on a dome the dents run out where they did, and before the
 // ── The points ──────────────────────────────────────────────────────────────
 
 test('the points lie as close as on the ring itself, measured on the wax, which is larger', () => {
-  const longest = (outline, from, to) => {
-    const all = list(outline).filter(([x, y]) => x > from && x < to && y > 1.45);
-    return Math.max(...all.slice(1).map(([x, y], k) => Math.hypot(x - all[k][0], y - all[k][1])));
+  const apart = (subject, most, holds) => {
+    const all = list(waxed(subject)).filter((point) => holds(...point));
+    const longest = Math.max(...all.slice(1).map(([x, y], k) => Math.hypot(x - all[k][0], y - all[k][1])));
+    assert.ok(all.length > 5 && longest <= most + 1e-9, `${longest} mm, not ${most}`);
   };
   // Half a circle of 1.25 becomes one of 1.35: 8 % longer.
-  const steep = ring('half-round', 2.5, 2.4, { middle: groove(0.3) });
-  assert.ok(longest(waxed(steep), 0.24, 1.2) <= 0.1 + 1e-9, `${longest(waxed(steep), 0.24, 1.2)}`);
-  const dented = ring('half-round', 2.5, 2.4, { surface: hammered() });
-  assert.ok(longest(waxed(dented), -1.2, 1.2) <= 0.1 + 1e-9, `${longest(waxed(dented), -1.2, 1.2)}`);
-  assert.ok(longest(waxed(ring('half-round', 4, 2.4, { middle: beads() })), -0.27, 0.27) <= 0.06 + 1e-9);
+  apart(ring('half-round', 2.5, 2.4, { middle: groove(0.3) }), 0.1, (x, y) => x > 0.24 && x < 1.2 && y > 1.45);
+  apart(ring('half-round', 2.5, 2.4, { surface: hammered() }), 0.1, (x, y) => Math.abs(x) < 1.2 && y > 1.45);
+  apart(ring('half-round', 4, 2.4, { middle: beads() }), 0.06, (x, y) => Math.abs(x) < 0.27 && y > 1.45);
+  // The softest edges of a flat band of 3.0 mm thick are rounded over 0.45 × 3 = 1.35 mm. The channel takes the upper part of that, and below it the edge goes on.
+  apart(ring('flat', 5, 3, { edges: beads(0.6), tuning: { edge: 1 } }), 0.1, (x, y, nx, ny) => x > 0 && nx > 1e-9 && ny > -1e-9);
 
-  // The columns: 0.06 mm apart under beads and 0.10 under dents, round the outside of the wax. There is an even number to each of the 133 beads; without beads a multiple of 4.
-  for (const [detail, apart, group] of [[{ edges: beads() }, 0.06, 266], [{ surface: hammered() }, 0.1, 4]]) {
-    const wax = waxOf(library, ring('flat', 5, 1.8, detail));
-    const { around } = buildBand(wax, 'rest', library);
-    const between = (columns) => (2 * Math.PI * (8.75 + 1.9)) / columns;
-    assert.equal(around % group, 0);
-    assert.ok(between(around) <= apart + 1e-9 && between(around - group) > apart, `${between(around)} mm between two columns`);
+  // The columns: 0.06 mm apart round the outside of the wax, with an even number to each bead. At size 17.2 five to every half of the 109 beads of 0.6 mm
+  // would do for the ring as designed, and on the wax, 0.1 mm further out, they would lie 0.0605 mm apart.
+  for (const [size, diameter, number] of [[0.5, 17.5, 133], [0.6, 17.2, 109]]) {
+    const { around } = buildBand(waxOf(library, ring('flat', 5, 1.8, { edges: beads(size), diameter })), 'rest', library);
+    const between = (columns) => (2 * Math.PI * (diameter / 2 + 1.9)) / columns;
+    assert.equal(around % (2 * number), 0);
+    assert.ok(between(around) <= 0.06 + 1e-9 && between(around - 2 * number) > 0.06, `${between(around)} mm between two columns`);
   }
+  // Under dents they lie 0.10 mm apart, and without beads their number is a multiple of 4.
+  const { around } = buildBand(waxOf(library, ring('flat', 5, 1.8, { surface: hammered() })), 'rest', library);
+  const round = 2 * Math.PI * (8.75 + 1.9);
+  assert.equal(around % 4, 0);
+  assert.ok(round / around <= 0.1 + 1e-9 && round / (around - 4) > 0.1, `${around} columns under dents`);
 });
 
 test('a rounded edge gets no more points than its length asks for', () => {
