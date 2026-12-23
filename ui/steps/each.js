@@ -105,7 +105,7 @@ export function createEach({ model, ways }) {
   const explain = el('p.explain');
   const chips = createPicks({ options: ['size', ...ROW_ORDER], onChoose: choose });
   // Stacked the row of the chips gives way to the three places, with a way back to it.
-  const chipsBack = el('button.round', { on: { click: () => { atPlaces = false; model.refresh(); chosen().focus(); } } }, icon('back'));
+  const chipsBack = el('button.round', { on: { click: () => { atPlaces = false; model.refresh(); chips.reveal(picked); chosen().focus(); } } }, icon('back'));
   const placeRow = el('div.place-row');
   const who = el('div.who');
   const properties = el('div.props', {}, ...rows.map((row) => row.element));
@@ -122,10 +122,10 @@ export function createEach({ model, ways }) {
 
   /** Opens the control of one property, or none of the rows with `size`. One is open at a time. */
   function choose(property) {
+    const pressed = document.activeElement;
     picked = property;
     atPlaces = property === 'details';
     model.tune(null);
-    turn();
     model.refresh();
     if (!phone) rows.find((row) => row.property === property)?.element.scrollIntoView({ block: 'nearest' });
     else {
@@ -133,6 +133,8 @@ export function createEach({ model, ways }) {
       if (property === 'profile') cards.reveal();
       if (property === 'details') places.reveal();
     }
+    // A chip or a button that is gone now takes the focus with it.
+    if (property !== 'size' && pressed.closest('[hidden]')) chosen().focus({ preventScroll: true });
   }
 
   /** What names the property in hand: its chip, the place in the row of the chips, or the head of the row. */
@@ -145,7 +147,7 @@ export function createEach({ model, ways }) {
   }
 
   /** While the row Details is open the chosen ring stands turned further, so that its outside shows (section 29). */
-  const turn = () => model.openPlace(picked === 'details' ? undefined : null);
+  const turn = () => model.openPlace(picked === 'details' && model.ringCount() > 1 ? undefined : null);
 
   const valueOf = (property, ring) => {
     if (property === 'width' || property === 'thickness') return words.t('format.mm', { value: formatMm(ring[property], words.all) });
@@ -267,6 +269,7 @@ export function createEach({ model, ways }) {
     },
 
     update() {
+      turn();
       const pair = model.ringCount() > 1;
       element.classList.toggle('one', !pair);
       setText(title, model.stepName('each'));
@@ -294,12 +297,11 @@ export function createEach({ model, ways }) {
     },
 
     shown() {
-      turn();
       if (picked === 'profile' && model.tuning() === null) {
         cards.draw();
         if (phone) cards.reveal();
       } else if (picked === 'metal') metals.draw();
-      else if (picked === 'details') {
+      else if (model.place() !== null) {
         places.draw();
         places.reveal();
       }
