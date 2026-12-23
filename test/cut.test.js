@@ -5,7 +5,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadLibrary } from './helpers/library.js';
+import { HALF, loadLibrary } from './helpers/library.js';
 import { cornersOf, crossOf, inwardFacing, measuresOf, topologyOf } from './helpers/solid.js';
 import { standardProfile } from '../core/library.js';
 import { buildOutline } from '../core/profile.js';
@@ -17,8 +17,6 @@ const ring = (type, width, thickness, diameter = 17.5, tuning = {}) => ({
   profile: { ...standardProfile(library, type), ...tuning }, width, thickness, diameter,
 });
 const classic = ring('court', 4, 1.7);
-// The half that section 17 keeps: from the top of the ring round its left to the bottom.
-const HALF = { from: 0.25, to: 0.75 };
 const near = (actual, expected, tolerance, message) => assert.ok(
   Math.abs(actual - expected) <= tolerance, `${message ?? ''} ${actual} is not ${expected} within ${tolerance}`,
 );
@@ -43,14 +41,19 @@ test('half a ring: 181 rows of 96 points at rest, 97 rows of 64 while dragging',
 });
 
 test('every row is the row of the whole ring, bit for bit', () => {
-  for (const detail of ['rest', 'drag']) {
-    const whole = buildBand(classic, detail, library);
-    const cut = buildCutBand(classic, detail, library, HALF);
-    const first = whole.around / 4;
-    const from = 3 * first * whole.along;
-    const length = 3 * cut.rows * cut.along;
-    assert.deepEqual(cut.positions, whole.positions.subarray(from, from + length), detail);
-    assert.deepEqual(cut.normals, whole.normals.subarray(from, from + length), detail);
+  // The half that the app keeps begins at the bottom, three quarters round, and goes on past the first step to the top. The other half does not.
+  for (const arc of [HALF, { from: 0.25, to: 0.75 }]) {
+    for (const detail of ['rest', 'drag']) {
+      const { around, along, ...whole } = buildBand(classic, detail, library);
+      const cut = buildCutBand(classic, detail, library, arc);
+      assert.equal(cut.rows, around / 2 + 1);
+      for (const key of ['positions', 'normals']) {
+        for (let row = 0; row < cut.rows; row++) {
+          const [here, there] = [row, (arc.from * around + row) % around].map((r) => 3 * r * along);
+          assert.deepEqual(cut[key].subarray(here, here + 3 * along), whole[key].subarray(there, there + 3 * along), `${detail}, row ${row}`);
+        }
+      }
+    }
   }
 });
 
@@ -102,27 +105,27 @@ test('the cut faces are flat, at the top and the bottom, face the open side, and
     let area = 0;
     for (let t = 0; t < caps.length / 3; t++) {
       const corners = cornersOf(cut.positions, caps, t);
-      const top = t < cut.along - 2;
+      const bottom = t < cut.along - 2;
       for (let k = 0; k < 3; k++) {
         const index = caps[3 * t + k];
-        // The first cap uses the first row, at the top; the second the last row, at the bottom.
-        assert.ok(top ? index < cut.along : index >= last, `triangle ${t} uses point ${index}`);
+        // The first cap uses the first row, at the bottom; the second the last row, at the top.
+        assert.ok(bottom ? index < cut.along : index >= last, `triangle ${t} uses point ${index}`);
         near(corners[3 * k], 0, 1e-9, 'a cut face lies in the plane through the axis:');
-        assert.ok(top ? corners[3 * k + 1] > 0 : corners[3 * k + 1] < 0);
+        assert.ok(bottom ? corners[3 * k + 1] < 0 : corners[3 * k + 1] > 0);
       }
       const [nx, ny, nz] = crossOf(corners);
-      // The kept half lies at x ≤ 0, so its cut faces look towards +x.
-      assert.ok(nx > 0, `cap triangle ${t} faces the metal`);
+      // The kept half lies at x ≥ 0, so its cut faces look towards −x.
+      assert.ok(nx < 0, `cap triangle ${t} faces the metal`);
       near(ny, 0, 1e-9);
       near(nz, 0, 1e-9);
-      area += nx / 2;
+      area -= nx / 2;
     }
     near(area, 2 * outlineArea(outline), 1e-5, 'two faces, each the area of the outline:');
     // The kept half reaches from the cut to the far side of the ring, and no further.
     const { box } = measuresOf(cut.positions, cut.indices);
     const outer = subject.diameter / 2 + subject.thickness;
-    near(box.max[0], 0, 1e-9);
-    near(box.min[0], -outer, 1e-5);
+    near(box.min[0], 0, 1e-9);
+    near(box.max[0], outer, 1e-5);
     near(box.max[1], outer, 1e-5);
     near(box.min[1], -outer, 1e-5);
     near(box.min[2], 0, 0);
@@ -169,5 +172,6 @@ test('a cut that does not fall on a step of the mesh is refused', () => {
   assert.throws(() => buildCutBand(classic, 'rest', library, { from: 0.251, to: 0.75 }), RangeError);
   assert.throws(() => buildCutBand(classic, 'rest', library, { from: 0.75, to: 0.25 }), RangeError);
   assert.throws(() => buildCutBand(classic, 'rest', library, { from: 0, to: 1 }), RangeError);
+  assert.throws(() => buildCutBand(classic, 'rest', library, { from: 0.75, to: 1.75 }), RangeError);
   assert.throws(() => buildCutBand(classic, 'soon', library, HALF), RangeError);
 });

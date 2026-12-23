@@ -4,7 +4,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { copyOf, loadLibrary } from './helpers/library.js';
+import { HALF, copyOf, loadLibrary } from './helpers/library.js';
 import { BEAD_KINDS, beadSpots, beads, bevel, named, ringWith, shapesOf, step } from './helpers/lines.js';
 import { plainBand } from './helpers/plain.js';
 import { measuresOf } from './helpers/solid.js';
@@ -14,7 +14,6 @@ import { buildOutline, linedOutline } from '../core/profile.js';
 const library = loadLibrary();
 const DETAILS = ['rest', 'drag'];
 const APART = { rest: 0.06, drag: 0.12 }; // "at most 0.06 mm apart for beads …, at rest and in the file; twice that while dragging"
-const HALF = { from: 0.25, to: 0.75 };
 const ring = (...band) => ringWith(library, ...band);
 const near = (value, expected, within, message) => assert.ok(Math.abs(value - expected) <= within, `${message ?? ''} ${value}, not ${expected} ± ${within}`);
 
@@ -568,14 +567,22 @@ test('cut open, every column and every triangle is that of the whole ring, and t
     for (const detail of DETAILS) {
       const [whole, cut] = [buildBand(subject, detail, library), buildCutBand(subject, detail, library, HALF)];
       assert.equal(cut.rows, whole.around / 2 + 1);
-      for (const [key, count] of [['positions', cut.positions.length], ['normals', cut.normals.length], ['indices', cut.capStart]]) {
-        const [found, expected] = [cut, whole].map((mesh) => Buffer.from(mesh[key].buffer, 0, 4 * count));
-        assert.ok(Buffer.compare(found, expected) === 0, `${detail}: ${key}`);
+      // The whole ring starts at the top, the half that is kept at the bottom: half a round further.
+      const { around, along } = whole;
+      for (const key of ['positions', 'normals']) {
+        const expected = new Float32Array(3 * cut.rows * along);
+        for (let row = 0; row < cut.rows; row += 1) {
+          const from = 3 * along * ((around / 2 + row) % around);
+          expected.set(whole[key].subarray(from, from + 3 * along), 3 * along * row);
+        }
+        assert.ok(Buffer.compare(Buffer.from(cut[key].buffer), Buffer.from(expected.buffer)) === 0, `${detail}: ${key}`);
       }
+      const [found, expected] = [cut, whole].map(({ indices }) => Buffer.from(indices.buffer, 0, 4 * cut.capStart));
+      assert.ok(Buffer.compare(found, expected) === 0, `${detail}: indices`);
       const { v } = nearest(outsideOf(subject, detail), 2.08);
       const height = (row) => Math.hypot(...cut.positions.subarray(3 * (row * cut.along + v), 3 * (row * cut.along + v) + 2)) - diameter / 2 - 1.8;
-      near(height(0), 0, 1e-6, 'the cut at the top:');
-      near(height(cut.rows - 1), isGap ? -0.23 : 0, 0.005, 'the cut at the bottom:');
+      near(height(0), isGap ? -0.23 : 0, 0.005, 'the cut at the bottom:');
+      near(height(cut.rows - 1), 0, 1e-6, 'the cut at the top:');
     }
   }
 });

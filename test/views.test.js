@@ -5,7 +5,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadLibrary, loadScene } from './helpers/library.js';
+import { HALF, loadLibrary, loadScene } from './helpers/library.js';
 import { firstDesign } from '../core/design.js';
 import { applyOperation } from '../core/ops.js';
 import { ringOf } from '../core/profile.js';
@@ -300,7 +300,7 @@ test('cut open: one ring cut, 2° wide, 78° round and 8° up, aimed at the cut 
   const shot = composeView('cut', { rings: softPair, front: 1, layout: 'laptop', aspect: 1.2 }, scene, library);
   const ring = softPair[1];
   assert.equal(shot.figures.length, 1, 'the other ring is not shown');
-  assert.deepEqual(shot.figures[0], { ring: 1, twin: false, position: [0, outerOf(ring), 0], turn: 0, outer: outerOf(ring), cut: true, patches: null });
+  assert.deepEqual(shot.figures[0], { ring: 1, twin: false, position: [0, outerOf(ring), 0], turn: Math.PI, outer: outerOf(ring), cut: true, patches: null });
   assert.equal(shot.aim.fieldOfView, 2);
   assert.equal(shot.aim.round, 78);
   assert.equal(shot.aim.up, 8);
@@ -328,6 +328,27 @@ test('cut open: the band\'s width takes 36 % of the picture\'s width, 44 % on a 
       const middle = seen(shot.aim.target, shot.aim, aspect);
       near(middle[0], 0, 1e-9);
       near(middle[1], 0, 1e-9);
+    }
+  }
+});
+
+test('cut open, the left of the cross-section shows at the left, and the half that is kept lies behind the cut', () => {
+  // "`place` is a share of the free outside, counted from the left of the cross-section as it is drawn" (section 32): a groove at one third
+  // stands at one third in this view too, as it does on the sheet.
+  for (const view of ['cut', 'shapeCard']) {
+    for (const layout of ['laptop', 'phone']) {
+      const { figures: [{ position, turn }], aim } = composeView(view, { rings: classicPair, layout, aspect: 1.2 }, scene, library);
+      const [ring] = classicPair;
+      // A point of the ring where the stage puts it: x along the finger from the middle of the band, y outward from the inside, at a share of the circle.
+      const at = (x, y, share) => {
+        const [across, up] = [Math.cos(2 * Math.PI * share), Math.sin(2 * Math.PI * share)].map((value) => value * (ring.diameter / 2 + y));
+        const standing = [across * Math.cos(turn) + x * Math.sin(turn), up, x * Math.cos(turn) - across * Math.sin(turn)];
+        return seen(standing.map((value, k) => value + position[k]), aim, 1.2);
+      };
+      const [left, right] = [-2, 2].map((x) => at(x, 0.8, HALF.to));
+      assert.ok(left[0] < -0.3 && right[0] > 0.3, `${view}, ${layout}: ${left[0]} and ${right[0]}`);
+      // The third number is how far a point lies from the camera: what is kept lies behind the cut, by a good part of the ring.
+      for (const share of [0.3, 0.5, 0.7]) assert.ok(at(0, 0, HALF.from + share * (HALF.to - HALF.from))[2] > left[2] + 4, `${view}, ${layout}: ${share}`);
     }
   }
 });
@@ -591,7 +612,7 @@ test('a move between two views starts at the one, ends at the other and is slow 
   const figures = mixFigures(pair.figures, cut.figures, 0.5);
   assert.equal(figures.length, 1);
   near(figures[0].position[0], pair.figures[0].position[0] / 2, 1e-12);
-  near(figures[0].turn, 17 * RAD, 1e-12);
+  near(figures[0].turn, (34 + 180) / 2 * RAD, 1e-12);
   assert.equal(figures[0].cut, true);
   // Back again, ring B is where it ends from the start.
   assert.deepEqual(mixFigures(cut.figures, pair.figures, 0.5)[1], pair.figures[1]);

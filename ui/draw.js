@@ -122,18 +122,14 @@ export function createDrawing({ model, tools }) {
     const tuning = model.tuning() !== null;
     const half = sizes.width / 2;
     const middle = (sizes.rows.find((row) => row.key === 'side').from + sizes.rows.find((row) => row.key === 'side').to) / 2;
-    // The camera may look at the cut from either end of the finger. An outline is the same
-    // both ways round, so left and right are taken as they show.
-    const [one, other] = stage.project([{ ring: index, x: -half, at: TOP }, { ring: index, x: half, at: TOP }]);
-    if (!one || !other) return parts;
-    const way = one.x < other.x ? 1 : -1;
-    const at = (x, y, where = TOP) => ({ ring: index, x: way * x, y, at: where });
+    const at = (x, y, where = TOP) => ({ ring: index, x, y, at: where });
     // The inside edge of the band below the cut, to keep its label off the metal.
-    const edge = Array.from({ length: 12 }, (_, k) => at(half, 0, TOP + 0.01 * k));
+    const edge = Array.from({ length: 12 }, (_, k) => at(half, 0, TOP - 0.01 * k));
     const places = stage.project([
       at(-half, middle), at(half, middle), at(0, sizes.thickness), at(0, 0), at(sizes.rounding.x, sizes.rounding.y),
       ...sizes.rows.map((row) => at(0, row.from)), ...edge,
     ]);
+    if (places.includes(null)) return parts;
     const [left, right, top, bottom, round] = places;
     const rows = sizes.rows.map((row, k) => ({ ...row, upper: k === 0 ? top.y : places[5 + k - 1].y, lower: places[5 + k].y }));
     const inner = places.slice(5 + rows.length);

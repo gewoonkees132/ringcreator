@@ -329,6 +329,7 @@ function eachShot(rings, front, frontTurn, layout, aspect, scene, library) {
 /**
  * One ring cut open: half of it kept, the cut faces at the top and the bottom. The camera
  * is aimed at the cut face at the top, and the band's width takes `share` of the picture's width.
+ * The ring stands half a turn round, so that what is left in its cross-section shows at the left (section 32).
  */
 function cutShot(ring, index, view, share, aspect) {
   const outer = ring.diameter / 2 + ring.thickness;
@@ -336,7 +337,7 @@ function cutShot(ring, index, view, share, aspect) {
   // The band's width as the camera sees it, from this far round to the side.
   const seen = ring.width * Math.abs(Math.sin(round * RAD));
   return {
-    figures: [{ ring: index, twin: false, position: [0, outer, 0], turn: 0, outer, cut: true, patches: null }],
+    figures: [{ ring: index, twin: false, position: [0, outer, 0], turn: Math.PI, outer, cut: true, patches: null }],
     aim: {
       kind: 'perspective',
       // The middle of the cut face at the top: halfway through the metal, above the ring's middle.

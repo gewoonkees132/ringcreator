@@ -4,7 +4,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { copyOf, loadLibrary } from './helpers/library.js';
+import { HALF, copyOf, loadLibrary } from './helpers/library.js';
 import { BEAD_KINDS, KINDS, NONE, beads, bevel, groove, grooves, named, ringWith, step } from './helpers/lines.js';
 import { standardDetail, standardProfile } from '../core/library.js';
 import { firstDesign, ringDesign } from '../core/design.js';
@@ -15,7 +15,6 @@ import { buildBand, buildCutBand, buildPicture } from '../core/band.js';
 
 const library = loadLibrary();
 const { tile } = library.rules.grain;
-const HALF = { from: 0.25, to: 0.75 };
 const MATTE = { type: 'matte', where: 'between' };
 const brushed = (direction) => ({ type: 'brushed', direction, where: 'between' });
 const near = (value, expected, within, message) => assert.ok(Math.abs(value - expected) <= within, `${message ?? ''} ${value}, not ${expected} ± ${within}`);
@@ -411,7 +410,12 @@ test('the grain lies in the same place in the cut ring and in the lighter mesh, 
     const subject = ring('court', 4, 1.7, brushed(direction));
     const rest = buildPicture(subject, 'rest', library);
     const cut = buildPicture(subject, 'rest', library, HALF);
-    same(cut.places, rest.places.slice(2 * 90 * 96, 2 * 271 * 96), `${direction}, cut open`);
+    // From the bottom, three quarters round, to the top. Past the last column of the whole ring the grain runs on.
+    same(cut.places.slice(0, 2 * 91 * 96), rest.places.slice(2 * 270 * 96), `${direction}, cut open, up to where the ring closes`);
+    for (const row of [91, 135, 180]) {
+      const steps = [0, 1].map((k) => cut.places[2 * (96 * row + MIDDLE.rest) + k] - rest.places[2 * (96 * (row - 90) + MIDDLE.rest) + k]);
+      for (const step of steps) near(step, Math.round(step), 1e-5, `${direction}, cut open, ${row}:`);
+    }
     const drag = buildPicture(subject, 'drag', library);
     const wider = buildPicture(ring('court', 6, 1.7, brushed(direction)), 'rest', library);
     // An eighth of the way round, in the middle of the outside.
@@ -438,7 +442,7 @@ test('beads leave the grain where it was: on the whole ring, which then starts a
       });
     }
     const cut = buildPicture(beaded, 'rest', library, HALF);
-    same(cut.places, after.places.slice(0, cut.places.length), `${direction}, cut open`);
+    same(cut.places, after.places.slice(-cut.places.length), `${direction}, cut open: from the bottom on`);
   }
 });
 

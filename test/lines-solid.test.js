@@ -4,7 +4,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadLibrary } from './helpers/library.js';
+import { HALF, loadLibrary } from './helpers/library.js';
 import { KINDS, bevel, groove, grooves, named, ringWith, shapesOf, smallestBand, step, troubleSpots } from './helpers/lines.js';
 import { cornersOf, crossOf, isGrid, measuresOf, topologyOf } from './helpers/solid.js';
 import { buildBand, buildCutBand } from '../core/band.js';
@@ -13,7 +13,6 @@ import { buildOutline, linedOutline } from '../core/profile.js';
 
 const library = loadLibrary();
 const DETAILS = ['rest', 'drag'];
-const HALF = { from: 0.25, to: 0.75 };
 const ring = (...band) => ringWith(library, ...band);
 const near = (value, expected, within, message) => assert.ok(Math.abs(value - expected) <= within, `${message ?? ''} ${value}, not ${expected} ± ${within}`);
 
@@ -209,8 +208,8 @@ function checkCut(subject, detail) {
   const areas = [0, 0];
   for (let t = 0; t < caps.length / 3; t += 1) {
     const [nx] = crossOf(cornersOf(cut.positions, caps, t));
-    assert.ok(nx > -1e-6, `${name} triangle ${t} of the cut faces is turned over`); // some are thinner than 32 bits can tell (test/earclip.test.js)
-    areas[t < outline.count - 2 ? 0 : 1] += nx / 2;
+    assert.ok(nx < 1e-6, `${name} triangle ${t} of the cut faces is turned over`); // some are thinner than 32 bits can tell (test/earclip.test.js)
+    areas[t < outline.count - 2 ? 0 : 1] -= nx / 2;
   }
   for (const area of areas) near(area, outlineArea(outline), 1e-5, `${name} a cut face:`);
   assert.ok(Buffer.compare(Buffer.from(cut.outline.buffer), Buffer.from(Float32Array.from(outline.points).buffer)) === 0, `${name} the outline for the hatching`);

@@ -18,11 +18,12 @@ function gridOf(ring, detail, library, around = library.rules.mesh[detail]) {
 }
 
 /**
- * Writes one row of the grid: the outline turned to step u of `around`.
+ * Writes one row of the grid: the outline turned to a step of `around`, or of its next round.
  * Step u turns the outline point (x, y) to (ρ cos θ, ρ sin θ, x + W/2), with ρ = D/2 + y
  * and θ = 2π u / U.
  */
-function fillRow(positions, normals, row, u, { around, sliceAt }, inner, half) {
+function fillRow(positions, normals, row, step, { around, sliceAt }, inner, half) {
+  const u = step % around;
   const outline = sliceAt(u / around);
   const { count: along, leans } = outline;
   const theta = (TAU * u) / around;
@@ -103,9 +104,9 @@ export function buildBand(ring, detail, library, steps) {
  *
  * @param {import('./profile.js').Ring} ring
  * @param {'rest'|'drag'} detail
- * @param {{from: number, to: number}} arc the part that is kept, as shares of the circle
- *   from 0 to 1; a share falls on a step of the mesh. 0.25 is the top of a standing ring,
- *   0.75 its bottom
+ * @param {{from: number, to: number}} arc the part that is kept, as shares of the circle,
+ *   past 1 in its next round; a share falls on a step of the mesh. 0.25 is the top of a
+ *   standing ring, 0.75 its bottom
  * @returns {{rows: number, along: number, positions: Float32Array, normals: Float32Array,
  *   indices: Uint32Array, capStart: number, outline: Float32Array}}
  *   point (r, v) has the index r × along + v; the caps' triangles start at `indices[capStart]`;

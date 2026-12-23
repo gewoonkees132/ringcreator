@@ -4,7 +4,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadLibrary } from './helpers/library.js';
+import { HALF, loadLibrary } from './helpers/library.js';
 import { BEAD_KINDS, NONE, beadSpots, beads, bevel, groove, grooves, named, ringWith, shapesOf, smallestBand, step, tunings } from './helpers/lines.js';
 import { cornersOf, crossOf, isGrid, surveyOf, topologyOf } from './helpers/solid.js';
 import { buildBand, buildCutBand } from '../core/band.js';
@@ -14,7 +14,6 @@ import { writeStl } from '../core/stl.js';
 
 const library = loadLibrary();
 const DETAILS = ['rest', 'drag'];
-const HALF = { from: 0.25, to: 0.75 };
 const ring = (...band) => ringWith(library, ...band);
 const near = (value, expected, within, message) => assert.ok(Math.abs(value - expected) <= within, `${message ?? ''} ${value}, not ${expected} ± ${within}`);
 const hasBeads = ({ edges, middle }) => edges.type === 'beads' || middle.type === 'beads';
@@ -149,8 +148,8 @@ function checkCut(subject, detail) {
   const areas = [0, 0];
   for (let t = 0; t < caps.length / 3; t += 1) {
     const [nx] = crossOf(cornersOf(positions, caps, t));
-    assert.ok(nx > -1e-6, `${name} triangle ${t} of the cut faces is turned over (${nx})`);
-    areas[t < along - 2 ? 0 : 1] += nx / 2;
+    assert.ok(nx < 1e-6, `${name} triangle ${t} of the cut faces is turned over (${nx})`);
+    areas[t < along - 2 ? 0 : 1] -= nx / 2;
   }
   // Each face has the shape of its own row of points: the metal as it is cut there, with its bead or its gap.
   [outline, far].forEach((shape, end) => {

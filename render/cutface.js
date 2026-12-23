@@ -65,10 +65,9 @@ export function createCutFaces(cut) {
       colour: { value: new Color(cut.colour) },
       hatch: { value: new Color(cut.hatch.colour) },
       opacity: { value: cut.hatch.opacity },
-      // The direction across the lines, in the outline's own x and y. The camera of the
-      // cut-open view sees the outline's x run from right to left, so on screen the
-      // lines fall from the upper left to the lower right, as in the approved pictures.
-      across: { value: [Math.sin(angle), -Math.cos(angle)] },
+      // The direction across the lines, in the outline's own x and y: they fall from the
+      // upper left to the lower right, as in the approved pictures.
+      across: { value: [Math.sin(angle), Math.cos(angle)] },
       every: { value: cut.hatch.every },
       line: { value: 1 },
     },

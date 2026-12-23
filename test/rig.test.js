@@ -3,20 +3,22 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { loadLibrary } from './helpers/library.js';
+import { HALF, loadLibrary, loadScene } from './helpers/library.js';
 import { beads, grooves, ringWith, step } from './helpers/lines.js';
 import { buildPicture } from '../core/band.js';
 import { createCutFaces } from '../render/cutface.js';
 import { createRig } from '../render/rig.js';
 import { Group, Raycaster, Vector3 } from '../vendor/three-r188/three.module.js';
 
+const library = loadLibrary();
+const scene = loadScene();
+
 /** Shadows and cut faces that draw nothing. */
 const nothing = { make: () => new Group(), fit() {}, fill() {} };
 
 /** A rig with one ring in it. Gives back where a point of the core's mesh stands, once the ring stands as `figure` says. */
 function ringIn({ width }) {
-  const rig = createRig({ name: 'test', materials: { of: () => null }, shadows: nothing, cutFaces: nothing, keep: [0.25, 0.75] });
+  const rig = createRig({ name: 'test', materials: { of: () => null }, shadows: nothing, cutFaces: nothing, keep: scene.views.cut.keep });
   const [slot] = rig.slots;
   const mesh = { positions: new Float32Array(9), normals: new Float32Array(9), indices: new Uint32Array(3), places: null };
   rig.put(slot, mesh, { width, surface: { type: 'polished' } }, 'rest');
@@ -56,10 +58,7 @@ test('the same rig stands a ring up again after it lay', () => {
 
 // ── The meshes of the worker on show ────────────────────────────────────────
 
-const library = loadLibrary();
-const scene = JSON.parse(readFileSync(new URL('../library/scene.json', import.meta.url), 'utf8'));
-const HALF = { from: 0.25, to: 0.75 };
-const drawing = () => createRig({ name: 'test', materials: { of: () => null }, shadows: nothing, cutFaces: nothing, keep: [0.25, 0.75] });
+const drawing = () => createRig({ name: 'test', materials: { of: () => null }, shadows: nothing, cutFaces: nothing, keep: scene.views.cut.keep });
 
 test('the sphere round a ring holds every point of it and not much more, whole and cut open, also after the ring has changed', () => {
   // The renderer sorts by it and a tap starts from it. It follows from the measures of the ring, so nobody has to go through all the points of
@@ -146,7 +145,14 @@ test('cut open, both faces are drawn after their own end of the ring: one goes t
       assert.ok(leans(shape.at(v - 1), [x, y]) * leans([x, y], shape[(v + 1) % shape.length]) < 1e-6, `end ${end}: the line at ${x}, ${y} is laid askew`);
     });
   }
-  assert.ok(Math.abs(highest[0] - 1.8) < 1e-5 && Math.abs(highest[1] - 1.57) < 1e-3, `${highest}`);
+  assert.ok(Math.abs(highest[0] - 1.57) < 1e-3 && Math.abs(highest[1] - 1.8) < 1e-5, `${highest}`); // the bottom, and the top
+});
+
+test('the hatching falls from the upper left to the lower right, one line every 0.24 mm, as in the approved pictures', () => {
+  // A line lies where the distance across the lines is a whole number of steps. The outline's x runs from left to right on the screen.
+  const { across: { value: [x, y] }, every } = createCutFaces(scene.cut).make().children[0].material.uniforms;
+  assert.ok(Math.abs(x * 1 + y * -1) < 1e-12, 'one to the right and one down is on the same line');
+  assert.ok(Math.abs(Math.hypot(x, y) - 1) < 1e-12 && every.value === 0.24);
 });
 
 // ── A tap ───────────────────────────────────────────────────────────────────

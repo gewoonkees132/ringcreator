@@ -136,8 +136,8 @@ test('section 17: camera and views', () => {
   // Each ring: the chosen ring turned 34°; the other about 80 mm behind it and 30 mm to the left.
   assert.deepEqual(views.each, { turn: 34, behind: 80, left: 30 });
   // Cut open: 2°, 78° round to the side and 8° up; the band's width takes 36 % of the stage (44 %).
-  // "Half of the ring kept, the cut faces at the top and the bottom": from a quarter to three quarters of the circle.
-  assert.deepEqual(views.cut, { keep: [0.25, 0.75], fieldOfView: 2, round: 78, up: 8, bandShare: { laptop: 0.36, phone: 0.44 } });
+  // "Half of the ring kept, the cut faces at the top and the bottom": from three quarters of the circle, the bottom, to a quarter of the next round.
+  assert.deepEqual(views.cut, { keep: [0.75, 1.25], fieldOfView: 2, round: 78, up: 8, bandShare: { laptop: 0.36, phone: 0.44 } });
   // Shape card: the standard shape at 5 mm wide; 20°, 74° round and 14° up; twice the band's width across.
   assert.deepEqual(views.shapeCard, { width: 5, fieldOfView: 20, round: 74, up: 14, bandWidthsAcross: 2, lines: views.shapeCard.lines });
   // Starting-design card: as the pair, margin 1.22. Metal row: ring A, turned 32°, margin 1.25.
