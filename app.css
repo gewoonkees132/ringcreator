@@ -342,6 +342,10 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
 .chip[aria-pressed='true'] { border-color: var(--blue); background: var(--blue-wash); color: var(--blue); font-weight: 500; }
 .chip[aria-pressed='true']::before { content: ''; width: 9px; height: 5px; border-left: 1.6px solid; border-bottom: 1.6px solid; transform: rotate(-45deg) translateY(-1px); }
 
+/* A press on a picture is one on its button. A new picture can take the place of the one that was pressed
+   before the mouse button comes up, and then the browser gives no click. */
+.card-picture, .row-picture { pointer-events: none; }
+
 .card { border: 1px solid var(--line); border-radius: 12px; background: var(--veil); text-align: left; display: flex; flex-direction: column; }
 .card-picture { display: block; width: 100%; border-radius: 11px 11px 0 0; background: var(--tent); border-bottom: 1px solid var(--line); overflow: hidden; }
 .card-picture > * { display: block; width: 100%; height: 100%; }
