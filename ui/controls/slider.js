@@ -98,12 +98,15 @@ export function createSlider({ onHold, onInput, onCommit, typed = true }) {
     setAttribute(range, 'step', on && state.names ? 'any' : state.step);
   };
 
-  range.addEventListener('pointerdown', () => {
+  let reach; // of a mark with a name: half a finger, for a finger that has not moved yet
+  range.addEventListener('pointerdown', ({ pointerType }) => {
+    reach = pointerType === 'mouse' ? undefined : 22 / range.clientWidth;
     pull(true);
     hold.start();
   });
+  range.addEventListener('pointermove', () => { reach = undefined; });
   range.addEventListener('input', () => {
-    const value = snap(Number(range.value), state);
+    const value = snap(Number(range.value), state, reach);
     range.value = value;
     hold.input(value);
   });

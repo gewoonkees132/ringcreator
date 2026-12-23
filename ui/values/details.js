@@ -104,7 +104,7 @@ export function createPlaces({ model, info, onShape }) {
           name: words.t(`details.${place}`),
           sorted: { matching: choices, others: [], none: false },
           // The sentence is not on the card, and neither is the reason, but its name says both to a screen reader.
-          words: (id) => ({ title: words.t(`${place}.${id}.name`), lines: [words.t(`${place}.${id}.sentence`), ...(advice.get(id) ? [reason(id).text] : [])] }),
+          words: (id) => ({ title: words.t(`${place}.${id}.name`), lines: [[words.t(`${place}.${id}.sentence`), reason(id)?.text].filter(Boolean).join(' ')] }),
           chosen: type,
           barred: (id) => Boolean(advice.get(id)),
         });

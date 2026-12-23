@@ -866,7 +866,7 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .instruction { font-size: 13px; max-width: none; }
   .prop-head { grid-template-columns: 64px minmax(0, 1fr) auto 14px; }
   .prop-body > .field > .field-head { left: 84px; }
-  .prop-head .mark span:not(.mark-sign) { display: none; }
+  .prop-head .mark span:not(.mark-sign) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .chips { margin: 8px 0; }
   .sheet-sign { display: none; }
   .chips-group { flex-wrap: nowrap; overflow: auto hidden; scrollbar-width: none; }
@@ -1078,6 +1078,16 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .notice { left: 14px; bottom: 10px; transform: none; max-width: calc(100% - 130px); }
 }
 @media (max-width: 379.98px) {
+  /* A name just past the edge of the ruler stays in sight there, so that a thumb can reach it. One further away does not come along. */
+  .scale .ruler { container-type: inline-size; }
+  .scale .ruler-number {
+    --x: calc(var(--at) + var(--by));
+    --most: calc(50cqw - 8px);
+    --past: calc(var(--x) - clamp(-1 * var(--most), var(--x), var(--most)));
+    --pull: clamp(-22px, var(--past), 22px);
+    transform: translateX(calc(-50% - var(--pull) + clamp(-22px, var(--past) - var(--pull), 22px)));
+    transition: inherit;
+  }
   .step-panel .segment { padding: 0 9px; }
   .button.primary { padding: 0 12px; gap: 6px; }
 }
@@ -1089,7 +1099,7 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
 
 /* A finger needs 44 px in both directions (section 11): what is drawn smaller reaches further. */
 @media (pointer: coarse) {
-  .chip::after, .segment::after, .tool::after, .icon-button::after, .info-button::after, .back::after, .pick::after, .named span::after, .add-names::after, .button::after, .link::after, .find::after, .price::after, .share::after, .real-again::after, .number-box::after {
+  .chip::after, .segment::after, .tool::after, .icon-button::after, .info-button::after, .back::after, .pick::after, .add-names::after, .button::after, .link::after, .find::after, .price::after, .share::after, .real-again::after, .number-box::after {
     content: '';
     position: absolute;
     left: 50%;
@@ -1108,6 +1118,8 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   /* The larger slider and the larger number over it keep clear of each other. */
   .track { margin-top: 16px; }
   .range { top: -8px; height: 44px; }
+  /* A name reaches down only. Over it lies the slider, which takes a tap near a mark for that mark. */
+  .named span::after { content: ''; position: absolute; inset: 0 -12px -8px; }
 }
 @media (pointer: coarse) and (min-width: 900px) {
   .chips { gap: 16px; }

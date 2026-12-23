@@ -123,12 +123,13 @@ test('the parts of a scale that are out of reach are the ones drawn grey', () =>
   assert.deepEqual(beyond({ ...dome, low: 0.2, cap: 0.55 }), []);
 });
 
-test('a tap on the ruler takes the mark whose name is under the finger, and no other', () => {
-  // 0.17 of the place lies between two names. A finger of 44 px on a ruler of 300 px for the whole of 1 reaches 0.073 to both sides.
-  assert.equal(nameNear(0.4, 22 / 300, place), 0.33);
-  assert.equal(nameNear(0.41, 22 / 300, place), undefined);
-  assert.equal(nameNear(0.6, 22 / 300, place), 0.67);
-  assert.equal(nameNear(0.33, 22 / 300, { ...place, low: 0.36 }), undefined);
+test('a finger that taps the slider lands on the mark within half of its 44 pixels, and elsewhere on a step', () => {
+  // On a slider of 176 pixels that is an eighth of the length: 0.0625 of the place, and 0.1125 mm of the width of a groove.
+  const finger = 22 / 176;
+  assert.deepEqual([0.26, 0.268, 0.39, 0.4, 0.44, 0.6, 0.61, 0.74].map((at) => snap(at, place, finger)), [0.26, 0.33, 0.33, 0.4, 0.5, 0.6, 0.67, 0.74]);
+  assert.deepEqual([0.61, 0.62, 0.9, 0.92, 1.1].map((at) => snap(at, groove, finger)), [0.5, 0.6, 0.8, 0.9, 1.2]);
+  // One mark is out of reach: the slider ends where the band does.
+  assert.equal(snap(0.33, { ...place, low: 0.36 }, finger), 0.36);
   assert.equal(nameNear(4, 1, width), undefined);
 });
 

@@ -26,8 +26,8 @@ export function nameNear(value, reach, { names = [], ...scale }) {
 }
 
 /** Where a drag lands: on a named mark close by, or on the nearest mark; a half goes up. */
-export function snap(value, scale) {
-  return nameNear(value, CATCH * (scale.max - scale.min), scale) ?? within(Math.floor(value / scale.mark + 0.5 + TINY) * scale.mark, scale);
+export function snap(value, scale, reach = CATCH) {
+  return nameNear(value, reach * (scale.max - scale.min), scale) ?? within(Math.floor(value / scale.mark + 0.5 + TINY) * scale.mark, scale);
 }
 
 /** The value `count` marks further (or back, for a negative count), starting with the next mark. */

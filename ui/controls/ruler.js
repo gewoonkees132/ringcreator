@@ -5,12 +5,12 @@
 // brings that name under the mark.
 
 import { el, icon, setAttribute, setText } from '../dom.js';
-import { beyond, endsOf, nameNear, nextMark, snap, valueForKey } from './marks.js';
+import { beyond, endsOf, nextMark, snap, valueForKey } from './marks.js';
 import { createNumberField } from './number.js';
 import { createHold } from './slider.js';
 
 const BEYOND = 400; // pixels of the scale drawn past each end, striped: a ring cannot be made there
-const TAP = { reach: 22, move: 8, ms: 350 }; // half a finger; and what is still a tap, not a pull
+const TAP = { reach: 27, move: 8, ms: 350 }; // half the pixels between two names; and what is still a tap, not a pull
 
 /**
  * @param {{
@@ -44,7 +44,11 @@ export function createRuler({ onHold, onInput, onCommit, typed = true }) {
   }
 
   /** Slides the scale so that a value stands under the mark. */
-  const slide = (value) => { strip.style.transform = `translateX(${(state.min - value) * state.pixels}px)`; };
+  function slide(value) {
+    const by = `${(state.min - value) * state.pixels}px`;
+    strip.style.transform = `translateX(${by})`;
+    if (state.names) strip.style.setProperty('--by', by);
+  }
 
   window_.addEventListener('pointerdown', (event) => {
     if (event.button !== 0 || state.disabled) return;
@@ -62,11 +66,15 @@ export function createRuler({ onHold, onInput, onCommit, typed = true }) {
     if (pull.far >= 2) hold.input(snap(raw, state));
     slide(raw);
   });
-  /** The name under a finger that only tapped. */
+  /** The name under a finger that only tapped, where it is in sight. One the band has no room for leads to the end. */
   function tapped({ clientX, timeStamp }) {
-    if (pull.far >= TAP.move || timeStamp - pull.since > TAP.ms) return undefined;
-    const { left, width } = window_.getBoundingClientRect();
-    return nameNear(pull.from + (clientX - left - width / 2) / state.pixels, TAP.reach / state.pixels, state);
+    if (!state.names || pull.far >= TAP.move || timeStamp - pull.since > TAP.ms) return undefined;
+    const off = [...strip.querySelectorAll('.ruler-number')].map((name) => {
+      const { left, width } = name.getBoundingClientRect();
+      return Math.abs(left + width / 2 - clientX);
+    });
+    const least = Math.min(...off);
+    return least <= TAP.reach ? state.names[off.indexOf(least)].at : undefined;
   }
 
   for (const name of ['pointerup', 'pointercancel']) {
@@ -75,7 +83,7 @@ export function createRuler({ onHold, onInput, onCommit, typed = true }) {
       const at = name === 'pointerup' ? tapped(event) : undefined;
       pull = null;
       window_.classList.remove('pulled');
-      if (at !== undefined) hold.input(at);
+      if (at !== undefined) hold.input(snap(at, state));
       hold.end(name === 'pointerup');
       slide(state.value);
     });
@@ -96,6 +104,7 @@ export function createRuler({ onHold, onInput, onCommit, typed = true }) {
     const at = (value) => (value - min) * pixels;
     const place = (node, left, width) => {
       node.style.left = `${left}px`;
+      node.style.setProperty('--at', `${left}px`);
       if (width !== undefined) node.style.width = `${width}px`;
       return node;
     };
