@@ -198,6 +198,10 @@ test('only one ring has no room: the note and the button name it (section 28)', 
   // Edges of its own that have no room there.
   const theirs = own(own(pairOf('flat', 4), 1, 'edges', step()), 1, 'width', 2);
   assert.deepEqual(notes(theirs), ['The step of ring B is left off: this band is too narrow for it. It comes back from 2.5 mm. [Make ring B 2.5 mm wide]']);
+  // Two choices in one place that both have no room: a note for each. The width is shared, so ring A's button changes both.
+  assert.deepEqual(notes(own(pairOf('court', 2, undefined, { edges: beads() }), 1, 'edges', step())), [
+    'The beads of ring A are left off: this band is too narrow for them. They come back from 3.0 mm. [Make it 3.0 mm wide]',
+    'The step of ring B is left off: this band is too narrow for it. It comes back from 2.5 mm. [Make ring B 2.5 mm wide]']);
 });
 
 test('a change for both rings costs ring B nothing that it has', () => {
@@ -209,6 +213,24 @@ test('a change for both rings costs ring B nothing that it has', () => {
   assert.equal(says(design, null, 'edges', beads()), 'This shape has too little straight side for beads. [Choose another shape]');
   // With a width of its own ring B stays as it is.
   assert.equal(says(own(design, 1, 'width', 6), null, 'edges', beads()), 'This shape has too little straight side for beads. [Make ring A 3.0 mm wide]');
+});
+
+test('with other limits no button promises what no band can have', () => {
+  const tuned = (change) => { const other = structuredClone(library); change(other); return other; };
+  const asks = (from, design, ring, place, value) => {
+    const advice = adviceOn(design, ring, place, value, from);
+    return [advice.reason, advice.shape, ...Object.values(roomLine(advice, { place, type: value.type }, design, from, en))];
+  };
+  // Beads that need more than the widest band there is, and hammered more than the thickest: the sentence has the limit, and no button.
+  const wide = tuned(({ rules }) => { rules.fits.edges.beads.width = 12; });
+  assert.deepEqual(asks(wide, pairOf('court', 5), null, 'edges', beads()), ['narrow', false, 'Beads need a band of at least 12.0 mm.', null]);
+  const thick = tuned(({ rules }) => { rules.fits.surface.hammered.thickness = 4; });
+  assert.deepEqual(asks(thick, pairOf('court', 5), null, 'surface', hammered), ['thin', false, 'Hammered needs a band of at least 4.0 mm thick.', null]);
+  // A court of 3.0 × 1.2 mm with its dome at 0.55 of that has 0.276 of side. As it starts, at 0.36, it would have 0.504, enough where 0.5
+  // is asked for. But a Ridge is the only other shape here, with 0.24 × 1.2 = 0.288: "Choose another shape" would lead nowhere.
+  const few = tuned((other) => { other.profiles = other.profiles.filter(({ id }) => ['court', 'knife-edge'].includes(id)); other.rules.thickness.max = 1.2; other.rules.fits.edges.beads.side = 0.5; });
+  const design = own(pairOf('court', 3, 1.2), 1, 'profile', { ...standardProfile(library, 'court'), dome: 0.55 });
+  assert.deepEqual(asks(few, design, 1, 'edges', beads()).slice(0, 2), ['side', false]);
 });
 
 // ── The words go by what is built (section 28) ──────────────────────────────
@@ -355,10 +377,9 @@ test('a card can be chosen and is built, or its sentence has the right figure an
 test('the button under a note brings the detail back in one step, on the ring it names, and the undo line names it too', () => {
   const press = (design, ring = null) => {
     const [entry] = leftOffs(design, library, ring);
-    const { change } = entry.advice();
     const store = createStore({ library, saved: { texts: [writeDesign(design)], steps: [], at: 0 } });
-    const { operation, args } = operationFor(change.property, change.value, { design, ring: change.ring, library });
-    store.commit(operation, args);
+    // As ui/values/room.js does it: `ring` is what the controls change, the button may change one ring only.
+    store.commit(roomSteps(entry.advice().change, entry.place, undefined, { design, ring, library }));
     const now = store.design();
     return { widths: [0, 1].map((at) => ringDesign(now, at).width), left: leftOffs(now, library).length, undo: undoLine(store.undo().change, design, library, en) };
   };
@@ -370,6 +391,15 @@ test('the button under a note brings the detail back in one step, on the ring it
   assert.deepEqual(press(onlyA), { widths: [3, 4], left: 0, undo: 'Undone: width of ring A back to 2.0 mm' });
   // On Each ring: the chosen ring, and the other keeps its width.
   assert.deepEqual(press(both, 1), { widths: [2, 3], left: 1, undo: 'Undone: width of ring B back to 2.0 mm' });
+});
+
+test('the undo line names a choice that is left off by what was asked for', () => {
+  const store = createStore({ library, saved: { texts: [writeDesign(pairOf('court', 2, undefined, { edges: beads() }))], steps: [], at: 0 } });
+  store.commit('setEdges', { edges: bevel() });
+  const from = store.design();
+  assert.equal(built(from, 0).edges.type, 'none');
+  const { change, design } = store.undo();
+  assert.equal(undoLine(change, design, library, en, from), 'Undone: edges back to beads');
 });
 
 test('dragging a band with everything on it from 10 to 1.5 mm and back: the wish stays, and comes back when there is room', () => {

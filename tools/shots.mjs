@@ -227,6 +227,7 @@ export const SHOTS = [
   { name: 'fit-off-nl', language: 'nl', prepare: `${FLAT(5)} ${LINED(LINES.beads)} ${FLAT(2.5)} ${PLACE('edges')}` },
   { name: 'fit-off-other', prepare: `${FLAT(5)} ${LINED([LINES.beads[0], LINES.groove[1]])} ${FLAT(2.5)} ${PLACE('middle')}` },
   { name: 'fit-off-b-nl', language: 'nl', prepare: `${FLAT(5)} ${LINED(LINES.beads)} ${change(['overrideRing', { ring: 1, property: 'width', value: 2.5 }])} ${PLACE('edges')}` },
+  { name: 'fit-off-own-nl', language: 'nl', prepare: `${FLAT(5)} ${LINED(LINES.bevel)} ${change(['overrideRing', { ring: 1, property: 'edges', value: LINES.beads[0] }], ['overrideRing', { ring: 1, property: 'width', value: 2.5 }])} ${PLACE('edges')}` },
   // The same where the change was made: on Shape, on Width and on Each ring.
   { name: 'fit-shape', prepare: `${FLAT(5)} ${LINED(LINES.beads)} ${change(['setProfile', { profile: 'half-round' }])} ${GO(1)}` },
   { name: 'fit-shape-nl', language: 'nl', prepare: `${FLAT(7)} ${LINED([LINES.bevel[0], LINES.groove[1]])} ${change(['setProfile', { profile: 'knife-edge' }])} ${GO(1)}` },

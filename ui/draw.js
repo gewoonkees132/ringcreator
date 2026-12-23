@@ -1,7 +1,6 @@
-// The drawing on the cut (design document, sections 3.2 "On the drawing", 9 and 17 "The cut
-// face"): the sizes of the band in drafting blue, laid over the stage. The millimetres come
-// from the core's outline and their places from the stage, so the drawing always lies on
-// the metal it measures. It shows only in the pose the app sets: turning hides it.
+// The drawing on the cut (design document, sections 3.2, 9, 17 and 26): the sizes of the band in
+// drafting blue, laid over the stage. The millimetres come from the core's outline and their
+// places from the stage. It shows only in the pose the app sets: turning hides it.
 
 import { formatDiameter, formatMm, formatParts, formatRounding, say } from '../core/describe.js';
 import { builtRing, spanAt } from '../core/details.js';
@@ -18,9 +17,8 @@ const SMALL = 560; // a stage narrower than this has its labels close to the cut
  * @param {import('../core/profile.js').Ring} ring
  * @returns {{width: number, thickness: number, dome: number, inside: number,
  *   rows: {part: 'dome'|'side'|'inside', key: 'dome'|'ridge'|'side'|'inside', from: number, to: number}[],
- *   rounding: {value: number, x: number, y: number}}} `rows` stand on each other, from the
- *   outside to the inside: `part` names the figure of formatParts, `key` the word;
- *   `rounding` has the point on the edge that its R points at
+ *   rounding: {value: number, x: number, y: number}}} `rows` stand on each other, the outside first:
+ *   `part` names the figure of formatParts, `key` the word; `rounding` has the point its R points at
  */
 export function sizesOnCut(ring, library) {
   const { width, thickness, dome, inside, rounding, ridge } = ringSizes(ring, library);
@@ -30,8 +28,8 @@ export function sizesOnCut(ring, library) {
     { part: 'inside', key: 'inside', from: 0, to: inside },
   ].filter((row) => row.to > row.from);
 
-  // The R is the largest of the four: at the outside edge on the left, unless the inside is rounder. A bevel takes
-  // that edge away and beads break it up; a step lowers it (section 33).
+  // The largest of the four: at the outside edge on the left, unless the inside is rounder. A bevel
+  // takes that edge away and beads break it up; a step lowers it (section 33).
   const outline = buildOutline(ring, 'rest', library);
   const [, , outer, inner] = outline.rounding;
   const { type, depth } = ring.edges ?? {};
@@ -48,8 +46,8 @@ export function sizesOnCut(ring, library) {
 }
 
 /**
- * The two sizes the drawing measures: one along the finger, above the cut, and one straight down, beside it. They
- * are the width and the thickness, or while the slider of a detail is in use its size and what it leaves (section 26).
+ * The size above the cut, along the finger, and the one beside it, straight down: the width and the
+ * thickness, or while the slider of a detail is in use its size and what it leaves (section 26).
  * @param {object} ring a ring as it is built (core/details.js)
  * @param {string | null} using the size whose control is in use, that of a detail as "middle.width"
  * @returns {{name: string, value: string, on: boolean, from: {x: number, y: number}, to: {x: number, y: number}}[]}
@@ -58,47 +56,44 @@ export function measured(ring, using, library, words) {
   const { width, thickness, dome, inside } = ringSizes(ring, library);
   const half = width / 2;
   const mm = (text) => say(words, 'format.mm', { value: text });
+  const size = (name, value, on, from, to) => ({ name: say(words, name), value, on, from, to });
   const [place, key] = (using ?? '').split('.');
   const detail = ring[place];
   if (detail?.[key] === undefined) {
     const y = (inside + thickness - dome) / 2;
-    const size = (name, value, from, to) => ({ name: say(words, `drawing.${name}`), value: mm(formatMm(value, words)), on: using === name, from, to });
-    return [size('width', width, { x: -half, y }, { x: half, y }), size('thickness', thickness, { x: 0, y: thickness }, { x: 0, y: 0 })];
+    return [
+      size('drawing.width', mm(formatMm(width, words)), using === 'width', { x: -half, y }, { x: half, y }),
+      size('drawing.thickness', mm(formatMm(thickness, words)), using === 'thickness', { x: 0, y: thickness }, { x: 0, y: 0 }),
+    ];
   }
 
   const { type, depth, under } = detail;
-  const isBeads = type === 'beads';
-  const isEdge = place === 'edges';
+  const [isEdge, isBeads, isPlace] = [place === 'edges', type === 'beads', key === 'place'];
   const long = isBeads ? detail.size : detail.width;
-  // Of two edges or grooves the one on the right, near what stands beside the cut.
+  // Of two edges or grooves the one on the right, nearest to what stands beside the cut.
   const middle = isEdge ? half - (isBeads ? findDetail(library, place, type).inset : 0) - long / 2 : detail.at.at(-1);
   const [left, right] = [middle - long / 2, middle + long / 2];
   const outline = buildOutline(ring, 'rest', library);
-  // The top of the side of the band, which a bevel and a step bring down.
+  // A bevel and a step bring the top of the side down.
   const top = thickness - dome - (ring.edges.type === 'beads' ? 0 : ring.edges.depth ?? 0);
   const surface = (x) => ({ x, y: half - Math.abs(x) < 1e-9 ? top : spanAt(outline, x)[1] - (isBeads ? depth : 0) });
-  // There is least metal where the floor lies farthest from the middle of the band.
+  // There is least metal where the floor lies farthest from the middle.
   const x = isEdge ? half : -left > right ? left : right;
   const low = isEdge ? inside : spanAt(outline, x)[0];
   const high = isEdge ? top : low + under;
-  const text = formatDiameter(key === 'place' ? half + middle : long, words);
+  const text = formatDiameter(isPlace ? half + middle : long, words);
   const rest = isEdge && isBeads ? formatParts({ thickness, dome, inside }, words).side : formatDiameter(high - low, words);
-  return [{
-    name: say(words, key === 'place' ? 'drawing.place' : `${place}.${type}.inline`),
-    value: isEdge || isBeads || key === 'place' ? mm(text) : say(words, 'line.size', { width: text, thickness: formatDiameter(depth, words) }),
-    on: true,
-    from: surface(key === 'place' ? -half : left),
-    to: surface(key === 'place' ? middle : right),
-  }, {
-    name: say(words, isEdge ? 'drawing.side' : 'drawing.under'), value: mm(rest), on: false, from: { x, y: high }, to: { x, y: low },
-  }];
+  const across = isEdge || isBeads || isPlace ? mm(text) : say(words, 'line.size', { width: text, thickness: formatDiameter(depth, words) });
+  return [
+    size(isPlace ? 'drawing.place' : `${place}.${type}.inline`, across, true, surface(isPlace ? -half : left), surface(isPlace ? middle : right)),
+    size(isEdge ? 'drawing.side' : 'drawing.under', mm(rest), false, { x, y: high }, { x, y: low }),
+  ];
 }
 
 /**
- * Moves labels apart that would touch. Those that touch spread about their own middle.
+ * Moves labels apart that would touch: those spread about their own middle.
  * @param {number[]} places rising
  * @param {number} least the distance two neighbours need
- * @returns {number[]}
  */
 export function spread(places, least) {
   const groups = [];
@@ -121,7 +116,7 @@ const line = (x1, y1, x2, y2, kind = 'size') => svg('line', { class: kind, x1, y
 const arrow = (x, y, dx, dy) => svg('path', {
   class: 'arrow', d: `M${x} ${y}L${x - 8 * dx + 3.5 * dy} ${y - 8 * dy + 3.5 * dx}L${x - 8 * dx - 3.5 * dy} ${y - 8 * dy - 3.5 * dx}Z`,
 });
-/** A size from one place to another. Where its arrows have no room between the two they point at them from outside. */
+/** A size from one place to another. Arrows without room between the two point at them from outside. */
 const span = (x1, y1, x2, y2) => {
   const long = Math.hypot(x2 - x1, y2 - y1);
   const [dx, dy] = [(x2 - x1) / long, (y2 - y1) / long];
@@ -137,10 +132,7 @@ const write = (text, x, y, kind, anchor = 'start') => {
   return node;
 };
 
-/**
- * @param {{model: object, tools: Element}} options ui/model.js, and the buttons that stand on the
- *   picture, which the quiet words keep clear of
- */
+/** @param {{model: object, tools: Element}} options `tools` are the buttons on the picture: the words keep clear of them */
 export function createDrawing({ model, tools }) {
   const { library, words, stage } = model;
   const element = svg('svg', { class: 'drawing', 'aria-hidden': 'true' });
@@ -153,14 +145,14 @@ export function createDrawing({ model, tools }) {
     return ruler.measureText(text.replace(/\d/g, '0')).width;
   }
 
-  /** How far the buttons on the picture reach to the right where they are in the way of these words, or 0. */
+  /** Where the buttons are in the way of words here: how far they reach to the right, or 0. */
   function inTheWay(x1, y1, x2, y2) {
     const [own, taken] = [element, tools].map((node) => node.getBoundingClientRect());
     const isFree = x2 < taken.left - own.left || x1 > taken.right - own.left || y2 < taken.top - own.top || y1 > taken.bottom - own.top;
     return isFree ? 0 : taken.right - own.left;
   }
 
-  /** A value in a blue pill, its middle at y, with less blue round it where there is little room. @returns {[Node[], number]} and how wide it is */
+  /** A value in a blue pill, its middle at y, and how wide the pill is: with less blue where there is little room. */
   function pill(text, x, y, room = Infinity) {
     const long = widthOf(text, 600, 13.5);
     const wide = Math.max(long + 8, Math.min(long + 18, room));
@@ -170,7 +162,7 @@ export function createDrawing({ model, tools }) {
     ], wide];
   }
 
-  /** Words over as many lines as the room beside the cut asks for. */
+  /** Words over as many lines as the room asks for. */
   function wrap(text, room) {
     const lines = [];
     for (const word of text.split(' ')) {
@@ -320,7 +312,6 @@ export function createDrawing({ model, tools }) {
     else if (element.firstChild) element.replaceChildren();
   }
 
-  // The picture tells when it stands elsewhere, also when a new mesh came in.
   stage.on('pose', (next) => {
     pose = next;
     update();

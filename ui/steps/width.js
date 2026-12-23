@@ -81,7 +81,7 @@ export function createWidth({ model, say }) {
         // The other size may have something to say as well; the one in hand goes first.
         const speaks = remarks[picked] ? picked : PARTS.find((part) => remarks[part]);
         const refused = remarks[speaks]?.kind === 'blocked';
-        const lost = leftOff.width.update({ about: (entry, { change }) => change, most: refused ? 0 : 1 }).length > 0;
+        const lost = leftOff.width.update(refused ? null : 'size');
         for (const part of PARTS) if (only[part].update(part === picked && !refused && !lost) && part === picked) says = !refused;
         says ||= lost;
         for (const part of PARTS) if (part !== speaks || lost || (says && remarks[part]?.kind === 'info')) remarks[part] = null;
@@ -93,7 +93,7 @@ export function createWidth({ model, say }) {
       } else {
         for (const part of PARTS) {
           only[part].update();
-          leftOff[part].update({ about: (entry, { change }) => change?.property === part });
+          leftOff[part].update(part);
         }
       }
       for (const part of PARTS) sizes[part].note.update(remarks[part]);

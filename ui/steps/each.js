@@ -1,7 +1,7 @@
-// Each ring (design document, section 3.5): the size of each ring, and what differs between
-// them. Side by side a row per property, of which one stands open with the same control as
-// on its own step; stacked one control at a time, chosen with the chips under it. A change
-// here touches one value of one ring. With one ring the step is its size and its name.
+// Each ring (design document, section 3.5): the size of each ring, and what differs between them.
+// Side by side a row per property, of which one stands open with the control of its own step;
+// stacked one control at a time, chosen with the chips under it. A change here touches one value
+// of one ring. With one ring the step is its size and its name.
 
 import { detailsText, formatDiameter, formatMm, metalName, otherRingLine, ringName } from '../../core/describe.js';
 import { ringDesign } from '../../core/design.js';
@@ -16,7 +16,7 @@ import { createSizeBlock } from '../size/block.js';
 import { createPlaces } from '../values/details.js';
 import { createMeasure } from '../values/measure.js';
 import { createMetals } from '../values/metal.js';
-import { byShape, createLeftOff } from '../values/room.js';
+import { createLeftOff } from '../values/room.js';
 import { createShapeCards, createTuning } from '../values/shape.js';
 import { createBack, createNext } from './parts.js';
 
@@ -24,7 +24,7 @@ import { createBack, createNext } from './parts.js';
 const WORD = { profile: 'shape' };
 const wordOf = (property) => WORD[property] ?? property;
 
-/** "Same for both" with two open circles, or "Different" with one of them filled. In the head of a row the two open circles say it alone. */
+/** "Same for both" with two open circles, or "Different" with one of them filled. */
 function createMark(words) {
   const sign = el('span.mark-sign');
   const text = el('span');
@@ -63,7 +63,6 @@ export function createEach({ model, ways }) {
   const sameLook = createNote();
   const tuneRow = el('div.tune-row');
 
-  /** Per property its control, side by side and stacked, and what brings that up to date. */
   const controls = {
     width: {
       laptop: [width.slider, width.note.element], phone: [width.ruler, width.note.element],
@@ -104,7 +103,7 @@ export function createEach({ model, ways }) {
 
   const explain = el('p.explain');
   const chips = createPicks({ options: ['size', ...ROW_ORDER], onChoose: choose });
-  // Stacked the row of the chips gives way to the three places, with a way back to it.
+  // Stacked the row of the chips gives way to the three places, with a way back.
   const chipsBack = el('button.round', { on: { click: () => { atPlaces = false; model.refresh(); chips.reveal(picked); chosen().focus(); } } }, icon('back'));
   const placeRow = el('div.place-row');
   const who = el('div.who');
@@ -115,10 +114,9 @@ export function createEach({ model, ways }) {
   const element = el('div.step-panel.each', {}, body, foot);
   let phone = false;
   let picked = 'size'; // the property in hand: the open row, or the chip that is chosen
-  let atPlaces = false; // stacked: whether the three places stand in the row of the chips
+  let atPlaces = false; // whether the three places stand in the row of the chips
   let tall = 0; // how high the row Details stood open last, side by side
   let lost = false; // whether a note tells that a detail is left off
-  let low = false;
 
   /** Opens the control of one property, or none of the rows with `size`. One is open at a time. */
   function choose(property) {
@@ -137,17 +135,14 @@ export function createEach({ model, ways }) {
     if (property !== 'size' && pressed.closest('[hidden]')) chosen().focus({ preventScroll: true });
   }
 
-  /** What names the property in hand: its chip, the place in the row of the chips, or the head of the row. */
+  /** What names the property in hand: its chip, the place in their row, or the head of its row. */
   const chosen = () => (phone ? (atPlaces ? places.picks : chips.element).querySelector('[aria-checked="true"]') : rows.find((row) => row.property === picked).head);
 
-  /** Gives the chosen ring the other ring's value. The button is gone after that: the focus goes to what names the value now. */
+  /** Gives the chosen ring the other ring's value. The button is gone after that, and the focus moves. */
   function matchOther(property) {
     model.commit('linkRing', { ring: model.ringInHand(), property });
     chosen().focus({ preventScroll: true });
   }
-
-  /** While the row Details is open the chosen ring stands turned further, so that its outside shows (section 29). */
-  const turn = () => model.openPlace(picked === 'details' && model.ringCount() > 1 ? undefined : null);
 
   const valueOf = (property, ring) => {
     if (property === 'width' || property === 'thickness') return words.t('format.mm', { value: formatMm(ring[property], words.all) });
@@ -196,18 +191,17 @@ export function createEach({ model, ways }) {
       region.hidden = !open;
       if (!open) continue;
       controls[property].update();
-      // What the shape and the sizes of the ring leave no room for. Stacked the dock keeps its height until the hand lets go.
+      // What the ring has no room for. Stacked the dock keeps its height until the hand lets go.
       if (['width', 'thickness', 'profile'].includes(property) && !(phone && model.isHeld())) {
         if (other.previousSibling !== leftOff.element) other.before(leftOff.element);
-        const isShape = property === 'profile';
-        lost = leftOff.update({ about: isShape ? byShape : (entry, { change }) => change, most: phone || low ? 1 : 3, shapes: !isShape || model.tuning() !== null }).length > 0;
+        lost = leftOff.update(property === 'profile' ? property : 'size');
       }
       otherMark.update(differs, differs ? otherRingLine(design, 1 - index, property, library, words.all) : undefined);
       setText(match, words.t('each.match', { ring: inline(1 - index) }));
       match.hidden = !differs;
       // Side by side the head of the row says already that it is the same.
       other.hidden = !phone && !differs;
-      // What comes with a choice, its switch and the line about the other ring, would stand below the edge of the panel.
+      // What comes with a choice would stand below the edge of the panel.
       if (property === 'details' && !phone) {
         if (region.offsetHeight > tall) row.element.scrollIntoView({ block: 'nearest' });
         tall = region.offsetHeight;
@@ -218,8 +212,7 @@ export function createEach({ model, ways }) {
       for (const [property, measure] of [['width', width], ['thickness', thickness]]) {
         if (picked !== property) continue;
         const kind = measure.remark()?.kind;
-        const refused = kind === 'blocked';
-        if (refused) leftOff.update({ most: 0 });
+        if (kind === 'blocked') leftOff.update(null);
         else if (lost || kind === 'info') measure.note.update(null);
         if (lost || (kind && kind !== 'info')) rows.find((row) => row.property === property).other.hidden = true;
       }
@@ -240,9 +233,8 @@ export function createEach({ model, ways }) {
     element,
     heading: null,
 
-    arrange(layout, stageHeading, compact) {
+    arrange(layout) {
       phone = layout === 'phone';
-      low = compact;
       title.classList.toggle('unseen', phone);
       const at = phone ? 'phone' : 'laptop';
       controls.details[at] = places.arrange(layout);
@@ -269,8 +261,9 @@ export function createEach({ model, ways }) {
     },
 
     update() {
-      turn();
       const pair = model.ringCount() > 1;
+      // While the row Details is open the chosen ring stands turned further, so that its outside shows (section 29).
+      model.openPlace(picked === 'details' && pair ? undefined : null);
       element.classList.toggle('one', !pair);
       setText(title, model.stepName('each'));
       const sized = !phone || !pair || picked === 'size';
@@ -297,6 +290,7 @@ export function createEach({ model, ways }) {
     },
 
     shown() {
+      if (phone) chips.reveal(picked);
       if (picked === 'profile' && model.tuning() === null) {
         cards.draw();
         if (phone) cards.reveal();

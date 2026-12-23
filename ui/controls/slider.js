@@ -1,15 +1,12 @@
-// A slider with its recommended range or its named marks, for a mouse and a keyboard (design
-// document, sections 3.2, 3.3, 10, 11 and 27): the browser's own range input, with a number field
-// beside it. The ruler (ruler.js) is the same control under a thumb, and takes the same state.
+// A slider with its recommended range or its named marks (design document, sections 3.2, 3.3, 10,
+// 11 and 27): the browser's own range input, with a number field beside it. The ruler (ruler.js) is
+// the same control under a thumb, and takes the same state.
 
 import { el, setAttribute, setText } from '../dom.js';
 import { beyond, onScale, snap, valueForKey } from './marks.js';
 import { createNumberField } from './number.js';
 
-/**
- * One use of a control, from the first touch to the release. Between them the design is
- * only shown (`onInput`); the release makes it one undo step (`onCommit`).
- */
+/** One use of a control: until the release the design is only shown (`onInput`), then it is one undo step (`onCommit`). */
 export function createHold({ onHold, onInput, onCommit }) {
   let held = false;
   let value = null;
@@ -39,7 +36,7 @@ export function createHold({ onHold, onInput, onCommit }) {
   };
 }
 
-/** Puts the bands of a scale in place: recommended, warning, what is out of reach, and a line at each name. */
+/** Puts the bands of a scale in place, what is out of reach, and a line at each name. */
 function drawBands(box, { bands = [], names = [], ...scale }) {
   const all = [...bands, ...beyond(scale), ...names.map(({ at }) => ({ kind: 'at', from: at, to: at }))];
   while (box.children.length > all.length) box.lastChild.remove();
@@ -58,20 +55,18 @@ function drawBands(box, { bands = [], names = [], ...scale }) {
  *   bands?: {kind: 'recommended'|'warning', from: number, to: number}[],
  *   ticks?: {at: number, text: string}[], ends?: [string, string], names?: {at: number, text: string}[],
  *   tag?: string | null, hint?: string | null, legend?: boolean, wrong?: boolean, disabled?: boolean,
- * }} ScaleState what both the slider and the ruler show. `text` is the value as written,
- *   which may be in another unit than `value` (fine-tuning: a share, shown in millimetres;
- *   then the control gets `typed: false`); `spoken` is the value for a screen reader; under the
- *   scale stand `ticks`, its two `ends` in words, or `names`: marks that can be tapped and where
- *   a drag catches; `disabled` is a slider that has nowhere to go; `legend` says that the hint
- *   names the recommended band, which then stands before it as in a legend
+ * }} ScaleState what both the slider and the ruler show. `text` is the value as written, which may be
+ *   in another unit than `value`: then the control gets `typed: false`; `spoken` is for a screen
+ *   reader. Under the scale stand `ticks`, its two `ends` in words, or `names`: marks that can be
+ *   tapped and where a drag catches. `disabled` is a slider that has nowhere to go; with `legend`
+ *   the hint names the recommended band
  */
 
 /**
  * @param {{
  *   onHold: (on: boolean) => void, onInput: (value: number) => void,
  *   onCommit: (value: number | null) => void, typed?: boolean,
- * }} listeners `onCommit` gets the last value, or null when what was shown must be taken
- *   back; `typed: false` leaves the number field out
+ * }} listeners `onCommit` gets the last value, or null when what was shown must be taken back
  */
 export function createSlider({ onHold, onInput, onCommit, typed = true }) {
   const hold = createHold({ onHold, onInput, onCommit });
@@ -92,13 +87,13 @@ export function createSlider({ onHold, onInput, onCommit, typed = true }) {
     el('div.field-head', {}, label, tag, field ? field.element : plain),
     el('div.track', {}, bands, range), ticks, hint);
   let state = null;
-  let pulled = false; // by a mouse or a finger. Then the browser rounds nothing, so that a drag catches where it should.
+  let pulled = false; // by a mouse or a finger: the browser rounds nothing then, so that a drag catches where it should
   const pull = (on) => {
     pulled = on;
     setAttribute(range, 'step', on && state.names ? 'any' : state.step);
   };
 
-  let reach; // of a mark with a name: half a finger, for a finger that has not moved yet
+  let reach; // of a name: half a finger, for one that has not moved yet
   range.addEventListener('pointerdown', ({ pointerType }) => {
     reach = pointerType === 'mouse' ? undefined : 22 / range.clientWidth;
     pull(true);

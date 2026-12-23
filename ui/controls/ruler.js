@@ -1,8 +1,6 @@
-// The ruler under the thumb (design document, sections 3.3 and 11): a scale that is pulled
-// past a fixed mark, with − and + beside the number and the number itself to type in. It is
-// drawn by the app and behaves like the browser's range input: the slider role, arrow keys,
-// Page Up and Page Down, Home and End. It takes the same state as the slider. A tap on a name
-// brings that name under the mark.
+// The ruler under the thumb (design document, sections 3.3 and 11): a scale that is pulled past a
+// fixed mark, with − and + beside the number and the number itself to type in. It behaves like the
+// browser's range input, and a tap on a name brings that name under the mark.
 
 import { el, icon, setAttribute, setText } from '../dom.js';
 import { beyond, endsOf, nextMark, snap, valueForKey } from './marks.js';
@@ -10,7 +8,7 @@ import { createNumberField } from './number.js';
 import { createHold } from './slider.js';
 
 const BEYOND = 400; // pixels of the scale drawn past each end, striped: a ring cannot be made there
-const TAP = { reach: 27, move: 8, ms: 350 }; // half the pixels between two names; and what is still a tap, not a pull
+const TAP = { reach: 27, move: 8, ms: 350 }; // half the way between two names; and what is still a tap
 
 /**
  * @param {{
@@ -66,7 +64,7 @@ export function createRuler({ onHold, onInput, onCommit, typed = true }) {
     if (pull.far >= 2) hold.input(snap(raw, state));
     slide(raw);
   });
-  /** The name under a finger that only tapped, where it is in sight. One the band has no room for leads to the end. */
+  /** The name under a finger that only tapped. */
   function tapped({ clientX, timeStamp }) {
     if (!state.names || pull.far >= TAP.move || timeStamp - pull.since > TAP.ms) return undefined;
     const off = [...strip.querySelectorAll('.ruler-number')].map((name) => {
@@ -98,7 +96,7 @@ export function createRuler({ onHold, onInput, onCommit, typed = true }) {
   window_.addEventListener('keyup', () => hold.end());
   window_.addEventListener('blur', () => hold.end());
 
-  /** Draws the scale: its bands, its lines and the numbers or names. Only when it changes. */
+  /** Draws the scale, only when it changes. */
   function draw(scale) {
     const { min, max, step, every = step, names = [], bands = [], ticks = names, ends, pixels, long } = scale;
     const at = (value) => (value - min) * pixels;
@@ -109,7 +107,7 @@ export function createRuler({ onHold, onInput, onCommit, typed = true }) {
       return node;
     };
     const parts = [
-      // A ring that is narrower or thinner cannot be made. A detail has sizes to choose from, and no more is said.
+      // A narrower ring cannot be made. A detail has sizes to choose from, and no more is said.
       ...(names.length ? [] : [place(el('span.band.blocked'), -BEYOND, BEYOND), place(el('span.band.blocked'), at(max), BEYOND)]),
       ...bands.map(({ kind, from, to }) => place(el(`span.band.${kind}`), at(from), at(to) - at(from))),
       ...bands.filter((band) => band.text).map(({ kind, from, to, text }) => place(el(`span.ruler-word.${kind}`, {}, text), at((from + to) / 2))),
@@ -131,8 +129,8 @@ export function createRuler({ onHold, onInput, onCommit, typed = true }) {
     element,
     /**
      * @param {import('./slider.js').ScaleState & {pixels: number, every?: number, long?: number, lessName: string, moreName: string}} next
-     *   `pixels` is how many go into 1 of the value; `every` is how often there is a line, without
-     *   it every step; `long` is how often a line is a long one: with names, those are the long ones
+     *   `pixels` go into 1 of the value; there is a line for `every` so much, or for every step, and
+     *   a long one for `long`, or at each name
      */
     update(next) {
       const key = JSON.stringify([next.min, next.max, next.step, next.low, next.cap, next.bands, next.ticks, next.ends, next.names, next.pixels, next.long]);

@@ -150,6 +150,9 @@ test('two grooves are measured on the right, near what stands beside the cut; a 
   saysAndSpans(flat({ middle: { type: 'beads', size: 0.5 } }), 'middle.size', nl, [
     { says: ['0,5 mm', 'rij bolletjes', true], x: [-0.25, 0.25] }, { says: ['1,55 mm', 'blijft eronder', false], y: [1.55, 0] },
   ]);
+  saysAndSpans(flat({ middle: { type: 'beads', size: 0.6 } }), 'middle.size', nl, [
+    { says: ['0,6 mm', 'rij bolletjes', true], x: [-0.3, 0.3] }, { says: ['1,5 mm', 'blijft eronder', false], y: [1.5, 0] },
+  ]);
 });
 
 test('an edge is measured on the right, with the side that is left under it', () => {
@@ -222,4 +225,10 @@ test('while fine-tuning, the R points at an edge that is there', () => {
   for (const edges of [{ type: 'bevel', width: 0.8 }, { type: 'beads', size: 0.5 }]) close(at('flat', 5, 1.8, edges), [-2.5, 0], edges.type);
   // On a court the inside edge lies at 0.22 × 1.7 = 0.374.
   close(at('court', 4, 1.7, { type: 'bevel', width: 0.8 }), [-2, 0.374], 'court');
+  // Flat with a soft inside, 2.5 × 2.8 mm with 0.1 × 2.8 = 0.28 of curve: the side is 2.52 mm, a little more than the outside is wide, so the
+  // inside edge has more room for its rounding (section 16) and the R points there. A step leaves that edge where it is.
+  const tall = { ...ringWith('flat-court', 2.5, 2.8), edges: { type: 'step', width: 0.8 }, middle: NONE, surface: { type: 'polished' } };
+  tall.profile = { ...tall.profile, inside: 0.1 };
+  const { x, y, value } = sizesOnCut(builtOf(tall, library), library).rounding;
+  assert.ok(x > -1.25 && x < -1.25 + value && y > 0.28 && y < 0.28 + value, `tall: ${x}, ${y}`);
 });

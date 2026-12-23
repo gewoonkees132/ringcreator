@@ -5,7 +5,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { beyond, nameNear, nextMark, onScale, readNumber, snap, valueForKey } from '../ui/controls/marks.js';
+import { beyond, nextMark, onScale, readNumber, snap, valueForKey } from '../ui/controls/marks.js';
 
 // Width: 1.5 to 10.0 mm, marks at every 0.5, typed to 0.1.
 const width = { min: 1.5, max: 10, step: 0.1, mark: 0.5 };
@@ -79,6 +79,11 @@ test('a drag lands on a named mark within 4 % of the length of the slider, and o
   assert.deepEqual([0.47, 0.48, 0.52, 0.53].map((at) => snap(at, bead)), [0.45, 0.5, 0.5, 0.55]);
 });
 
+test('between two marks that are both within reach, as under a finger, it is the nearest', () => {
+  // A quarter of 0.9 is 0.225: from 0.7 both 0.5 and 0.8 are within it.
+  assert.deepEqual([0.6, 0.7].map((at) => snap(at, groove, 0.25)), [0.5, 0.8]);
+});
+
 test('every step of a slider can still be reached: by the arrow keys, one at a time', () => {
   for (const [scale, count] of [[bead, 5], [bevel, 13], [groove, 19], [place, 51]]) {
     const seen = [scale.min];
@@ -130,7 +135,7 @@ test('a finger that taps the slider lands on the mark within half of its 44 pixe
   assert.deepEqual([0.61, 0.62, 0.9, 0.92, 1.1].map((at) => snap(at, groove, finger)), [0.5, 0.6, 0.8, 0.9, 1.2]);
   // One mark is out of reach: the slider ends where the band does.
   assert.equal(snap(0.33, { ...place, low: 0.36 }, finger), 0.36);
-  assert.equal(nameNear(4, 1, width), undefined);
+  assert.equal(snap(4.2, width, finger), 4);
 });
 
 test('a typed number may have a comma or a point; anything else is no number', () => {

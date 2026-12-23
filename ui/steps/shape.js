@@ -6,7 +6,7 @@ import { createChips } from '../controls/chips.js';
 import { createInfo } from '../controls/info.js';
 import { el, setText } from '../dom.js';
 import { createOnly } from '../values/only.js';
-import { byShape, createLeftOff } from '../values/room.js';
+import { createLeftOff } from '../values/room.js';
 import { createShapeCards, createTuning } from '../values/shape.js';
 import { createBack, createNext } from './parts.js';
 
@@ -40,7 +40,6 @@ export function createShape({ model, say }) {
   const pickRow = el('div.tune-row');
 
   let phone = false;
-  let low = false;
   let lost = false; // whether a note tells that a detail is left off
   let overlooked = null; // the chips that matched nothing when a card was tapped: its sentence is back
 
@@ -51,7 +50,6 @@ export function createShape({ model, say }) {
 
     arrange(layout, stageHeading, compact) {
       phone = layout === 'phone';
-      low = compact;
       title.classList.toggle('unseen', phone);
       if (phone) {
         pickRow.append(tuning.all, tuning.picks);
@@ -75,8 +73,8 @@ export function createShape({ model, say }) {
       pickRow.hidden = using === null;
       setText(name, using === null ? model.stepName('shape') : words.t(`shape.${chosen}.name`));
       setText(term, using === null ? '' : ` ${words.t(`shape.${chosen}.term`)}`);
-      // Stacked it takes the place of the other lines, and the dock keeps its height until the hand lets go.
-      if (!phone || !model.isHeld()) lost = leftOff.update({ about: byShape, most: phone || low ? 1 : 3, shapes: using !== null }).length > 0;
+      // Stacked it takes the place of the other lines, once the hand lets go.
+      if (!phone || !model.isHeld()) lost = leftOff.update('profile');
       const alone = only.update(!phone || !lost);
       // Where the cards change ring A only, the line says so in place of "Both rings get this shape."
       setText(lede, words.tn('shape.intro', alone ? 1 : model.ringCount()));

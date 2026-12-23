@@ -1,29 +1,23 @@
-// What can be set on a choice under Details, as its slider shows it (design document, sections
-// 27 and 28): the thumb stands at what is built, the track is grey where the band has no room,
-// and one line says why. No page here, so that a test reaches it.
+// What can be set on a choice under Details, as its slider shows it (design document, sections 27
+// and 28). No page here, so that a test reaches it.
 
 import { formatDiameter, say, settingText } from '../../core/describe.js';
 import { builtOf, innerPart } from '../../core/details.js';
 import { findDetail, settingsOf } from '../../core/library.js';
 
-// On the ruler: the pixels between the two names nearest to each other, so that a thumb hits one
-// of them and the words do not touch; and a line for every so much of the value.
-const APART = 54;
-const EVERY = 0.05;
+const APART = 54; // on the ruler, the pixels between the two names nearest to each other: room for a thumb
+const EVERY = 0.05; // and a line for every so much of the value
 
-/**
- * The settings that show for the choice of a place: its own, with "Where" only where something
- * beside the lines could stay bright (D116).
- * @param {object} built the ring as it is built (core/details.js)
- */
+/** The settings that show for the choice of a place: "Where" only where something beside the lines could stay bright (D116). */
 export const settingsShown = (built, place, library) => settingsOf(findDetail(library, place, built[place].type))
   .filter((key) => key !== 'where' || innerPart(built) !== null);
 
 /**
- * A size, a width or a place as the slider and the ruler take it.
- * @param {object} ring what a ring shows, as `ringDesign` gives it: with what was asked for
+ * A size, a width or a place as the slider and the ruler take it: the thumb stands at what is
+ * built, and `hint` says why the track is grey where the band has no room.
+ * @param {object} ring what a ring shows, with what was asked for (core/design.js)
  * @returns {import('../controls/slider.js').ScaleState & {pixels: number, every: number, end: string | null}}
- *   `end` is the reason, while the thumb stands at an end that the band sets
+ *   `end` is the hint, while the thumb stands at an end that the band sets
  */
 export function settingScale(ring, place, key, library, words) {
   const { min, max, step, marks } = findDetail(library, place, ring[place].type)[key];
@@ -36,16 +30,15 @@ export function settingScale(ring, place, key, library, words) {
   const name = names.find(({ at }) => at === value)?.text;
   const isPlace = key === 'place';
   const written = settingText(built, place, key, library, words);
-  const hint = low === min && cap === max ? null : say(words, `fit.${isPlace ? 'further' : 'most'}`, { value: formatDiameter(cap, words) });
-  const isAtEnd = (value === low && low > min) || (value === cap && cap < max);
+  const hint = cap === max ? null : say(words, `fit.${isPlace ? 'further' : 'most'}`, { value: formatDiameter(cap, words) });
+  const end = (value === low && low > min) || (value === cap && cap < max) ? hint : null;
   return {
     name: say(words, key),
     value,
     text: isPlace && name ? name : formatDiameter(isPlace ? built.width / 2 + built[place].at[0] : value, words),
     unit: isPlace && name ? '' : 'mm',
-    spoken: [name && !isPlace ? `${written}, ${name}` : written, isAtEnd && hint].filter(Boolean).join('. '),
-    min, max, step, mark: step, low, cap, names, hint,
-    end: isAtEnd ? hint : null,
+    spoken: [name && !isPlace ? `${written}, ${name}` : written, end].filter(Boolean).join('. '),
+    min, max, step, mark: step, low, cap, names, hint, end,
     disabled: low === cap,
     pixels: APART / Math.min(...marks.slice(1).map((mark, k) => mark.value - marks[k].value)),
     every: EVERY,

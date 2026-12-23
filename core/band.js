@@ -1,9 +1,8 @@
-// The mesh of a ring: the outline turned round the axis into one closed grid (design
-// document, section 16). The grid is addressed with wrap-around in both directions, so
-// there is no seam to stitch, no point is computed twice and the solid is closed by
-// construction. The picture and the file come from this one builder at different step counts;
-// for the picture the triangles are then sorted into what is polished and what carries the
-// surface (section 34), which no file has.
+// The mesh of a ring: the outline turned round the axis into one closed grid (design document,
+// section 16). The grid is addressed with wrap-around in both directions, so there is no seam and
+// the solid is closed by construction. The picture and the file come from this one builder; for the
+// picture the triangles are then sorted into what is polished and what carries the surface
+// (section 34).
 
 import { clipEars } from './earclip.js';
 import { TAU, dcos, dsin } from './math.js';
@@ -67,17 +66,13 @@ function fillCells(indices, at, row, nextRow, along) {
 }
 
 /**
- * Builds the mesh of one ring.
- *
- * The axis is z and the ring rests on z = 0. Point (u, v) has the index u × along + v. The
- * triangles come cell by cell, u from 0 and within it v from 0.
- *
+ * Builds the mesh of one ring. The axis is z and the ring rests on z = 0. Point (u, v) has the
+ * index u × along + v. The triangles come cell by cell, u from 0 and within it v from 0.
  * @param {import('./profile.js').Ring} ring
  * @param {'rest'|'drag'} detail 'rest' is the mesh of the file and of the picture at rest
  * @param {number} [steps] the number of steps round, if not that of the level of detail or of the beads
  * @returns {{around: number, along: number, positions: Float32Array, normals: Float32Array, indices: Uint32Array, start?: number}}
- *   `positions` holds x, y, z per point in millimetres, each rounded to a 32-bit float once;
- *   `normals` the direction square to the surface at each point, for the picture; with beads
+ *   `positions` holds x, y, z per point in millimetres; `normals` are for the picture; with beads
  *   `start` says at which step of the circle the first points stand, which is otherwise 0
  */
 export function buildBand(ring, detail, library, steps) {
@@ -95,21 +90,14 @@ export function buildBand(ring, detail, library, steps) {
 }
 
 /**
- * Builds a ring cut open: the same grid over part of the circle, closed with two flat
- * caps. It is for the picture only.
- *
- * Row r is step `from × U + r` of the whole ring, so every point is the whole ring's. The
- * caps use the points of the first and the last row and are cut into triangles by ear
- * clipping; their triangles come after the band's, the cap at `from` first.
- *
- * @param {import('./profile.js').Ring} ring
- * @param {'rest'|'drag'} detail
- * @param {{from: number, to: number}} arc the part that is kept, as shares of the circle,
- *   past 1 in its next round; a share falls on a step of the mesh. 0.25 is the top of a
- *   standing ring, 0.75 its bottom
+ * Builds a ring cut open, for the picture: the same grid over part of the circle, closed with two
+ * flat caps. Row r is step `from × U + r` of the whole ring, so every point is the whole ring's. The
+ * caps use the points of the first and the last row, cut into triangles by ear clipping.
+ * @param {{from: number, to: number}} arc the part that is kept, as shares of the circle, past 1 in
+ *   its next round; a share falls on a step of the mesh. 0.25 is the top of a standing ring
  * @returns {{rows: number, along: number, positions: Float32Array, normals: Float32Array,
- *   indices: Uint32Array, capStart: number, outline: Float32Array}}
- *   point (r, v) has the index r × along + v; the caps' triangles start at `indices[capStart]`;
+ *   indices: Uint32Array, capStart: number, outline: Float32Array}} point (r, v) has the index
+ *   r × along + v; the caps' triangles start at `indices[capStart]`, the cap at `from` first;
  *   `outline` holds the x, y of the outline's points, which is the shape of either cap; with beads
  *   also `start`, and then `outline` is the shape of the cap at `from` and `far` that of the other
  */
@@ -205,9 +193,6 @@ function placeGrain({ count, points, curves }, rows, first, around, ring, detail
  * `arc`. Where the outside carries a surface, the same triangles come in two parts, the
  * polished ones first, and every point has its place in the grain. The whole ring then has its
  * first row of points once more at the end, where the grain has gone round.
- * @param {import('./details.js').PictureRing} ring
- * @param {'rest'|'drag'} detail
- * @param {{from: number, to: number}} [arc] the part that is kept of a ring that is cut open
  * @returns {object} the mesh; with a surface also `split`, where the triangles that carry it
  *   begin in `indices` (the caps of a cut ring stay last), `carries`, the steps of the outline
  *   that do, as text, and `places`, two numbers per point, in pictures of the grain

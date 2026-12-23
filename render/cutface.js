@@ -1,7 +1,7 @@
-// The cut face (design document, section 17, "The cut face"): where the band is cut open,
-// the metal shows as a drawing. It is drawn unlit: the cut colour, hatching in drafting
-// blue and a blue outline. Every number comes from the `cut` part of library/scene.json.
-// The lines keep their thickness on screen however near the camera stands.
+// The cut face (design document, section 17): where the band is cut open, the metal shows as a
+// drawing, unlit: the cut colour, hatching in drafting blue and a blue outline. The lines keep
+// their thickness on screen however near the camera stands. The numbers are the `cut` part of
+// library/scene.json.
 
 import {
   BufferAttribute, BufferGeometry, Color, DoubleSide, DynamicDrawUsage, Group, Mesh, ShaderMaterial,

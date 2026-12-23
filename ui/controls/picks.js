@@ -20,6 +20,7 @@ export function createPicks({ options, onChoose }) {
   listenToArrows(element, () => shown().map((pick) => pick.button), (button) => onChoose(picks.find((pick) => pick.button === button).option));
   /** Scrolls the row so that a pick is in sight, where there are more than fit. */
   const reveal = (option) => picks.find((pick) => pick.option === option).button.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  let said = ''; // the words on show, every digit as a 0: during a drag the row is not measured
   return {
     element,
     reveal,
@@ -29,9 +30,11 @@ export function createPicks({ options, onChoose }) {
      */
     update({ name, items, chosen }) {
       const inHand = picks.find((pick) => pick.option === chosen)?.button;
-      // Longer words do not push the pick in hand off the side. A row that was swiped away from it stays there.
-      const next = picks.map(({ option }) => `${items[option]?.name ?? ''}${items[option]?.value ?? ''}`).join('');
-      const held = inHand && next.length > element.textContent.length && rightOf(inHand) <= rightOf(element);
+      // Other words do not push the pick in hand off the side. A row that was swiped away from it stays there;
+      // one that stands at its end can miss it by a part of a pixel.
+      const next = picks.map(({ option }) => `${items[option]?.name}${items[option]?.value}`).join().replace(/\d/g, '0');
+      const held = inHand && next !== said && rightOf(inHand) < rightOf(element) + 1;
+      said = next;
       setAttribute(element, 'aria-label', name);
       for (const pick of picks) {
         const item = items[pick.option];

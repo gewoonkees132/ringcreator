@@ -374,8 +374,7 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
 .row[aria-checked='true']::after { content: ''; position: absolute; inset: -1px; border: 2px solid var(--blue); border-radius: 12px; pointer-events: none; }
 .explain { font-size: 12px; line-height: 1.4; color: var(--ink-2); }
 
-/* Details: the row under the metals, and in the panel the three places, the choices of the one
-   that is open, and what can be set on a choice. */
+/* Details: the row under the metals; in the panel the three places, their choices, and what can be set on one. */
 .row-sign { flex: none; align-self: center; color: var(--blue); }
 .row-sign .icon { width: 22px; height: 22px; }
 .choices .card-text { display: none; }
@@ -522,7 +521,7 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
 .note.warning { background: var(--amber-wash); color: var(--amber); }
 .note.blocked { background: var(--red-wash); color: var(--red); }
 .note.info { background: var(--blue-wash); color: var(--blue); }
-.note .link { color: inherit; text-decoration-color: currentColor; }
+.note .link { color: inherit; text-decoration-color: currentColor; text-align: start; }
 
 .dialog { width: min(420px, calc(100vw - 32px)); max-height: calc(100% - 32px); padding: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--tent); color: var(--ink); }
 .dialog::backdrop { background: rgb(34 32 29 / .28); }
@@ -726,7 +725,7 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .row-words { flex: 1; align-self: center; padding: 6px 10px 7px 12px; }
   .row-figures { align-self: center; padding-right: 12px; }
   .row-short { display: none; }
-  /* Where the window is too low, the metals pass behind the row Details, and the shapes behind the note about a detail: both stay in sight. */
+  /* Where the window is too low the metals pass behind the row Details, and the shapes behind the note about a detail. */
   .details-row, .shape > .panel-body > .left-off, .prop .left-off { --sheet: #F8F6F3; position: sticky; bottom: 0; margin-top: 12px; background: var(--tent); box-shadow: 0 0 0 6px var(--sheet), 0 -8px 10px 6px var(--sheet); }
   .prop .left-off { --sheet: var(--tent); }
   .metal > .panel-body:not(.details) { scroll-padding-bottom: 92px; }
@@ -748,6 +747,7 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .details .sentence, .choices ~ .note, .left-off { margin-top: 14px; }
   .details .sentence { font-size: 14px; }
   .left-off { display: grid; gap: 8px; }
+  .shape .left-off .note:nth-child(n + 4) { display: none; }
   .box .left-off { margin-top: 8px; }
   .left-off .note { margin: 0; }
   .setting { margin-top: 10px; }
@@ -883,6 +883,7 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .details .sentence { margin-top: 9px; }
   .setting { margin-top: 6px; }
   .setting-name { display: none; }
+  :is(.shape, .prop) .left-off .note ~ .note { display: none; }
   .scale .field { grid-template-columns: 44px minmax(0, 1fr) 60px; column-gap: 8px; }
   .scale :is(.field-name, .number-plain) { font-size: 12.5px; }
 }
@@ -990,10 +991,11 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .settings > .pick { align-self: flex-end; }
   .settings > :is(.scale, .note, .left-off) { flex: 1; min-width: 0; }
   .settings > :is(.note, .left-off) { align-self: start; }
+  .left-off .note ~ .note { display: none; }
   .setting-name { display: none; }
   .places { min-width: 0; overflow: auto hidden; scrollbar-width: none; scroll-padding: 14px; }
   .places .icon { display: none; }
-  /* A ruler in one row between its two buttons, with the value over it. */
+  /* A ruler between its two buttons, with the value over it. */
   .scale .dial { display: grid; grid-template: 18px 44px / 44px minmax(0, 1fr) 44px; column-gap: 6px; }
   .scale .dial-head { display: contents; }
   .scale .dial-value { grid-area: 1 / 1 / 2 / 4; flex-direction: row; justify-content: center; gap: 5px; }
@@ -1013,7 +1015,7 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .each .panel-foot { display: none; }
   .who { justify-content: space-between; gap: 8px; padding: 0 14px; }
   .who .next { margin-left: auto; }
-  .who .switch { min-width: 0; }
+  .who .switch { flex: 0 1 auto; min-width: 0; }
   .who .switch .segment { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .pane { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; }
   .size-block { padding: 0 14px; }
@@ -1026,7 +1028,7 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .names { padding: 6px 14px 0; }
   .name { height: 44px; font-size: 16px; }
   .prop-body { display: block; margin: 0; }
-  /* With a ruler there is less room for the pictures: the dock keeps its height, and the cards their place. */
+  /* A ruler leaves the pictures less room: the dock keeps its height. */
   .prop-body .choices .card-picture { height: 31px; }
   .prop-body .choices.surface .card-picture { height: 46px; }
   .prop-body .choices .card-words { padding: 4px 8px 5px; }
@@ -1039,6 +1041,7 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .step-panel > .panel-body > :is(.note, .left-off) { margin: 4px 14px; }
   .panel-body > .note, .left-off .note { padding: 6px 10px; line-height: 1.35; }
   .prop-body .note { margin: 4px 14px 0; padding: 4px 10px; line-height: 1.35; }
+  .prop-body .settings .note { margin-inline: 0; }
   .each .tune-row ~ .other { min-height: 24px; }
   .each .dial .hint:not(.why) { display: none; }
   .each .dial .hint.why { margin-top: 0; line-height: 15px; }
@@ -1087,7 +1090,7 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .pick { padding: 0 9px; }
 }
 @media (max-width: 335px) {
-  /* A name just past the edge of the ruler stays in sight there, so that a thumb can reach it. One further away does not come along. */
+  /* A name just past the edge of the ruler stays in sight, for a thumb. One further away does not. */
   .scale .ruler { container-type: inline-size; }
   .scale .ruler-number {
     --x: calc(var(--at) + var(--by));
@@ -1120,7 +1123,7 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   /* The larger slider and the larger number over it keep clear of each other. */
   .track { margin-top: 16px; }
   .range { top: -8px; height: 44px; }
-  /* A name reaches down only. Over it lies the slider, which takes a tap near a mark for that mark. */
+  /* A name reaches down only: over it lies the slider, where a tap near a mark lands on it. */
   .named span::after { content: ''; position: absolute; inset: 0 -12px -8px; }
 }
 @media (pointer: coarse) and (min-width: 900px) {

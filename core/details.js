@@ -1,6 +1,6 @@
 // What fits (design document, sections 27, 28, 32 and 33). A design holds what the couple asked
-// for. This module says what of it is built on their band, what is left off, and which change of
-// width or thickness makes room for it. The limits are in rules.json, the figures in details.json.
+// for. This module says what of it is built on their band, and which change of width or
+// thickness makes room for the rest. The limits are in rules.json, the figures in details.json.
 //
 // Lengths are whole nanometres here, so that a limit that is met exactly is met (D141): in
 // plain arithmetic the side of a Ridge of 6.5 × 2.5 mm lies a hair under its 0.6 mm.
@@ -148,15 +148,10 @@ export function fitDetails(ring, library) {
 /** A ring with its details as they are built. */
 export const builtOf = (ring, library) => ({ ...ring, ...fitDetails(ring, library) });
 
-/** What one ring of a design shows, with its details as they are built. */
+/** The same for one ring of a design. */
 export const builtRing = (design, index, library) => builtOf(ringDesign(design, index), library);
 
-/**
- * Which part of the outside a surface covers when it stops at the lines, as the words call it:
- * the part between the edges, or one side of a groove off the middle that is the only line.
- * Null where nothing beside the lines could stay bright, so that there is nothing to set (section 27).
- * @returns {'between'|'line'|null}
- */
+/** What a surface that stops at the lines covers: the part between them, one side of a groove, or null for all (section 27). */
 export function innerPart({ edges, middle }) {
   if (edges.type !== PLAIN.edges || middle.type === 'grooves') return 'between';
   return middle.type === 'groove' && middle.place !== 0.5 ? 'line' : null;
@@ -178,12 +173,16 @@ export function pictureRing(ring, diameter, library) {
   return { profile, width, thickness, diameter, edges, middle, surface, strips };
 }
 
+/** A design after one property of a ring changed, or of both by their base. */
+const changed = (design, ring, property, value, library) => (ring === null
+  ? applyOperation(design, `set${property[0].toUpperCase()}${property.slice(1)}`, { [property]: value }, library)
+  : applyOperation(design, 'overrideRing', { ring, property, value }, library)).design;
+
 /**
  * What makes room for a choice: the smallest change of width or thickness, on the steps of
  * their sliders, with which it is built and all that is built now stays. A new width takes the
  * thickness along where that follows.
- * @param {0|1|null} ring the ring that changes; null for both, by their base: for ring A, and
- *   without costing ring B a detail
+ * @param {0|1|null} ring the ring that changes; null for both, without costing ring B a detail
  * @param {'edges'|'middle'|'surface'} place
  * @param {object} value the whole choice, as the design holds it
  * @returns {{reason: string, change: {property: 'width'|'thickness', value: number} | null} | null}
@@ -191,49 +190,35 @@ export function pictureRing(ring, diameter, library) {
  */
 export function makeRoom(design, ring, place, value, library) {
   const index = ring ?? 0;
-  const set = (from, property, to) => (ring === null
-    ? applyOperation(from, `set${property[0].toUpperCase()}${property.slice(1)}`, { [property]: to }, library)
-    : applyOperation(from, 'overrideRing', { ring, property, value: to }, library)).design;
-  const builtOn = (from, at) => {
+  // What is built on the rings that change, as "0.edges".
+  const builtIn = (from) => (ring === null ? design.rings.map((_, at) => at) : [ring]).flatMap((at) => {
     const built = builtRing(from, at, library);
-    return PLACES.filter((one) => built[one].type !== PLAIN[one]);
-  };
+    return PLACES.filter((one) => built[one].type !== PLAIN[one]).map((one) => `${at}.${one}`);
+  });
 
-  const chosen = set(design, place, value);
+  const chosen = changed(design, ring, place, value, library);
   const present = builtRing(chosen, index, library);
   const missing = present.leftOff.find((detail) => detail.place === place);
   if (!missing) return null;
 
-  // What has to be there afterwards, per ring. Of ring B's own the choice itself may cost it one.
-  const wanted = [[index, [place, ...builtOn(design, index)]]];
-  if (ring === null && design.rings.length > 1) {
-    const theirs = [place, ...builtOn(design, 1)];
-    wanted.push([1, builtOn(chosen, 1).filter((one) => theirs.includes(one))]);
-  }
+  // What has to be there afterwards. The choice itself may cost ring B one of its own.
+  const now = builtIn(chosen);
+  const wanted = [`${index}.${place}`, `1.${place}`, ...builtIn(design)].filter((one) => one.startsWith(index) || now.includes(one));
   // The smallest change in millimetres first; between equals the thickness.
   const tries = ['thickness', 'width'].flatMap((property) => {
     const { min, max, sliderStep } = library.rules[property];
     return Array.from(walk(nm(min), nm(max), nm(sliderStep)), (to) => ({ property, value: mm(to), by: Math.abs(to - nm(present[property])) }));
   }).sort((a, b) => a.by - b.by);
   const found = tries.find((change) => {
-    const next = set(chosen, change.property, change.value);
-    return wanted.every(([at, places]) => {
-      const built = builtOn(next, at);
-      return places.every((one) => built.includes(one));
-    });
+    const built = builtIn(changed(chosen, ring, change.property, change.value, library));
+    return wanted.every((one) => built.includes(one));
   });
   return { reason: missing.reason, change: found ? { property: found.property, value: found.value } : null };
 }
 
 /**
- * What the couple can do about a choice that has no room: `makeRoom`, with what its sentence and
- * its button need besides (core/describe.js).
- * @param {0|1|null} ring as in `makeRoom`
- * @returns {{reason: string, shape: boolean,
- *   change: {property: 'width'|'thickness', value: number, ring: 0|1|null, more: boolean} | null} | null}
- *   `ring` is the one ring of a pair that the change is for, null where it is for all there are;
- *   `more` says whether the band gets wider or thicker; `shape` whether another shape helps where
- *   no change does
+ * What `makeRoom` found, with what core/describe.js needs to say it: the one ring of a pair that
+ * the change is for, whether it is `more`, and where no change helps, whether another shape does.
  */
 export function adviceOn(design, ring, place, value, library) {
   const room = makeRoom(design, ring, place, value, library);
@@ -247,36 +232,27 @@ export function adviceOn(design, ring, place, value, library) {
   }
   const shape = library.profiles.some(({ id }) => {
     if (id === shown.profile.type) return false;
-    const other = ring === null
-      ? applyOperation(design, 'setProfile', { profile: id }, library)
-      : applyOperation(design, 'overrideRing', { ring, property: 'profile', value: standardProfile(library, id) }, library);
-    return makeRoom(other.design, ring, place, value, library)?.change !== null;
+    const other = changed(design, ring, 'profile', ring === null ? id : standardProfile(library, id), library);
+    return makeRoom(other, ring, place, value, library)?.change !== null;
   });
-  // An edge on a High dome that is too narrow for it: wider it has too little side, so it is the shape.
+  // A High dome that is too narrow for an edge has too little side once it is wider.
   return { reason: shape && place === 'edges' ? 'side' : reason, change, shape };
 }
 
 /**
- * What is left off on the rings, in the order edges, middle, surface; ring A before ring B.
+ * What is left off, by place and by ring; the same choice on every ring is one, with null for its ring.
  * @param {0|1|null} [only] one ring by itself, as on Each ring
  * @returns {{place: string, type: string, reason: string, ring: 0|1|null, advice: () => object}[]}
- *   `ring` is the one ring of a pair it is about, null where it is about all there are. `advice`
- *   is what `adviceOn` gives for it: a search, so only for what is shown
  */
 export function leftOffs(design, library, only = null) {
-  const lost = design.rings.flatMap((_, index) => {
-    if (only !== null && index !== only) return [];
-    const ring = builtRing(design, index, library);
-    const wish = ringDesign(design, index);
-    return ring.leftOff.map(({ place, reason }) => ({ place, reason, ring: index, value: wish[place] }));
-  });
-  const about = ({ place, value, reason, ring }, by, named) => ({
-    place, type: value.type, reason, ring: named, advice: () => adviceOn(design, by, place, value, library),
+  const lost = design.rings.flatMap((_, ring) => {
+    const wish = ringDesign(design, ring);
+    return (only ?? ring) !== ring ? [] : builtRing(design, ring, library).leftOff.map(({ place, reason }) => ({
+      place, type: wish[place].type, reason, ring, advice: () => adviceOn(design, only ?? (ring || null), place, wish[place], library),
+    }));
   });
   return PLACES.flatMap((place) => {
     const here = lost.filter((one) => one.place === place);
-    // The same choice on every ring is one thing to say.
-    if (here.length > 0 && here.length === design.rings.length && here.every(({ value }) => value.type === here[0].value.type)) return [about(here[0], only, null)];
-    return here.map((one) => about(one, only ?? (one.ring === 0 ? null : 1), one.ring));
+    return here.length === design.rings.length && here.every(({ type }) => type === here[0].type) ? [{ ...here[0], ring: null }] : here;
   });
 }

@@ -1,64 +1,59 @@
-// What the couple reads about a detail for which there is no room (design document, section 28):
-// the reason, with one button that makes room for it or leads to another shape. This module has
-// the amber notes about details that are left off, for the step where that came about and for
-// the panel; the cards of ui/values/details.js give the same reasons for a choice.
+// The note about a detail for which there is no room (design document, section 28): the reason,
+// with one button. ui/values/details.js gives it for a choice, the amber notes here for what is
+// left off.
 
 import { roomLine } from '../../core/describe.js';
 import { leftOffs } from '../../core/details.js';
+import { PLACES } from '../../core/library.js';
 import { createNote } from '../controls/note.js';
 import { el } from '../dom.js';
 import { roomSteps } from '../hand.js';
 
-/** On Shape: a band that is too narrow for a detail is so in every shape. */
-export const byShape = ({ reason }) => reason !== 'narrow';
+/**
+ * @param {object} advice what `adviceOn` of core/details.js gives
+ * @param {object} about the choice, as `roomLine` of core/describe.js takes it
+ * @param {{onShape: (() => void) | null, value?: object, then?: () => void}} ways what the button
+ *   does: `onShape` where only another shape helps, or else it makes room, and chooses `value` with it
+ */
+export function roomNote(model, advice, about, { onShape, value, then }) {
+  const { library, words } = model;
+  const { text, action } = roomLine(advice, about, model.design(), library, words.all);
+  const makeRoom = () => {
+    model.commit(roomSteps(advice.change, about.place, value, { design: model.design(), ring: model.ringFor(about.place), library }));
+    then?.();
+  };
+  const onAction = advice.change ? makeRoom : onShape;
+  return { kind: about.off ? 'warning' : 'info', text, action: onAction && action, onAction };
+}
+
+/** Whether a control can bring a detail back. A band that is too narrow is so in every shape. */
+const helps = (control, { reason, advice: { change } }) => (control === 'profile' ? reason !== 'narrow' : change && (control === 'size' || control === change.property));
 
 /** @param {{model: object, onShape?: () => void}} options `onShape` brings up the shapes */
 export function createLeftOff({ model, onShape }) {
-  const { library, words } = model;
-  const element = el('div.left-off');
-  const notes = [];
-  const kept = new Map(); // the advice for each, while a hand is on a control: finding it takes a search
-
-  /** What to do about one. It is not asked again before the hand lets go. */
-  function adviceFor({ place, type, reason, ring, advice }) {
-    const key = [place, type, reason, ring].join();
-    if (!model.isHeld()) kept.delete(key);
-    if (!kept.has(key)) kept.set(key, advice());
-    return kept.get(key);
-  }
-
-  function noteOf(entry, shapes) {
-    const advice = adviceFor(entry);
-    const { change, shape } = advice;
-    const { text, action } = roomLine(advice, { ...entry, off: true }, model.design(), library, words.all);
-    const makeRoom = () => {
-      const [step] = roomSteps(change, entry.place, null, { design: model.design(), ring: entry.ring, library });
-      model.commit(step.operation, step.args);
-    };
-    return { kind: 'warning', text, action: shape && !shapes ? null : action, onAction: change ? makeRoom : onShape };
-  }
+  const notes = Array.from({ length: 2 * PLACES.length }, createNote);
+  const element = el('div.left-off', {}, ...notes.map((note) => note.element));
+  let kept = {}; // the advice for each while a hand is on a control: it takes a search
 
   return {
     element,
     /**
-     * @param {{about?: (entry: object, advice: object) => boolean, first?: string, most?: number, shapes?: boolean}} [what]
-     *   `about` keeps to what this step can bring about; `first` is the place that goes before the
-     *   others; `most` is how many notes there is room for; `shapes` is false where the shapes
-     *   are on show already
-     * @returns {{place: string}[]} what the notes are about
+     * @param {string | null} control what the notes are about: 'profile', 'width', 'thickness',
+     *   'size' for both, or a place, which goes before the others; null for no notes
+     * @param {boolean} [alone] that place only
+     * @returns {boolean} whether there is a note
      */
-    update({ about = () => true, first, most = Infinity, shapes = true } = {}) {
-      const list = leftOffs(model.design(), library, model.step() === 'each' ? model.ringInHand() : null)
-        .filter((entry) => about(entry, adviceFor(entry)))
-        .sort((a, b) => (b.place === first) - (a.place === first)).slice(0, most);
-      while (notes.length < list.length) {
-        const note = createNote();
-        notes.push(note);
-        element.append(note.element);
-      }
-      notes.forEach((note, at) => note.update(list[at] ? noteOf(list[at], shapes) : null));
+    update(control, alone = false) {
+      if (!model.isHeld()) kept = {};
+      const isPlace = PLACES.includes(control);
+      const list = control === null ? [] : leftOffs(model.design(), model.library, model.step() === 'each' ? model.ringInHand() : null)
+        .map((entry) => ({ ...entry, off: true, advice: kept[[entry.place, entry.type, entry.reason, entry.ring]] ??= entry.advice() }))
+        .filter((entry) => (isPlace ? !alone || entry.place === control : helps(control, entry)))
+        .sort((a, b) => (b.place === control) - (a.place === control));
+      const shapes = control === 'profile' && model.tuning() === null ? null : onShape; // where they are not on show already
+      notes.forEach((note, at) => note.update(list[at] ? roomNote(model, list[at].advice, list[at], { onShape: shapes }) : null));
       element.hidden = list.length === 0;
-      return list;
+      return !element.hidden;
     },
   };
 }

@@ -1,19 +1,15 @@
-// Where the rings stand and where the camera is (design document, section 17, "Camera and
-// views"). Plain numbers, no three.js: the stage turns the answers into objects, and the
-// tests run in Node. Scene units are millimetres, y is up, the rings stand on y = 0 and the
-// viewer is on the side of +z. Every number comes from library/scene.json.
+// Where the rings stand and where the camera is (design document, sections 17 and 34). Plain
+// numbers, no three.js, so that the tests run in Node. Scene units are millimetres, y is up, the
+// rings stand on y = 0 and the viewer is on the side of +z. The numbers are in library/scene.json.
 
 import { buildOutline } from '../core/profile.js';
 
 const RAD = Math.PI / 180;
 
 /**
- * How far a standing ring reaches once it is turned about the vertical axis. A ring stands
- * with its axis towards the viewer; a turn swings the axis to the side.
- * @param {import('../core/profile.js').Ring} ring
- * @param {number} turn in radians
- * @returns {{side: number, front: number, outer: number}} the reach from the ring's middle
- *   to either side and towards the viewer, and the outside radius, in millimetres
+ * How far a standing ring reaches from its middle to either `side` and to the `front`, and its
+ * `outer` radius. It stands with its axis towards the viewer; a turn, in radians, swings the axis
+ * to the side.
  */
 export function reachOf(ring, turn, library) {
   // The outline at rest, also while dragging: the camera must not move with the level of detail.
@@ -25,7 +21,7 @@ export function reachOf(ring, turn, library) {
   let front = 0;
   let outer = 0;
   for (let v = 0; v < count; v++) {
-    // A point of the outline is a circle round the axis: its radius, and how far along the axis.
+    // A point of the outline is a circle round the axis.
     const along = Math.abs(points[2 * v]);
     const radius = inner + points[2 * v + 1];
     side = Math.max(side, radius * cos + along * sin);
@@ -35,7 +31,7 @@ export function reachOf(ring, turn, library) {
   return { side, front, outer };
 }
 
-/** The two dark patches under a standing ring: their sizes on the floor, in millimetres. */
+/** The two dark patches on the floor under a standing ring. */
 function patchesOf(outer, width, shadows) {
   return ['wide', 'contact'].map((kind) => ({
     kind,
@@ -45,7 +41,6 @@ function patchesOf(outer, width, shadows) {
   }));
 }
 
-/** A box that holds nothing yet. */
 const emptyBox = () => ({ min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity] });
 
 function grow(box, min, max) {
@@ -62,8 +57,7 @@ function growByRing(box, placed) {
   const cos = Math.cos(placed.turn);
   const sin = Math.sin(placed.turn);
   for (const patch of placed.patches) {
-    // An ellipse on the floor, turned with the ring: half its length lies along the ring's
-    // diameter and half its breadth along the axis.
+    // An ellipse, turned with the ring: its length lies along the diameter, its breadth along the axis.
     const a = patch.along / 2;
     const b = patch.across / 2;
     const reachX = Math.sqrt((a * cos) ** 2 + (b * sin) ** 2);
@@ -73,18 +67,12 @@ function growByRing(box, placed) {
 }
 
 /**
- * The pair: both rings standing side by side, each turned towards the other. One ring
- * stands alone in the middle, turned as ring A.
+ * The pair: both rings standing side by side, each turned towards the other. One ring stands
+ * alone in the middle, turned as ring A.
  * @param {import('../core/profile.js').Ring[]} rings one or two, ring A first
- * @param {'laptop'|'phone'} layout
- * @param {object} scene library/scene.json
- * @param {object} library
  * @param {{turn: number, gap: object}} [view] how far they turn and how far apart they stand
- * @returns {{
- *   rings: {position: number[], turn: number, side: number, front: number, outer: number,
- *     patches: {kind: string, along: number, across: number, opacity: number}[]}[],
- *   box: {min: number[], max: number[]},
- * }} `position` is the middle of each ring; `box` holds the rings and their shadows
+ * @returns {{rings: object[], box: {min: number[], max: number[]}}} each ring with its `position`,
+ *   which is its middle, its `turn`, its reach and its `patches`; `box` holds the shadows too
  */
 export function pairLayout(rings, layout, scene, library, view = scene.views.pair) {
   const turn = view.turn * RAD;
@@ -106,17 +94,14 @@ export function pairLayout(rings, layout, scene, library, view = scene.views.pai
 }
 
 /**
- * Where the camera stands to show a box. It looks at the middle of the box, from the
- * distance at which the box, times the margin, just fits the picture in both directions.
- * @param {{min: number[], max: number[]}} box
+ * Where the camera stands to show a box. It looks at the middle of the box, from the distance at
+ * which the box, times the margin, just fits the picture in both directions.
  * @param {{fieldOfView: number, elevation: number, round?: number, margin: number, aspect: number}} view
- *   `fieldOfView` from top to bottom, `elevation` above the horizon and `round` to the side
- *   in degrees; `aspect` is the picture's width over its height
- * @returns {{position: number[], target: number[], distance: number, fieldOfView: number, near: number, far: number,
- *   reach: number, radius: number, frame: number[]}} `reach` is half of what the picture shows
- *   from top to bottom at the target; `radius` how far the box reaches from its middle;
- *   `frame` the share of the picture that the box times the margin takes, across and down:
- *   one of the two is 1
+ *   `fieldOfView` from top to bottom, `elevation` above the horizon and `round` to the side, in
+ *   degrees; `aspect` is the picture's width over its height
+ * @returns {object} `reach` is half of what the picture shows from top to bottom at the target;
+ *   `radius` how far the box reaches from its middle; `frame` the share of the picture that the box
+ *   times the margin takes, across and down: one of the two is 1
  */
 export function fitCamera(box, { fieldOfView, elevation, round = 0, margin, aspect }) {
   const target = [0, 1, 2].map((k) => (box.min[k] + box.max[k]) / 2);
@@ -171,7 +156,7 @@ export function fitCamera(box, { fieldOfView, elevation, round = 0, margin, aspe
   };
 }
 
-/** The eight corners of a box, each moved away from a middle by a factor. */
+/** The eight corners of a box, each moved away from a middle by the margin. */
 function cornersOf(box, middle, margin) {
   const corners = [];
   for (const x of [box.min[0], box.max[0]]) {
@@ -185,15 +170,10 @@ function cornersOf(box, middle, margin) {
 }
 
 /**
- * Where the camera stands to show several boxes that lie at different depths, each with
- * its own corners: what they take of the picture is brought to its middle, and the
- * camera stands at the distance at which they, times the margin, just fit. One box round
- * them all would hold a great deal of empty room, and push the camera far back.
- * @param {{min: number[], max: number[]}[]} boxes
- * @param {number[]} focus the point whose depth the aim is taken at: the chosen ring's middle
- * @param {{fieldOfView: number, elevation: number, margin: number, aspect: number}} view
- * @returns {{target: number[], reach: number, radius: number, frame: number[]}} the target
- *   lies in the middle of the picture, as deep as the focus
+ * The same for several boxes at different depths: what they take of the picture is brought to its
+ * middle, at the distance at which they just fit. One box round them all would hold a great deal
+ * of empty room, and push the camera far back.
+ * @param {number[]} focus the middle of the chosen ring: the target lies as deep
  */
 export function fitCameraToBoxes(boxes, focus, { fieldOfView, elevation, margin, aspect }) {
   const whole = emptyBox();
@@ -261,16 +241,13 @@ export function fitCameraToBoxes(boxes, focus, { fieldOfView, elevation, margin,
 // ── Views ───────────────────────────────────────────────────────────────────
 // A shot is everything a picture needs: which rings stand where, and where the camera is.
 //
-// A figure is one ring as it shows: `ring` is its number in the list, `twin` marks its
-// second showing (Real size shows every ring from the front and from the side),
-// `position` is its middle, `turn` its turn about the vertical axis in radians, `lying`
-// whether it lies on its side instead of standing, `cut` whether it is cut open, and
-// `patches` its shadows, or null where it has none.
+// A figure is one ring as it shows: `twin` marks its second showing (Real size shows every ring
+// from the front and from the side), `position` is its middle, `turn` its turn about the vertical
+// axis in radians, `patches` its shadows, or null where it has none.
 //
-// An aim is the camera without a picture size: `kind` is 'perspective' or 'parallel';
-// it looks at `target` from `round` degrees to the side and `up` degrees above the
-// horizon; `reach` is half of what the picture shows from top to bottom at the target, in
-// millimetres; `radius` is how far from the target the things on show reach.
+// An aim is the camera without a picture size: it looks at `target` from `round` degrees to the
+// side and `up` degrees above the horizon; `reach` is half of what the picture shows from top to
+// bottom at the target, in millimetres; `radius` is how far the things on show reach from there.
 
 /**
  * @typedef {{ring: number, twin: boolean, position: number[], turn: number, lying?: boolean,
@@ -284,7 +261,6 @@ const figureOf = (placed, ring, extra = {}) => ({
   ring, twin: false, position: placed.position, turn: placed.turn, outer: placed.outer, cut: false, patches: placed.patches, ...extra,
 });
 
-/** The aim that fitCamera's answer stands for. */
 const aimOf = (fitted, view, round = 0) => ({
   kind: 'perspective', target: fitted.target, round, up: view.elevation, fieldOfView: fitted.fieldOfView, reach: fitted.reach, radius: fitted.radius,
 });
@@ -329,7 +305,7 @@ function eachShot(rings, front, frontTurn, layout, aspect, scene, library) {
 /**
  * One ring cut open: half of it kept, the cut faces at the top and the bottom. The camera
  * is aimed at the cut face at the top, and the band's width takes `share` of the picture's width.
- * The ring stands half a turn round, so that what is left in its cross-section shows at the left (section 32).
+ * The ring stands half a turn round: what is left in its cross-section shows at the left (section 32).
  */
 function cutShot(ring, index, view, share, aspect) {
   const outer = ring.diameter / 2 + ring.thickness;
@@ -431,15 +407,13 @@ function printShot(ring, index, side, scene) {
 
 /**
  * The shot of a view (the tables of views in sections 17 and 34).
- * @param {'pair'|'details'|'each'|'eachDetails'|'cut'|'real'|'designCard'|'metalRow'|'shapeCard'|'detailCard'|'front'|'side'} name
- *   `eachDetails` is Each ring while its row Details is open: the outside of the chosen ring shows
+ * @param {string} name `eachDetails` is Each ring while its row Details is open: the outside of
+ *   the chosen ring shows
  * @param {{rings: import('../core/profile.js').Ring[], front?: number, layout: 'laptop'|'phone',
- *   aspect: number, pixelsPerMm?: number, height?: number}} options `rings` holds one or two,
- *   ring A first; `front` is the chosen ring; `aspect` the picture's width over its height;
- *   Real size also takes the screen's pixels per millimetre and the picture's height in pixels
- * @param {object} scene library/scene.json
- * @returns {Shot} `frame` is the share of the picture, across and down, that the fitted
- *   box takes; `size` the millimetres a flat view shows, across and down
+ *   aspect: number, pixelsPerMm?: number, height?: number}} options `front` is the chosen ring; Real
+ *   size also takes the screen's pixels per millimetre and the picture's height in pixels
+ * @returns {Shot} `frame` is the share of the picture, across and down, that the fitted box takes;
+ *   `size` the millimetres a flat view shows
  */
 export function composeView(name, { rings, front = 0, layout, aspect, pixelsPerMm, height }, scene, library) {
   const views = scene.views;
@@ -488,12 +462,8 @@ export const ownPose = () => ({ turn: 0, raise: 0, zoom: 1 });
 export const isOwnPose = (pose) => pose.turn === 0 && pose.raise === 0 && pose.zoom === 1;
 
 /**
- * The limits of section 9 on a pose: the camera stays between the lowest and the highest
- * angle above the floor, and the zoom within its two ends. A view that itself looks from
- * outside those angles (Real size, level with the ring) can be left, not returned to.
- * @param {{turn: number, raise: number, zoom: number}} pose
- * @param {Aim} aim
- * @param {{elevation: {min: number, max: number}, zoom: {min: number, max: number}}} motion
+ * The limits of section 9 on a pose. A view that itself looks from outside the lowest and the
+ * highest angle above the floor (Real size, level with the ring) can be left, not returned to.
  */
 export function limitPose(pose, aim, motion) {
   const least = Math.min(motion.elevation.min, aim.up) - aim.up;
@@ -506,12 +476,8 @@ export function limitPose(pose, aim, motion) {
 }
 
 /**
- * Where the camera stands for an aim, once the user has raised it and zoomed.
- * @param {Aim} aim
- * @param {{raise: number, zoom: number}} pose
- * @returns {{kind: string, position: number[], target: number[], fieldOfView: number,
- *   halfHeight: number, distance: number, near: number, far: number}} `halfHeight` is half
- *   of what a parallel camera shows from top to bottom
+ * Where the camera stands for an aim, once the user has raised it and zoomed. `halfHeight` is half
+ * of what a parallel camera shows from top to bottom.
  */
 export function cameraOf(aim, pose = ownPose()) {
   const up = (aim.up + pose.raise) * RAD;
@@ -572,12 +538,7 @@ export function mixFigures(from, to, t) {
 
 export const mixPoses = (from, to, t) => ({ turn: mix(from.turn, to.turn, t), raise: mix(from.raise, to.raise, t), zoom: from.zoom * (to.zoom / from.zoom) ** t });
 
-/**
- * The idle sway of section 9: so many degrees each way, once in a period, for a while.
- * @param {number} seconds since the sway began
- * @param {{sway: number, period: number, stopAfter: number}} idle the `motion.idle` of library/scene.json
- * @returns {number | null} the turn in degrees, or null once the sway has ended
- */
+/** The idle sway of section 9, so many seconds after it began: the turn in degrees, or null once it has ended. */
 export function swayAt(seconds, idle) {
   if (seconds >= idle.stopAfter) return null;
   return idle.sway * Math.sin((2 * Math.PI * seconds) / idle.period);
