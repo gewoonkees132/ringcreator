@@ -147,6 +147,8 @@ test('the row Finish gives what is built, never what is left off, and the dot go
   assert.deepEqual(said(apply(both, own('thickness', 1.5)), nl), [['Hamerslag', false], ['Hamerslag', false]]);
   // And too thin for one of its own: then both are polished.
   assert.deepEqual(said(apply(classic, own('thickness', 1.4), own('surface', hammered)), nl), [['Gepolijst', false], ['Gepolijst', false]]);
+  // Or ring A is too thin for the hammering that ring B has not got.
+  assert.deepEqual(said(apply(both, ['setThickness', { thickness: 1.4 }], own('surface', { type: 'polished' })), nl), [['Gepolijst', false], ['Gepolijst', false]]);
   assert.deepEqual(said(apply(classic, own('surface', { type: 'sparkle', where: 'between' })), nl), [['Gepolijst', false], ['Fonkeling', true]]);
 });
 

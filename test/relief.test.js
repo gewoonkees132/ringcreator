@@ -36,8 +36,8 @@ function sheetOf(subject, numbers = library) {
 }
 
 /** The outside of a ring before the pattern is cut into it: the points of its outline between the two inside corners, from the right. */
-function outsideOf(subject, detail) {
-  const { count, points, normals } = linedOutline(subject, detail, library);
+function outsideOf(subject, detail, numbers = library) {
+  const { count, points, normals } = linedOutline(subject, detail, numbers);
   const { corner, face } = library.rules.outline[detail];
   return Array.from({ length: count - face - 2 * corner }, (_, k) => k + corner)
     .map((v) => ({ v, x: points[2 * v], y: points[2 * v + 1], nx: normals[2 * v], ny: normals[2 * v + 1] }));
@@ -65,6 +65,12 @@ test('the columns lie at most 0.06 mm apart under sparkle and 0.10 under hammeri
   }
   // 66.288 ÷ 0.06 = 1104.8 and ÷ 0.1 = 662.9
   assert.deepEqual([SPARKLE, HAMMERED].map((surface) => buildBand(ring('flat', 5, 1.8, { surface }), 'rest', library).around), [1108, 664]);
+  // Nor are there ever fewer than on a plain band. With the numbers of today none comes near that: 1.5 mm thick on 14.0 has 268, a plain band 192.
+  const numbers = copyOf(library);
+  numbers.rules.mesh.drag = 999;
+  assert.equal(buildBand(ring('flat', 5, 1.5, { surface: HAMMERED, diameter: 14 }), 'drag', library).around, 268);
+  assert.equal(buildBand(ring('flat', 5, 1.5, { surface: HAMMERED, diameter: 14 }), 'drag', numbers).around, 1000);
+  assert.equal(buildBand(ring('flat', 5, 1.8, { surface: HAMMERED, edges: beads(0.5) }), 'drag', numbers).around, 133 * 8); // 133 beads: 999 ÷ 133 = 7.5
 });
 
 test('with beads the columns follow the beads, and lie close enough for both', () => {
@@ -534,6 +540,65 @@ test('a facet is flat: every point on one of its planes looks the same way, as t
       assert.ok(held > 8000 && sharp > 500, `${named(subject)}, ${detail}: ${held}, ${sharp}`);
     }
   }
+});
+
+test('where a pattern runs out a point still looks square to the surface, which comes up steeply there', () => {
+  // Beside a step of 0.8 on a flat band of 5.0 mm, from 1.62 to 1.47 mm from the middle: there the height is s(t) of that of the pattern, with
+  // t = (1.62 - |x|) / 0.15 and s = 3t² - 2t³. So it rises by s of what the pattern rises, and by 6t(1 - t) / 0.15 of its height towards the line:
+  // of a dent of 0.1 mm that is a slope of 1, or 45 degrees. The points lie 0.02 mm apart here, so that some lie in between.
+  for (const surface of BOTH) {
+    const close = copyOf(library);
+    close.rules.relief.apart[surface.type].rest = 0.02;
+    const subject = ring('flat', 5, 1.8, { edges: step(0.8), surface });
+    const mesh = read(subject, 'rest', close);
+    const sheet = sheetOf(subject);
+    const degrees = (slope) => (-Math.atan(slope) * 180) / Math.PI;
+    let [steep, held] = [0, 0];
+    for (const { v, x } of outsideOf(subject, 'rest', close)) {
+      const t = (1.62 - Math.abs(x)) / 0.15;
+      if (t < 1e-6 || t > 1 - 1e-6) continue;
+      for (let u = 0; u < mesh.around; u += 7) {
+        const { turn } = mesh.at(u, v);
+        const { height, along, across } = sheet.at(turn, x);
+        const rise = smooth(t) * across - Math.sign(x) * ((6 * t * (1 - t)) / 0.15) * height;
+        const [cos, sin] = [Math.cos(2 * Math.PI * (turn + 0.25)), Math.sin(2 * Math.PI * (turn + 0.25))];
+        const [a, b, c] = mesh.direction(u, v);
+        const tilts = [c, b * cos - a * sin].map((one) => (Math.atan2(one, a * cos + b * sin) * 180) / Math.PI);
+        near(tilts[0], degrees(rise), 2, `${surface.type}, ${turn} from the top, at ${x}: the tilt across, in degrees:`);
+        // A facet looks the way it does in its middle, which is up to 2 degrees round the ring from here. That fades with the pattern.
+        if (surface.type === 'hammered' || smooth(t) < 0.25) near(tilts[1], degrees(smooth(t) * along), 0.6, `${surface.type}, ${turn} from the top, at ${x}: the tilt the way round:`);
+        if (Math.abs(rise) > 0.7) steep += 1;
+        held += 1;
+      }
+    }
+    assert.ok(steep > 500, `${surface.type}: ${steep} of ${held}`);
+  }
+});
+
+test('a point that is held back, so as not to go too far, is lit as the even surface it lies on there', () => {
+  // The strips beside the grooves on the steep D-shape above: a point goes at most halfway to the wall. Where it goes that far, and those on
+  // either side of it too, they lie on one curve that is the same all the way round there, whatever facet or dent would lie deeper. The points
+  // of a rounded edge lie closer on one side than on the other: that is worth a degree.
+  const subject = ring('d-shape', 4.1, 2.1, { middle: grooves(1.2), surface: all(SPARKLE) });
+  const wall = 0.28 * 4.1 + 0.6;
+  const mesh = read(subject, 'rest');
+  const rows = outsideOf(subject, 'rest').filter(({ x }) => Math.abs(x) > wall + 1e-6);
+  let held = 0;
+  for (let k = 1; k < rows.length - 1; k += 1) {
+    const three = rows.slice(k - 1, k + 2);
+    const { v } = three[1];
+    if (three[0].v !== v - 1 || three[2].v !== v + 1) continue;
+    for (let u = 0; u < mesh.around; u += 1) {
+      if (three.some((row) => Math.abs(row.x) - Math.abs(mesh.at(u, row.v).x) < (Math.abs(row.x) - wall) / 2 - 1e-6)) continue;
+      const [right, left] = [mesh.at(u, v - 1), mesh.at(u, v + 1)];
+      const theta = 2 * Math.PI * (mesh.at(u, v).turn + 0.25);
+      const [across, down] = unit([right.x - left.x, left.y - right.y]);
+      const angle = angleOf([across * Math.cos(theta), across * Math.sin(theta), down], mesh.direction(u, v));
+      assert.ok(angle < 2, `${mesh.at(u, v).turn} from the top, at ${three[1].x}: ${angle}° off`);
+      held += 1;
+    }
+  }
+  assert.ok(held > 200, `${held}`);
 });
 
 test('where a pattern runs out the light goes over into that of the band, and every direction has length 1', () => {

@@ -151,17 +151,17 @@ function layPattern(ring, outline, strips, library) {
       let h = ease * height;
       let rising = ease * over + easing * height; // to the right
       let ahead = ease * along; // the way round
-      if (h < -limit) [h, rising, ahead] = [-limit, -limiting, 0];
+      let flat = facet ? ease : 0; // how much of it is a facet
+      if (h < -limit) [h, rising, ahead, flat] = [-limit, -limiting, 0, 0];
       slice.points[2 * v] = px + h * dx;
       slice.points[2 * v + 1] = py + h * dy;
 
       // The light. A facet is flat: all over it looks the way it does in its middle, where the band has turned a little.
-      const flat = facet ? ease : 0;
-      const [turn, spin] = facet ? [-flat * bent * facet.v, (-flat * facet.u) / outer] : [0, 0];
+      const [turn, spin] = flat ? [-flat * bent * facet.v, (-flat * facet.u) / outer] : [0, 0];
       const [cos, sin] = turn ? [dcos(turn), dsin(turn)] : [1, 0];
       const [mx, my] = [nx * cos + ny * sin, ny * cos - nx * sin];
       const [wx, wy] = [dx * cos + dy * sin, dy * cos - dx * sin];
-      ahead *= outer / (inner + py + (facet ? (facet.v * (nx + mx)) / 2 : h * dy));
+      ahead *= outer / (inner + py + (flat ? (facet.v * (nx + mx)) / 2 : h * dy));
       const bend = isRidge ? h : (1 - flat) * h;
       const [right, down] = [my + rising * wx + bend * ex, rising * wy - mx + bend * ey]; // where a step to the right leads
       const lean = ahead * (wx * down - wy * right);

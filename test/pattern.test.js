@@ -84,6 +84,10 @@ test('a dent of every size has the shape of section 33: 0.12 deep in its middle,
       const lowest = dents.reduce((low, dent) => Math.min(low, -0.12 * (1 - (3 * dent.k * (wrapped(x - dent.x, ROUND) ** 2 + (y - dent.y) ** 2)) / m ** 2)), 0);
       if (Math.abs(y) < 2) near(height, lowest, 1e-5, `${m}: at ${x}, ${y}:`);
     }
+    // "With k between 0.8 and 1.3 per dent": each has its own, over all of that.
+    const steepness = dents.map(({ k }) => k);
+    assert.ok(Math.min(...steepness) < 0.83 && Math.max(...steepness) > 1.27, `${m}: k only from ${Math.min(...steepness)} to ${Math.max(...steepness)}`);
+    near(steepness.reduce((sum, k) => sum + k, 0) / steepness.length, 1.05, 0.04, `${m}: k on average:`);
   }
 });
 
@@ -307,7 +311,7 @@ test('nothing stands above the plain band, and nothing is deeper than 0.12 or 0.
 });
 
 test('the random part is fixed: the same every time, and a ring of another size has the same dents and facets from its top on, both ways', () => {
-  for (const make of [(round) => hammered(1.25, round), (round) => sparkle(round)]) {
+  for (const [make, row] of [[(round) => hammered(1.25, round), 0.86 * 1.25], [(round) => sparkle(round), 0.5]]) {
     const [one, again] = [make(ROUND), make(ROUND)];
     for (let k = 0; k < 500; k += 1) assert.equal(one.at(k * 0.131, (k % 50) / 10 - 2.5).height, again.at(k * 0.131, (k % 50) / 10 - 2.5).height);
     // Three sizes further. Place and row name a dent, counted from the top, so what stretches is only the way between them.
@@ -321,6 +325,53 @@ test('the random part is fixed: the same every time, and a ring of another size 
     let same = 0;
     for (let k = 0; k < 200; k += 1) if (Math.abs(one.at((k + 0.4) * p, 0.1).height - one.at((k + 1.4) * p, 0.1).height) < 1e-6 || Math.abs(one.at(k * p, 0).height - one.at(-k * p, 0).height) < 1e-6) same += 1;
     assert.ok(same < 6, `${same} are the same`); // of the dents a few are at 0 both times
+    // Nor are the rows on either side of the middle, or the one that lies two rows further.
+    for (const other of [-1, 3]) {
+      const alike = Array.from({ length: one.number }, (_, k) => (k + 0.5) * p).filter((x) => Math.abs(one.at(x, row).height - one.at(x, other * row).height) < 1e-6);
+      assert.ok(alike.length < 6, `${alike.length} in row 1 are as in row ${other}`);
+    }
+  }
+});
+
+test('the chance of a dent or a facet comes from its row and its place, by whole numbers that never change: a design keeps its look', () => {
+  // Written out with numbers as large as they get, so without the 32 bits of the code: the row and the place are mixed into a seed, and
+  // mulberry32 gives a number from 0 to 1 every time it is asked.
+  const [BITS, WHOLE] = [0xFFFFFFFFn, 2 ** 32];
+  const chanceOf = (row, place) => {
+    let state = ((BigInt(row) * 0x9E3779B1n) ^ (BigInt(place) * 0x85EBCA6Bn)) & BITS;
+    return () => {
+      state = (state + 0x6D2B79F5n) & BITS;
+      let t = ((state ^ (state >> 15n)) * (state | 1n)) & BITS;
+      t ^= (t + (((t ^ (t >> 7n)) * (t | 61n)) & BITS)) & BITS;
+      return Number((t ^ (t >> 14n)) & BITS) / WHOLE;
+    };
+  };
+  const both = (next) => 2 * next() - 1;
+  // Places are counted from the top of the ring, both ways: of 53 dents 27 on one side, number 0 to 26, and 26 on the other, number -1 to -26.
+  const fromTop = (place, number) => (2 * place < number ? place : place - number);
+
+  const pattern = hammered();
+  const p = ROUND / pattern.number;
+  const { dents } = dentsOf(pattern, 1.25, ROUND, 2.6);
+  assert.ok(dents.length > 200);
+  for (const { x, y, k, row, place } of dents) {
+    const next = chanceOf(row, fromTop(place, pattern.number));
+    near(wrapped(x - (place + Math.abs(row % 2) / 2) * p, ROUND) / p, 0.35 * both(next), 1e-3, `dent ${place} of row ${row}, along the band:`);
+    near(y / (0.86 * 1.25) - row, 0.35 * both(next), 1e-3, `dent ${place} of row ${row}, across:`);
+    near(k, 0.8 + 0.5 * next(), 1e-3, `dent ${place} of row ${row}, k:`);
+  }
+
+  const facets = sparkle();
+  for (let row = -3; row <= 3; row += 1) {
+    for (let place = 0; place < facets.number; place += 1) {
+      const next = chanceOf(row, fromTop(place, facets.number));
+      const { move, gx, gy, angle } = facetAt(facets, ROUND / facets.number, row, place);
+      near(move[0], 0.08 * both(next), 1e-3, `facet ${place} of row ${row}, along the band:`);
+      near(move[1], 0.08 * both(next), 1e-3, `facet ${place} of row ${row}, across:`);
+      near(gx, 0.42 * both(next), 1e-5, `facet ${place} of row ${row}, its slope along the band:`);
+      near(gy, 0.42 * both(next), 1e-5, `facet ${place} of row ${row}, its slope across:`);
+      near((((angle * 180) / Math.PI - 360 * next() + 390) % 60) - 30, 0, 0.02, `facet ${place} of row ${row}, how its flanks are turned:`);
+    }
   }
 });
 
