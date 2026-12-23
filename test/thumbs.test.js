@@ -34,16 +34,50 @@ function studio() {
   return { asked, thumbs };
 }
 
-test('the pictures of page 1 and the cards of the shapes show the plain band: no edge, no line and no pattern, but a fine surface', async () => {
-  // Section 30: "Page 1 is the plain band." A pattern is a shape in the metal, as an edge is; matte is not.
+const PRINT = { pixelsPerMm: 20, pair: { width: 300, height: 200, ratio: 2 }, options: { width: 430, height: 220, ratio: 2 } };
+/** What the sheet asks for: the pictures it gets, and the rings of every mesh. */
+async function printed(design) {
+  const { asked, thumbs } = studio();
+  return { made: await printPictures(thumbs, design, PRINT, scene, library), asked };
+}
+const details = ({ edges, middle, surface }) => [edges.type, middle.type, surface.type];
+const isPlain = ({ ring }) => details(ring).join() === 'none,none,polished';
+
+test('page 1 shows the plain bands, and with a page 2 they are polished: a picture of each ring from two sides, and the pair', async () => {
+  // Section 30: "its pictures and drawings show both bands plain and polished". A pair of matte rings has one page, and is matte on it.
+  const matte = apply(firstDesign(library), ['setSurface', { surface: MATTE }]);
+  for (const [design, surface, isTwo] of [[firstDesign(library), 'polished', false], [matte, 'matte', false], [withDetails(MATTE), 'polished', true], [withDetails(SPARKLE), 'polished', true]]) {
+    const { made, asked } = await printed(design);
+    assert.equal(made.rings.length, 2);
+    assert.ok(made.pair && made.rings.every(({ front, side }) => front.canvas && side.canvas));
+    assert.equal(made.options === null, !isTwo);
+    // From the front and from the side one ring each, and the pair of the head.
+    assert.ok(asked.length >= 6);
+    for (const { ring } of asked.slice(0, isTwo ? -2 : undefined)) assert.deepEqual(details(ring), ['none', 'none', surface]);
+  }
+});
+
+test('page 2 has the pair twice, as on Details: plain and polished, and with everything that is built', async () => {
+  for (const surface of [MATTE, HAMMERED, SPARKLE]) {
+    // Beads have no room on 2.9 mm: ring B shows what is built, never what is left off.
+    const design = apply(withDetails(surface), ['overrideRing', { ring: 1, property: 'width', value: 2.9 }], ['overrideRing', { ring: 1, property: 'edges', value: { type: 'beads', size: 0.5 } }]);
+    const { made, asked } = await printed(design);
+    assert.equal(made.options.length, 2);
+    const [plain, withThem] = [asked.slice(-4, -2), asked.slice(-2)];
+    assert.ok(plain.every(isPlain));
+    assert.deepEqual(withThem.map(({ ring }) => details(ring)), [['bevel', 'none', surface.type], ['none', 'none', surface.type]]);
+    // Large pictures: the points lie as close as in the file.
+    for (const { detail, cut } of asked.slice(-4)) assert.deepEqual([detail, cut], ['rest', undefined]);
+  }
+});
+
+test('the cards of the shapes show the plain band, without a pattern but with a fine surface', async () => {
+  // A pattern is a shape in the metal, as an edge is; matte is not.
   for (const [surface, expected] of [[SPARKLE, 'polished'], [HAMMERED, 'polished'], [MATTE, 'matte'], [{ type: 'polished' }, 'polished']]) {
-    const design = withDetails(surface);
     const { asked, thumbs } = studio();
-    await printPictures(thumbs, design, { pixelsPerMm: 20, pair: { width: 300, height: 200, ratio: 2 } }, scene, library);
-    const print = asked.length;
-    await thumbs.picture({ view: 'shapeCard', design, shape: 'flat', width: 104, height: 66 });
-    assert.ok(print >= 6 && asked.length > print, `${asked.length} meshes`);
-    for (const { ring } of asked) assert.deepEqual([ring.edges.type, ring.middle.type, ring.surface.type], ['none', 'none', expected], surface.type);
+    await thumbs.picture({ view: 'shapeCard', design: withDetails(surface), shape: 'flat', width: 104, height: 66 });
+    assert.ok(asked.length > 0);
+    for (const { ring } of asked) assert.deepEqual(details(ring), ['none', 'none', expected], surface.type);
   }
 });
 

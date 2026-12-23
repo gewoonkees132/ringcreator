@@ -76,7 +76,7 @@ export function createApp({ canvas, library, words, store, persist, stage, price
   frame.stage.append(createRealSize({ model, ways }).element);
   const shipped = document.querySelector('.first-still');
   for (const element of document.querySelectorAll('body > .first')) element.remove();
-  document.body.prepend(...frame.elements, ways.element, linkDialog.element, byHand.element, createSizeSheet({ model }).element, sheet.element, ...announcer.elements);
+  document.body.prepend(...frame.elements, ways.element, linkDialog.element, byHand.element, createSizeSheet({ model }).element, ...sheet.elements, ...announcer.elements);
 
   const present = () => steps.find((step) => step.id === model.step());
   let arranged = '';

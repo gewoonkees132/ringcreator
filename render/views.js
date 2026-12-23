@@ -259,9 +259,17 @@ function pairShot(placed, margin, aspect, scene, view = scene.views.pair) {
 }
 
 /** The pair turned further, so that the outside of both rings shows (section 34). */
-function detailsShot(rings, layout, aspect, scene, library) {
+function detailsShot(rings, layout, aspect, scene, library, margin = scene.views.details.margin[layout]) {
   const view = { ...scene.views.pair, ...scene.views.details };
-  return pairShot(pairLayout(rings, layout, scene, library, view), view.margin[layout], aspect, scene, view);
+  return pairShot(pairLayout(rings, layout, scene, library, view), margin, aspect, scene, view);
+}
+
+/** The same for page 2 of the sheet, closer by: the rings fill the picture. The camera looks lower, so that their shadows show too. */
+function optionPairShot(rings, layout, aspect, scene, library) {
+  const { margin, lower } = scene.views.optionPair;
+  const { aim, ...shot } = detailsShot(rings, layout, aspect, scene, library, margin);
+  const [x, y, z] = aim.target;
+  return { ...shot, aim: { ...aim, target: [x, y - lower * aim.reach, z] } };
 }
 
 /** The chosen ring in front, turned this far, the other behind it and to the left, both whole in the picture. */
@@ -406,6 +414,8 @@ export function composeView(name, { rings, front = 0, layout, aspect, pixelsPerM
       return pairShot(pairLayout(rings, layout, scene, library), views.pair.margin[layout], aspect, scene);
     case 'details':
       return detailsShot(rings, layout, aspect, scene, library);
+    case 'optionPair':
+      return optionPairShot(rings, layout, aspect, scene, library);
     case 'designCard':
       return pairShot(pairLayout(rings, 'laptop', scene, library), views.designCard.margin, aspect, scene);
     case 'metalRow': {

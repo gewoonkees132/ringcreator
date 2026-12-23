@@ -687,11 +687,11 @@ export function createStage({ canvas, library, scene, meshes }) {
     picture: (request) => thumbs.picture(request).then((made) => made.canvas),
 
     /**
-     * Makes the pictures for the sheet: every ring from the front and from the side, and the pair.
+     * Makes the pictures for the sheet: every ring from the front and from the side, the pair, and the two for page 2.
      * @param {object} of the design
-     * @param {{pixelsPerMm: number, pair?: {width: number, height: number, ratio: number}}} options
+     * @param {{pixelsPerMm: number, pair?: object, options?: object}} sizes as render/print.js takes them
      */
-    printPictures: (of, options) => printPictures(thumbs, of, options, scene, library),
+    printPictures: (of, sizes) => printPictures(thumbs, of, sizes, scene, library),
 
     /**
      * Gives a still of the design on show: the view as it is set, in the pose the app
