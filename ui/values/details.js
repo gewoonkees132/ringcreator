@@ -30,8 +30,7 @@ export function createPlaces({ model, info, onShape }) {
   const nameOf = (place, { type }) => words.t(`${place}.${type}.name`);
 
   function createChoices(place) {
-    // Hammered and sparkle come with phase 6.
-    const choices = library.details[place].filter((choice) => !choice.shaped);
+    const choices = library.details[place];
     const cards = createCards({ ids: choices.map((choice) => choice.id), onChoose: choose });
     cards.element.classList.add('choices', place);
     const advice = new Map(); // what to do about each choice, or null for one that fits
@@ -264,7 +263,6 @@ export function createPlaces({ model, info, onShape }) {
       if (isAbove && sentence.previousSibling !== leftOff.element) sentence.before(leftOff.element);
       else if (!isAbove && leftOff.element.parentNode !== settings) settings.append(leftOff.element);
       sentence.hidden = taken || isAbove;
-      settings.className = `settings ${place}`;
     },
   };
 }

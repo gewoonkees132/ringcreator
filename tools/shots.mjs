@@ -39,7 +39,7 @@ const USE = (part) => `
 const CARDS = {
   edges: ['none', 'beads', 'bevel', 'step'],
   middle: ['none', 'groove', 'grooves', 'beads'],
-  surface: ['polished', 'matte', 'brushed', 'ice-matte', 'sandblasted'],
+  surface: ['polished', 'matte', 'brushed', 'ice-matte', 'sandblasted', 'hammered', 'sparkle'],
 };
 const CHOOSE = (place, card, direction) => `
   const seen = (selector) => [...document.querySelectorAll(selector)].filter((one) => one.offsetParent);
@@ -110,11 +110,12 @@ const LINK_OVER = (theirs, mine) => `${theirs} const link = await app.share.link
 
 const METALS = ['gold-yellow-14k', 'gold-yellow-18k', 'gold-white-14k', 'gold-white-18k', 'gold-rose-14k', 'gold-rose-18k', 'platinum-950', 'silver-925'];
 const SURFACES = [{ type: 'polished' }, MATTE];
-// The other surfaces. Hammered and sparkle are not on offer yet: only a design or a link brings them (M2).
+// The other surfaces.
+const HAMMERED = { type: 'hammered', size: 1.25, where: 'between' };
+const SPARKLE = { type: 'sparkle', where: 'between' };
 const OTHERS = [
   ...['along', 'across', 'slanted'].map((direction) => ({ type: 'brushed', direction, where: 'between' })),
-  { type: 'ice-matte', where: 'between' }, { type: 'sandblasted', where: 'between' },
-  { type: 'hammered', size: 1.25, where: 'between' }, { type: 'sparkle', where: 'between' },
+  { type: 'ice-matte', where: 'between' }, { type: 'sandblasted', where: 'between' }, HAMMERED, SPARKLE,
 ];
 const nameOf = ({ type, direction }) => (direction ? `${type}-${direction}` : type);
 // A round ring A and a flat ring B, 5 mm wide, with this surface.
@@ -134,6 +135,8 @@ const LINES = {
   'beads-and-line': [{ type: 'beads', size: 0.6 }, { type: 'beads', size: 0.4 }],
 };
 const LINED = ([edges, middle]) => change(['setEdges', { edges }], ['setMiddle', { middle }]);
+// Hammered on ring A and sparkle on ring B.
+const PATTERNS = change(['setSurface', { surface: HAMMERED }], ['overrideRing', { ring: 1, property: 'surface', value: SPARKLE }]);
 // A flat pair of this width; what it had room for before is left off or built smaller.
 const FLAT = (width) => change(['setProfile', { profile: 'flat' }], ['setWidth', { width }]);
 const THICK = (thickness) => change(['setThickness', { thickness }]);
@@ -211,6 +214,22 @@ export const SHOTS = [
   { name: 'small-panel-plain-nl', language: 'nl', layouts: SMALL, prepare: PANEL() },
   { name: 'small-panel-own-nl', language: 'nl', layouts: SMALL, prepare: `${NAMES} ${FLAT_B} ${PANEL('brushed')}` },
   { name: 'small-metal-own-nl', language: 'nl', layouts: SMALL, prepare: `${FLAT_B} ${GO(3)}` },
+  // Hammered and sparkle, on their own, beside a line, and on a band that is too thin (M2, phase 6).
+  { name: 'panel-hammered', prepare: PANEL('hammered') },
+  { name: 'panel-hammered-nl', language: 'nl', prepare: `${FLAT(5)} ${LINED(LINES.bevel)} ${PANEL('hammered')}` },
+  { name: 'panel-sparkle', prepare: `${FLAT(5)} ${LINED(LINES.beads)} ${PANEL('sparkle')}` },
+  { name: 'panel-sparkle-nl', language: 'nl', prepare: `${change(['setMetal', { metal: 'gold-rose-14k' }])} ${PANEL('sparkle')}` },
+  { name: 'fit-hammered', prepare: `${THICK(1.2)} ${PANEL('hammered')}` },
+  { name: 'fit-sparkle-nl', language: 'nl', prepare: `${THICK(1.2)} ${PANEL('sparkle')}` },
+  { name: 'fit-off-hammered-nl', language: 'nl', prepare: `${change(['setSurface', { surface: HAMMERED }])} ${THICK(1.2)} ${PANEL()}` },
+  { name: 'fit-width-sparkle', prepare: `${change(['setSurface', { surface: SPARKLE }])} ${THICK(1.2)} ${GO(2)} ${USE('thickness')}` },
+  { name: 'each-hammered-nl', language: 'nl', prepare: `${NAMES} ${FLAT(5)} ${LINED(LINES.groove)} ${ROW(1, 'hammered')}` },
+  { name: 'each-sparkle', prepare: ROW(1, 'sparkle') },
+  { name: 'done-patterns', prepare: `${PATTERNS} ${GO(5)}` },
+  { name: 'small-hammered-nl', language: 'nl', layouts: SMALL, prepare: `${FLAT(5)} ${LINED(LINES.bevel)} ${PANEL('hammered')}` },
+  { name: 'small-sparkle', layouts: SMALL, prepare: PANEL('sparkle') },
+  { name: 'small-ring-hammered-nl', language: 'nl', layouts: SMALL, prepare: `${NAMES} ${FLAT(5)} ${LINED(LINES.groove)} ${ROW(1, 'hammered')}` },
+  { name: 'small-fit-sparkle-nl', language: 'nl', layouts: SMALL, prepare: `${THICK(1.2)} ${PANEL('sparkle')}` },
   // Its places Edges and Middle, and what does not fit (M2, phase 5c).
   { name: 'panel-edges', prepare: PLACE('edges') },
   { name: 'panel-edges-beads-nl', language: 'nl', prepare: PLACE('edges', 'beads') },
@@ -267,6 +286,8 @@ export const SHOTS = [
   { name: 'info-metal-nl', language: 'nl', prepare: `${GO(3)} ${INFO}` },
   { name: 'info-panel', prepare: `${PANEL()} ${INFO}` },
   { name: 'info-panel-nl', language: 'nl', prepare: `${PANEL('sandblasted')} ${INFO}` },
+  { name: 'info-hammered', prepare: `${PANEL('hammered')} ${INFO}` },
+  { name: 'info-sparkle-nl', language: 'nl', prepare: `${PANEL('sparkle')} ${INFO}` },
   { name: 'info-bevel', prepare: `${PLACE('edges', 'bevel')} ${INFO}` },
   { name: 'info-bevel-nl', language: 'nl', prepare: `${PLACE('edges', 'bevel')} ${INFO}` },
   { name: 'small-info-shape-nl', language: 'nl', layouts: SMALL, prepare: `${GO(1)} ${INFO}` },
@@ -370,10 +391,12 @@ export const SHOTS = [
     name: `surface-${nameOf(surface)}-${metal}`,
     prepare: ROUND_AND_FLAT(surface, metal),
   }))),
-  ...[MATTE, ...OTHERS.slice(0, 5)].map((surface) => ({
+  ...[MATTE, ...OTHERS].map((surface) => ({
     name: `surface-near-${nameOf(surface)}`,
     prepare: `${change(['setRingCount', { count: 1 }], ['setWidth', { width: 5 }], ['setSurface', { surface }])} ${NEAR}`,
   })),
+  { name: 'surface-patterns-cut', prepare: `${FLAT(5)} ${PATTERNS} app.model.toggleCut();` },
+  { name: 'surface-patterns-real', prepare: `${FLAT(5)} ${PATTERNS} ${SCREEN(6)} app.model.toggleReal();` },
   { name: 'surface-each', prepare: `${ROUND_AND_FLAT(OTHERS[1], 'gold-rose-18k')} ${GO(4)}` },
   { name: 'surface-cut', prepare: `${ROUND_AND_FLAT(OTHERS[3])} app.stage.setView('cut');` },
   { name: 'surface-shape-cards', prepare: `${ROUND_AND_FLAT(OTHERS[0], 'gold-white-14k')} ${GO(1)}` },
@@ -382,6 +405,7 @@ export const SHOTS = [
   ...Object.entries(LINES).flatMap(([name, line]) => [
     { name: `line-${name}`, prepare: `${ROUND_AND_FLAT({ type: 'polished' })} ${LINED(line)} ${PANEL()}` },
     { name: `line-${name}-matte`, prepare: `${ROUND_AND_FLAT(MATTE, 'platinum-950')} ${LINED(line)} ${PANEL()}` },
+    { name: `line-${name}-patterns`, prepare: `${FLAT(5)} ${PATTERNS} ${LINED(line)} ${PANEL()}` },
     { name: `line-near-${name}`, prepare: `${change(['setRingCount', { count: 1 }], ['setWidth', { width: 5 }])} ${LINED(line)} ${NEAR}` },
     { name: `line-cut-${name}`, prepare: `${ROUND_AND_FLAT(MATTE)} ${LINED(line)} app.model.toggleCut();` },
   ]),

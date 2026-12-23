@@ -445,7 +445,7 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
 .signed:is(.tune, .restart) { gap: 6px; }
 .signed:is(.tune, .restart) .icon { width: 18px; height: 18px; }
 .back[aria-disabled] { color: var(--ink-3); text-decoration: none; }
-.card-line i { white-space: nowrap; }
+:is(.card-line, .sentence) i { white-space: nowrap; }
 .term { margin-left: 4px; font-size: 14px; font-weight: 400; letter-spacing: 0; color: var(--ink-2); }
 
 /* A slider, and what stands round it. The one in use lies on a sheet of its own. */
@@ -989,13 +989,11 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .details-row .row-text span:last-child { flex: none; max-width: 75%; }
   .choices .card { flex-basis: 106px; }
   .choices .card-picture { height: 48px; }
-  .choices.surface .card-picture { height: 66px; }
   .settings { min-height: 68px; padding: 6px 14px 0; display: flex; gap: 8px; overflow: auto hidden; scrollbar-width: none; }
-  .settings.surface { min-height: 50px; }
   .settings > * { flex: none; }
   .settings > .pick { align-self: flex-end; }
   .settings > :is(.scale, .note, .left-off) { flex: 1; min-width: 0; }
-  .settings > .scale { min-width: 190px; } /* beside a long word the row can be swiped */
+  .settings > .scale { min-width: 170px; } /* beside a long word the row can be swiped */
   .settings > :is(.note, .left-off) { align-self: start; }
   .left-off .note ~ .note { display: none; }
   .setting-name { display: none; }
@@ -1036,10 +1034,8 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .prop-body { display: block; margin: 0; }
   /* A ruler leaves the pictures less room: the dock keeps its height. */
   .prop-body .choices .card-picture { height: 31px; }
-  .prop-body .choices.surface .card-picture { height: 46px; }
   .prop-body .choices .card-words { padding: 4px 8px 5px; }
   .prop-body .settings { min-height: 62px; padding: 0 14px; }
-  .prop-body .settings.surface { min-height: 44px; }
   .prop-body .sentence { display: none; }
   .prop-body .switch { display: flex; width: max-content; margin: 0 auto; }
   .place-row { display: flex; gap: 6px; padding: 0 14px; }

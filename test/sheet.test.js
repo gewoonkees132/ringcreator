@@ -136,6 +136,20 @@ test('the row Finish names the direction of a brushed ring: the goldsmith reads 
   assert.deepEqual(said(nl), [['Geborsteld, in de lengte', false], ['Geborsteld, schuin', true]]);
 });
 
+test('the row Finish gives what is built, never what is left off, and the dot goes by that too (section 28)', () => {
+  // "Hammered needs a band of at least 1.5 mm thick."
+  const hammered = { type: 'hammered', size: 1.25, where: 'between' };
+  const said = (design, language) => design.rings.map((_, ring) => [rowsOf(design, ring, language).finish.value, rowsOf(design, ring, language).finish.differs]);
+  const both = apply(classic, ['setSurface', { surface: hammered }]);
+  assert.deepEqual(said(both, en), [['Hammered', false], ['Hammered', false]]);
+  // Ring B is too thin for what it shares with ring A: the two differ, though nobody gave ring B a finish of its own.
+  assert.deepEqual(said(apply(both, own('thickness', 1.4)), en), [['Hammered', false], ['Polished', true]]);
+  assert.deepEqual(said(apply(both, own('thickness', 1.5)), nl), [['Hamerslag', false], ['Hamerslag', false]]);
+  // And too thin for one of its own: then both are polished.
+  assert.deepEqual(said(apply(classic, own('thickness', 1.4), own('surface', hammered)), nl), [['Gepolijst', false], ['Gepolijst', false]]);
+  assert.deepEqual(said(apply(classic, own('surface', { type: 'sparkle', where: 'between' })), nl), [['Gepolijst', false], ['Fonkeling', true]]);
+});
+
 test('the rows of ring B, in Dutch', () => {
   const rows = rowsOf(apply(pair, size(1, 22.1, 'ruler')), 1, nl);
   assert.equal(rows.size.value, '22,1 mm');
