@@ -118,6 +118,9 @@ const LINES = {
   step: [{ type: 'step', width: 0.8 }, NONE],
   groove: [NONE, { type: 'groove', width: 0.5, place: 0.33 }],
   grooves: [NONE, { type: 'grooves', width: 0.5 }],
+  beads: [{ type: 'beads', size: 0.5 }, NONE],
+  'bead-line': [NONE, { type: 'beads', size: 0.5 }],
+  'beads-and-line': [{ type: 'beads', size: 0.6 }, { type: 'beads', size: 0.4 }],
 };
 const LINED = ([edges, middle]) => change(['setEdges', { edges }], ['setMiddle', { middle }]);
 // From close by, as a visitor gets there: the arrow keys turn the outside to the front, the wheel zooms all the way in.
