@@ -1,5 +1,5 @@
-// What the sheet for the jeweller says (design document, sections 3.6 and 13): the file
-// names, the scales, the title, the rows of the table and the notes. Every expected sentence
+// What the sheet for the jeweller says (design document, sections 3.6, 13 and 30): the
+// scales, the title, the rows of the table and the notes. Every expected sentence
 // is copied from section 13; every other value is worked out beside it.
 
 import { test } from 'node:test';
@@ -9,7 +9,7 @@ import { loadLibrary } from './helpers/library.js';
 import { firstDesign } from '../core/design.js';
 import { standardProfile } from '../core/library.js';
 import { applyOperation } from '../core/ops.js';
-import { fileNames, scaleText, sheetNotes, sheetRows, sheetScales, sheetTitle } from '../core/sheet.js';
+import { scaleText, sheetNotes, sheetRows, sheetScales, sheetTitle } from '../core/sheet.js';
 
 const words = (language) => JSON.parse(readFileSync(new URL(`../i18n/${language}.json`, import.meta.url), 'utf8'));
 const en = words('en');
@@ -28,34 +28,6 @@ const pair = apply(classic, own('width', 5));
 // The example prices of section 19, and the figures of section 3.6: ≈ €350 and ≈ €490, together ≈ €840.
 const prices = { date: '2026-12-21T06:10:00Z', perGram: { au: 109.47, ag: 1.284, pt: 39.98, pd: 27.79 } };
 const price = { rings: [{ weight: 4.5, value: 350 }, { weight: 6.4, value: 490 }], weight: 10.9, value: 840 };
-
-// ── File names (section 3.6, "The files") ───────────────────────────────────
-
-test('a file is named after its ring and its diameter, with at least one decimal', () => {
-  assert.deepEqual(fileNames(classic), ['ring-a-size-17.5.stl', 'ring-b-size-20.0.stl']);
-  assert.deepEqual(fileNames(single), ['ring-a-size-17.5.stl']);
-  assert.deepEqual(fileNames(apply(classic, size(0, 17.25), size(1, 18.14))), ['ring-a-size-17.25.stl', 'ring-b-size-18.14.stl']);
-});
-
-test('a name takes the place of ring-a: lower case, letters and digits of any alphabet, one hyphen between', () => {
-  const stem = (text) => fileNames(apply(single, name(0, text)))[0].replace('-size-17.5.stl', '');
-  assert.equal(fileNames(apply(classic, name(0, 'Sam')))[0], 'sam-size-17.5.stl');
-  assert.equal(fileNames(apply(classic, name(0, 'Sam')))[1], 'ring-b-size-20.0.stl');
-  assert.equal(stem('Anne-Marie  de Wit'), 'anne-marie-de-wit');
-  assert.equal(stem('  (Zoë & Jan!) '), 'zoë-jan');
-  assert.equal(stem('Ωμέγα 2'), 'ωμέγα-2');
-  assert.equal(stem('../../etc'), 'etc');
-  // The vowel signs of Devanagari are marks on their letters, so they belong to the letters.
-  assert.equal(stem('प्रिया'), 'प्रिया');
-  // An é of one sign and an é of two are the same name.
-  assert.equal(stem('Rene\u0301'), 'ren\u00e9');
-  assert.equal(stem('♥ ♥'), 'ring-a', 'nothing is left, so the name is not used');
-});
-
-test('two rings that would get the same name are told apart with -a and -b', () => {
-  assert.deepEqual(fileNames(apply(classic, name(0, 'Sam'), name(1, 'sam!'))), ['sam-a-size-17.5.stl', 'sam-b-size-20.0.stl']);
-  assert.deepEqual(fileNames(apply(classic, name(0, 'Ring B'))), ['ring-b-a-size-17.5.stl', 'ring-b-b-size-20.0.stl']);
-});
 
 // ── Scales (section 3.6, "Scales") ──────────────────────────────────────────
 
@@ -185,15 +157,26 @@ test('the five notes of the pair', () => {
     '* US and UK sizes are approximate; the millimetres count.',
     'Weight is calculated from the model at 13.7 g/cm³. Expect a few per cent either way.',
     "Metal value: the fine gold in the rings at €109.47 per gram (21 December 2026), plus 21 % VAT. The goldsmith's work is not included. The pair: ≈ €840.",
-    'Files ring-a-size-17.5.stl and ring-b-size-20.0.stl: solid models at finished size, in mm. No shrinkage allowance, no sprues.',
+    'Files ring-a-size-17.5-plain.stl and ring-b-size-20.0-plain.stl: solid models at finished size, in mm. No shrinkage allowance, no sprues. A file with "for-wax" in its name is for casting, with 0.1 mm extra on the outside and the sides.',
   ]);
   assert.equal(notes(pair, nl)[3], 'Metaalwaarde: het fijngoud in de ringen à € 109,47 per gram (21 december 2026), plus 21 % btw. Het werk van de goudsmid zit er niet in. Het paar: ≈ € 840.');
-  assert.equal(notes(pair, nl)[4], 'Bestanden ring-a-size-17.5.stl en ring-b-size-20.0.stl: massieve modellen op eindmaat, in mm. Zonder krimptoeslag, zonder gietkanalen.');
+  assert.equal(notes(pair, nl)[4], 'Bestanden ring-a-size-17.5-plain.stl en ring-b-size-20.0-plain.stl: massieve modellen op eindmaat, in mm. Zonder krimptoeslag, zonder gietkanalen. Een bestand met "for-wax" in de naam is om te gieten, met 0,1 mm extra aan de buitenkant en de zijkanten.');
 });
 
 test('the notes of one ring', () => {
   assert.equal(notes(single)[3], "Metal value: the fine gold in the ring at €109.47 per gram (21 December 2026), plus 21 % VAT. The goldsmith's work is not included.");
-  assert.equal(notes(single)[4], 'File ring-a-size-17.5.stl: a solid model at finished size, in mm. No shrinkage allowance, no sprues.');
+  assert.equal(notes(single)[4], 'File ring-a-size-17.5-plain.stl: a solid model at finished size, in mm. No shrinkage allowance, no sprues. A file with "for-wax" in its name is for casting, with 0.1 mm extra on the outside and the sides.');
+});
+
+test('page 1 is the plain band, so its note names the plain files; where a ring has a detail with a shape, page 2 is about the others', () => {
+  const PLAIN_FILES = 'Files ring-a-size-17.5-plain.stl and ring-b-size-20.0-plain.stl: solid models at finished size, in mm. No shrinkage allowance, no sprues.';
+  const bevelled = ['setEdges', { edges: { type: 'bevel', width: 0.8 } }];
+  assert.equal(notes(apply(classic, bevelled))[4], PLAIN_FILES);
+  assert.equal(notes(apply(classic, own('edges', { type: 'bevel', width: 0.8 })))[4], PLAIN_FILES, 'on ring B alone');
+  // A fine surface has no file of its own.
+  assert.ok(notes(apply(classic, ['setSurface', { surface: { type: 'matte', where: 'between' } }]))[4].startsWith(`${PLAIN_FILES} A file with "for-wax"`));
+  // The names on the sheet are those the files get.
+  assert.ok(notes(apply(classic, name(0, 'Sam'), name(1, 'sam')))[4].startsWith('Files sam-a-size-17.5-plain.stl and sam-b-size-20.0-plain.stl:'));
 });
 
 test('rings of two metals: the density of each, and every counted metal with its price', () => {

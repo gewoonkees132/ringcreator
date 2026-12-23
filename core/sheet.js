@@ -1,36 +1,15 @@
-// What the sheet for the jeweller says (design document, sections 3.6 and 13): the names of
-// the 3D files, the scales of the drawings, the title, the rows of each ring's table and
-// the notes at the foot. The page itself is ui/sheet.js.
+// What the sheet for the jeweller says (design document, sections 3.6, 13 and 30): the scales
+// of the drawings, the title, the rows of each ring's table and the notes at the foot. The
+// page itself is ui/sheet.js.
 
 import { ringDesign } from './design.js';
 import { formatDate, formatDiameter, formatEuro, formatGrams, formatMm, formatNumber, say } from './describe.js';
 import { builtRing } from './details.js';
 import { isOwn } from './diff.js';
+import { fileKinds, fileNames } from './files.js';
 import { findMetal } from './library.js';
 import { countedMetals } from './price.js';
-import { sizeIn, sizeInFile } from './sizes.js';
-
-const LETTERS = ['a', 'b'];
-
-// ── The files (section 3.6) ─────────────────────────────────────────────────
-
-/**
- * A name as part of a file name: lower case, the letters and digits of any alphabet, and one
- * hyphen for every run of anything else. A mark belongs to the letter it stands on. Empty
- * where nothing is left.
- */
-const stemOf = (name) => (name ?? '').normalize('NFC').toLowerCase()
-  .replace(/[^\p{L}\p{M}\p{N}]+/gu, '-').replace(/^-|-$/g, '');
-
-/**
- * The names of the 3D files, ring A first: "ring-a-size-17.5.stl", or with the ring's name.
- * @returns {string[]}
- */
-export function fileNames(design) {
-  const stems = design.rings.map((ring, index) => stemOf(ring.name) || `ring-${LETTERS[index]}`);
-  const same = stems.length > 1 && stems[0] === stems[1];
-  return design.rings.map((ring, index) => `${stems[index]}${same ? `-${LETTERS[index]}` : ''}-size-${sizeInFile(ring.size.diameter)}.stl`);
-}
+import { sizeIn } from './sizes.js';
 
 // ── The scales ──────────────────────────────────────────────────────────────
 
@@ -142,7 +121,11 @@ export function sheetNotes(design, price, prices, library, words) {
     fine: say(words, `sheet.foot.fine.${counted.map((symbol) => FINE[symbol]).join('-')}`),
     prices: listOf(counted.map((symbol) => formatEuro(prices.perGram[symbol], words, 2)), words),
   });
-  const files = listOf(fileNames(design), words);
+  // This page shows the plain bands, so it names the plain files. Page 2 tells of all three, where a detail has a shape. Where
+  // none has, there is only the one for wax beside them, and this note tells of it.
+  const files = listOf(fileNames(design, 'plain'), words);
+  const fileNote = [say(words, `sheet.foot.files${one}`, { files, file: files })];
+  if (!fileKinds(design, library).includes('as-designed')) fileNote.push(say(words, 'sheet.foot.files.wax', { extra: formatDiameter(library.rules.wax.extra, words) }));
   return [
     say(words, 'sheet.foot.sizes'),
     say(words, 'sheet.foot.approx'),
@@ -150,6 +133,6 @@ export function sheetNotes(design, price, prices, library, words) {
       ? say(words, 'sheet.foot.weight.two', { density_a: density(metals[0]), density_b: density(metals[1]) })
       : say(words, 'sheet.foot.weight', { density: density(metals[0]) }),
     say(words, `sheet.foot.value${one}`, { metals: worth, date: formatDate(prices.date, words), price: formatEuro(price.value, words) }),
-    say(words, `sheet.foot.files${one}`, { files, file: files }),
+    fileNote.join(' '),
   ];
 }

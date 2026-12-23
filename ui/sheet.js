@@ -8,9 +8,10 @@
 
 import { writeDesign } from '../core/design.js';
 import { formatDate, formatDiameter, formatMm, formatParts, formatRounding, ringName } from '../core/describe.js';
+import { fileNames } from '../core/files.js';
 import { buildOutline, ringOf } from '../core/profile.js';
 import { encodeQr } from '../core/qr.js';
-import { fileNames, scaleText, sheetNotes, sheetRows, sheetScales, sheetTitle } from '../core/sheet.js';
+import { scaleText, sheetNotes, sheetRows, sheetScales, sheetTitle } from '../core/sheet.js';
 import { el, icon, setAttribute, setText, svg } from './dom.js';
 import { sizesOnCut, spread } from './draw.js';
 
@@ -311,7 +312,7 @@ export function createSheet({ model, share }) {
     dot.replaceChildren(...(!pair ? [] : differs ? withNodes(words.t('sheet.dot'), ['●'], () => el('i.dot')) : [words.t('sheet.dot.none')]));
 
     setText(notesHead, words.t('sheet.foot.title'));
-    const names = fileNames(design);
+    const names = fileNames(design, 'plain');
     notes.replaceChildren(...sheetNotes(design, price, model.prices.current(), library, words.all)
       .map((text) => el('li', {}, ...withNodes(whole(text), names, (name) => el('b', {}, name)))));
     setText(sizeHead, words.t('sheet.true-size'));

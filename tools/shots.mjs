@@ -95,6 +95,12 @@ const FLAT_B = change(
 const MEASURED = change(['setSize', { ring: 0, diameter: 17.5, method: 'screen' }], ['setSize', { ring: 1, diameter: 20, method: 'known' }]);
 const DOWN = "for (const part of document.querySelectorAll('.step-panel.done, .step-panel.done .panel-body, .panel')) part.scrollTop = 9999;";
 
+// Done with its block of 3D files in sight, and one of the three kinds chosen by a press.
+const FILES = (kind) => `${GO(5)}
+  document.querySelectorAll('.for-files .segment')[${['as-designed', 'plain', 'for-wax'].indexOf(kind)}].click();
+  document.querySelector('.for-files').scrollIntoView({ block: 'end' });
+`;
+
 // The price details, by a press on the figure; and prices of a week ago, with today's not to be had.
 const DETAILS = "document.querySelector('.price').click();";
 const STALE = `{
@@ -371,6 +377,17 @@ export const SHOTS = [
   { name: 'done-one-nl', language: 'nl', prepare: `${change(['setRingCount', { count: 1 }], ['setName', { ring: 0, name: 'Sam' }])} ${GO(5)} ${DOWN}` },
   { name: 'small-done-nl', language: 'nl', layouts: SMALL, prepare: `${NAMES} ${GO(5)}` },
   { name: 'small-done-end-nl', language: 'nl', layouts: SMALL, prepare: `${NAMES} ${FLAT_B} ${GO(5)} ${DOWN}` },
+  // The three files of each ring: every kind, with what is not in it; two kinds where no detail has a shape (M2, phase 7a).
+  { name: 'files-designed', prepare: `${FLAT(5)} ${LINED(LINES.beads)} ${FILES('as-designed')}` },
+  { name: 'files-designed-matte-nl', language: 'nl', prepare: `${NAMES} ${FLAT(5)} ${LINED(LINES.bevel)} ${change(['setSurface', { surface: MATTE }])} ${FILES('as-designed')}` },
+  { name: 'files-plain', prepare: `${FLAT(5)} ${LINED(LINES.beads)} ${FILES('plain')}` },
+  { name: 'files-wax', prepare: `${FLAT(5)} ${LINED(LINES.beads)} ${FILES('for-wax')}` },
+  { name: 'files-wax-sparkle-nl', language: 'nl', prepare: `${LINED(LINES.beads)} ${change(['setSurface', { surface: MATTE }], ['overrideRing', { ring: 1, property: 'surface', value: SPARKLE }])} ${FILES('for-wax')}` },
+  { name: 'files-two', prepare: FILES('plain') },
+  { name: 'files-two-matte-nl', language: 'nl', prepare: `${change(['setSurface', { surface: MATTE }], ['overrideRing', { ring: 1, property: 'surface', value: OTHERS[0] }])} ${FILES('for-wax')}` },
+  { name: 'files-one-nl', language: 'nl', prepare: `${change(['setRingCount', { count: 1 }], ['setName', { ring: 0, name: 'Sam' }], ['setSurface', { surface: HAMMERED }])} ${FILES('for-wax')}` },
+  { name: 'small-files-nl', language: 'nl', layouts: SMALL, prepare: `${NAMES} ${LINED(LINES.beads)} ${change(['setSurface', { surface: MATTE }], ['overrideRing', { ring: 1, property: 'surface', value: SPARKLE }])} ${FILES('for-wax')}` },
+  { name: 'small-files-two-nl', language: 'nl', layouts: SMALL, prepare: FILES('plain') },
   // The failure states and the readout (build step 8a).
   { name: 'fail-no3d', still: false, prepare: 'app.setNo3d(true);' },
   { name: 'fail-no3d-again-nl', language: 'nl', still: false, prepare: "app.setNo3d(true, () => {}); app.model.notice(app.model.words.t('message.copied'));" },

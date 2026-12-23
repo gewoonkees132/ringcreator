@@ -673,7 +673,13 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
 .done-buttons { flex: none; display: grid; gap: 6px; max-width: 45%; }
 .done-buttons .button { min-width: 0; }
 .done-buttons .button > span:last-child { overflow: hidden; text-overflow: ellipsis; }
-.for-files .button { justify-content: flex-start; }
+/* The files: the switch, what the chosen one is, and the buttons, under each other. Every text takes the room of the longest, so no button moves. */
+.for-files { display: block; }
+.for-files .switch { margin: 6px 0; }
+.for-files p { display: grid; }
+.for-files p > span { grid-area: 1 / 1; }
+.for-files p > :not(.on) { visibility: hidden; }
+.for-files .done-buttons { display: flex; max-width: none; margin-top: 10px; }
 /* The print button goes under the words where they would be left with too little room. */
 .for-sheet { flex-wrap: wrap; }
 .for-sheet .done-words { flex: 999 1 140px; }
@@ -1058,7 +1064,7 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   /* Done is one page under the rings: it scrolls, and leaves them the upper part of the screen. */
   .panel:has(> .done:not([hidden])) { height: calc(100dvh - 48px - 64px - max(150px, 31dvh)); }
   .done { padding: 0 14px 16px; }
-  .done .panel-body { flex: none; display: grid; gap: 10px; }
+  .done .panel-body { flex: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; } /* no name makes it wider than the screen */
   .done .panel-foot { display: none; }
   .done-lines { padding-top: 2px; font-size: 12.5px; line-height: 1.35; text-align: center; color: var(--ink-2); }
   .done > .panel-body > .lede { padding: 0; font-size: 14.5px; line-height: 1.35; text-align: center; color: var(--ink); }

@@ -341,6 +341,24 @@ export function doneLines(design, library, words) {
   return lines;
 }
 
+/**
+ * What stands under the switch of the files (section 30): what a file of this kind holds, and what the rings show that is not
+ * in it. That is a sparkle in the one for wax, and a fine surface in all three.
+ * @param {string} kind one of FILE_KINDS of core/files.js
+ */
+export function fileText(design, kind, library, words) {
+  const sentences = [say(words, `done.files.${kind}.text`, { extra: formatDiameter(library.rules.wax.extra, words) })];
+  const surfaces = [...new Set(builtRings(design, library).map(({ surface }) => surface.type))].map((type) => findDetail(library, 'surface', type));
+  if (kind === 'for-wax') for (const { id, wax } of surfaces) if (wax === false) sentences.push(word(words, `done.files.${id}`));
+  const [a, b] = surfaces.filter(({ id, shaped }) => id !== PLAIN.surface && !shaped);
+  if (a) {
+    const name = word(words, `surface.${a.id}.name`);
+    const finish = b ? say(words, 'format.list.two', { a: name, b: word(words, `surface.${b.id}.inline`) }) : name;
+    sentences.push(say(words, `done.files.finish${b ? '.two' : ''}`, { finish }));
+  }
+  return sentences.join(' ');
+}
+
 // ── Each ring: the other ring's value (section 3.5) ─────────────────────────
 
 /** The value of ring `index`, as the open row of the other ring shows it: "Ring A: 4.0 mm wide". */

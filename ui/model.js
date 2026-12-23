@@ -3,6 +3,7 @@
 import { ringDesign } from '../core/design.js';
 import { onlyLine, redoLine, undoLine } from '../core/describe.js';
 import { adviceOn, builtRing } from '../core/details.js';
+import { FILE_KINDS, fileKinds } from '../core/files.js';
 import { PLACES, PROFILE_PARTS, findMetal, findProfile, hasDetail } from '../core/library.js';
 import { ringVolume } from '../core/measure.js';
 import { applyOperation } from '../core/ops.js';
@@ -43,6 +44,7 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
   let front = 0; // the chosen ring on Each ring
   let only = new Set(); // the properties whose shared control changes ring A only
   let karatB = null; // the karat ring B's switch showed last
+  let [fileKind] = FILE_KINDS; // the 3D file that was chosen on Done, for this visit
   let timer = 0;
   const volumes = new Map(); // a ring, as text → its volume
 
@@ -177,6 +179,10 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
     /** What the switch shows: the karat of the ring in hand while it is a gold, otherwise the one it showed last. */
     karat: () => karatOf(ringInHand()) ?? (ringInHand() === 1 ? karatB : null) ?? ui.karat,
     system: () => ui.system ?? system,
+
+    /** The kinds of 3D file the design has, and the one the switch on Done stands on: Plain where there is none as designed. */
+    fileKinds: () => fileKinds(store.design(), library),
+    fileKind: () => (model.fileKinds().includes(fileKind) ? fileKind : 'plain'),
 
     pixelsPerMm: () => ui.screen?.pixelsPerMm ?? null,
     /** The page is pinched in, so nothing on it has its true size. */
@@ -359,6 +365,13 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
       if (ringInHand() === 1) karatB = karat;
       else setInterface({ karat });
       emit('karat');
+    },
+
+    /** Chooses the 3D file. That belongs to this visit and not to the design: no undo, no link, nothing kept. */
+    setFileKind(kind) {
+      if (kind === model.fileKind()) return;
+      fileKind = kind;
+      emit('view');
     },
 
     setSystem(next) {

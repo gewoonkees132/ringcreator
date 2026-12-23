@@ -5,26 +5,30 @@ import { listenToArrows, setTabStop } from '../a11y.js';
 import { el, setAttribute, setText } from '../dom.js';
 
 /**
- * @param {{options: string[], onChoose: (option: string) => void, small?: boolean}} settings
+ * @param {{options: string[], onChoose: (option: string) => void, small?: boolean, notes?: HTMLElement[]}} settings
+ *   `notes` has an element with a text about each option, which a screen reader reads with it
  */
-export function createSwitch({ options, onChoose, small = false }) {
-  const buttons = options.map((option) => el('button.segment', { role: 'radio', on: { click: () => onChoose(option) } }));
+export function createSwitch({ options, onChoose, small = false, notes = [] }) {
+  const buttons = options.map((option, index) => el('button.segment', { role: 'radio', 'aria-describedby': notes[index]?.id, on: { click: () => onChoose(option) } }));
   const element = el(small ? 'div.switch.small' : 'div.switch', { role: 'radiogroup' }, ...buttons);
-  listenToArrows(element, () => buttons, (button) => onChoose(options[buttons.indexOf(button)]));
+  const inSight = () => buttons.filter((button) => !button.hidden);
+  listenToArrows(element, inSight, (button) => onChoose(options[buttons.indexOf(button)]));
   return {
     element,
     /**
-     * @param {{name: string, labels: string[], names?: string[], chosen: string | null}} state
-     *   `name` is what the switch is about; `names` are fuller names where a label is short
+     * @param {{name: string, labels: string[], names?: string[], chosen: string | null, shown?: string[]}} state
+     *   `name` is what the switch is about; `names` are fuller names where a label is short; `shown`
+     *   are the options there are now, where that changes
      */
-    update({ name, labels, names, chosen }) {
+    update({ name, labels, names, chosen, shown = options }) {
       setAttribute(element, 'aria-label', name);
       buttons.forEach((button, index) => {
+        button.hidden = !shown.includes(options[index]);
         setText(button, labels[index]);
         setAttribute(button, 'aria-label', names?.[index]);
         setAttribute(button, 'aria-checked', String(options[index] === chosen));
       });
-      setTabStop(buttons, buttons[options.indexOf(chosen)]);
+      setTabStop(inSight(), buttons[options.indexOf(chosen)]);
     },
   };
 }

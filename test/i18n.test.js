@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { loadLibrary } from './helpers/library.js';
+import { FILE_KINDS } from '../core/files.js';
 import { PLACES, PROFILE_PARTS, findDetail, settingsOf } from '../core/library.js';
 
 const read = (file) => readFileSync(new URL(`../i18n/${file}`, import.meta.url), 'utf8');
@@ -102,6 +103,7 @@ test('every id of the library has its words', () => {
   for (const reason of ['ridge', 'side', 'narrow', 'room', 'thin']) keys.push(`fit.${reason}`, `fit.off.${reason}`);
   for (const size of ['width', 'thickness']) keys.push(`fit.back.${size}`, `fit.make.${size}`);
   for (const { id } of library.facts) keys.push(`${id}.fact`);
+  for (const kind of FILE_KINDS) keys.push(`done.files.${kind}`, `done.files.${kind}.text`);
   for (const system of library.sizes.systems) keys.push(`system.${system.id}.short`, `system.${system.id}.name`);
   for (const id of library.sizes.methods) keys.push(`method.${id}.found`, `method.${id}.sheet`, `way.${id}.title`, `way.${id}.line`);
 
@@ -243,6 +245,25 @@ test('copied from section 35: the row Details and the panel behind it', () => {
   same('surface.ice-matte.term', 'ijsmat', 'ijsmat');
   // Section 29: on Each ring the row, and the chip on a phone, take the place of Finish.
   same('each.chip.details', 'Details', 'Details');
+});
+
+test('copied from section 35: the three files on Done', () => {
+  const same = (key, english, dutch) => assert.deepEqual([en[key], nl[key]], [english, dutch], key);
+  same('done.files.as-designed', 'As designed', 'Zoals ontworpen');
+  same('done.files.plain', 'Plain', 'Glad');
+  same('done.files.for-wax', 'For wax', 'Voor was');
+  same('done.files.as-designed.text', 'The finished ring, with every edge, groove, bead and facet.',
+    'De ring zoals hij wordt, met elke rand, elke groef, elk bolletje en elk vlakje.');
+  same('done.files.plain.text', 'The same band without details. The weight and the value belong to this one.',
+    'Dezelfde ring zonder details. Het gewicht en de waarde horen bij deze.');
+  // The figure comes from the library.
+  same('done.files.for-wax.text', 'For printing in wax and casting: {extra} mm extra on the outside and the sides, for polishing. No shrinkage allowance, no sprues.',
+    'Om in was te printen en te gieten: {extra} mm extra aan de buitenkant en de zijkanten, voor het polijsten. Zonder krimptoeslag, zonder gietkanalen.');
+  same('done.files.sparkle', 'Sparkle is cut into the finished ring, so it is not in this file.',
+    'Fonkeling wordt in de afgewerkte ring geslepen en zit dus niet in dit bestand.');
+  // "Matte is a finish", and so are the other three.
+  same('done.files.finish', '{finish} is a finish, not a shape: it is on the sheet and not in the file.',
+    '{finish} is een afwerking, geen vorm: het staat op het blad en zit niet in het bestand.');
 });
 
 test('copied from section 35: test rings', () => {
