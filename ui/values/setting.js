@@ -22,7 +22,8 @@ export const settingsShown = (built, place, library) => settingsOf(findDetail(li
 /**
  * A size, a width or a place as the slider and the ruler take it.
  * @param {object} ring what a ring shows, as `ringDesign` gives it: with what was asked for
- * @returns {import('../controls/slider.js').ScaleState & {pixels: number, every: number}}
+ * @returns {import('../controls/slider.js').ScaleState & {pixels: number, every: number, end: string | null}}
+ *   `end` is the reason, while the thumb stands at an end that the band sets
  */
 export function settingScale(ring, place, key, library, words) {
   const { min, max, step, marks } = findDetail(library, place, ring[place].type)[key];
@@ -44,6 +45,7 @@ export function settingScale(ring, place, key, library, words) {
     unit: isPlace && name ? '' : 'mm',
     spoken: [name && !isPlace ? `${written}, ${name}` : written, isAtEnd && hint].filter(Boolean).join('. '),
     min, max, step, mark: step, low, cap, names, hint,
+    end: isAtEnd ? hint : null,
     disabled: low === cap,
     pixels: APART / Math.min(...marks.slice(1).map((mark, k) => mark.value - marks[k].value)),
     every: EVERY,

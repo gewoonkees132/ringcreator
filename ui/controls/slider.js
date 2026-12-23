@@ -157,7 +157,7 @@ export function createSlider({ onHold, onInput, onCommit, typed = true }) {
       const key = JSON.stringify([next.min, next.max, marks]);
       if (ticks.dataset.key !== key) {
         ticks.dataset.key = key;
-        ticks.className = next.ends ? 'ticks ends' : next.names ? 'ticks names' : 'ticks';
+        ticks.className = next.ends ? 'ticks ends' : next.names ? 'ticks named' : 'ticks';
         ticks.replaceChildren(...marks.map(({ at, text }) => {
           const mark = el('span', next.names ? { on: { click: () => tap(at) } } : {}, text);
           if (!next.ends) mark.style.left = `${100 * onScale(at, next)}%`;

@@ -238,9 +238,7 @@ test('copied from section 35: the row Details and the panel behind it', () => {
   same('where.between', 'Between the edges', 'Tussen de randen');
   same('where.line', 'One side of the line', 'Eén kant van de lijn');
   same('where.all', 'All of the outside', 'De hele buitenkant');
-  // Until the panel has its three places, its line is the one of docs/build-plan-m2.md.
-  assert.equal(en['details.intro'], 'Plain is a fine choice. Or choose another surface.');
-  assert.ok(nl['details.intro'].startsWith('Glad is een prima keuze. Of '), 'the first half is that of section 35');
+  same('details.intro', 'Plain is a fine choice. Or add something in one of three places.', 'Glad is een prima keuze. Of voeg op één van drie plekken iets toe.');
   // Section 27: "Ice matte (ijsmat)".
   same('surface.ice-matte.term', 'ijsmat', 'ijsmat');
   // Section 29: on Each ring the row, and the chip on a phone, take the place of Finish.

@@ -374,11 +374,15 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
 .row[aria-checked='true']::after { content: ''; position: absolute; inset: -1px; border: 2px solid var(--blue); border-radius: 12px; pointer-events: none; }
 .explain { font-size: 12px; line-height: 1.4; color: var(--ink-2); }
 
-/* Details: the row under the metals, and in the panel the choices with what can be set on one. */
+/* Details: the row under the metals, and in the panel the three places, the choices of the one
+   that is open, and what can be set on a choice. */
 .row-sign { flex: none; align-self: center; color: var(--blue); }
 .row-sign .icon { width: 22px; height: 22px; }
 .choices .card-text { display: none; }
+.places .icon { width: 72px; height: 18px; color: var(--ink-3); stroke-width: 1.4; }
 .setting { display: flex; align-items: center; gap: 12px; }
+.scale > * { flex: 1; min-width: 0; }
+.scale .number-plain { font-size: 13.5px; font-weight: 600; letter-spacing: 0; }
 .setting .switch { align-self: center; }
 .setting-name { color: var(--ink-2); }
 
@@ -462,6 +466,7 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
 .track { position: relative; height: 28px; margin-top: 4px; }
 .track::before { content: ''; position: absolute; inset: 12px 0 auto; height: 4px; border-radius: 2px; background: var(--paper-2); }
 .track .band { position: absolute; top: 9px; height: 10px; border-radius: 3px; }
+.track .band.at { min-width: 2px; margin-left: -1px; border-radius: 1px; background: var(--ink-3); }
 .band.recommended { background: #C5D2E7; }
 .band.warning { background: repeating-linear-gradient(135deg, #DDBF7E 0 2px, var(--amber-wash) 2px 5px); }
 .band.beyond { background: repeating-linear-gradient(135deg, #C9C4BB 0 2px, var(--paper) 2px 5px); }
@@ -480,6 +485,7 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
 .range:focus-visible::-moz-range-thumb { outline: 2px solid var(--blue); outline-offset: 2px; }
 .ticks { position: relative; height: 16px; font-size: 11px; line-height: 16px; color: var(--ink-2); }
 .ticks span { position: absolute; transform: translateX(-50%); }
+.ticks.named span { font-size: 12px; white-space: nowrap; cursor: pointer; }
 .ticks.ends { display: flex; justify-content: space-between; }
 .ticks.ends span { position: static; transform: none; }
 .hint { margin-top: 4px; font-size: 12px; color: var(--ink-2); }
@@ -725,9 +731,31 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .metal > .panel-body:not(.details) { scroll-padding-bottom: 92px; }
   .row-sign { padding-right: 12px; }
   .details > h1 { width: fit-content; outline-offset: 0; border-radius: 4px; }
-  .choices .card-picture { height: 90px; }
-  .details .sentence { margin-top: 14px; font-size: 14px; }
+  .places { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .places .pick { height: auto; padding: 10px 11px 8px; white-space: normal; }
+  .places .icon { display: block; margin: 0 auto 7px; }
+  .places .pick[aria-checked] .pick-name { font-size: 13px; font-weight: 600; color: var(--ink); }
+  .places .pick-value { font-size: 12px; font-weight: 400; color: var(--ink-2); }
+  .places .pick[aria-checked='true'] { background: var(--tent); box-shadow: inset 0 0 0 1px var(--ink); }
+  .details > .lede { text-wrap: balance; }
+  .choices { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
+  .choices.surface { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .choices .card-picture { height: 56px; }
+  .choices.surface .card-picture { height: 64px; }
+  .choices .card-words { padding: 7px 7px 9px 9px; }
+  .choices .card-title { font-size: 12px; }
+  .details .sentence, .choices ~ .note, .left-off { margin-top: 14px; }
+  .details .sentence { font-size: 14px; }
+  .left-off { display: grid; gap: 8px; }
   .setting { margin-top: 10px; }
+  .setting-name, .scale .field-name { min-width: 52px; font-weight: 400; color: var(--ink-2); }
+  /* A size in one row: its name, the slider with its marks, and the value. */
+  .scale .field { display: grid; grid-template-columns: auto minmax(0, 1fr) 76px; column-gap: 14px; line-height: 28px; }
+  .scale .field-head { display: contents; }
+  .scale .number-plain { order: 1; line-height: 28px; text-align: right; }
+  .scale .track { margin: 0; }
+  .scale .ticks { order: 2; grid-column: 2; }
+  .scale .hint { order: 3; grid-column: 2 / -1; line-height: 1.4; }
   .step-panel > .panel-body > .note { margin-bottom: 10px; }
   .box > .note:first-child { margin: 0 0 8px; }
   .names { margin-top: 10px; }
@@ -755,8 +783,7 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .prop-body .box { margin: 0; padding: 8px 0; border: 0; }
   .prop-body .switch + .rows { margin-top: 8px; }
   .prop-body .tune { margin-top: 8px; }
-  .prop-body .choices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .prop-body .choices .card-picture { height: 60px; }
+  .prop-body .choices .card-picture { height: 52px; }
   .each .explain { margin: 10px 0 0; }
   .done .lede { margin-bottom: 12px; }
   .done-block + .done-block { margin-top: 8px; }
@@ -783,7 +810,7 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
 }
 /* What can be set on a choice stays in sight under the cards. */
 @media (min-width: 900px) and (max-height: 689.98px) {
-  .choices .card-picture { height: 70px; }
+  .choices .card-picture, .choices.surface .card-picture { height: 48px; }
 }
 @media (min-width: 900px) and (max-width: 1099.98px) {
   body { grid-template-columns: 164px 400px minmax(0, 1fr); }
@@ -843,14 +870,18 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .panel-body > .promise { max-width: none; margin-top: 12px; }
   .details-row { position: static; }
   .details > .lede { display: none; }
-  .details > h1 { margin-bottom: 8px; }
-  .choices { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-  .choices .card-picture { height: 50px; }
+  .details > h1 { margin-bottom: 4px; }
+  .places .icon { display: none; }
+  .places .pick { height: 44px; padding: 0 10px; }
+  .choices { margin-top: 8px; }
+  .choices .card-picture, .choices.surface .card-picture { height: 40px; }
   .choices .card-words { padding: 5px 5px 6px; text-align: center; }
   .choices .card-title { font-size: 11.5px; }
   .details .sentence { margin-top: 9px; }
   .setting { margin-top: 6px; }
   .setting-name { display: none; }
+  .scale .field { grid-template-columns: 44px minmax(0, 1fr) 60px; column-gap: 8px; }
+  .scale :is(.field-name, .number-plain) { font-size: 12.5px; }
 }
 
 /* ── Stacked ──────────────────────────────────────────────────────────────── */
@@ -948,10 +979,30 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .details-row .row-text span { min-width: 0; white-space: pre; overflow: hidden; text-overflow: ellipsis; }
   .details-row .row-text span:last-child { flex: none; max-width: 75%; }
   .choices .card { flex-basis: 106px; }
-  .choices .card-picture { height: 66px; }
-  .settings { min-height: 50px; padding: 6px 14px 0; }
-  .details ~ .panel-foot .back { display: inline-flex; min-height: 44px; }
+  .choices .card-picture { height: 48px; }
+  .choices.surface .card-picture { height: 66px; }
+  .settings { min-height: 68px; padding: 6px 14px 0; display: flex; gap: 8px; overflow: auto hidden; scrollbar-width: none; }
+  .settings.surface { min-height: 50px; }
+  .settings > * { flex: none; }
+  .settings > .pick { align-self: flex-end; }
+  .settings > :is(.scale, .note, .left-off) { flex: 1; min-width: 0; }
+  .settings > :is(.note, .left-off) { align-self: start; }
   .setting-name { display: none; }
+  .places { min-width: 0; overflow: auto hidden; scrollbar-width: none; scroll-padding: 14px; }
+  .places .icon { display: none; }
+  /* A ruler in one row between its two buttons, with the value over it. */
+  .scale .dial { display: grid; grid-template: 18px 44px / 44px minmax(0, 1fr) 44px; column-gap: 6px; }
+  .scale .dial-head { display: contents; }
+  .scale .dial-value { grid-area: 1 / 1 / 2 / 4; flex-direction: row; justify-content: center; gap: 5px; }
+  .scale .dial-value .number-plain { font-size: 14px; line-height: 18px; }
+  .scale .dial-value small { font-size: 12px; }
+  .scale .tag { order: -1; padding: 0; background: none; color: var(--ink-2); font-size: 12px; line-height: 18px; }
+  .scale .round:first-child { grid-area: 2 / 1; }
+  .scale .round:last-child { grid-area: 2 / 3; }
+  .scale .ruler { grid-area: 2 / 2; height: 44px; margin: 0; mask: linear-gradient(90deg, #0000, #000 12px calc(100% - 12px), #0000); }
+  .scale .ruler-mark { height: 24px; }
+  .scale .hint { grid-area: 1 / 1 / 2 / 4; margin: 0; padding: 0; line-height: 18px; white-space: nowrap; }
+  .scale .dial:has(.hint:not([hidden])) .dial-value { visibility: hidden; }
 
   /* Each ring: the ring, the control in hand, one line about the other ring, and the chips. */
   .each { padding: 6px 0 8px; }
@@ -974,9 +1025,13 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .prop-body { display: block; margin: 0; }
   .prop-body .choices .card-picture { height: 46px; }
   .prop-body .choices .card-words { padding: 4px 8px 5px; }
-  .prop-body .settings { min-height: 44px; padding: 0; }
+  .prop-body .settings { min-height: 44px; padding: 0 14px; }
+  .prop-body .sentence { display: none; }
   .prop-body .switch { display: flex; width: max-content; margin: 0 auto; }
-  .step-panel > .panel-body > .note { margin: 4px 14px; padding: 6px 10px; line-height: 1.35; }
+  .place-row { display: flex; gap: 6px; padding: 0 14px; }
+  .place-row > .round { flex: none; }
+  .step-panel > .panel-body > :is(.note, .left-off) { margin: 4px 14px; }
+  .panel-body > .note, .left-off .note { padding: 6px 10px; line-height: 1.35; }
   .prop-body .note { margin: 4px 14px 0; padding: 4px 10px; line-height: 1.35; }
   .each .tune-row ~ .other { min-height: 24px; }
   .each .dial .hint:not(.why) { display: none; }
@@ -1028,7 +1083,7 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
 
 /* A finger needs 44 px in both directions (section 11): what is drawn smaller reaches further. */
 @media (pointer: coarse) {
-  .chip::after, .segment::after, .tool::after, .icon-button::after, .info-button::after, .back::after, .pick::after, .add-names::after, .button::after, .link::after, .find::after, .price::after, .share::after, .real-again::after, .number-box::after {
+  .chip::after, .segment::after, .tool::after, .icon-button::after, .info-button::after, .back::after, .pick::after, .named span::after, .add-names::after, .button::after, .link::after, .find::after, .price::after, .share::after, .real-again::after, .number-box::after {
     content: '';
     position: absolute;
     left: 50%;

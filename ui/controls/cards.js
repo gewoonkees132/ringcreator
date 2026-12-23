@@ -34,11 +34,12 @@ export function createCards({ ids, onChoose }) {
      *   name: string,
      *   sorted: {matching: {id: string}[], others: {id: string}[], none: boolean},
      *   words: (id: string) => {title: string, lines: (string | Node)[]},
-     *   divider?: string, none?: string, chosen: string | null,
+     *   divider?: string, none?: string, chosen: string | null, barred?: (id: string) => boolean,
      * }} state `sorted` is what core/tags.js gives; `words` are the words on a card; `divider`
-     *   and `none` belong to cards that chips can sort
+     *   and `none` belong to cards that chips can sort; `barred` are the ones the ring has no room
+     *   for: these can be reached and pressed, and `onChoose` says why
      */
-    update({ name, sorted, words, divider: dividerText = '', none: noneText = '', chosen }) {
+    update({ name, sorted, words, divider: dividerText = '', none: noneText = '', chosen, barred = () => false }) {
       setAttribute(element, 'aria-label', name);
       setText(divider, dividerText);
       setText(none, noneText);
@@ -66,10 +67,14 @@ export function createCards({ ids, onChoose }) {
         // Stacked the lines are not on show; the name still says all of it.
         setAttribute(button, 'aria-label', [heading, ...lines.map((line) => line.textContent ?? line)].join('. '));
         setAttribute(button, 'aria-checked', String(id === chosen));
-        button.classList.toggle('dim', id !== chosen && sorted.others.some((card) => card.id === id));
+        setAttribute(button, 'aria-disabled', barred(id) ? 'true' : null);
+        button.classList.toggle('dim', barred(id) || (id !== chosen && sorted.others.some((card) => card.id === id)));
       }
       setTabStop(buttons(), cards.get(chosen)?.button);
     },
+
+    /** Gives the focus to the chosen card, when what had it is gone. */
+    focus: () => element.querySelector('[aria-checked="true"]')?.focus({ preventScroll: true }),
 
     /** Puts a picture on a card: a canvas the stage made, or an image kept from the last visit. */
     setPicture(id, picture) {

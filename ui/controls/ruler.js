@@ -100,8 +100,8 @@ export function createRuler({ onHold, onInput, onCommit, typed = true }) {
       return node;
     };
     const parts = [
-      place(el('span.band.blocked'), -BEYOND, BEYOND),
-      place(el('span.band.blocked'), at(max), BEYOND),
+      // A ring that is narrower or thinner cannot be made. A detail has sizes to choose from, and no more is said.
+      ...(names.length ? [] : [place(el('span.band.blocked'), -BEYOND, BEYOND), place(el('span.band.blocked'), at(max), BEYOND)]),
       ...bands.map(({ kind, from, to }) => place(el(`span.band.${kind}`), at(from), at(to) - at(from))),
       ...bands.filter((band) => band.text).map(({ kind, from, to, text }) => place(el(`span.ruler-word.${kind}`, {}, text), at((from + to) / 2))),
     ];

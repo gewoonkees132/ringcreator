@@ -1,13 +1,13 @@
 // Details (design document, section 26): the row under the metals that says what ring A has,
 // and the panel behind it, which opens in the place of the metals. ui/steps/metal.js puts both
-// in its step. Of the three places the panel has the surface; model.place() says which is open.
+// in its step; model.place() says which of the three places is open.
 
 import { detailsRow } from '../../core/describe.js';
 import { hasDetail } from '../../core/library.js';
 import { createInfo } from '../controls/info.js';
 import { el, icon, setAttribute, setText } from '../dom.js';
 import { ringAlone } from '../hand.js';
-import { createPlace } from '../values/details.js';
+import { createPlaces } from '../values/details.js';
 import { createOnly } from '../values/only.js';
 import { createNext } from './parts.js';
 
@@ -27,19 +27,18 @@ export function createDetails({ model, say }) {
   // The panel. It takes the focus on its headline, and gives it back to the row.
   const title = el('h1', { tabindex: -1 });
   const intro = el('p.lede');
-  const only = createOnly({ model, property: 'surface', control: () => 'choice' });
-  const surface = createPlace({ model, place: 'surface', info: createInfo({ model, say }) });
+  const only = createOnly({ model, control: () => 'choice' });
+  const places = createPlaces({ model, info: createInfo({ model, say }), onShape: () => model.goTo('shape') });
   const backText = el('span');
   const back = el('button.back.signed', { on: { click: close } }, icon('back'), backText);
   const next = createNext(model);
-  const settings = el('div.settings', {}, ...surface.settings);
   const body = el('div.panel-body.details');
-  const foot = el('div.panel-foot', {}, back, next.element);
+  const foot = el('div.panel-foot');
   let phone = false;
   let isOpen = false; // whether the panel is on show
 
   function open() {
-    model.openPlace('surface');
+    model.openPlace();
     title.focus();
   }
 
@@ -80,8 +79,7 @@ export function createDetails({ model, say }) {
     setText(title, words.t('details.title'));
     setText(intro, words.t('details.intro'));
     // Stacked the line about ring B takes the place of the sentence.
-    surface.sentence.hidden = only.update() && phone;
-    surface.update();
+    places.update(only.update(true, model.place()) && phone);
     setText(backText, model.stepName('metal'));
     setAttribute(back, 'aria-label', words.t('details.back'));
     next.update();
@@ -95,9 +93,10 @@ export function createDetails({ model, say }) {
     arrange(layout) {
       phone = layout === 'phone';
       title.classList.toggle('unseen', phone);
-      body.replaceChildren(...(phone
-        ? [title, only.element, surface.sentence, surface.cards, settings]
-        : [title, intro, only.element, surface.cards, surface.sentence, settings]));
+      const parts = places.arrange(layout);
+      body.replaceChildren(title, ...(phone ? [] : [intro]), only.element, ...parts);
+      // Stacked the icon of Metal in the bar leads back.
+      foot.replaceChildren(phone ? places.picks : back, next.element);
     },
 
     update() {
@@ -107,14 +106,14 @@ export function createDetails({ model, say }) {
       foot.hidden = !isOpen;
       if (isOpen) updatePanel();
       else updateRow();
-      if (isOpen && opens) surface.reveal();
+      if (isOpen && opens) places.reveal();
     },
 
     /** The step came on show, or its layout changed. */
     shown() {
       if (isOpen) {
-        surface.draw();
-        surface.reveal();
+        places.draw();
+        places.reveal();
       } else draw();
     },
   };

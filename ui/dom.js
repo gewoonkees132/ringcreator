@@ -69,6 +69,9 @@ const path = (d, more = {}) => ['path', { d, ...more }];
 const circle = (cx, cy, r, more = {}) => ['circle', { cx, cy, r, ...more }];
 const FILLED = { fill: 'currentColor' };
 const DOT = { fill: 'currentColor', stroke: 'none' };
+const BLUE = { stroke: 'var(--blue)', 'stroke-width': 2 };
+/** The band in section, with a place for a detail on it in blue. */
+const section = (...marks) => ({ box: 72, high: 18, parts: [path('M2 16.5V12Q2 7 9 5.7 36-.5 63 5.7 70 7 70 12v4.5z'), ...marks] });
 
 const ICONS = {
   logo: { box: 26, parts: [circle(10, 13, 6.5), circle(16, 13, 6.5)] },
@@ -107,11 +110,14 @@ const ICONS = {
   metal: { box: 24, parts: [circle(12, 12, 7.5), path('M8.6 10.4c.8-1.5 2.1-2.4 3.7-2.6')] },
   each: { box: 24, parts: [circle(8, 12, 4.5, FILLED), circle(17, 12, 4)] },
   done: { box: 24, parts: [path('M6.5 4h8l3.5 3.5V20h-11.5z'), path('M9.5 13.5l2 2 3.5-4')] },
+  edges: section(circle(5, 7.5, 2.4, { ...BLUE, fill: BLUE.stroke }), circle(67, 7.5, 2.4, { ...BLUE, fill: BLUE.stroke })),
+  middle: section(path('M30 2.7V7h12V2.7', BLUE)),
+  surface: section(path('M11 5.3Q36-.3 61 5.3', { ...BLUE, 'stroke-width': 3.2 })),
 };
 
 /** Makes an icon. It is decoration: the words beside it, or the button's name, say what it means. */
 export function icon(name) {
-  const { box, parts } = ICONS[name];
-  return svg('svg', { class: 'icon', viewBox: `0 0 ${box} ${box}`, 'aria-hidden': 'true', focusable: 'false' },
+  const { box, high = box, parts } = ICONS[name];
+  return svg('svg', { class: 'icon', viewBox: `0 0 ${box} ${high}`, 'aria-hidden': 'true', focusable: 'false' },
     ...parts.map(([tag, attributes]) => svg(tag, attributes)));
 }

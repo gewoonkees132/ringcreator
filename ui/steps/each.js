@@ -13,7 +13,7 @@ import { createSwitch } from '../controls/switch.js';
 import { el, icon, setAttribute, setText } from '../dom.js';
 import { createNames } from '../names.js';
 import { createSizeBlock } from '../size/block.js';
-import { createPlace } from '../values/details.js';
+import { createPlaces } from '../values/details.js';
 import { createMeasure } from '../values/measure.js';
 import { createMetals } from '../values/metal.js';
 import { createShapeCards, createTuning } from '../values/shape.js';
@@ -57,8 +57,7 @@ export function createEach({ model, ways }) {
   const cards = createShapeCards({ model });
   const tuning = createTuning({ model });
   const metals = createMetals({ model });
-  const surface = createPlace({ model, place: 'surface' });
-  const settings = el('div.settings', {}, ...surface.settings);
+  const places = createPlaces({ model, onShape: () => choose('profile') });
   const sameLook = createNote();
   const tuneRow = el('div.tune-row');
 
@@ -85,8 +84,7 @@ export function createEach({ model, ways }) {
       },
     },
     metal: { laptop: [metals.karat, metals.rows], phone: [metals.rows, metals.karat], update: metals.update },
-    // Of the three places the rings have the surface as yet. Stacked there is no room for its sentence.
-    details: { laptop: [surface.cards, surface.sentence, settings], phone: [surface.cards, settings], update: surface.update },
+    details: { update: () => places.update() },
   };
 
   const rows = ROW_ORDER.map((property) => {
@@ -104,6 +102,9 @@ export function createEach({ model, ways }) {
 
   const explain = el('p.explain');
   const chips = createPicks({ options: ['size', ...ROW_ORDER], onChoose: choose });
+  // Stacked the row of the chips gives way to the three places, with a way back to it.
+  const chipsBack = el('button.round', { on: { click: () => { atPlaces = false; model.refresh(); chosen().focus(); } } }, icon('back'));
+  const placeRow = el('div.place-row');
   const who = el('div.who');
   const properties = el('div.props', {}, ...rows.map((row) => row.element));
   const pane = el('div.pane');
@@ -112,11 +113,13 @@ export function createEach({ model, ways }) {
   const element = el('div.step-panel.each', {}, body, foot);
   let phone = false;
   let picked = 'size'; // the property in hand: the open row, or the chip that is chosen
+  let atPlaces = false; // stacked: whether the three places stand in the row of the chips
   let tall = 0; // how high the row Details stood open last, side by side
 
   /** Opens the control of one property, or none of the rows with `size`. One is open at a time. */
   function choose(property) {
     picked = property;
+    atPlaces = property === 'details';
     model.tune(null);
     turn();
     model.refresh();
@@ -124,19 +127,21 @@ export function createEach({ model, ways }) {
     else {
       chips.reveal(property);
       if (property === 'profile') cards.reveal();
-      if (property === 'details') surface.reveal();
+      if (property === 'details') places.reveal();
     }
   }
+
+  /** What names the property in hand: its chip, the place in the row of the chips, or the head of the row. */
+  const chosen = () => (phone ? (atPlaces ? places.picks : chips.element).querySelector('[aria-checked="true"]') : rows.find((row) => row.property === picked).head);
 
   /** Gives the chosen ring the other ring's value. The button is gone after that: the focus goes to what names the value now. */
   function matchOther(property) {
     model.commit('linkRing', { ring: model.ringInHand(), property });
-    const named = phone ? chips.element.querySelector('[aria-checked="true"]') : rows.find((row) => row.property === property).head;
-    named.focus({ preventScroll: true });
+    chosen().focus({ preventScroll: true });
   }
 
   /** While the row Details is open the chosen ring stands turned further, so that its outside shows (section 29). */
-  const turn = () => model.openPlace(picked === 'details' ? 'surface' : null);
+  const turn = () => model.openPlace(picked === 'details' ? undefined : null);
 
   const valueOf = (property, ring) => {
     if (property === 'width' || property === 'thickness') return words.t('format.mm', { value: formatMm(ring[property], words.all) });
@@ -224,6 +229,7 @@ export function createEach({ model, ways }) {
       phone = layout === 'phone';
       title.classList.toggle('unseen', phone);
       const at = phone ? 'phone' : 'laptop';
+      controls.details[at] = places.arrange(layout);
       for (const { property, region, other } of rows) {
         region.className = `prop-body ${wordOf(property)}`;
         region.replaceChildren(...controls[property][at], other);
@@ -234,7 +240,8 @@ export function createEach({ model, ways }) {
         rows.find((row) => row.property === 'profile').other.append(tuning.open, tuning.standard);
         pane.replaceChildren(block.element, names.button, names.fields, ...rows.map((row) => row.region));
         who.replaceChildren(rings.element, next.element);
-        body.replaceChildren(title, who, pane, chips.element);
+        placeRow.replaceChildren(chipsBack, places.picks);
+        body.replaceChildren(title, who, pane, chips.element, placeRow);
         foot.replaceChildren();
       } else {
         rows.find((row) => row.property === 'width').region.append(sameLook.element);
@@ -257,7 +264,9 @@ export function createEach({ model, ways }) {
       rings.element.hidden = !pair;
       properties.hidden = !pair;
       explain.hidden = !pair;
-      chips.element.hidden = !pair || (phone && model.tuning() !== null);
+      placeRow.hidden = !pair || !atPlaces;
+      chips.element.hidden = !pair || (phone && (model.tuning() !== null || atPlaces));
+      setAttribute(chipsBack, 'aria-label', words.t('frame.back.to', { step: model.stepName('each') }));
       if (pair) updatePair();
       else for (const row of rows) row.region.hidden = true;
       back.update();
@@ -277,8 +286,8 @@ export function createEach({ model, ways }) {
         if (phone) cards.reveal();
       } else if (picked === 'metal') metals.draw();
       else if (picked === 'details') {
-        surface.draw();
-        surface.reveal();
+        places.draw();
+        places.reveal();
       }
     },
   };

@@ -4,8 +4,8 @@
 
 import { ringDesign } from '../core/design.js';
 import { onlyLine, redoLine, undoLine } from '../core/describe.js';
-import { builtRing } from '../core/details.js';
-import { PROFILE_PARTS, findMetal, findProfile, hasDetail } from '../core/library.js';
+import { adviceOn, builtRing } from '../core/details.js';
+import { PLACES, PROFILE_PARTS, findMetal, findProfile, hasDetail } from '../core/library.js';
 import { ringVolume } from '../core/measure.js';
 import { applyOperation } from '../core/ops.js';
 import { priceRings } from '../core/price.js';
@@ -39,9 +39,11 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
   let cutOpen = false; // the button
   let realSize = false; // the button
   let inUse = false; // a control that cuts the band open is in use, or was a moment ago
+  let isHeld = false; // a control is in the hand at this moment
   let size = null; // the size that control changes, for the drawing
   let tuning = null; // fine-tuning stands open, with this slider in use
   let place = null; // the place of Details that is open: in the panel on Metal, or in the row on Each ring
+  let [lastPlace] = PLACES; // the one that was open last during this visit: it opens again
   let front = 0; // the chosen ring on Each ring
   let only = new Set(); // on Shape, Width and Metal: the properties whose control changes ring A only
   let karatB = null; // the karat ring B's switch showed last, for this visit
@@ -110,10 +112,10 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
    */
   const lookAgain = () => { only = new Set(ownOnStep(ui.step, store.design())); };
 
-  const stepFor = (action, value) => {
-    const ring = ui.step === 'each' ? ringInHand() : only.has(propertyOf(action)) ? 0 : null;
-    return operationFor(action, value, { design: store.design(), ring, library });
-  };
+  /** The one ring a control changes: on Each ring the chosen one. Null for both. */
+  const ringFor = (property) => (ui.step === 'each' ? ringInHand() : only.has(property) ? 0 : null);
+
+  const stepFor = (action, value) => operationFor(action, value, { design: store.design(), ring: ringFor(propertyOf(action)), library });
 
   const karatOf = (index) => findMetal(library, ringDesign(store.design(), index).metal).karat;
 
@@ -162,6 +164,9 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
     ring: () => ringDesign(store.design(), ringInHand()),
     /** The ring in hand as it is built, with what is left off (section 28). */
     built: () => builtRing(store.design(), ringInHand(), library),
+    ringFor,
+    /** What there is to say about a choice of a place that has no room, or null (core/details.js). */
+    advice: (at, value) => adviceOn(store.design(), ringFor(at), at, value, library),
     /**
      * The line above a shared control that changes ring A only, or null (section 3.5).
      * @param {'slider'|'cards'|'sliders'|'rows'|'choice'} control what the line calls it
@@ -181,8 +186,9 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
     },
     /** The place of Details that is open: 'edges', 'middle' or 'surface'; null while the metals show, and while the row on Each ring is shut. */
     place: () => place,
-    /** The size a control is changing: width, thickness, dome, inside or edge; null when none is. */
+    /** The size a control is changing: width, thickness, dome, inside, edge, or `middle.width`; null when none is. */
     sizeInUse: () => model.tuning() ?? (inUse ? size : null),
+    isHeld: () => isHeld,
     /** The karat the switch shows: that of the ring in hand while it is a gold, otherwise the one it showed last. */
     karat: () => karatOf(ringInHand()) ?? (ringInHand() === 1 ? karatB : null) ?? ui.karat,
     /** The size system on show: the one chosen, or that of the browser's language. */
@@ -321,13 +327,14 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
     /**
      * A control that changes the band is taken in hand (true) or let go (false). The band is
      * cut open meanwhile and for a moment after (D41), and the picture is drawn lighter.
-     * @param {string} [part] the size it changes, which the drawing marks
+     * @param {string} [part] the size it changes, which the drawing marks; without one the band stays whole
      */
     hold(on, part = null) {
       clearTimeout(timer);
+      isHeld = on;
       stage.setMoving(on);
       if (on) {
-        inUse = true;
+        inUse = part !== null;
         size = part;
       } else {
         timer = setTimeout(() => {
@@ -365,9 +372,10 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
      * with null; on Each ring it does the same for the row Details. For as long as it is open the
      * pair stands turned further, or on Each ring the chosen ring.
      */
-    openPlace(next) {
+    openPlace(next = lastPlace) {
       if (place === next) return;
       place = next;
+      lastPlace = next ?? lastPlace;
       look();
       emit('view');
     },

@@ -46,5 +46,5 @@
     "line": 50,
     "code": { "size": 26, "margin": 4 }
   },
-  "interface": { "noticeTime": 5 }
+  "interface": { "noticeTime": 5, "cardBand": { "shape": "flat", "width": 5, "thickness": 1.8 } }
 }

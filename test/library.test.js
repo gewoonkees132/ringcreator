@@ -543,7 +543,8 @@ test('sections 3.3, 3.5, 5, 7 and 15: limits, bands, thresholds and rounding', (
   assert.deepEqual(rules.sameLook, { step: 0.5 });
   assert.equal(rules.wideRingFrom, 6);
   assert.equal(rules.nameLength, 24);
-  assert.deepEqual(rules.interface, { noticeTime: 5 });
+  // Section 26: "Where a choice does not fit ring A, its picture shows it on a flat band of 5.0 × 1.8 mm."
+  assert.deepEqual(rules.interface, { noticeTime: 5, cardBand: { shape: 'flat', width: 5, thickness: 1.8 } });
   assert.deepEqual(rules.store, { undoSteps: 50, saveDelay: 300 }); // sections 8 and 18
   assert.deepEqual(rules.link, { characters: 4096, bytes: 65536 }); // section 18
   // Sections 7 and 19: two days, a minute. The 20 s of patience with the Worker are a starting value of the build.
