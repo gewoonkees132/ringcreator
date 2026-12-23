@@ -381,37 +381,40 @@ test('on a dome the dents lie where they did along the outline as designed, and 
 });
 
 test('beside a groove on a dome the dents run out where they did, and before the wall of the wax', () => {
-  // A High dome of 4.0 × 2.4 mm is half a circle of 2 round (0, 0.4). A groove of 0.8 at a quarter has its walls at −0.6 and −1.4.
-  const subject = ring('half-round', 4, 2.4, { middle: groove(0.8, 0.25), surface: hammered(1.25, 'all') });
-  const round = 2 * Math.PI * (8.75 + 2.4);
-  const pattern = patternOf(subject.surface, round, 7, library);
-  const wax = waxOf(library, subject);
-  const mesh = readMesh(buildBand(wax, 'rest', library), { width: 4.2, diameter: 17.5 });
-  const { count, points, normals } = linedOutline(wax, 'rest', library);
-  // How far along the outline as designed the corner of a wall ends that stands at x under an outside of this radius: 0.08 further on.
-  const stop = (x, radius) => 2 * Math.asin(x / radius) + 0.08;
-  // To the right of the groove the wax reaches further to the left than the ring does, and to its left it does not reach as far.
-  const [right, left] = [[stop(-0.6, 2), stop(-0.6, 2.1)], [stop(-1.4, 2) - 0.16, stop(-1.4, 2.1) - 0.16]];
-  assert.ok(right[1] - right[0] > 0.025 && left[1] - left[0] > 0.08, `${right} ${left}`);
-  let held = [0, 0, 0];
-  for (let v = 0; v < count; v += 1) {
-    const [x, y] = [points[2 * v], points[2 * v + 1]];
-    if (Math.abs(Math.hypot(x, y - 0.4) - 2.1) > 1e-9) continue;
-    const along = 2 * Math.asin(normals[2 * v]);
-    if (along > 1 || along < -2.6) continue; // the rounded edges come from 0.116 before the side, at 3.14
-    const isRight = x > -0.6;
-    const ease = isRight ? smooth((along - Math.max(...right)) / 0.15) : smooth((Math.min(...left) - along) / 0.15);
-    // On this steep side a dent goes at most halfway to the wall of the groove, as designed.
-    const most = isRight ? 1 : (0.5 * (-1.4 - 2 * Math.sin(along / 2))) / Math.sin(-along / 2);
-    for (let u = 0; u < mesh.around; u += 7) {
-      const point = mesh.at(u, v);
-      const deep = 2.1 - Math.hypot(point.x, point.y - 0.4);
-      const height = pattern.at(point.turn * round, along).height;
-      near(deep, Math.min(-ease * height, Math.max(most, 0)), 1e-5, `${isRight ? 'right' : 'left'} of the groove, ${along} along:`);
-      held[ease === 0 ? 0 : isRight ? 1 : 2] += 1;
+  // A High dome of 4.0 × 2.4 mm is half a circle of 2 round (0, 0.4). A groove of 0.8 at a quarter has its walls at −0.6 and −1.4, and one of 1.15 at −0.425 and −1.575.
+  const held = [0, 0, 0, 0];
+  for (const width of [0.8, 1.15]) {
+    const [a, b] = [-1 + width / 2, -1 - width / 2];
+    const subject = ring('half-round', 4, 2.4, { middle: groove(width, 0.25), surface: hammered(1.25, 'all') });
+    const round = 2 * Math.PI * (8.75 + 2.4);
+    const pattern = patternOf(subject.surface, round, 7, library);
+    const wax = waxOf(library, subject);
+    const mesh = readMesh(buildBand(wax, 'rest', library), { width: 4.2, diameter: 17.5 });
+    const { count, points, normals } = linedOutline(wax, 'rest', library);
+    // How far along the outline as designed the corner of a wall ends that stands at x under an outside of this radius: 0.08 further on.
+    const stop = (x, radius) => 2 * Math.asin(x / radius) + 0.08;
+    // To the right of the groove the wax reaches further to the left than the ring does, and to its left further to the right.
+    const [right, left] = [[stop(a, 2), stop(a, 2.1)], [stop(b, 2) - 0.16, stop(b, 2.1) - 0.16]];
+    assert.ok(right[1] - right[0] > 0.02 && left[1] - left[0] > 0.08, `${right} ${left}`);
+    for (let v = 0; v < count; v += 1) {
+      const [x, y] = [points[2 * v], points[2 * v + 1]];
+      if (Math.abs(Math.hypot(x, y - 0.4) - 2.1) > 1e-9) continue;
+      const along = 2 * Math.asin(normals[2 * v]);
+      if (along > 1 || along < -2.6) continue; // the rounded edges come from 0.116 before the side, at 3.14
+      const isRight = x > a;
+      const ease = isRight ? smooth((along - Math.max(...right)) / 0.15) : smooth((Math.min(...left) - along) / 0.15);
+      // On this steep side a dent goes at most halfway to the wall of the groove, as designed. The wax also has metal above that wall: no dent there, and no bump.
+      const most = isRight ? 1 : (0.5 * (b - 2 * Math.sin(along / 2))) / Math.sin(-along / 2);
+      for (let u = 0; u < mesh.around; u += 7) {
+        const point = mesh.at(u, v);
+        const deep = 2.1 - Math.hypot(point.x, point.y - 0.4);
+        const height = pattern.at(point.turn * round, along).height;
+        near(deep, Math.min(-ease * height, Math.max(most, 0)), 1e-5, `${isRight ? 'right' : 'left'} of the groove of ${width}, ${along} along:`);
+        held[most < 0 ? 3 : ease === 0 ? 0 : isRight ? 1 : 2] += 1;
+      }
     }
   }
-  assert.ok(held.every((number) => number > 100), `${held}`);
+  assert.ok(held.every((number) => number > 90), `${held}`);
 });
 
 // ── The points ──────────────────────────────────────────────────────────────

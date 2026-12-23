@@ -104,14 +104,11 @@ function placed(p) {
   return { ...p, x: p.x + (p.lift * p.ty) / length, y: p.y - (p.lift * p.tx) / length, lift: 0 };
 }
 
-/** What a part as designed is of the same part in its place, which is longer by the angle it turns times its lift: there where it bends most. */
+/** What a part as designed is of the same part in its place, which is longer by the angle it turns times its lift. */
 function shareOf(part) {
-  const { lift } = part.at(0);
-  if (!lift) return 1;
-  const pieces = 8;
-  const ways = Array.from({ length: pieces + 1 }, (_, k) => part.at((part.length * k) / pieces));
-  const turns = ways.slice(1).map((q, k) => Math.abs(datan2(ways[k].tx * q.ty - ways[k].ty * q.tx, ways[k].tx * q.tx + ways[k].ty * q.ty)));
-  return part.length / (part.length + lift * pieces * Math.max(...turns));
+  const [p, q] = [part.at(0), part.at(part.length)];
+  const turn = Math.abs(datan2(p.tx * q.ty - p.ty * q.tx, p.tx * q.tx + p.ty * q.ty));
+  return part.length / (part.length + (p.lift ?? 0) * turn);
 }
 
 // ── Curves ──────────────────────────────────────────────────────────────────
@@ -123,7 +120,7 @@ function meet(p, q) {
   return { x: p.x + reach * p.tx, y: p.y + reach * p.ty };
 }
 
-/** The point at the parameter t of the quadratic Bézier curve from p0 over the control point p1 to p2. Between two ends that move, it moves too. */
+/** The point at the parameter t of the quadratic Bézier curve from p0 over the control point p1 to p2. Its ends both move, and then it moves too, or neither does. */
 function onCurve(p0, p1, p2, t) {
   const u = 1 - t;
   return {
@@ -131,7 +128,7 @@ function onCurve(p0, p1, p2, t) {
     y: u * u * p0.y + 2 * u * t * p1.y + t * t * p2.y,
     tx: u * (p1.x - p0.x) + t * (p2.x - p1.x),
     ty: u * (p1.y - p0.y) + t * (p2.y - p1.y),
-    lift: p0.lift && p2.lift,
+    lift: p0.lift,
   };
 }
 
@@ -393,7 +390,8 @@ export const shapedStrips = ({ surface, strips = [] }, library) => (findDetail(l
  *   `beads` has the point on the middle line of every row, and how far from it the floor and the channel reach.
  *   `across` is how far each point of the outside lies from the middle of the band, measured along the plain
  *   outline and positive on the right, and `corner` how long the curve at either side is, measured that way.
- *   `bed` is where each point lies as designed, which for wax is not where it is
+ *   `bed` is where each point lies as designed, which for wax is not where it is; a new corner between something that
+ *   moves and something that stays has its own place there
  */
 export function linedOutline(ring, detail, library) {
   const { edges, middle, surface, extra } = ring;
@@ -529,10 +527,7 @@ export function linedOutline(ring, detail, library) {
     const { x } = [pointOn(next, 0), pointOn(row, lengthOf(row))].find(({ lift }) => !lift) ?? pointOn(next, 0);
     const drawn = addCurve(out, p, meet(p, q), q, corner);
     curves.push([...drawn, x]);
-    drawn.forEach((v, side) => {
-      out.across[v] = ends[side].across ?? NaN;
-      [out.bed[2 * v], out.bed[2 * v + 1]] = [ends[side].x, ends[side].y];
-    });
+    drawn.forEach((v, side) => { out.across[v] = ends[side].across ?? NaN; });
     before = reach;
   });
   const nearest = (x) => {

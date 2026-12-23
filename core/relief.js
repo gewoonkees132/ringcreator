@@ -60,10 +60,8 @@ function rowsOfBeads(ring, { bed: points, normals, beads }, still, detail, libra
     const circle = TAU * (ring.diameter / 2 + points[2 * at + 1]);
     const number = Math.round(circle / size);
     const pitch = circle / number;
-    // The middle of the ball, and which way it is stretched.
-    const [mx, my] = [normals[2 * at], normals[2 * at + 1]];
-    const [cx, cy] = [points[2 * at] - radius * mx, points[2 * at + 1] - radius * my];
-    const flatter = 1 - 1 / (tall * tall);
+    // The middle of the ball.
+    const [cx, cy] = [points[2 * at] - radius * normals[2 * at], points[2 * at + 1] - radius * normals[2 * at + 1]];
 
     function cut(slice, share) {
       const turned = (share - TOP) * number;
@@ -74,15 +72,13 @@ function rowsOfBeads(ring, { bed: points, normals, beads }, still, detail, libra
         // A half ball, r from its centre, and the floor of the channel beside it.
         const r = Math.sqrt(away * away + along * along);
         const height = Math.max(tall * Math.sqrt(Math.max(radius * radius - r * r, 0)) - radius, -depth);
-        slice.points[x] = points[x] + height * normals[x];
-        slice.points[y] = points[y] + height * normals[y];
+        const px = slice.points[x] = points[x] + height * normals[x];
+        const py = slice.points[y] = points[y] + height * normals[y];
         // Lit as a ball, and past its foot as the floor. It turns over one cell: a sharper line would show the grid.
+        // The one for wax is lit as if it were not stretched: it is only ever a file, and a file has no light.
         const flat = clamp((r - radius) / soft + 1, 0, 2) / 2;
-        let [px, py] = [slice.points[x] - cx, slice.points[y] - cy];
-        const less = flatter * (px * mx + py * my);
-        [px, py] = [px - less * mx, py - less * my];
-        const ball = (1 - flat) / Math.sqrt(px * px + py * py + along * along);
-        setLight(slice, v, ball * px + flat * still.normals[x], ball * py + flat * still.normals[y], ball * lean);
+        const ball = (1 - flat) / Math.sqrt((px - cx) * (px - cx) + (py - cy) * (py - cy) + along * along);
+        setLight(slice, v, ball * (px - cx) + flat * still.normals[x], ball * (py - cy) + flat * still.normals[y], ball * lean);
       }
     }
     return { number, reach: balls.map(({ v }) => v), cut };
