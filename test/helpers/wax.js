@@ -123,11 +123,15 @@ export function checkSections(subject, detail, shares, library) {
   const { points, normals, count } = ring.outline;
   const rules = Array.from({ length: count }, (_, v) => ruleOf(points[2 * v], points[2 * v + 1], normals[2 * v], normals[2 * v + 1]));
   // A point of the one lies beside a straight piece of the other by no more than that lies beside the round. Across the ridge between
-  // two dents, and at the foot of a bead, which goes straight up, that is more: it grows with how far apart the points lie.
+  // two dents that is more: it grows with how far apart the points lie. Where a dent stops at the edge of the band the metal goes straight
+  // up, and that wall stands somewhere between two points: as much as they lie apart. At the foot of a bead a rounded edge comes down as
+  // steeply from the other side, and how deep that narrow V is hangs on where its points lie: twice as much.
   const band = buildOutline(subject, 'rest', library);
   const { apart } = library.rules.relief;
   const dent = isDented ? 0.35 * apart.hammered[detail] : 0;
-  const bead = 0.9 * apart.beads[detail];
+  const bead = 2 * apart.beads[detail];
+  const { half, outer } = plainBand(subject, library);
+  const wallAt = (x) => (isDented && Math.abs(x) > half - outer - apart.hammered[detail] ? apart.hammered[detail] - dent : 0);
   const rows = rowsOf(subject).map((row) => ({ ...row, y: plainBand(subject, library).top(row.x) }));
   const besideBeads = (x, y) => rows.some((row) => Math.hypot(x - row.x, y - row.y) < 0.95 * row.size + EXTRA);
   const [ofRing, round, ofBand] = [ring.outline, cast.outline, band].map((one) => 1e-6 + flatOf(one) + dent);
@@ -163,7 +167,7 @@ export function checkSections(subject, detail, shares, library) {
         stayed += 1;
       } else if (rules[v] === 'moves') {
         const beside = depthIn(is, x + EXTRA * normals[2 * v], y + EXTRA * normals[2 * v + 1]);
-        assert.ok(Math.abs(beside) < round, `${name} at ${share} the wax lies ${beside} mm beside its place at ${x}, ${y}`);
+        assert.ok(Math.abs(beside) < round + wallAt(points[2 * v]), `${name} at ${share} the wax lies ${beside} mm beside its place at ${x}, ${y}`);
         moved += 1;
       }
     }

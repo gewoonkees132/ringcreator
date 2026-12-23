@@ -438,6 +438,20 @@ test('the points lie as close as on the ring itself, measured on the wax, which 
   }
 });
 
+test('a rounded edge gets no more points than its length asks for', () => {
+  // The crispest edges of a flat band are rounded over 0.02 mm: 0.033 mm of curve, in the 7 steps of section 16. In the wax that is a quarter of a circle
+  // of 0.1 mm longer, 0.19 mm in all, for which 4 steps of 0.06 would do: 7 are enough. Nothing else on a flat band gets longer.
+  for (const surface of [undefined, hammered()]) {
+    const crisp = ring('flat', 5, 1.8, { edges: beads(), surface, tuning: { edge: 0 } });
+    assert.equal(waxed(crisp).count, linedOutline(crisp, 'rest', library).count);
+  }
+  // The standard ones are rounded over 0.178 mm, all of it in the channel: from the middle line of the row to the side it is 0.456 mm, and the channel is 0.475 wide.
+  // The curve is 0.289 mm, and in its middle it bends √2 ÷ R: at 0.06 mm that takes 0.289 × (1 + 0.1 × √2 ÷ 0.178) ÷ 0.06 = 8.6 steps, and two places divide it.
+  const curve = list(waxed(ring('flat', 5, 1.8, { edges: beads() }))).filter(([x, , nx, ny]) => x > 0 && nx > 1e-9 && ny > 1e-9);
+  const apart = curve.slice(1).map(([x, y], k) => Math.hypot(x - curve[k][0], y - curve[k][1]));
+  assert.ok(Math.max(...apart) <= 0.06 + 1e-9 && curve.length >= 7 && curve.length <= 9 + 2, `${curve.length} points, at most ${Math.max(...apart)} mm apart`);
+});
+
 test('how much is left to polish away is a number of the library, and so is what is not cast', () => {
   const tuned = copyOf(library);
   tuned.rules.wax.extra = 0.25;

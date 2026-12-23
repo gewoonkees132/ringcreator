@@ -104,12 +104,14 @@ function placed(p) {
   return { ...p, x: p.x + (p.lift * p.ty) / length, y: p.y - (p.lift * p.tx) / length, lift: 0 };
 }
 
-/** What a part as designed is of the same part in its place, which is longer by the angle it turns times its lift. */
+/** What a part as designed is of the same part in its place, which is longer by the angle it turns times its lift: there where it bends most. */
 function shareOf(part) {
-  const [p, q] = [part.at(0), part.at(part.length)];
-  if (!p.lift) return 1;
-  const turn = Math.abs(datan2(p.tx * q.ty - p.ty * q.tx, p.tx * q.tx + p.ty * q.ty));
-  return part.length / (part.length + p.lift * turn);
+  const { lift } = part.at(0);
+  if (!lift) return 1;
+  const pieces = 8;
+  const ways = Array.from({ length: pieces + 1 }, (_, k) => part.at((part.length * k) / pieces));
+  const turns = ways.slice(1).map((q, k) => Math.abs(datan2(ways[k].tx * q.ty - ways[k].ty * q.tx, ways[k].tx * q.tx + ways[k].ty * q.ty)));
+  return part.length / (part.length + lift * pieces * Math.max(...turns));
 }
 
 // ── Curves ──────────────────────────────────────────────────────────────────
@@ -349,12 +351,12 @@ function split(row, stops, apart, most) {
     start += part.length;
     const ends = [from, ...stops.filter((s) => s > from + SHRED && s < start - SHRED), start];
     // A piece of a curve keeps its spacing, but no surface stops on it.
-    const own = part.apart ?? Math.min(part.length / part.least, most);
+    const own = part.apart ?? Math.min(part.length / part.least, shareOf(part) * most);
     return ends.slice(1).flatMap((end, k) => {
       const middle = (ends[k] + end) / 2;
       const isFine = middle > stops[0] && middle < stops.at(-1);
       if (!isFine && !ends[2]) return part;
-      return cut([part], ends[k] - from, end - from).map((piece) => ({ ...piece, least: undefined, apart: isFine ? Math.min(own, apart) : own }));
+      return cut([part], ends[k] - from, end - from).map((piece) => ({ ...piece, least: undefined, apart: isFine ? Math.min(own, shareOf(piece) * apart) : own }));
     });
   });
 }
@@ -513,7 +515,7 @@ export function linedOutline(ring, detail, library) {
       const first = out.index - 1;
       const { x } = part.at(part.length / 2);
       const isShaped = shaped.some((strip) => x > strip.from && x < strip.to);
-      const apart = shareOf(part) * (isShaped ? relief.apart[surface.type][detail] : part.apart ?? lines.apart[detail]);
+      const apart = isShaped ? shareOf(part) * relief.apart[surface.type][detail] : part.apart ?? shareOf(part) * lines.apart[detail];
       // Under a pattern the points keep their places while a width or a line is dragged.
       if (isShaped && !part.least) addSteps(out, part, apart);
       else addBetween(out, part, 0, part.length, (part.steps ?? Math.max(part.least ?? 1, Math.ceil(part.length / apart - 1e-9))) - 1);

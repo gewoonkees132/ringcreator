@@ -191,15 +191,17 @@ export function facesOf({ rows, along, positions, indices, capStart, outline, fa
 
 /**
  * The first two of these straight pieces that go through each other, by their numbers, or null. Pieces that touch at an end do not.
- * @param {number[][]} pieces from x, y to x, y in millimetres, none longer than 1
+ * @param {number[][]} pieces from x, y to x, y in millimetres
  */
 export function crossingOf(pieces) {
   const side = ([ax, ay, bx, by], x, y) => (bx - ax) * (y - ay) - (by - ay) * (x - ax);
+  // Two pieces of one straight line lie on neither side of each other, and then rounding would decide.
+  const areApart = (a, b, c, d) => Math.max(a, b) < Math.min(c, d) || Math.max(c, d) < Math.min(a, b);
   for (let i = 0; i < pieces.length; i += 1) {
     const p = pieces[i];
     for (let k = i + 1; k < pieces.length; k += 1) {
       const q = pieces[k];
-      if (Math.abs(p[0] - q[0]) > 2 || Math.abs(p[1] - q[1]) > 2) continue;
+      if (areApart(p[0], p[2], q[0], q[2]) || areApart(p[1], p[3], q[1], q[3])) continue;
       if (side(p, q[0], q[1]) * side(p, q[2], q[3]) < 0 && side(q, p[0], p[1]) * side(q, p[2], p[3]) < 0) return [i, k];
     }
   }
