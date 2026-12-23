@@ -1027,6 +1027,9 @@ Decisions D40–D83, D96 and D97 are the owner's answers in the interview (the q
 | D148 [Q103] | The info button beside Bevel says something nice about how a ring is made. What a maker lists among its options is not needed there. | the facts of section 35 |
 | D149 | On a ring with hammered or sparkle the picture follows a touch within 75 ms instead of 50, and a ring with one of these may miss its speed targets for now. The owner, on 23 December 2026: "its fine if it misses the target for now." and "widen the target a bit". The 75 is how "a bit" was read. | sections 12 and 34 |
 | D150 [Q106] | Under hammered and sparkle a cell is cut along the shorter of its two diagonals too, on the screen and in the files, so that the borders of dents and facets are clean. The owner, on 23 December 2026: "make them clean. Especially on files that need exporting and printing, ect later". | section 16, D147 |
+| D151 [Q107] | The fact about hammered stays: each dent is made with a hammer. The file as designed holds the dents exactly, so that a ring can be tried on in another material; casting them is possible, but not what they are for. The owner, on 23 December 2026: "the way these rings are made is by hamering, to print test rings out of other material we still want the accurate model, you can cast it but its not intended". | keeps the fact of section 35 |
+| D152 [Q108] | Where neither ring has a shaped detail, the sentence under Plain is "The ring as designed.", without the one about the weight and the value. | section 35 |
+| D153 [Q109] | The file for wax leaves the dents of hammered out, as it does with sparkle: the goldsmith casts a smooth ring and hammers it afterwards. | D117, sections 30 and 33 |
 
 ### 24. Changes to the brief
 
@@ -1218,10 +1221,10 @@ Page 2, from top to bottom:
 |---|---|---|
 | As designed | every shaped detail: edges, grooves, beads, hammering and sparkle | `ring-a-size-17.5-as-designed.stl` |
 | Plain | the band of page 1 | `ring-a-size-17.5-plain.stl` |
-| For wax | edges, grooves, beads and hammering, and no sparkle, which is cut into the finished ring; 0.1 mm extra on the outside and on the two sides for polishing, the inside as it is; no allowance for shrinkage and no sprues | `ring-a-size-17.5-for-wax.stl` |
+| For wax | edges, grooves and beads, and no hammering and no sparkle, which are made in the finished ring (D153); 0.1 mm extra on the outside and on the two sides for polishing, the inside as it is; no allowance for shrinkage and no sprues | `ring-a-size-17.5-for-wax.stl` |
 
 - Names, sizes and letters follow section 3.6, with the kind of file at the end.
-- Where neither ring has a shaped detail, As designed would equal Plain, so the switch has two positions: Plain and For wax.
+- Where neither ring has a shaped detail, As designed would equal Plain, so the switch has two positions: Plain and For wax. The sentence under Plain is then "The ring as designed." (D152).
 - A fine surface is in no file. The sentence under the switch says so when a ring has one, and page 2 carries it.
 - The notes on the sheet name the files that go with it.
 
@@ -1318,8 +1321,8 @@ Page 2, from top to bottom:
 **The three files.** *Plain* is the file of M1, byte for byte, unless the new cap on the dome changes the shape. *As designed* is the outline and the heights above. *For wax* starts from the same parts:
 
 - the outside line and the two sides are moved outward by 0.1 mm, square to themselves, and the inside line is continued to the new sides, so the size stays what it is;
-- bevels and hammering move with the outside; the floors of grooves, steps and channels and the walls of grooves and steps stay where they are; beads keep their floor and stand 0.1 mm higher;
-- sparkle is left out, so that part is smooth.
+- bevels move with the outside; the floors of grooves, steps and channels and the walls of grooves and steps stay where they are; beads keep their floor and stand 0.1 mm higher;
+- hammering and sparkle are left out, so that part is smooth (D153).
 
 All three have the header and the writer of section 16, and pass the same tests for a closed solid.
 
@@ -1431,8 +1434,10 @@ As section 13: English and Dutch, figures are examples, and what is not listed h
 | As designed · Plain · For wax | Zoals ontworpen · Glad · Voor was |
 | The finished ring, with every edge, groove, bead and facet. | De ring zoals hij wordt, met elke rand, elke groef, elk bolletje en elk vlakje. |
 | The same band without details. The weight and the value belong to this one. | Dezelfde ring zonder details. Het gewicht en de waarde horen bij deze. |
+| *Where neither ring has a shaped detail:* The ring as designed. | *Als geen van beide ringen een detail met een eigen vorm heeft:* De ring zoals ontworpen. |
 | For printing in wax and casting: 0.1 mm extra on the outside and the sides, for polishing. No shrinkage allowance, no sprues. | Om in was te printen en te gieten: 0,1 mm extra aan de buitenkant en de zijkanten, voor het polijsten. Zonder krimptoeslag, zonder gietkanalen. |
 | Sparkle is cut into the finished ring, so it is not in this file. | Fonkeling wordt in de afgewerkte ring geslepen en zit dus niet in dit bestand. |
+| The dents are hammered into the finished ring, so they are not in this file. | De deukjes worden in de afgewerkte ring gehamerd en zitten dus niet in dit bestand. |
 | Matte is a finish, not a shape: it is on the sheet and not in the file. | Mat is een afwerking, geen vorm: het staat op het blad en zit niet in het bestand. |
 | Options to discuss · page 2 of 2 | Opties om te bespreken · pagina 2 van 2 |
 | Page 1 is complete: two plain bands. The couple also likes the details below. They are a wish. Please say what you can make, how you would do it, and what it adds. | Pagina 1 is compleet: twee gladde ringen. Het stel vindt ook de details hieronder mooi. Ze zijn een wens. Zeg gerust wat je kunt maken, hoe je het zou doen en wat het extra kost. |
