@@ -1,11 +1,12 @@
 // The relief of a ring (design document, section 33): beads, hammering and sparkle, as heights that are
 // cut into the outside, square to its outline. The points of the grid move and the grid stays, so the
-// solid stays closed.
+// solid stays closed. For wax everything is laid out as designed too, in the outline's `bed`: as many beads
+// and dents, in the same places. Then the floor of a channel stays, and what stands above it comes out.
 
 import { findDetail } from './library.js';
 import { TAU, clamp, dcos, dsin } from './math.js';
 import { patternOf } from './pattern.js';
-import { curvesBeside, shapedStrips } from './profile.js';
+import { curvesBeside, linedOutline, shapedStrips } from './profile.js';
 
 const TOP = 0.25; // a relief is counted from the top of the ring, where the picture cuts it open
 
@@ -30,11 +31,13 @@ const roomFor = (points, ways, v) => Math.min(...[v - 1, v + 1].map((w) => gap(p
  * @returns {{number: number, reach: number[], cut: (slice: object, share: number) => void}[]} per row how many
  *   beads it has, the points of the outline under them, and what gives a slice its beads
  */
-function rowsOfBeads(ring, { points, normals, beads }, still, detail, library) {
+function rowsOfBeads(ring, { bed: points, normals, beads }, still, detail, library) {
   const { apart, fold } = library.rules.relief;
   const soft = apart.beads[detail] / 2;
+  const { extra = 0 } = ring;
   return beads.map(({ at, size, floor, rim }) => {
     const radius = size / 2;
+    const tall = (radius + extra) / radius; // for wax a bead is a half ball that is stretched, on the same floor
     const [first, last] = [-1, 1].map((way) => {
       let end = at;
       while (gap(points, end, at) < rim - 1e-9 && Math.abs(points[2 * end]) < ring.width / 2) end += way;
@@ -44,8 +47,8 @@ function rowsOfBeads(ring, { points, normals, beads }, still, detail, library) {
     for (let v = first + 1; v < last; v++) {
       const away = gap(points, v, at);
       const t = (away - floor) / (Math.min(gap(points, v < at ? first : last, at), rim) - floor);
-      const depth = Math.min(radius * (1 - smooth(t)), fold * roomFor(points, normals, v));
-      for (const k of [2 * v, 2 * v + 1]) still.points[k] -= depth * normals[k];
+      const depth = Math.min(radius * (1 - smooth(t)), fold * roomFor(points, normals, v)) - extra * smooth(t);
+      for (const k of [2 * v, 2 * v + 1]) still.points[k] = points[k] - depth * normals[k];
       if (away < radius + soft) balls.push({ v, away, depth });
     }
     for (let v = first + 1; v < last; v++) {
@@ -57,8 +60,10 @@ function rowsOfBeads(ring, { points, normals, beads }, still, detail, library) {
     const circle = TAU * (ring.diameter / 2 + points[2 * at + 1]);
     const number = Math.round(circle / size);
     const pitch = circle / number;
-    // The middle of the ball.
-    const [cx, cy] = [points[2 * at] - radius * normals[2 * at], points[2 * at + 1] - radius * normals[2 * at + 1]];
+    // The middle of the ball, and which way it is stretched.
+    const [mx, my] = [normals[2 * at], normals[2 * at + 1]];
+    const [cx, cy] = [points[2 * at] - radius * mx, points[2 * at + 1] - radius * my];
+    const flatter = 1 - 1 / (tall * tall);
 
     function cut(slice, share) {
       const turned = (share - TOP) * number;
@@ -68,13 +73,16 @@ function rowsOfBeads(ring, { points, normals, beads }, still, detail, library) {
         const [x, y] = [2 * v, 2 * v + 1];
         // A half ball, r from its centre, and the floor of the channel beside it.
         const r = Math.sqrt(away * away + along * along);
-        const height = Math.max(Math.sqrt(Math.max(radius * radius - r * r, 0)) - radius, -depth);
-        const px = slice.points[x] = points[x] + height * normals[x];
-        const py = slice.points[y] = points[y] + height * normals[y];
+        const height = Math.max(tall * Math.sqrt(Math.max(radius * radius - r * r, 0)) - radius, -depth);
+        slice.points[x] = points[x] + height * normals[x];
+        slice.points[y] = points[y] + height * normals[y];
         // Lit as a ball, and past its foot as the floor. It turns over one cell: a sharper line would show the grid.
         const flat = clamp((r - radius) / soft + 1, 0, 2) / 2;
-        const ball = (1 - flat) / Math.sqrt((px - cx) * (px - cx) + (py - cy) * (py - cy) + along * along);
-        setLight(slice, v, ball * (px - cx) + flat * still.normals[x], ball * (py - cy) + flat * still.normals[y], ball * lean);
+        let [px, py] = [slice.points[x] - cx, slice.points[y] - cy];
+        const less = flatter * (px * mx + py * my);
+        [px, py] = [px - less * mx, py - less * my];
+        const ball = (1 - flat) / Math.sqrt(px * px + py * py + along * along);
+        setLight(slice, v, ball * px + flat * still.normals[x], ball * py + flat * still.normals[y], ball * lean);
       }
     }
     return { number, reach: balls.map(({ v }) => v), cut };
@@ -91,10 +99,11 @@ function setLight(slice, v, x, y, lean) {
 
 /**
  * Hammering or sparkle on the strips that carry it.
+ * @param {object} designed the outline as designed, which for wax ends elsewhere beside a wall
  * @returns {(slice: object, share: number) => void} what gives a slice its pattern
  */
-function layPattern(ring, outline, strips, library) {
-  const { points, normals, across, corner, shape } = outline;
+function layPattern(ring, outline, designed, strips, library) {
+  const { points: places, bed: points, normals, across, corner, shape } = outline;
   const { out, fold, lip } = library.rules.relief;
   const { depth: deepest } = findDetail(library, 'surface', ring.surface.type);
   const [half, inner, outer] = [ring.width / 2, ring.diameter / 2, ring.diameter / 2 + ring.thickness];
@@ -118,15 +127,18 @@ function layPattern(ring, outline, strips, library) {
 
   const spots = strips.flatMap((strip) => {
     // Beside a line it runs out from where the rounding of that line ends, at a side of the band along the rounded edge.
-    const [[a, b], [c, d]] = curvesBeside(outline, strip);
-    const [isRight, isLeft] = [points[2 * a] >= half, points[2 * d] <= -half];
-    const [first, last] = [isRight ? a : b, isLeft ? d : c];
-    const easeAt = (v) => Math.min(
-      smooth((across[first] - across[v]) / (isRight ? corner : out)),
-      smooth((across[v] - across[last]) / (isLeft ? corner : out)),
-    );
+    const [isRight, isLeft] = [strip.to >= half, strip.from <= -half];
+    const endsOf = (one) => {
+      const [[a, b], [c, d]] = curvesBeside(one, strip);
+      return [isRight ? a : b, isLeft ? d : c];
+    };
+    const [first, last] = endsOf(outline);
+    // For wax from there and from where it ran out as designed: no dent gets deeper.
+    const [right, left] = endsOf(designed).map((v) => designed.across[v]);
+    const [from, to] = [Math.min(right, across[first]), Math.max(left, across[last])];
+    const easeAt = (v) => Math.min(smooth((from - across[v]) / (isRight ? corner : out)), smooth((across[v] - to) / (isLeft ? corner : out)));
     // On a steep dome a point also goes sideways: at most halfway to the line beside its strip, so that metal stays between them.
-    const asideAt = (x, way) => (way ? (way > 0 ? x - strip.from : strip.to - x) / Math.abs(way) : Infinity);
+    const asideAt = (x, way) => (way ? Math.max(way > 0 ? x - strip.from : strip.to - x, 0) / Math.abs(way) : Infinity);
     const limitAt = (v) => Math.min(deepest, fold * roomFor(points, ways, v), lip * asideAt(points[2 * v], ways[2 * v]));
     return Array.from({ length: Math.max(last - first - 1, 0) }, (_, k) => {
       const v = first + 1 + k;
@@ -134,7 +146,7 @@ function layPattern(ring, outline, strips, library) {
       const change = (of) => (of(v - 1) - of(v + 1)) / long; // per millimetre to the right
       return {
         v, y: across[v],
-        px: points[2 * v], py: points[2 * v + 1], nx: normals[2 * v], ny: normals[2 * v + 1], dx: ways[2 * v], dy: ways[2 * v + 1],
+        px: places[2 * v], py: places[2 * v + 1], nx: normals[2 * v], ny: normals[2 * v + 1], dx: ways[2 * v], dy: ways[2 * v + 1],
         ex: change((w) => ways[2 * w]), ey: change((w) => ways[2 * w + 1]),
         ease: easeAt(v), easing: change(easeAt),
         limit: limitAt(v), limiting: change((w) => (w > first && w < last ? limitAt(w) : 0)),
@@ -184,7 +196,8 @@ export function reliefOf(ring, outline, detail, library) {
 
   const still = { points: points.slice(), normals: normals.slice() }; // with the channels, still without the beads
   const rows = beads.length ? rowsOfBeads(ring, outline, still, detail, library) : [];
-  const cuts = [...rows.map(({ cut }) => cut), ...(strips.length ? [layPattern(ring, outline, strips, library)] : [])];
+  const designed = ring.extra && strips.length ? linedOutline({ ...ring, extra: 0 }, detail, library) : outline;
+  const cuts = [...rows.map(({ cut }) => cut), ...(strips.length ? [layPattern(ring, outline, designed, strips, library)] : [])];
   const bumps = new Uint8Array(count);
   for (const { reach } of rows) for (const v of reach) bumps[v - 1] = bumps[v] = 1;
 
@@ -192,7 +205,7 @@ export function reliefOf(ring, outline, detail, library) {
   // each, and one between every two. Without beads four quarters are alike, so that the ring can be cut open.
   const group = rows.length ? 2 * rows[0].number : 4;
   const closest = Math.min(rows.length ? apart.beads[detail] : Infinity, strips.length ? apart[ring.surface.type][detail] : Infinity);
-  const round = TAU * (ring.diameter / 2 + ring.thickness);
+  const round = TAU * (ring.diameter / 2 + ring.thickness + (ring.extra ?? 0));
   const asked = Math.ceil(Math.max(round / (group * closest), mesh[detail] / group) - 1e-9);
   // Two triangles per point. The largest rings would have more than a file may hold: their columns lie a little further apart.
   const around = group * Math.min(asked, Math.ceil(mesh.most / (2 * count * group)) - 1);

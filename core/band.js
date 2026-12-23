@@ -16,9 +16,11 @@ function gridOf(ring, detail, library, around = library.rules.mesh[detail]) {
 
 /**
  * Writes one row of the grid. Step u of U turns the outline point (x, y) to
- * (ρ cos θ, ρ sin θ, x + W/2), with ρ = D/2 + y and θ = 2π u / U.
+ * (ρ cos θ, ρ sin θ, x + W/2), with ρ = D/2 + y and θ = 2π u / U. The sides of a ring for wax lie further out.
  */
-function fillRow(positions, normals, row, step, { around, sliceAt }, inner, half) {
+function fillRow(positions, normals, row, step, { around, sliceAt }, { diameter, width, extra = 0 }) {
+  const inner = diameter / 2;
+  const half = width / 2 + extra;
   const u = step % around;
   const outline = sliceAt(u / around);
   const { count: along, leans } = outline;
@@ -92,7 +94,7 @@ export function buildBand(ring, detail, library, steps) {
 
   const positions = new Float32Array(3 * around * along);
   const normals = new Float32Array(3 * around * along);
-  for (let u = 0; u < around; u++) fillRow(positions, normals, u, start + u, grid, ring.diameter / 2, ring.width / 2);
+  for (let u = 0; u < around; u++) fillRow(positions, normals, u, start + u, grid, ring);
 
   const indices = new Uint32Array(6 * around * along);
   let at = 0;
@@ -123,7 +125,7 @@ export function buildCutBand(ring, detail, library, arc) {
 
   const positions = new Float32Array(3 * rows * along);
   const normals = new Float32Array(3 * rows * along);
-  for (let row = 0; row < rows; row++) fillRow(positions, normals, row, first + row, grid, ring.diameter / 2, ring.width / 2);
+  for (let row = 0; row < rows; row++) fillRow(positions, normals, row, first + row, grid, ring);
 
   // With a relief the two ends differ: one goes through a bead, say, and the other through a gap.
   const [near, far] = [first, last].map((step) => sliceAt(step / around).points.slice());
