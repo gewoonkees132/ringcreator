@@ -173,7 +173,7 @@ export function createRig({ name, materials, shadows, cutFaces, keep }) {
       }
     },
 
-    /** What a tap can land on: the rings on show as plain bands, because the triangles of beads are too many to go through. */
+    /** What a tap can land on: the rings on show as plain bands, which have few triangles. */
     targets(library) {
       return slots.flatMap((slot, ring) => [[slot.main, slot.mesh], [slot.twin, slot.twinMesh]].filter(([figure]) => figure.visible).map(([, { matrixWorld }]) => {
         const { positions, indices } = buildBand({ ...slot.ring, edges: null, middle: null }, 'drag', library, TAP);

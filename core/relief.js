@@ -15,7 +15,6 @@ function gap(list, v, w) {
  * What the grid of a ring needs for its relief, or null without one: how many columns, at which step the
  * first one stands, which steps of the outline have beads, and the outline at a share of the circle.
  * That is one object, filled anew every time; `leans` is how far each direction leans the way round.
- * @param {object} outline from linedOutline
  * @returns {{around: number, start: number, bumps: Uint8Array, sliceAt: (share: number) => object} | null}
  */
 export function reliefOf(ring, outline, detail, library) {
@@ -71,14 +70,14 @@ export function reliefOf(ring, outline, detail, library) {
       const [cx, cy] = [points[2 * at] - radius * normals[2 * at], points[2 * at + 1] - radius * normals[2 * at + 1]];
       for (const { v, away, depth } of balls) {
         const [x, y] = [2 * v, 2 * v + 1];
-        // A half ball: −s/2 + √((s/2)² − r²) at the distance r from its centre.
+        // A half ball, r from its centre, and the floor of the channel beside it.
         const r = Math.sqrt(away * away + along * along);
         const height = Math.max(Math.sqrt(Math.max(radius * radius - r * r, 0)) - radius, -depth);
         const px = slice.points[x] = points[x] + height * normals[x];
         const py = slice.points[y] = points[y] + height * normals[y];
-        // Lit as a ball. At its foot the light turns to that of the floor over one cell: a sharper line would show the grid.
+        // Lit as a ball, and past its foot as the floor. It turns over one cell: a sharper line would show the grid.
         const floor = clamp((r - radius) / soft + 1, 0, 2) / 2;
-        const ball = (1 - floor) / (Math.sqrt((px - cx) * (px - cx) + (py - cy) * (py - cy) + along * along) || 1);
+        const ball = (1 - floor) / Math.sqrt((px - cx) * (px - cx) + (py - cy) * (py - cy) + along * along);
         const nx = ball * (px - cx) + floor * still.normals[x];
         const ny = ball * (py - cy) + floor * still.normals[y];
         const nz = ball * lean;
