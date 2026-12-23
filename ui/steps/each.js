@@ -1,7 +1,7 @@
 // Each ring (design document, section 3.5): the size of each ring, and what differs between them.
 // Side by side a row per property, of which one stands open with the control of its own step;
-// stacked one control at a time, chosen with the chips under it. A change here touches one value
-// of one ring. With one ring the step is its size and its name.
+// stacked one control at a time, chosen with the chips under it. With one ring the step is its
+// size and its name.
 
 import { detailsText, formatDiameter, formatMm, metalName, otherRingLine, ringName } from '../../core/describe.js';
 import { ringDesign } from '../../core/design.js';
@@ -118,7 +118,7 @@ export function createEach({ model, ways }) {
   let tall = 0; // how high the row Details stood open last, side by side
   let lost = false; // whether a note tells that a detail is left off
 
-  /** Opens the control of one property, or none of the rows with `size`. One is open at a time. */
+  /** Opens the control of one property, or none of the rows with `size`. */
   function choose(property) {
     const pressed = document.activeElement;
     picked = property;
@@ -138,7 +138,7 @@ export function createEach({ model, ways }) {
   /** What names the property in hand: its chip, the place in their row, or the head of its row. */
   const chosen = () => (phone ? (atPlaces ? places.picks : chips.element).querySelector('[aria-checked="true"]') : rows.find((row) => row.property === picked).head);
 
-  /** Gives the chosen ring the other ring's value. The button is gone after that, and the focus moves. */
+  /** Gives the chosen ring the other ring's value. The button is gone after that. */
   function matchOther(property) {
     model.commit('linkRing', { ring: model.ringInHand(), property });
     chosen().focus({ preventScroll: true });

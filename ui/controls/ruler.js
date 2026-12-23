@@ -1,6 +1,6 @@
 // The ruler under the thumb (design document, sections 3.3 and 11): a scale that is pulled past a
-// fixed mark, with − and + beside the number and the number itself to type in. It behaves like the
-// browser's range input, and a tap on a name brings that name under the mark.
+// fixed mark, with − and + beside the number. It takes the state of the slider and its keys, and a
+// tap on a name brings that name under the mark.
 
 import { el, icon, setAttribute, setText } from '../dom.js';
 import { beyond, endsOf, nextMark, snap, valueForKey } from './marks.js';
@@ -41,7 +41,6 @@ export function createRuler({ onHold, onInput, onCommit, typed = true }) {
     hold.end();
   }
 
-  /** Slides the scale so that a value stands under the mark. */
   function slide(value) {
     const by = `${(state.min - value) * state.pixels}px`;
     strip.style.transform = `translateX(${by})`;
@@ -96,7 +95,6 @@ export function createRuler({ onHold, onInput, onCommit, typed = true }) {
   window_.addEventListener('keyup', () => hold.end());
   window_.addEventListener('blur', () => hold.end());
 
-  /** Draws the scale, only when it changes. */
   function draw(scale) {
     const { min, max, step, every = step, names = [], bands = [], ticks = names, ends, pixels, long } = scale;
     const at = (value) => (value - min) * pixels;

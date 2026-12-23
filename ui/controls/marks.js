@@ -50,7 +50,6 @@ export function beyond(scale) {
   return [[scale.min, low], [high, scale.max]].filter(([from, to]) => to > from).map(([from, to]) => ({ kind: 'beyond', from, to }));
 }
 
-/** Where a value stands on the scale, from 0 at its lowest end to 1 at its highest. */
 export function onScale(value, { min, max }) {
   return Math.max(0, Math.min(1, (value - min) / (max - min)));
 }

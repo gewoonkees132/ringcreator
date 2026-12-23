@@ -1,5 +1,5 @@
 // What can be set on a choice under Details, as its slider shows it (design document, sections 27
-// and 28). No page here, so that a test reaches it.
+// and 28), without the page: a test reaches it.
 
 import { formatDiameter, say, settingText } from '../../core/describe.js';
 import { builtOf, innerPart } from '../../core/details.js';
@@ -13,8 +13,8 @@ export const settingsShown = (built, place, library) => settingsOf(findDetail(li
   .filter((key) => key !== 'where' || innerPart(built) !== null);
 
 /**
- * A size, a width or a place as the slider and the ruler take it: the thumb stands at what is
- * built, and `hint` says why the track is grey where the band has no room.
+ * A size or a place as the slider and the ruler take it: the thumb stands at what is built, and
+ * `hint` says why the track is grey.
  * @param {object} ring what a ring shows, with what was asked for (core/design.js)
  * @returns {import('../controls/slider.js').ScaleState & {pixels: number, every: number, end: string | null}}
  *   `end` is the hint, while the thumb stands at an end that the band sets

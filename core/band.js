@@ -1,8 +1,6 @@
 // The mesh of a ring: the outline turned round the axis into one closed grid (design document,
 // section 16). The grid is addressed with wrap-around in both directions, so there is no seam and
-// the solid is closed by construction. The picture and the file come from this one builder; for the
-// picture the triangles are then sorted into what is polished and what carries the surface
-// (section 34).
+// the solid is closed by construction. The picture and the file come from this one builder.
 
 import { clipEars } from './earclip.js';
 import { TAU, dcos, dsin } from './math.js';
@@ -17,9 +15,8 @@ function gridOf(ring, detail, library, around = library.rules.mesh[detail]) {
 }
 
 /**
- * Writes one row of the grid: the outline turned to a step of `around`, or of its next round.
- * Step u turns the outline point (x, y) to (ρ cos θ, ρ sin θ, x + W/2), with ρ = D/2 + y
- * and θ = 2π u / U.
+ * Writes one row of the grid. Step u of U turns the outline point (x, y) to
+ * (ρ cos θ, ρ sin θ, x + W/2), with ρ = D/2 + y and θ = 2π u / U.
  */
 function fillRow(positions, normals, row, step, { around, sliceAt }, inner, half) {
   const u = step % around;
@@ -34,7 +31,6 @@ function fillRow(positions, normals, row, step, { around, sliceAt }, inner, half
     positions[p] = rho * cos;
     positions[p + 1] = rho * sin;
     positions[p + 2] = outline.points[2 * v] + half;
-    // The outline's normal has a part along the axis and a part away from it.
     const away = outline.normals[2 * v + 1];
     normals[p] = away * cos;
     normals[p + 1] = away * sin;
@@ -47,10 +43,8 @@ function fillRow(positions, normals, row, step, { around, sliceAt }, inner, half
 }
 
 /**
- * Writes the two triangles of every cell between the row `row` and the row `nextRow`:
- * (u, v), (u + 1, v + 1), (u + 1, v) and (u, v), (u, v + 1), (u + 1, v + 1), v from 0.
- * In this order every normal points outward.
- * @returns {number} where the next triangle goes
+ * Writes the two triangles of every cell between two rows, in the order in which their normals
+ * point outward. @returns {number} where the next triangle goes
  */
 function fillCells(indices, at, row, nextRow, along) {
   for (let v = 0; v < along; v++) {
@@ -67,13 +61,13 @@ function fillCells(indices, at, row, nextRow, along) {
 
 /**
  * Builds the mesh of one ring. The axis is z and the ring rests on z = 0. Point (u, v) has the
- * index u × along + v. The triangles come cell by cell, u from 0 and within it v from 0.
+ * index u × along + v.
  * @param {import('./profile.js').Ring} ring
  * @param {'rest'|'drag'} detail 'rest' is the mesh of the file and of the picture at rest
  * @param {number} [steps] the number of steps round, if not that of the level of detail or of the beads
  * @returns {{around: number, along: number, positions: Float32Array, normals: Float32Array, indices: Uint32Array, start?: number}}
- *   `positions` holds x, y, z per point in millimetres; `normals` are for the picture; with beads
- *   `start` says at which step of the circle the first points stand, which is otherwise 0
+ *   `positions` in millimetres; `normals` are for the picture; with beads `start` is the step of
+ *   the circle of the first points, which is otherwise 0
  */
 export function buildBand(ring, detail, library, steps) {
   const grid = gridOf(ring, detail, library, steps);
@@ -91,15 +85,14 @@ export function buildBand(ring, detail, library, steps) {
 
 /**
  * Builds a ring cut open, for the picture: the same grid over part of the circle, closed with two
- * flat caps. Row r is step `from × U + r` of the whole ring, so every point is the whole ring's. The
- * caps use the points of the first and the last row, cut into triangles by ear clipping.
+ * flat caps on the points of the first and the last row.
  * @param {{from: number, to: number}} arc the part that is kept, as shares of the circle, past 1 in
  *   its next round; a share falls on a step of the mesh. 0.25 is the top of a standing ring
  * @returns {{rows: number, along: number, positions: Float32Array, normals: Float32Array,
  *   indices: Uint32Array, capStart: number, outline: Float32Array}} point (r, v) has the index
  *   r × along + v; the caps' triangles start at `indices[capStart]`, the cap at `from` first;
- *   `outline` holds the x, y of the outline's points, which is the shape of either cap; with beads
- *   also `start`, and then `outline` is the shape of the cap at `from` and `far` that of the other
+ *   `outline` holds the x, y of the points of either cap; with beads also `start`, and then
+ *   `outline` is that of the cap at `from` and `far` that of the other
  */
 export function buildCutBand(ring, detail, library, arc) {
   const grid = gridOf(ring, detail, library);
@@ -123,8 +116,7 @@ export function buildCutBand(ring, detail, library, arc) {
   const indices = new Uint32Array(capStart + 2 * ears.length);
   let at = 0;
   for (let row = 0; row < rows - 1; row++) at = fillCells(indices, at, row, row + 1, along);
-  // An outline that runs anticlockwise looks the way the ring turns. The cap at the start
-  // looks the other way, so its triangles are turned over; the cap at the end is as it is.
+  // The cap at the start looks the other way: its triangles are turned over.
   for (let t = 0; t < ears.length; t += 3) {
     indices[at++] = ears[t];
     indices[at++] = ears[t + 2];
@@ -154,11 +146,11 @@ function carried({ count, points, curves }, strips, library) {
 }
 
 /**
- * Where the grain lies: the place in its picture of every point of the grid. The lines of the
- * grain run along the first of the two places, so the direction of the surface is in the
- * places and not in the picture. Round the ring lies a whole number of pictures, so that the
- * grain closes; across the band it is measured along the outline, from the middle. With lines
- * it is from the right edge, so that it stays put on both sides of a groove that moves.
+ * The place of every point of the grid in the picture of the grain. The lines of the grain run
+ * along the first of the two places, so the direction of the surface is in the places and not in
+ * the picture. Round the ring lies a whole number of pictures, so that the grain closes; across the
+ * band it is measured along the outline, from the middle, or with lines from the right edge, so
+ * that it stays put on both sides of a groove that moves.
  */
 function placeGrain({ count, points, curves }, rows, first, around, ring, detail, library) {
   const { tile } = library.rules.grain;
@@ -190,9 +182,8 @@ function placeGrain({ count, points, curves }, rows, first, around, ring, detail
 
 /**
  * Builds the mesh of a ring for the picture: what buildBand gives, or buildCutBand with an
- * `arc`. Where the outside carries a surface, the same triangles come in two parts, the
- * polished ones first, and every point has its place in the grain. The whole ring then has its
- * first row of points once more at the end, where the grain has gone round.
+ * `arc`. Where the outside carries a surface the polished triangles come first (section 34), and
+ * the whole ring has its first row of points once more at the end, where the grain has gone round.
  * @returns {object} the mesh; with a surface also `split`, where the triangles that carry it
  *   begin in `indices` (the caps of a cut ring stay last), `carries`, the steps of the outline
  *   that do, as text, and `places`, two numbers per point, in pictures of the grain

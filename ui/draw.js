@@ -1,6 +1,5 @@
 // The drawing on the cut (design document, sections 3.2, 9, 17 and 26): the sizes of the band in
-// drafting blue, laid over the stage. The millimetres come from the core's outline and their
-// places from the stage. It shows only in the pose the app sets: turning hides it.
+// drafting blue, laid over the stage. It shows only in the pose the app sets: turning hides it.
 
 import { formatDiameter, formatMm, formatParts, formatRounding, say } from '../core/describe.js';
 import { builtRing, spanAt } from '../core/details.js';
@@ -13,8 +12,7 @@ const TOP = 0.25; // the share of the circle where the ring is cut
 const SMALL = 560; // a stage narrower than this has its labels close to the cut
 
 /**
- * The sizes to draw on the cut of a ring, in millimetres, with their places on the outline.
- * @param {import('../core/profile.js').Ring} ring
+ * The sizes to draw on the cut of a ring, in millimetres.
  * @returns {{width: number, thickness: number, dome: number, inside: number,
  *   rows: {part: 'dome'|'side'|'inside', key: 'dome'|'ridge'|'side'|'inside', from: number, to: number}[],
  *   rounding: {value: number, x: number, y: number}}} `rows` stand on each other, the outside first:
@@ -90,11 +88,7 @@ export function measured(ring, using, library, words) {
   ];
 }
 
-/**
- * Moves labels apart that would touch: those spread about their own middle.
- * @param {number[]} places rising
- * @param {number} least the distance two neighbours need
- */
+/** Moves labels at rising places apart that lie nearer than `least`: those spread about their own middle. */
 export function spread(places, least) {
   const groups = [];
   for (const place of places) {
@@ -112,11 +106,10 @@ export function spread(places, least) {
 }
 
 const line = (x1, y1, x2, y2, kind = 'size') => svg('line', { class: kind, x1, y1, x2, y2 });
-/** An arrowhead with its point at (x, y), pointing along (dx, dy). */
 const arrow = (x, y, dx, dy) => svg('path', {
   class: 'arrow', d: `M${x} ${y}L${x - 8 * dx + 3.5 * dy} ${y - 8 * dy + 3.5 * dx}L${x - 8 * dx - 3.5 * dy} ${y - 8 * dy - 3.5 * dx}Z`,
 });
-/** A size from one place to another. Arrows without room between the two point at them from outside. */
+/** A size. Arrows without room between its two ends point at them from outside. */
 const span = (x1, y1, x2, y2) => {
   const long = Math.hypot(x2 - x1, y2 - y1);
   const [dx, dy] = [(x2 - x1) / long, (y2 - y1) / long];
@@ -187,7 +180,7 @@ export function createDrawing({ model, tools }) {
     const half = sizes.width / 2;
     const middle = (sizes.rows.find((row) => row.key === 'side').from + sizes.rows.find((row) => row.key === 'side').to) / 2;
     const at = (x, y, where = TOP) => ({ ring: index, x, y, at: where });
-    // The inside edge of the band below the cut, to keep its label off the metal.
+    // The inside edge of the band below the cut: its label keeps off the metal.
     const edge = Array.from({ length: 12 }, (_, k) => at(half, 0, TOP - 0.01 * k));
     const places = stage.project([
       ...[over.from, over.to, beside.from, beside.to, sizes.rounding].map(({ x, y }) => at(x, y)),
@@ -264,7 +257,6 @@ export function createDrawing({ model, tools }) {
       }
     });
 
-    // The thickness, in the middle of the metal, where it is measured.
     const label = `${words.t('drawing.thickness')} ${mm(sizes.thickness)}`;
     const wide = widthOf(label, 600, 12) + 12;
     const y = (top.y + bottom.y) / 2;
@@ -273,7 +265,6 @@ export function createDrawing({ model, tools }) {
       svg('rect', { class: 'patch', x: top.x - wide / 2, y: y - 9, width: wide, height: 18, rx: 4 }), write(label, top.x, y + 4, 'small', 'middle'),
     );
 
-    // The R, at the edge it measures.
     const value = `${words.t('drawing.r')} ${formatRounding(sizes.rounding.value, all)}`;
     const reach = small ? 20 : 30;
     const [endX, endY] = [round.x - reach, round.y - reach - 6];

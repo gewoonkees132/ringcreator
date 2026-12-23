@@ -1,7 +1,6 @@
 // The three places of Details as a control (design document, sections 26 to 29), for the panel on
-// Metal and for an open row of Each ring: which place is open, its choices as cards with a
-// picture from close by, the sentence of the choice, and what can be set on it. It shows and
-// changes the ring in hand; ui/hand.js decides which operation that is.
+// Metal and for an open row of Each ring: which place is open, its choices as cards, the sentence
+// of the choice, and what can be set on it. It shows and changes the ring in hand.
 
 import { factAbout } from '../../core/describe.js';
 import { fitDetails, innerPart } from '../../core/details.js';
@@ -30,7 +29,6 @@ export function createPlaces({ model, info, onShape }) {
 
   const nameOf = (place, { type }) => words.t(`${place}.${type}.name`);
 
-  /** The choices of one place as cards. */
   function createChoices(place) {
     // Hammered and sparkle come with phase 6.
     const choices = library.details[place].filter((choice) => !choice.shaped);
@@ -109,7 +107,6 @@ export function createPlaces({ model, info, onShape }) {
 
   const set = (key, value) => ({ ...model.ring()[model.place()], [key]: value });
 
-  /** A setting that is a few words to pick from. */
   function createToggle(key, options) {
     const label = el('span.setting-name');
     const toggle = createSwitch({ options, onChoose: (option) => model.set(model.place(), set(key, option)) });
@@ -123,7 +120,7 @@ export function createPlaces({ model, info, onShape }) {
     };
   }
 
-  /** A setting that is a size or a place: a slider, or the ruler under the thumb. */
+  /** A size or a place to set: a slider, or the ruler under the thumb. */
   function createScale(key) {
     let held = null; // what was asked for and what is built, when it was taken in hand
     // A thumb that stands where the band ends keeps what was asked for: it shows again where there is room.
@@ -200,7 +197,7 @@ export function createPlaces({ model, info, onShape }) {
   return {
     picks: picks.element,
 
-    /** What the panel or the row holds, from top to bottom. */
+    /** From top to bottom. */
     arrange(layout) {
       phone = layout === 'phone';
       for (const { arrange } of controls) arrange?.();
@@ -210,7 +207,7 @@ export function createPlaces({ model, info, onShape }) {
     },
 
     draw: () => places[model.place()].draw(),
-    /** Stacked: brings the place and the card of the choice in sight, each in its row. */
+    /** Brings the place and the card of the choice in sight, each in its row. */
     reveal() {
       const place = model.place();
       if (phone) picks.reveal(place);

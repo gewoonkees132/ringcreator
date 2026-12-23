@@ -1,6 +1,5 @@
 // A slider with its recommended range or its named marks (design document, sections 3.2, 3.3, 10,
-// 11 and 27): the browser's own range input, with a number field beside it. The ruler (ruler.js) is
-// the same control under a thumb, and takes the same state.
+// 11 and 27): the browser's own range input, with a number field beside it.
 
 import { el, setAttribute, setText } from '../dom.js';
 import { beyond, onScale, snap, valueForKey } from './marks.js';
@@ -55,11 +54,10 @@ function drawBands(box, { bands = [], names = [], ...scale }) {
  *   bands?: {kind: 'recommended'|'warning', from: number, to: number}[],
  *   ticks?: {at: number, text: string}[], ends?: [string, string], names?: {at: number, text: string}[],
  *   tag?: string | null, hint?: string | null, legend?: boolean, wrong?: boolean, disabled?: boolean,
- * }} ScaleState what both the slider and the ruler show. `text` is the value as written, which may be
- *   in another unit than `value`: then the control gets `typed: false`; `spoken` is for a screen
- *   reader. Under the scale stand `ticks`, its two `ends` in words, or `names`: marks that can be
- *   tapped and where a drag catches. `disabled` is a slider that has nowhere to go; with `legend`
- *   the hint names the recommended band
+ * }} ScaleState what both the slider and the ruler show. `text` is the value as written; in another
+ *   unit than `value` the control needs `typed: false`; `spoken` is for a screen reader. Under the
+ *   scale stand `ticks`, its two `ends` in words, or `names`: marks that can be tapped and where a
+ *   drag catches. With `legend` the hint names the recommended band
  */
 
 /**
@@ -105,7 +103,7 @@ export function createSlider({ onHold, onInput, onCommit, typed = true }) {
     range.value = value;
     hold.input(value);
   });
-  // The browser tells `change` when the thumb is let go; a touch that moved nothing has none.
+  // `change` comes when the thumb is let go, but not after a touch that moved nothing.
   range.addEventListener('change', () => hold.end());
   for (const name of ['pointerup', 'pointercancel']) {
     range.addEventListener(name, () => setTimeout(() => {

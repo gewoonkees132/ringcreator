@@ -1,6 +1,5 @@
-// The note about a detail for which there is no room (design document, section 28): the reason,
-// with one button. ui/values/details.js gives it for a choice, the amber notes here for what is
-// left off.
+// The note about a detail for which there is no room (design document, section 28): for a choice
+// (ui/values/details.js), and in amber for what is left off.
 
 import { roomLine } from '../../core/describe.js';
 import { leftOffs } from '../../core/details.js';

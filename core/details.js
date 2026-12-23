@@ -1,9 +1,8 @@
 // What fits (design document, sections 27, 28, 32 and 33). A design holds what the couple asked
 // for. This module says what of it is built on their band, and which change of width or
-// thickness makes room for the rest. The limits are in rules.json, the figures in details.json.
-//
-// Lengths are whole nanometres here, so that a limit that is met exactly is met (D141): in
-// plain arithmetic the side of a Ridge of 6.5 × 2.5 mm lies a hair under its 0.6 mm.
+// thickness makes room for the rest. Lengths are whole nanometres here, so that a limit that is
+// met exactly is met (D141): in plain arithmetic the side of a Ridge of 6.5 × 2.5 mm lies a hair
+// under its 0.6 mm.
 
 import { ringDesign } from './design.js';
 import { isOwn } from './diff.js';
@@ -15,7 +14,6 @@ const UNIT = 1e6;
 const nm = (value) => Math.round(value * UNIT);
 const mm = (length) => length / UNIT;
 
-/** The values from one to another, both included, a step at a time. */
 function* walk(from, to, step) {
   const way = Math.sign(to - from);
   for (let value = from; (to - value) * way > 0; value += way * step) yield value;
@@ -41,9 +39,9 @@ export function spanAt({ count, points }, x) {
  * surface, each at the largest size that fits.
  * @param {object} ring what a ring shows, as `ringDesign` gives it
  * @returns {{edges: object, middle: object, surface: object, strips: {from: number, to: number, bright: boolean}[], leftOff: {place: string, reason: 'ridge'|'side'|'narrow'|'room'|'thin'}[]}}
- *   Each choice at its final size, in millimetres, with its `depth`; a line in the middle also
- *   with `at`, its places from the middle of the band (left is negative), and `under`, the
- *   metal below it. `strips` cover the outside from left to right, bright or with the surface
+ *   Each choice as it is built, in millimetres, with its `depth`; a line in the middle also with
+ *   `at`, its places from the middle of the band (left is negative), and `under`, the metal below
+ *   it. `strips` cover the outside from left to right
  */
 export function fitDetails(ring, library) {
   const { fits, side } = library.rules;
@@ -57,8 +55,7 @@ export function fitDetails(ring, library) {
     if (ridge === false && shape.outside === 'ridge') return 'ridge';
     return under('side') ? 'side' : under('width') ? 'narrow' : under('thickness') ? 'thin' : null;
   };
-  // Fills one place, from the size asked for down to the smallest. `build` gives what is built
-  // at a size, or the reason why nothing is.
+  // From the size asked for down to the smallest: `build` gives what is built, or why nothing is.
   const fill = (place, build) => {
     const wish = ring[place];
     const { type } = wish;
@@ -158,22 +155,17 @@ export function innerPart({ edges, middle }) {
 }
 
 /**
- * What the picture needs of one ring: what the geometry needs, with the details as they are
- * built and where the outside carries the surface.
+ * What the picture needs of one ring: the details as they are built, and where the surface lies.
  * @typedef {import('./profile.js').Ring & {edges: object, middle: object, surface: object, strips: {from: number, to: number, bright: boolean}[]}} PictureRing
  */
 
-/**
- * @param {object} ring what a ring shows, as `ringDesign` gives it
- * @returns {PictureRing}
- */
+/** @returns {PictureRing} */
 export function pictureRing(ring, diameter, library) {
   const { profile, width, thickness } = ring;
   const { edges, middle, surface, strips } = fitDetails(ring, library);
   return { profile, width, thickness, diameter, edges, middle, surface, strips };
 }
 
-/** A design after one property of a ring changed, or of both by their base. */
 const changed = (design, ring, property, value, library) => (ring === null
   ? applyOperation(design, `set${property[0].toUpperCase()}${property.slice(1)}`, { [property]: value }, library)
   : applyOperation(design, 'overrideRing', { ring, property, value }, library)).design;
@@ -183,7 +175,6 @@ const changed = (design, ring, property, value, library) => (ring === null
  * their sliders, with which it is built and all that is built now stays. A new width takes the
  * thickness along where that follows.
  * @param {0|1|null} ring the ring that changes; null for both, without costing ring B a detail
- * @param {'edges'|'middle'|'surface'} place
  * @param {object} value the whole choice, as the design holds it
  * @returns {{reason: string, change: {property: 'width'|'thickness', value: number} | null} | null}
  *   null when the choice fits, if need be smaller; no change where none helps
