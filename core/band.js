@@ -43,8 +43,10 @@ function fillRow(positions, normals, row, step, { around, sliceAt }, inner, half
 }
 
 /**
- * Writes the two triangles of every cell between two rows, in the order in which their normals
- * point outward. @returns {number} where the next triangle goes
+ * Writes the two triangles of every cell between the row `row` and the row `nextRow`:
+ * (u, v), (u + 1, v + 1), (u + 1, v) and (u, v), (u, v + 1), (u + 1, v + 1), v from 0.
+ * In this order every normal points outward.
+ * @returns {number} where the next triangle goes
  */
 function fillCells(indices, at, row, nextRow, along) {
   for (let v = 0; v < along; v++) {
@@ -116,7 +118,8 @@ export function buildCutBand(ring, detail, library, arc) {
   const indices = new Uint32Array(capStart + 2 * ears.length);
   let at = 0;
   for (let row = 0; row < rows - 1; row++) at = fillCells(indices, at, row, row + 1, along);
-  // The cap at the start looks the other way: its triangles are turned over.
+  // An outline that runs anticlockwise looks the way the ring turns. The cap at the start
+  // looks the other way, so its triangles are turned over; the cap at the end is as it is.
   for (let t = 0; t < ears.length; t += 3) {
     indices[at++] = ears[t];
     indices[at++] = ears[t + 2];

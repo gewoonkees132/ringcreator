@@ -577,8 +577,11 @@ test('cut open, every column and every triangle is that of the whole ring, and t
         }
         assert.ok(Buffer.compare(Buffer.from(cut[key].buffer), Buffer.from(expected.buffer)) === 0, `${detail}: ${key}`);
       }
-      const [found, expected] = [cut, whole].map(({ indices }) => Buffer.from(indices.buffer, 0, 4 * cut.capStart));
-      assert.ok(Buffer.compare(found, expected) === 0, `${detail}: indices`);
+      // Its points have the numbers of the whole ring, half a round on, and the first column comes after the last.
+      const half = (around / 2) * along;
+      assert.equal(cut.capStart, 6 * half);
+      const expected = whole.indices.subarray(6 * half).map((index) => (index + half) % (2 * half));
+      assert.ok(Buffer.compare(Buffer.from(cut.indices.buffer, 0, 4 * cut.capStart), Buffer.from(expected.buffer)) === 0, `${detail}: indices`);
       const { v } = nearest(outsideOf(subject, detail), 2.08);
       const height = (row) => Math.hypot(...cut.positions.subarray(3 * (row * cut.along + v), 3 * (row * cut.along + v) + 2)) - diameter / 2 - 1.8;
       near(height(0), isGap ? -0.23 : 0, 0.005, 'the cut at the bottom:');
