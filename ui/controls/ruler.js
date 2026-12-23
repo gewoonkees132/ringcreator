@@ -1,14 +1,16 @@
 // The ruler under the thumb (design document, sections 3.3 and 11): a scale that is pulled
 // past a fixed mark, with − and + beside the number and the number itself to type in. It is
 // drawn by the app and behaves like the browser's range input: the slider role, arrow keys,
-// Page Up and Page Down, Home and End. It takes the same state as the slider.
+// Page Up and Page Down, Home and End. It takes the same state as the slider. A tap on a name
+// brings that name under the mark.
 
 import { el, icon, setAttribute, setText } from '../dom.js';
-import { nextMark, snap } from './marks.js';
+import { beyond, endsOf, nameNear, nextMark, snap, valueForKey } from './marks.js';
 import { createNumberField } from './number.js';
-import { createHold, valueForKey } from './slider.js';
+import { createHold } from './slider.js';
 
 const BEYOND = 400; // pixels of the scale drawn past each end, striped: a ring cannot be made there
+const TAP = { reach: 22, move: 8, ms: 350 }; // half a finger; and what is still a tap, not a pull
 
 /**
  * @param {{
@@ -34,7 +36,7 @@ export function createRuler({ onHold, onInput, onCommit, typed = true }) {
   const element = el('div.dial', {},
     el('div.dial-head', {}, less, el('div.dial-value', {}, field ? field.element : plain, tag), more), window_, hint);
   let state = null;
-  let pull = null; // a finger on the scale: { x, from }
+  let pull = null; // a finger on the scale: { x, from, since, far }
 
   function press(direction) {
     hold.input(nextMark(state.value, direction, { ...state, mark: state.step }));
@@ -46,24 +48,34 @@ export function createRuler({ onHold, onInput, onCommit, typed = true }) {
 
   window_.addEventListener('pointerdown', (event) => {
     if (event.button !== 0 || state.disabled) return;
-    pull = { x: event.clientX, from: state.value };
+    pull = { x: event.clientX, from: state.value, since: event.timeStamp, far: 0 };
     window_.setPointerCapture(event.pointerId);
     window_.classList.add('pulled');
     hold.start();
   });
   window_.addEventListener('pointermove', (event) => {
     if (!pull) return;
-    const top = Math.min(state.max, state.cap ?? state.max);
-    const raw = Math.max(state.min, Math.min(top, pull.from - (event.clientX - pull.x) / state.pixels));
-    pull.raw = raw;
-    if (Math.abs(event.clientX - pull.x) >= 2) hold.input(snap(raw, state));
+    const [low, high] = endsOf(state);
+    const by = event.clientX - pull.x;
+    const raw = Math.max(low, Math.min(high, pull.from - by / state.pixels));
+    pull.far = Math.max(pull.far, Math.abs(by));
+    if (pull.far >= 2) hold.input(snap(raw, state));
     slide(raw);
   });
+  /** The name under a finger that only tapped. */
+  function tapped({ clientX, timeStamp }) {
+    if (pull.far >= TAP.move || timeStamp - pull.since > TAP.ms) return undefined;
+    const { left, width } = window_.getBoundingClientRect();
+    return nameNear(pull.from + (clientX - left - width / 2) / state.pixels, TAP.reach / state.pixels, state);
+  }
+
   for (const name of ['pointerup', 'pointercancel']) {
-    window_.addEventListener(name, () => {
+    window_.addEventListener(name, (event) => {
       if (!pull) return;
+      const at = name === 'pointerup' ? tapped(event) : undefined;
       pull = null;
       window_.classList.remove('pulled');
+      if (at !== undefined) hold.input(at);
       hold.end(name === 'pointerup');
       slide(state.value);
     });
@@ -78,8 +90,9 @@ export function createRuler({ onHold, onInput, onCommit, typed = true }) {
   window_.addEventListener('keyup', () => hold.end());
   window_.addEventListener('blur', () => hold.end());
 
-  /** Draws the scale: its bands, a line for every step and the numbers. Only when it changes. */
-  function draw({ min, max, step, cap, bands = [], ticks = [], ends, pixels, long }) {
+  /** Draws the scale: its bands, its lines and the numbers or names. Only when it changes. */
+  function draw(scale) {
+    const { min, max, step, every = step, names = [], bands = [], ticks = names, ends, pixels, long } = scale;
     const at = (value) => (value - min) * pixels;
     const place = (node, left, width) => {
       node.style.left = `${left}px`;
@@ -92,13 +105,14 @@ export function createRuler({ onHold, onInput, onCommit, typed = true }) {
       ...bands.map(({ kind, from, to }) => place(el(`span.band.${kind}`), at(from), at(to) - at(from))),
       ...bands.filter((band) => band.text).map(({ kind, from, to, text }) => place(el(`span.ruler-word.${kind}`, {}, text), at((from + to) / 2))),
     ];
-    if (cap !== undefined && cap < max) parts.push(place(el('span.band.beyond'), at(cap), at(max) - at(cap)));
-    const steps = Math.round((max - min) / step);
+    for (const { from, to } of beyond(scale)) parts.push(place(el('span.band.beyond'), at(from), at(to) - at(from)));
+    const steps = Math.round((max - min) / every);
     for (let i = 0; i <= steps; i += 1) {
-      const value = min + i * step;
+      const value = min + i * every;
       const isLong = Math.abs(value / long - Math.round(value / long)) < 1e-6;
       parts.push(place(el(isLong ? 'span.line.long' : 'span.line'), at(value)));
     }
+    for (const mark of names) parts.push(place(el('span.line.long'), at(mark.at)));
     const numbers = ends ? [{ at: min, text: ends[0] }, { at: max, text: ends[1] }] : ticks;
     for (const tick of numbers) parts.push(place(el('span.ruler-number', {}, tick.text), at(tick.at)));
     strip.replaceChildren(...parts);
@@ -107,11 +121,12 @@ export function createRuler({ onHold, onInput, onCommit, typed = true }) {
   return {
     element,
     /**
-     * @param {import('./slider.js').ScaleState & {pixels: number, long: number, lessName: string, moreName: string}} next
-     *   `pixels` is how many go into 1 of the value; `long` is how often a line is a long one
+     * @param {import('./slider.js').ScaleState & {pixels: number, every?: number, long?: number, lessName: string, moreName: string}} next
+     *   `pixels` is how many go into 1 of the value; `every` is how often there is a line, without
+     *   it every step; `long` is how often a line is a long one: with names, those are the long ones
      */
     update(next) {
-      const key = JSON.stringify([next.min, next.max, next.step, next.cap, next.bands, next.ticks, next.ends, next.pixels, next.long]);
+      const key = JSON.stringify([next.min, next.max, next.step, next.low, next.cap, next.bands, next.ticks, next.ends, next.names, next.pixels, next.long]);
       if (strip.dataset.key !== key) {
         strip.dataset.key = key;
         draw(next);
@@ -127,8 +142,9 @@ export function createRuler({ onHold, onInput, onCommit, typed = true }) {
       tag.hidden = !next.tag;
       setAttribute(less, 'aria-label', next.lessName);
       setAttribute(more, 'aria-label', next.moreName);
-      less.disabled = next.value <= next.min;
-      more.disabled = next.value >= Math.min(next.max, next.cap ?? next.max);
+      const [low, high] = endsOf(next);
+      less.disabled = next.value <= low;
+      more.disabled = next.value >= high;
       setAttribute(window_, 'aria-disabled', next.disabled ? 'true' : null);
       setAttribute(window_, 'aria-label', next.name);
       setAttribute(window_, 'aria-valuemin', next.min);

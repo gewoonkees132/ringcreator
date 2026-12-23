@@ -292,6 +292,8 @@
   "fit.make.width": "Make {ring} {value} mm wide",
   "fit.make.thickness": "Make {ring} {value} mm thick",
   "fit.make.shape": "Choose another shape",
+  "fit.most": "This band has room for {value} mm.",
+  "fit.further": "There is no room for this groove further out.",
   "edges.none.name": "None",
   "edges.none.inline": "none",
   "edges.none.sentence": "The edges as your shape has them.",

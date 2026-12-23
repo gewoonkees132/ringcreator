@@ -1,20 +1,10 @@
-// A slider with its recommended range, for a mouse and a keyboard (design document, sections
-// 3.2, 3.3, 10 and 11): the browser's own range input, with a number field beside it. The
-// ruler (ruler.js) is the same control under a thumb, and takes the same state.
+// A slider with its recommended range or its named marks, for a mouse and a keyboard (design
+// document, sections 3.2, 3.3, 10, 11 and 27): the browser's own range input, with a number field
+// beside it. The ruler (ruler.js) is the same control under a thumb, and takes the same state.
 
 import { el, setAttribute, setText } from '../dom.js';
-import { nextMark, onScale, snap } from './marks.js';
+import { beyond, onScale, snap, valueForKey } from './marks.js';
 import { createNumberField } from './number.js';
-
-/** What a key does: marks to go, or an end. */
-export const KEYS = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 5, PageDown: -5, Home: 'min', End: 'max' };
-
-/** The value a key leads to, or null for a key that does nothing here. */
-export function valueForKey(key, value, scale) {
-  const move = KEYS[key];
-  if (move === undefined) return null;
-  return typeof move === 'number' ? nextMark(value, move, scale) : snap(scale[move], scale);
-}
 
 /**
  * One use of a control, from the first touch to the release. Between them the design is
@@ -49,9 +39,9 @@ export function createHold({ onHold, onInput, onCommit }) {
   };
 }
 
-/** Puts the bands of a scale in place: recommended, warning, and what is beyond a cap. */
-function drawBands(box, { bands = [], cap, ...scale }) {
-  const all = cap === undefined || cap >= scale.max ? bands : [...bands, { kind: 'beyond', from: cap, to: scale.max }];
+/** Puts the bands of a scale in place: recommended, warning, what is out of reach, and a line at each name. */
+function drawBands(box, { bands = [], names = [], ...scale }) {
+  const all = [...bands, ...beyond(scale), ...names.map(({ at }) => ({ kind: 'at', from: at, to: at }))];
   while (box.children.length > all.length) box.lastChild.remove();
   all.forEach(({ kind, from, to }, index) => {
     const band = box.children[index] ?? box.appendChild(el('span'));
@@ -64,15 +54,16 @@ function drawBands(box, { bands = [], cap, ...scale }) {
 /**
  * @typedef {{
  *   name: string, value: number, text: string, unit: string, spoken?: string,
- *   min: number, max: number, step: number, mark: number, cap?: number,
+ *   min: number, max: number, step: number, mark: number, low?: number, cap?: number,
  *   bands?: {kind: 'recommended'|'warning', from: number, to: number}[],
- *   ticks?: {at: number, text: string}[], ends?: [string, string],
+ *   ticks?: {at: number, text: string}[], ends?: [string, string], names?: {at: number, text: string}[],
  *   tag?: string | null, hint?: string | null, legend?: boolean, wrong?: boolean, disabled?: boolean,
  * }} ScaleState what both the slider and the ruler show. `text` is the value as written,
  *   which may be in another unit than `value` (fine-tuning: a share, shown in millimetres;
- *   then the control gets `typed: false`); `spoken` is the value for a screen reader;
- *   `disabled` is a slider that has nowhere to go; `legend` says that the hint names the
- *   recommended band, which then stands before it as in a legend
+ *   then the control gets `typed: false`); `spoken` is the value for a screen reader; under the
+ *   scale stand `ticks`, its two `ends` in words, or `names`: marks that can be tapped and where
+ *   a drag catches; `disabled` is a slider that has nowhere to go; `legend` says that the hint
+ *   names the recommended band, which then stands before it as in a legend
  */
 
 /**
@@ -101,8 +92,16 @@ export function createSlider({ onHold, onInput, onCommit, typed = true }) {
     el('div.field-head', {}, label, tag, field ? field.element : plain),
     el('div.track', {}, bands, range), ticks, hint);
   let state = null;
+  let pulled = false; // by a mouse or a finger. Then the browser rounds nothing, so that a drag catches where it should.
+  const pull = (on) => {
+    pulled = on;
+    setAttribute(range, 'step', on && state.names ? 'any' : state.step);
+  };
 
-  range.addEventListener('pointerdown', () => hold.start());
+  range.addEventListener('pointerdown', () => {
+    pull(true);
+    hold.start();
+  });
   range.addEventListener('input', () => {
     const value = snap(Number(range.value), state);
     range.value = value;
@@ -110,7 +109,12 @@ export function createSlider({ onHold, onInput, onCommit, typed = true }) {
   });
   // The browser tells `change` when the thumb is let go; a touch that moved nothing has none.
   range.addEventListener('change', () => hold.end());
-  for (const name of ['pointerup', 'pointercancel']) range.addEventListener(name, () => setTimeout(() => hold.end()));
+  for (const name of ['pointerup', 'pointercancel']) {
+    range.addEventListener(name, () => setTimeout(() => {
+      pull(false);
+      hold.end();
+    }));
+  }
   range.addEventListener('keydown', (event) => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     const value = valueForKey(event.key, state.value, state);
@@ -121,6 +125,12 @@ export function createSlider({ onHold, onInput, onCommit, typed = true }) {
   // A key that is held down is one use, and one undo step.
   range.addEventListener('keyup', () => hold.end());
   range.addEventListener('blur', () => hold.end());
+
+  /** Goes to a name, or as near as the band has room for. */
+  function tap(at) {
+    hold.input(snap(at, state));
+    hold.end();
+  }
 
   return {
     element,
@@ -137,19 +147,19 @@ export function createSlider({ onHold, onInput, onCommit, typed = true }) {
       }
       setAttribute(range, 'min', next.min);
       setAttribute(range, 'max', next.max);
-      setAttribute(range, 'step', next.step);
+      pull(pulled);
       if (Number(range.value) !== next.value) range.value = next.value;
       range.disabled = Boolean(next.disabled);
       setAttribute(range, 'aria-label', next.name);
       setAttribute(range, 'aria-valuetext', next.spoken ?? `${next.text} ${next.unit}`);
       drawBands(bands, next);
-      const marks = next.ends ? [{ at: next.min, text: next.ends[0] }, { at: next.max, text: next.ends[1] }] : next.ticks ?? [];
+      const marks = next.ends ? [{ at: next.min, text: next.ends[0] }, { at: next.max, text: next.ends[1] }] : next.names ?? next.ticks ?? [];
       const key = JSON.stringify([next.min, next.max, marks]);
       if (ticks.dataset.key !== key) {
         ticks.dataset.key = key;
-        ticks.className = next.ends ? 'ticks ends' : 'ticks';
+        ticks.className = next.ends ? 'ticks ends' : next.names ? 'ticks names' : 'ticks';
         ticks.replaceChildren(...marks.map(({ at, text }) => {
-          const mark = el('span', {}, text);
+          const mark = el('span', next.names ? { on: { click: () => tap(at) } } : {}, text);
           if (!next.ends) mark.style.left = `${100 * onScale(at, next)}%`;
           return mark;
         }));

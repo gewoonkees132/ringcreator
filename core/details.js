@@ -144,11 +144,11 @@ export function fitDetails(ring, library) {
   return { edges, middle, surface, strips, leftOff };
 }
 
-/** What one ring shows, with its details as they are built: `ringDesign` and `fitDetails` in one. */
-export function builtRing(design, index, library) {
-  const ring = ringDesign(design, index);
-  return { ...ring, ...fitDetails(ring, library) };
-}
+/** A ring with its details as they are built. */
+export const builtOf = (ring, library) => ({ ...ring, ...fitDetails(ring, library) });
+
+/** What one ring of a design shows, with its details as they are built. */
+export const builtRing = (design, index, library) => builtOf(ringDesign(design, index), library);
 
 /**
  * Which part of the outside a surface covers when it stops at the lines, as the words call it:

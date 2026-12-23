@@ -292,6 +292,8 @@
   "fit.make.width": "Maak {ring} {value} mm breed",
   "fit.make.thickness": "Maak {ring} {value} mm dik",
   "fit.make.shape": "Kies een andere vorm",
+  "fit.most": "Op deze ring is plaats voor {value} mm.",
+  "fit.further": "Verder naar buiten is geen plaats voor deze groef.",
   "edges.none.name": "Geen",
   "edges.none.inline": "geen",
   "edges.none.sentence": "De randen zoals de vorm ze heeft.",
