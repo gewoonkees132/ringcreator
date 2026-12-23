@@ -17,13 +17,13 @@ import { scaleText, sheetNotes, sheetRows, sheetScales, sheetTitle } from '../co
 import { el, icon, setAttribute, setText, svg } from './dom.js';
 import { sizesOnCut, spread } from './draw.js';
 import { createOptionSheet } from './optionsheet.js';
-import { COLUMN, FONT, arrow, drawing, hatched, line, pathOf, whole, widthOf, withNodes, write } from './paper.js';
+import { COLUMN, FONT, arrow, drawing, hatched, lettersFor, line, pathOf, whole, widthOf, withNodes, write } from './paper.js';
 
 const DOTS = 24; // pixels in a millimetre of ring: at 2 : 1 about 300 to the inch
 const HEAD = { width: 380, height: 200, ratio: 2 }; // the picture of the pair
 const OPTIONS = { width: 430, height: 230, ratio: 2.8 }; // the two on page 2: 14 pixels in a millimetre of paper
 const PATIENCE = 8000; // milliseconds the button waits for pictures; after that it prints without
-const TITLE = { size: 6, room: 230 }; // the letters of the title, and the length of two lines of it
+const TITLE = { size: 6, room: 230, column: 141.6, lines: 2 }; // the letters of the title, the length of two lines of it, and how wide a line may be
 
 /** @param {{model: object, share: object}} options ui/model.js and ui/share.js */
 export function createSheet({ model, share }) {
@@ -60,8 +60,7 @@ export function createSheet({ model, share }) {
   const element = el('section.paper.jeweller', {},
     el('header', {}, el('div', {}, el('p.sheet-logo', {}, icon('logo'), 'Ringcreator'), title, about), head),
     rings, dot,
-    el('footer', {}, el('div.sheet-notes', {}, notesHead, notes), el('div.sheet-true', {}, sizeHead, circles, sizeText), el('div.sheet-open', {}, codeHead, code, codeText)),
-    pageNumber);
+    el('footer', {}, el('div.sheet-notes', {}, notesHead, notes), el('div.sheet-true', {}, sizeHead, circles, sizeText), el('div.sheet-open', {}, codeHead, code, codeText, pageNumber)));
 
   // ── The drawings ──────────────────────────────────────────────────────────
 
@@ -238,8 +237,10 @@ export function createSheet({ model, share }) {
 
     setAttribute(element, 'lang', words.language);
     setText(title, sheetTitle(design, words.all));
-    // Two lines at the most: the widest names get smaller letters.
-    title.style.fontSize = `${Math.min(TITLE.size, TITLE.size * TITLE.room / widthOf(title.textContent, 600, TITLE.size)).toFixed(2)}mm`;
+    // Two lines at the most: the widest names get smaller letters. Its letters stand 0.02 closer together (print.css).
+    const wide = (text) => widthOf(text, 600, 1) - 0.02 * text.length;
+    const size = Math.min(TITLE.size, TITLE.size * TITLE.room / widthOf(title.textContent, 600, TITLE.size));
+    title.style.fontSize = `${lettersFor(title.textContent, { ...TITLE, size }, wide).toFixed(2)}mm`;
     const facts = [formatDate({ year: now.getFullYear(), month: now.getMonth() + 1, day: now.getDate() }, words.all), words.t('sheet.units')];
     setText(about, [words.t('sheet.subtitle'), ...facts].join(words.t('format.separator')));
     head.replaceChildren(...(made.pictures ? [made.pictures.pair] : []));

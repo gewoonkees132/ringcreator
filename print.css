@@ -45,8 +45,12 @@ body[data-print='jeweller'] > .jeweller:not([hidden]) { display: flex !important
 /* ── The sheet for the jeweller ───────────────────────────────────────────── */
 
 /* What is left of the page goes to the rows and to the room above the foot, so that a full
-   sheet and a short one both look whole. */
-.jeweller { flex-direction: column; padding: 11mm 15mm 9mm; font-size: 2.75mm; line-height: 1.36; font-feature-settings: normal; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+   sheet and a short one both look whole. Where page 1 is too full its white gives way, up to
+   14 mm: above it, below it and in its rows, in about equal shares. That white is in whole
+   pixels, so that a page that has room looks as if it were not there. */
+.jeweller { flex-direction: column; padding: calc(11mm - 13px) 15mm calc(9mm - 13px); font-size: 2.75mm; line-height: 1.36; font-feature-settings: normal; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.jeweller::before, .jeweller::after { content: ''; flex: 0 22 13px; }
+.options::before, .options::after { flex-shrink: 0; }
 .jeweller :is(h1, h2, p, ol) { margin: 0; }
 .jeweller header { display: flex; justify-content: space-between; align-items: flex-end; padding-bottom: 2.6mm; border-bottom: .3mm solid #22201D; }
 .sheet-logo { display: flex; align-items: center; gap: 1.6mm; font-weight: 600; font-size: 2.9mm; color: #5C5853; }
@@ -56,14 +60,14 @@ body[data-print='jeweller'] > .jeweller:not([hidden]) { display: flex !important
 .sheet-pair { flex: none; width: 38mm; height: 20mm; }
 .sheet-pair canvas { display: block; width: 100%; height: 100%; }
 
-.sheet-rings { flex: 2 0 auto; margin-top: 4mm; display: grid; grid-template: repeat(5, max-content) repeat(9, auto) / 86mm 86mm; gap: 0 8mm; position: relative; }
+.sheet-rings { flex: 2 1 auto; min-height: 0; margin-top: 4mm; display: grid; grid-template: repeat(5, max-content) repeat(9, auto minmax(0, 3px)) / 86mm 86mm; gap: 0 8mm; position: relative; }
 .sheet-rings::before { content: ''; position: absolute; left: 90mm; top: 0; bottom: 0; border-left: .2mm solid #DAD6CF; }
 .sheet-rings.one { grid-template-columns: 86mm; justify-content: center; }
 .sheet-rings.one::before { display: none; }
-/* The head, two drawings with a caption each and nine rows: both rings share the lines. */
-.sheet-ring { display: grid; grid-row: span 14; grid-template: subgrid / 86mm; }
+/* The head, two drawings with a caption each and nine rows of two lines, of which the second is white: both rings share the lines. */
+.sheet-ring { display: grid; grid-row: span 23; grid-template: subgrid / 86mm; }
 .sheet-ring :is(table, tbody) { display: contents; }
-.sheet-ring tr { display: grid; grid-template-columns: 23mm 1fr; align-items: center; border-bottom: .15mm solid #DAD6CF; }
+.sheet-ring tr { display: grid; grid-row: span 2; grid-template-columns: 23mm 1fr; align-items: center; border-bottom: .15mm solid #DAD6CF; }
 .sheet-ring tr:first-child { margin-top: 2.4mm; border-top: .3mm solid #22201D; }
 .sheet-ring-head { display: flex; align-items: baseline; gap: 2mm; margin-bottom: 1.6mm; white-space: nowrap; }
 .sheet-letter, .jeweller h2 { font-size: 2.4mm; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #2F4A78; }
@@ -88,7 +92,7 @@ body[data-print='jeweller'] > .jeweller:not([hidden]) { display: flex !important
 .jeweller .sheet-drawing text.quiet { fill: #5C5853; }
 .jeweller .sheet-drawing .strong { font-weight: 600; }
 
-.jeweller :is(th, td) { padding: .85mm 0; text-align: left; font-weight: 400; }
+.jeweller :is(th, td) { padding: calc(.85mm - 1.5px) 0; text-align: left; font-weight: 400; }
 .jeweller th { color: #5C5853; }
 .jeweller td b { font-weight: 600; }
 .jeweller td b.plain { font-weight: 400; }
@@ -105,11 +109,12 @@ body[data-print='jeweller'] > .jeweller:not([hidden]) { display: flex !important
 .sheet-notes li + li { margin-top: .6mm; }
 .sheet-notes b { font-weight: 600; overflow-wrap: anywhere; }
 .sheet-true { flex: none; width: 52mm; }
-.sheet-open { flex: none; width: 28mm; }
+.sheet-open { flex: none; width: 28mm; display: flex; flex-direction: column; }
 .jeweller :is(.sheet-true, .sheet-open) p { margin-top: .8mm; font-size: 2.4mm; color: #5C5853; }
 /* The clear margin of the code reaches out, so that the code itself lines up with the words. */
 .sheet-code svg { display: block; margin: -1.2mm -1.6mm; }
-.jeweller .sheet-page { margin-top: 1.6mm; font-size: 2.4mm; text-align: right; color: #5C5853; }
+/* At the end of the foot, beside the notes: it takes no line of its own where those are long. */
+.jeweller .sheet-open .sheet-page { margin-top: auto; padding-top: 1.6mm; text-align: right; }
 
 /* ── Its page 2, options to discuss ───────────────────────────────────────── */
 

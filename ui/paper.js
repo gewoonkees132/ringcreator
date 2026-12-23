@@ -32,6 +32,28 @@ export function widthOf(text, weight, size) {
   return (ruler.measureText(text).width * size) / 100;
 }
 
+/**
+ * The largest letters, `size` at the most, with which a text takes so many lines of a column at the most. A word goes to the
+ * next line as a whole, or from a line (-) between two of its letters on.
+ * @param {(text: string) => number} measure how wide a text is in letters of 1
+ */
+export function lettersFor(text, { size, column, lines }, measure) {
+  const parts = text.split(/(?<=\p{L}-)(?=\p{L})|(?<= )/u);
+  const fits = (letters) => {
+    let [count, now] = [1, ''];
+    for (const part of parts) {
+      const isFull = now !== '' && measure((now + part).trimEnd()) * letters > column;
+      if (isFull) count += 1;
+      now = isFull ? part : now + part;
+      if (measure(now.trimEnd()) * letters > column) return false;
+    }
+    return count <= lines;
+  };
+  let letters = size;
+  while (!fits(letters)) letters -= 0.05;
+  return letters;
+}
+
 /** An outline as a path; `place` says where a point of the band comes on the paper. */
 export const pathOf = ({ count, points }, place) => (
   `M${Array.from({ length: count }, (_, k) => place(points[2 * k], points[2 * k + 1]).map((value) => value.toFixed(3)).join(' ')).join('L')}Z`);

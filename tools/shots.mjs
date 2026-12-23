@@ -406,6 +406,9 @@ export const SHOTS = [
     ['overrideRing', { ring: 1, property: 'edges', value: LINES.bevel[0] }], ['overrideRing', { ring: 1, property: 'middle', value: LINES.grooves[1] }])} ${SHEET}` },
   { name: 'sheet-options-surface-nl', language: 'nl', ...PAPER(2), prepare: `${change(['setSurface', { surface: OTHERS[0] }])} ${SHEET}` },
   { name: 'sheet-options-one', ...PAPER(2), prepare: `${change(['setRingCount', { count: 1 }], ['setWidth', { width: 5 }], ['setName', { ring: 0, name: 'Sam' }])} ${LINED(LINES['bead-line'])} ${SHEET}` },
+  // Page 1 at its fullest: the longest names, high drawings and long rows. Its white gives way.
+  { name: 'sheet-full-nl', language: 'nl', ...PAPER(2), prepare: `${change(['setProfile', { profile: 'half-round' }], ['setWidth', { width: 2 }], ['setThickness', { thickness: 3 }], ['setMetal', { metal: 'gold-white-14k' }],
+    ['setSurface', { surface: OTHERS[0] }], ...['Wilhelmina-Alexandrine W', 'Annemarie-Constantijntje'].flatMap((name, ring) => [['setSize', { ring, diameter: 21, method: 'ruler' }], ['setName', { ring, name }]]))} ${SHEET}` },
   // The failure states and the readout (build step 8a).
   { name: 'fail-no3d', still: false, prepare: 'app.setNo3d(true);' },
   { name: 'fail-no3d-again-nl', language: 'nl', still: false, prepare: "app.setNo3d(true, () => {}); app.model.notice(app.model.words.t('message.copied'));" },
