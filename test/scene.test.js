@@ -152,7 +152,7 @@ test('section 34: the views of Details', () => {
   // "Card of a choice: one ring lying down, seen from outside; 20° up and 14° to the side, 12.5 mm of the band
   // in view". The angle of view is not given: it is that of the pair. Nor is where the camera looks:
   // halfway the band, but on one wider than 5 mm no higher than that, or no edge would be in view.
-  assert.deepEqual(views.detailCard, { fieldOfView: 20, up: 20, round: -14, across: 12.5, highest: 2.5 });
+  assert.deepEqual(views.detailCard, { fieldOfView: 20, up: 20, round: -14, across: 12.5, down: 5.05, highest: 2.5 });
 });
 
 test('the cut face: the thickness of its lines, which the document does not give', () => {

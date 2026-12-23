@@ -484,6 +484,26 @@ test('the card of a choice on a wide band: the camera looks no higher than halfw
   }
 });
 
+test('the card of a choice in a low slot: both edges of a band of 5 mm stay in view', () => {
+  const ring = { ...classicPair[0], width: 5 };
+  // On Each ring on a phone a picture is 106 by 31 pixels: 12.5 mm across would leave 3.7 mm of height.
+  // 5.05 mm it is: 20° from above 5 mm of band are 4.7, and the upper edge is nearer by 0.9 of 14 mm.
+  for (const aspect of [106 / 31, 4, 6]) {
+    const { aim } = composeView('detailCard', { rings: [ring], layout: 'phone', aspect }, scene, library);
+    const camera = cameraOf(aim);
+    // 5.05 mm along the picture's own upright, at the depth of the point it looks at.
+    const away = camera.position.map((value, k) => (value - camera.target[k]) / camera.distance);
+    const flat = Math.hypot(away[0], away[2]);
+    const upright = [-away[0] * away[1] / flat, flat, -away[2] * away[1] / flat];
+    for (const side of [-1, 1]) near(seen(camera.target.map((value, k) => value + side * 2.525 * upright[k]), aim, aspect)[1], side, 1e-9, `${aspect}: the edge of the picture`);
+    for (const height of [0, 5]) assert.ok(Math.abs(seen([0, height, outerOf(ring)], aim, aspect)[1]) < 1, `${aspect}: ${height} mm`);
+  }
+  // In every other slot nothing changes: a picture of up to 2.46 times its height still has 12.5 mm across.
+  for (const aspect of [2.3, 2.46]) {
+    assert.equal(composeView('detailCard', { rings: [ring], layout: 'phone', aspect }, scene, library).aim.reach, 12.5 / aspect / 2);
+  }
+});
+
 test('real size: every ring from the front and from the side, a millimetre as many pixels as the screen has', () => {
   // A stage of 740 × 744 pixels on a screen of 6 pixels to the millimetre.
   const width = 740;

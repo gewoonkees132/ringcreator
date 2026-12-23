@@ -354,8 +354,8 @@ function cutShot(ring, index, view, share, aspect) {
 
 /**
  * One ring lying down, seen from outside and close by. The camera looks at the middle of the
- * band, where it is nearest, and so many millimetres of it fit across the picture. On a wide
- * band it looks lower: the lower edge stays in the picture.
+ * band, where it is nearest, and so many millimetres of it fit across the picture, or down it
+ * where the picture is low. On a wide band it looks lower: the lower edge stays in the picture.
  */
 function detailCardShot(ring, view, aspect) {
   const outer = ring.diameter / 2 + ring.thickness;
@@ -367,7 +367,7 @@ function detailCardShot(ring, view, aspect) {
       round: view.round,
       up: view.up,
       fieldOfView: view.fieldOfView,
-      reach: view.across / aspect / 2,
+      reach: Math.max(view.across / aspect, view.down) / 2,
       radius: 2 * outer + ring.width,
     },
     frame: [1, 1],

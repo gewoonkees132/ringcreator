@@ -236,6 +236,12 @@ export const SHOTS = [
   { name: 'fit-each-shape', prepare: `${FLAT(5)} ${LINED(LINES.beads)} ${change(['overrideRing', { ring: 1, property: 'profile', value: { type: 'half-round', dome: 0.5, inside: 0, edge: 0.2 } }])} ${GO(4)} ${PROP(1, 'shape')}` },
   { name: 'small-fit-shape-nl', language: 'nl', layouts: SMALL, prepare: `${FLAT(7)} ${LINED([LINES.bevel[0], LINES.groove[1]])} ${change(['setProfile', { profile: 'knife-edge' }])} ${GO(1)}` },
   { name: 'small-fit-width-nl', language: 'nl', layouts: SMALL, prepare: `${FLAT(5)} ${LINED([LINES.beads[0], LINES.grooves[1]])} ${FLAT(2.5)} ${GO(2)} ${USE('width')}` },
+  // The same places on Each ring, for the chosen ring.
+  { name: 'each-edges', prepare: `${FLAT(5)} ${ROW(1, 'bevel', null, 'edges')}` },
+  { name: 'each-middle-nl', language: 'nl', prepare: `${NAMES} ${FLAT(5)} ${LINED(LINES.groove)} ${change(['overrideRing', { ring: 1, property: 'middle', value: { type: 'groove', width: 1.2, place: 0.33 } }])} ${ROW(1, null, null, 'middle')}` },
+  { name: 'each-fit-nl', language: 'nl', prepare: `${FLAT(5)} ${change(['overrideRing', { ring: 1, property: 'width', value: 2.5 }])} ${ROW(1, 'beads', null, 'edges')}` },
+  { name: 'small-ring-edges-nl', language: 'nl', layouts: SMALL, prepare: `${NAMES} ${FLAT(5)} ${ROW(1, 'step', null, 'edges')}` },
+  { name: 'small-ring-fit-nl', language: 'nl', layouts: SMALL, prepare: `${FLAT(5)} ${LINED(LINES.beads)} ${change(['overrideRing', { ring: 1, property: 'width', value: 2.5 }])} ${ROW(1, null, null, 'edges')}` },
   // The drawing on the cut while the slider of a detail is in use.
   { name: 'draw-groove', prepare: `${FLAT(5)} ${THICK(1.8)} ${LINED(LINES.groove)} ${PLACE('middle')} ${HOLD('middle.width')}` },
   { name: 'draw-place-nl', language: 'nl', prepare: `${FLAT(5)} ${THICK(1.8)} ${LINED(LINES.groove)} ${PLACE('middle')} ${HOLD('middle.place')}` },

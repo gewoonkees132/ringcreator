@@ -1026,9 +1026,12 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .names { padding: 6px 14px 0; }
   .name { height: 44px; font-size: 16px; }
   .prop-body { display: block; margin: 0; }
-  .prop-body .choices .card-picture { height: 46px; }
+  /* With a ruler there is less room for the pictures: the dock keeps its height, and the cards their place. */
+  .prop-body .choices .card-picture { height: 31px; }
+  .prop-body .choices.surface .card-picture { height: 46px; }
   .prop-body .choices .card-words { padding: 4px 8px 5px; }
-  .prop-body .settings { min-height: 44px; padding: 0 14px; }
+  .prop-body .settings { min-height: 62px; padding: 0 14px; }
+  .prop-body .settings.surface { min-height: 44px; }
   .prop-body .sentence { display: none; }
   .prop-body .switch { display: flex; width: max-content; margin: 0 auto; }
   .place-row { display: flex; gap: 6px; padding: 0 14px; }
