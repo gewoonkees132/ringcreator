@@ -1,5 +1,5 @@
 {
-  "about": "SHA-256 of the 3D file of each ring of the six starting pairs: ring A at 17.5 mm, ring B at 20.0 mm. Pinned on 21 December 2026, after the solid tests and the reference volumes of section 20 passed. On 22 December 2026, after those of section 33 passed, the two of Bold were pinned again for its 0.25 mm of side (D112), and two sets of test rings for the Classic pair were added: the fine one of ring A and the wide one of ring B. Change a hash only when the owner asked for a change to the shape or the file.",
+  "about": "SHA-256 of the 3D file of each ring of the six starting pairs: ring A at 17.5 mm, ring B at 20.0 mm. Pinned on 21 December 2026, after the solid tests and the reference volumes of section 20 passed. On 22 December 2026, after those of section 33 passed, the two of Bold were pinned again for its 0.25 mm of side (D112), and two sets of test rings for the Classic pair were added: the fine one of ring A and the wide one of ring B. On 23 December 2026, after the solids for wax and the rest of section 33 passed, the three files of both rings of Edge, Heirloom, Hammered and Sparkle (section 31) were added, and the one for wax of both rings of Classic. Change a hash only when the owner asked for a change to the shape or the file.",
   "hashes": {
     "classic-a": "ea2ca081fdfbb1d09bb537d510ff826c6aebc2cd92975b2e2b8e66354f589861",
     "classic-b": "373f99aa224a0906f75c9555aa9619cf246aedfb609cd06b27e224978e8a34b0",
@@ -14,6 +14,32 @@
     "ridge-a": "10054dfa414aa8e63e0c663fed49eecb573d872be18bee48cb5d9fcdd6585ac2",
     "ridge-b": "447cfd9a4ec99343e64a7aa5f4028ef02d016ca36524b9e253e39fce656053bf",
     "test-rings-a-17.0-to-18.0": "e47136082f10a4113b0d37673dd4f9ee0029881c5c54ed3dc5f2c4a7862f787e",
-    "test-rings-b-18.0-to-22.0": "a6962cd1c6d3fa9df099417528a8dbcecf4bfb14aab6bf4c34193f06616c3faf"
+    "test-rings-b-18.0-to-22.0": "a6962cd1c6d3fa9df099417528a8dbcecf4bfb14aab6bf4c34193f06616c3faf",
+    "edge-a-as-designed": "860a7188f71d7521c0042c0c40d4b6f9d8c588a4f152bda265a9a998877e6957",
+    "edge-a-plain": "9a1b653da62e078a77fdec55f3ae7c8bd7acba795a69cfc15fa21fdeea42a926",
+    "edge-a-for-wax": "ab152bcf23bd3f07fa621b33d43ed853971ab993054f3bc372697e81d0c4aea0",
+    "edge-b-as-designed": "65097ab19566fb9ee775c47655d9e2b0d45eb2ab1937c03960ed4d5e95836f3b",
+    "edge-b-plain": "efc427ec836e7dff306812e417d9a4eb6b5efe4675e8d3c224f3b0aa40e05526",
+    "edge-b-for-wax": "dc7eb669dff64253a09314a30d33b102410b6b839c3d57ec8f2d7e5b3ed595ed",
+    "heirloom-a-as-designed": "8113e70f4edcb8c4c6c80dea8546ab109c06b49c78d0fa73ddc205a9bbbcc13c",
+    "heirloom-a-plain": "0e63ee59023628acc2a82ffb22eacac94dff2a7589e5e73bf64f893247d21ffb",
+    "heirloom-a-for-wax": "f37609885b08876b9e45bc128d01798db3ea8df879d7ed2dfe975bb734e0dde9",
+    "heirloom-b-as-designed": "e4234835dff7c4310c213d8549699bb6371ac355ae3b79e5b00781c1a071d6be",
+    "heirloom-b-plain": "2bfb0be152a79fbb550536ca3fb6c54c234e3b3c8fa5046ee33e5d15f358b75b",
+    "heirloom-b-for-wax": "34569d416f22ea5284539b9871e0aadfaf8de821e182125bf4062fe2bb531510",
+    "hammered-a-as-designed": "f3ecd1155507d8a6648641c7a3bd31eb49607e05f1702eeb91559bb5f7601018",
+    "hammered-a-plain": "d3ca51299a6eba033e20ead31d52114391bee5f9e8290a0b20ab519c1d14766d",
+    "hammered-a-for-wax": "927d08a582e1c6e0c329fbb2d1bc46887443152ec17e166ebc7b7bf77b225e68",
+    "hammered-b-as-designed": "49e30af51962a80005910ca21e595890b0ca3ed7a196b2e6fda2c35856a26f2c",
+    "hammered-b-plain": "43c058ab23cbdb21b8a480bd568b27b316c7d7f37cab97274ddd248848839940",
+    "hammered-b-for-wax": "ac58b82ebcfc90c30205466030eb5eaa9d2da36e6979fd3af86baf0fcdb0e0fc",
+    "sparkle-a-as-designed": "3ffdb374370b7d893ee6b50ff0bf20d74fa2cd673e3cb78efeb25d2adc3ca022",
+    "sparkle-a-plain": "5cfabf62ac19c6ad54f4cd6661848e8baca586198549e91b37ebf6ce0647b7a0",
+    "sparkle-a-for-wax": "d06f555535f9e028e82ac357a0918035faa656bf880c3707562fd6da4cf7a32c",
+    "sparkle-b-as-designed": "c81a6398ae6b6cdd4b986ec0db4dcfc0a02470786a8aba3c4a1911ed71677d7a",
+    "sparkle-b-plain": "46609870becbce0b117b3fc5afd37d979d146a35d08a3c6390aef76dc64092fe",
+    "sparkle-b-for-wax": "d62257b057f584db5eefeb5983f9a16bc3107252ca9165543f8bbad756acab37",
+    "classic-a-for-wax": "583f3f78b9b9de54e3141644ee980c78dbc309c826ed5a9690dfab479a82c05a",
+    "classic-b-for-wax": "e7415564a499c4873059dc7f6c9ae94bb2090f43e5ebdc8131f8e86c68e22034"
   }
 }

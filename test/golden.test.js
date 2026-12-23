@@ -8,6 +8,8 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { loadLibrary } from './helpers/library.js';
+import { normaliseDesign, writeDesign } from '../core/design.js';
+import { FILE_KINDS, fileRing } from '../core/files.js';
 import { ringStl } from '../core/stl.js';
 import { setSizes, testRingsName, testRingsStl } from '../core/testrings.js';
 
@@ -28,6 +30,26 @@ const PAIRS = {
 /** Ring A at 17.5 mm and ring B at 20.0 mm, as a first visit has them. */
 const ringOf = (id, index) => ({ profile: PAIRS[id].profile, width: PAIRS[id].widths[index], thickness: PAIRS[id].thickness, diameter: [17.5, 20][index] });
 
+// The four starting designs of section 31 whose details have a shape, written out as the app stores them, and Classic with
+// them: these have more than one file (section 30).
+const NONE = { type: 'none' };
+const pair = (metal, { profile, widths: [width, other], thickness }, { edges = NONE, surface = { type: 'polished' } } = {}) => ({
+  schema: 'ringcreator.design', version: 2,
+  base: { profile, width, thickness, thicknessFollows: other === width, metal, edges, middle: NONE, surface },
+  rings: [{ size: { diameter: 17.5, method: 'average' } }, { size: { diameter: 20, method: 'average' }, ...(other === width ? {} : { own: { width: other } }) }],
+});
+const DESIGNS = {
+  edge: pair('platinum-950', { profile: PAIRS.flat.profile, widths: [5, 5], thickness: 1.8 }, { edges: { type: 'bevel', width: 0.8 }, surface: { type: 'matte', where: 'between' } }),
+  heirloom: pair('gold-yellow-14k', { profile: PAIRS.soft.profile, widths: [4, 4], thickness: 1.8 }, { edges: { type: 'beads', size: 0.5 } }),
+  hammered: pair('gold-white-14k', { profile: COURT, widths: [4, 6], thickness: 2 }, { surface: { type: 'hammered', size: 1.25, where: 'between' } }),
+  sparkle: pair('gold-yellow-14k', { profile: PAIRS.bold.profile, widths: [3, 3], thickness: 2 }, { surface: { type: 'sparkle', where: 'between' } }),
+  classic: pair('gold-yellow-14k', PAIRS.classic),
+};
+
+test('the designs with more than one file are as the app stores them', () => {
+  for (const [id, design] of Object.entries(DESIGNS)) assert.equal(writeDesign(normaliseDesign(design, library).design), writeDesign(design), id);
+});
+
 test('the SHA-256 of the file equals the stored one', () => {
   const files = {};
   for (const id of Object.keys(PAIRS)) {
@@ -38,6 +60,12 @@ test('the SHA-256 of the file equals the stored one', () => {
     const ring = ringOf('classic', index);
     const sizes = setSizes(set, ring.diameter, library);
     files[testRingsName(index, sizes).replace('.stl', '')] = testRingsStl(ring, sizes, library);
+  }
+  // The files of phase 7a: all three of each ring with a detail, and of Classic the one for wax.
+  for (const [id, design] of Object.entries(DESIGNS)) {
+    for (const index of [0, 1]) {
+      for (const kind of id === 'classic' ? ['for-wax'] : FILE_KINDS) files[`${id}-${'ab'[index]}-${kind}`] = ringStl(fileRing(design, index, kind, library), library);
+    }
   }
   assert.deepEqual(Object.keys(golden.hashes), Object.keys(files), 'the stored hashes are those of these files');
   for (const [id, bytes] of Object.entries(files)) {
