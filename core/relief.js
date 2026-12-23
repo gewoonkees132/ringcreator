@@ -96,7 +96,8 @@ function setLight(slice, v, x, y, lean) {
 /**
  * Hammering or sparkle on the strips that carry it.
  * @param {object} designed the outline as designed, which for wax ends elsewhere beside a wall
- * @returns {(slice: object, share: number) => void} what gives a slice its pattern
+ * @returns {{reach: number[], cut: (slice: object, share: number) => void}} the points of the outline that it moves, and what
+ *   gives a slice its pattern
  */
 function layPattern(ring, outline, designed, strips, library) {
   const { points: places, bed: points, normals, across, corner, shape } = outline;
@@ -149,10 +150,10 @@ function layPattern(ring, outline, designed, strips, library) {
       };
     });
   });
-  const reach = spots.reduce((most, { y }) => Math.max(most, Math.abs(y)), 0);
-  const pattern = patternOf(ring.surface, TAU * outer, reach, library);
+  const furthest = spots.reduce((most, { y }) => Math.max(most, Math.abs(y)), 0);
+  const pattern = patternOf(ring.surface, TAU * outer, furthest, library);
 
-  return function cut(slice, share) {
+  function cut(slice, share) {
     const x = (share - TOP) * TAU * outer;
     for (const { v, y, px, py, nx, ny, dx, dy, ex, ey, ease, easing, limit, limiting } of spots) {
       const { height, along, across: over, facet } = pattern.at(x, y);
@@ -175,12 +176,13 @@ function layPattern(ring, outline, designed, strips, library) {
       const lean = ahead * (wx * down - wy * right);
       setLight(slice, v, -down, right - lean * spin, lean + right * spin);
     }
-  };
+  }
+  return { reach: spots.map(({ v }) => v), cut };
 }
 
 /**
  * What the grid of a ring needs for its relief, or null without one: how many columns, at which step the
- * first one stands, which steps of the outline have beads, and the outline at a share of the circle.
+ * first one stands, which steps of the outline have a point that it moves, and the outline at a share of the circle.
  * That is one object, filled anew every time; `leans` is how far each direction leans the way round.
  * @returns {{around: number, start: number, bumps: Uint8Array, sliceAt: (share: number) => object} | null}
  */
@@ -193,9 +195,9 @@ export function reliefOf(ring, outline, detail, library) {
   const still = { points: points.slice(), normals: normals.slice() }; // with the channels, still without the beads
   const rows = beads.length ? rowsOfBeads(ring, outline, still, detail, library) : [];
   const designed = ring.extra && strips.length ? linedOutline({ ...ring, extra: 0 }, detail, library) : outline;
-  const cuts = [...rows.map(({ cut }) => cut), ...(strips.length ? [layPattern(ring, outline, designed, strips, library)] : [])];
+  const layers = [...rows, ...(strips.length ? [layPattern(ring, outline, designed, strips, library)] : [])];
   const bumps = new Uint8Array(count);
-  for (const { reach } of rows) for (const v of reach) bumps[v - 1] = bumps[v] = 1;
+  for (const { reach } of layers) for (const v of reach) bumps[v - 1] = bumps[v] = 1;
 
   // The columns follow the beads along the edges, or else those in the middle, with an even number to a bead: one in the middle of
   // each, and one between every two. Without beads four quarters are alike, so that the ring can be cut open.
@@ -208,7 +210,7 @@ export function reliefOf(ring, outline, detail, library) {
 
   const slice = { count, points: still.points.slice(), normals: still.normals.slice(), leans: new Float64Array(count) };
   const sliceAt = (share) => {
-    for (const cut of cuts) cut(slice, share);
+    for (const { cut } of layers) cut(slice, share);
     return slice;
   };
   return { around, start: rows.length ? around * TOP : 0, bumps, sliceAt };

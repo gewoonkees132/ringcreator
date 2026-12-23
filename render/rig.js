@@ -70,8 +70,8 @@ export function createRig({ name, materials, shadows, cutFaces, keep }) {
     const attributes = [['position', mesh.positions, 3], ['normal', mesh.normals, 3], ...(mesh.places ? [['uv', mesh.places, 2]] : [])];
     let geometry = slot.geometries.get(key);
     // The grid keeps its size and its triangles, as long as the same part of the outside carries
-    // the surface; only the points move with the design. With beads (`start`) its triangles change too.
-    if (geometry && !mesh.start && geometry.userData.carries === mesh.carries && geometry.getAttribute('position').array.length === mesh.positions.length) {
+    // the surface; only the points move with the design. Under a relief (`bumps`) its triangles change too.
+    if (geometry && !mesh.bumps && geometry.userData.carries === mesh.carries && geometry.getAttribute('position').array.length === mesh.positions.length) {
       for (const [attribute, array] of attributes) {
         const target = geometry.getAttribute(attribute);
         target.array.set(array);
@@ -86,7 +86,7 @@ export function createRig({ name, materials, shadows, cutFaces, keep }) {
         geometry.addGroup(0, mesh.split, 0);
         geometry.addGroup(mesh.split, drawn - mesh.split, 1);
       }
-      geometry.userData.carries = mesh.start ? null : mesh.carries; // null: nor can a ring without beads take these over
+      geometry.userData.carries = mesh.bumps ? null : mesh.carries; // null: nor can a ring without a relief take these over
       slot.geometries.set(key, geometry);
     }
     geometry.userData.surface = mesh.places ? ring.surface.type : 'polished';

@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { HALF, copyOf, loadLibrary } from './helpers/library.js';
 import { BEAD_KINDS, beadSpots, beads, bevel, named, ringWith, shapesOf, step } from './helpers/lines.js';
 import { plainBand } from './helpers/plain.js';
-import { measuresOf, readMesh } from './helpers/solid.js';
+import { checkDiagonals, measuresOf, readMesh } from './helpers/solid.js';
 import { buildBand, buildCutBand } from '../core/band.js';
 import { buildOutline, linedOutline } from '../core/profile.js';
 
@@ -271,29 +271,12 @@ test('a rounded edge keeps its points under a channel: at least 8, and 4 while d
 });
 
 test('under the beads a cell is cut along its shorter diagonal, so that the foot of a bead is round; elsewhere as section 16 says', () => {
-  // How far the ends of a diagonal lie apart, with 0.1 mm for two directions that are at right angles or so.
-  const apart = (mesh, [u, v], [w, z]) => {
-    const [p, q, m, n] = [mesh.position(u, v), mesh.position(w, z), mesh.direction(u, v), mesh.direction(w, z)];
-    return [0, 1, 2].reduce((sum, k) => sum + (p[k] - q[k]) ** 2 + 0.01 * (m[k] - n[k]) ** 2, 0);
-  };
   for (const detail of DETAILS) {
     const subject = ring('flat', 5, 1.8, { middle: beads(0.5) });
-    const mesh = read(subject, detail);
-    const { indices, along } = buildBand(subject, detail, library);
     const { points } = linedOutline(subject, detail, library);
-    let other = 0;
-    for (let u = 0; u < 40; u += 1) {
-      for (let v = 0; v < along; v += 1) {
-        const up = (v + 1) % along;
-        const isUsual = indices[6 * (u * along + v) + 1] === (u + 1) * along + up;
-        const [usual, second] = [apart(mesh, [u, v], [u + 1, up]), apart(mesh, [u, up], [u + 1, v])];
-        // A ball reaches 0.25 from the middle line, and its light half a cell further.
-        const isUnder = Math.min(Math.abs(points[2 * v]), Math.abs(points[2 * up])) < 0.25 + APART[detail] / 2 && points[2 * v + 1] > 1;
-        if (!isUnder) assert.ok(isUsual, `${detail}: column ${u}, point ${v}`);
-        else assert.ok(isUsual ? usual < second + 1.1e-5 : second < usual, `${detail}: column ${u}, point ${v}: ${usual} and ${second}`);
-        if (!isUsual) other += 1;
-      }
-    }
+    // A ball reaches 0.25 from the middle line, and its light half a cell further.
+    const isUnder = (v) => Math.min(Math.abs(points[2 * v]), Math.abs(points[(2 * v + 2) % points.length])) < 0.25 + APART[detail] / 2 && points[2 * v + 1] > 1;
+    const { other } = checkDiagonals(buildBand(subject, detail, library), isUnder, `${detail}:`, 40);
     assert.ok(other > 40, `${detail}: ${other} cells`);
   }
 });

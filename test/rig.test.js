@@ -98,26 +98,28 @@ test('a ring keeps its triangles while it is dragged, and one with beads gets th
   assert.equal(Buffer.compare(Buffer.from(shown.getAttribute('position').array.buffer), Buffer.from(wide.positions.buffer)), 0);
 });
 
-test('hammered and sparkle keep their triangles as long as their grid keeps its size, and take over no others', () => {
+test('hammered and sparkle get the triangles of their new mesh too, and no ring takes over theirs', () => {
   const rig = drawing();
   const [slot] = rig.slots;
   const put = (details, thickness = 1.8) => {
     const ring = ringWith(library, 'flat', 5, thickness, details);
-    const mesh = buildPicture(ring, 'drag', library);
-    rig.put(slot, mesh, ring, 'drag');
-    const shown = slot.whole;
-    // Whatever was there before, the ring on show is this one.
-    for (const [mine, theirs] of [[shown.index.array, mesh.indices], [shown.getAttribute('position').array, mesh.positions], [shown.getAttribute('normal').array, mesh.normals]]) {
-      assert.equal(Buffer.compare(Buffer.from(mine.buffer), Buffer.from(theirs.buffer)), 0, JSON.stringify(details));
+    const [mesh, open] = [undefined, HALF].map((arc) => buildPicture(ring, 'drag', library, arc));
+    for (const [one, part] of [[mesh, 'whole'], [open, 'cut']]) {
+      rig.put(slot, one, ring, 'drag');
+      const shown = slot[part];
+      // Whatever was there before, the ring on show is this one, whole and cut open.
+      for (const [mine, theirs] of [[shown.index.array, one.indices], [shown.getAttribute('position').array, one.positions], [shown.getAttribute('normal').array, one.normals]]) {
+        assert.equal(Buffer.compare(Buffer.from(mine.buffer), Buffer.from(theirs.buffer)), 0, `${JSON.stringify(details)}, ${part}`);
+      }
     }
-    return shown.id;
+    return Buffer.from(mesh.indices.buffer);
   };
-  const dents = put({ surface: hammered(1.2) });
-  assert.equal(put({ surface: hammered(1.25) }), dents);
-  const facets = put({ surface: sparkle() });
-  assert.notEqual(facets, dents);
-  assert.equal(put({ surface: sparkle() }), facets);
-  assert.notEqual(put({ surface: sparkle() }, 2.2), facets); // more columns
+  // Dents that are 0.05 mm larger lie on a grid of the same size, but some of its cells are cut another way (section 33).
+  const [small, large] = [1.2, 1.25].map((size) => put({ surface: hammered(size) }));
+  assert.equal(small.length, large.length);
+  assert.notEqual(Buffer.compare(small, large), 0);
+  put({ surface: sparkle() });
+  put({ surface: sparkle() }, 2.2); // more columns
   put({});
   put({ edges: beads(), surface: sparkle() });
   put({ edges: beads(0.45), surface: sparkle() });

@@ -102,10 +102,11 @@ export function measuresOf(positions, indices) {
 /**
  * Whether these are the triangles of a closed grid of this size, in the order of section 16: "cell (u, v) gives the two triangles
  * (u, v), (u + 1, v + 1), (u + 1, v) and (u, v), (u, v + 1), (u + 1, v + 1), where u + 1 and v + 1 start again at 0 after the last".
- * Every edge of such a grid occurs once in each direction (test/band.test.js). With `either` a cell may be cut along its other
- * diagonal too, as cells are under beads: its four sides are then the same, and so is all of that.
+ * Every edge of such a grid occurs once in each direction (test/band.test.js). Under beads, hammering and sparkle a cell may be cut
+ * along its other diagonal too (section 33): its four sides are then the same, and so is all of that. No other cell may.
+ * @param {ArrayLike<number>} [reached] per point of the outline whether a relief reaches it, from reachOf; without it there is none
  */
-export function isGrid(indices, around, along, either = false) {
+export function isGrid(indices, around, along, reached) {
   if (indices.length !== 6 * around * along) return false;
   let at = 0;
   for (let u = 0; u < around; u += 1) {
@@ -113,10 +114,61 @@ export function isGrid(indices, around, along, either = false) {
     for (let v = 0; v < along; v += 1, at += 6) {
       const [a, up] = [u * along, (v + 1) % along];
       const is = (...corners) => corners.every((corner, k) => indices[at + k] === corner);
+      const either = reached !== undefined && (reached[v] || reached[up]);
       if (!is(a + v, next + up, next + v, a + v, a + up, next + up) && !(either && is(a + v, a + up, next + v, next + v, a + up, next + up))) return false;
     }
   }
   return true;
+}
+
+/**
+ * Which points of the outline beads, hammering or sparkle reach: somewhere round the ring they do not lie where the outline has them,
+ * or do not look the way it does there.
+ */
+export function reachOf({ around, along, positions, normals }, outline, { width, diameter, extra = 0 }) {
+  const reached = new Uint8Array(along);
+  const isElsewhere = (list, v, x, y) => Math.abs(x - list[2 * v]) > 3e-6 || Math.abs(y - list[2 * v + 1]) > 3e-6;
+  for (let k = 0; k < around * along; k += 1) {
+    const [v, p] = [k % along, 3 * k];
+    if (reached[v]) continue;
+    const far = Math.sqrt(positions[p] ** 2 + positions[p + 1] ** 2); // from the axis
+    const away = (normals[p] * positions[p] + normals[p + 1] * positions[p + 1]) / far;
+    if (isElsewhere(outline.points, v, positions[p + 2] - width / 2 - extra, far - diameter / 2) || isElsewhere(outline.normals, v, normals[p + 2], away)) reached[v] = 1;
+  }
+  return reached;
+}
+
+/**
+ * Holds how the cells of a mesh are cut against section 33: "under beads, hammering and sparkle a cell is cut along the shorter of its
+ * two diagonals", where "the directions at the two ends of a diagonal differ, that counts as extra length", and "every other cell is
+ * cut as in section 16", from (u, v) to (u + 1, v + 1).
+ * @param {(v: number) => boolean} isUnder whether the cells between the points v and v + 1 of the outline lie under one of these
+ * @param {number} columns how many columns to go through, from the first
+ * @returns {{under: number, other: number}} how many cells lie under it, and how many of all are cut along the other diagonal
+ */
+export function checkDiagonals({ around, along, positions, normals, indices }, isUnder, name, columns = around) {
+  const square = (list, p, q) => (list[3 * p] - list[3 * q]) ** 2 + (list[3 * p + 1] - list[3 * q + 1]) ** 2 + (list[3 * p + 2] - list[3 * q + 2]) ** 2;
+  // Two directions that are 60 degrees apart count for 0.1 mm, set square to the length.
+  const long = (p, q) => square(positions, p, q) + 0.1 ** 2 * square(normals, p, q);
+  let [under, other] = [0, 0];
+  for (let v = 0; v < along; v += 1) {
+    const up = (v + 1) % along;
+    const isHere = isUnder(v);
+    for (let u = 0; u < columns; u += 1) {
+      const [row, next] = [u * along, ((u + 1) % around) * along];
+      const second = indices[6 * (row + v) + 1];
+      if (second !== next + up && second !== row + up) throw new Error(`${name} column ${u}, point ${v}: no cell of the grid`);
+      const isUsual = second === next + up;
+      if (!isHere && !isUsual) throw new Error(`${name} column ${u}, point ${v}: cut another way than section 16 has it`);
+      if (!isUsual) other += 1;
+      if (!isHere) continue;
+      under += 1;
+      const [usual, across] = [long(row + v, next + up), long(row + up, next + v)];
+      // Where both are as long the cell stays as section 16 has it, whatever rounding says.
+      if (isUsual ? usual > across + 1.1e-5 : usual <= across) throw new Error(`${name} column ${u}, point ${v}: cut along ${isUsual ? usual : across}, with ${isUsual ? across : usual} the other way`);
+    }
+  }
+  return { under, other };
 }
 
 /**
@@ -219,7 +271,6 @@ export function readMesh({ around, along, positions, normals }, { width, diamete
       return { turn: Math.atan2(y, x) / (2 * Math.PI) - 0.25, x: positions[p + 2] - width / 2, y: Math.hypot(x, y) - diameter / 2 };
     },
     direction: (u, v) => normals.subarray(3 * (u * along + v), 3 * (u * along + v) + 3),
-    position: (u, v) => positions.subarray(3 * (u * along + v), 3 * (u * along + v) + 3),
   };
 }
 

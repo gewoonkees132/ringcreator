@@ -9,7 +9,7 @@ import { waxOf } from './helpers/files.js';
 import { loadLibrary } from './helpers/library.js';
 import { NONE, beadSpots, beads, bevel, groove, grooves, named, ringWith, shapesOf, smallestBand, step, troubleSpots, tunings } from './helpers/lines.js';
 import { hammered, patternSpots, sparkle } from './helpers/pattern.js';
-import { topologyOf } from './helpers/solid.js';
+import { checkDiagonals, topologyOf } from './helpers/solid.js';
 import { checkEveryPair, checkSections, checkSolid, closeUp, sharesOf } from './helpers/wax.js';
 import { buildBand } from '../core/band.js';
 import { linedOutline } from '../core/profile.js';
@@ -107,6 +107,18 @@ test('the largest file for wax stays under 1,000,000 triangles and 50 MB', () =>
   assert.ok(writeStl(mesh).length < 50e6);
   // Where a file would be too large its columns lie a little further apart, and it is as closed as any.
   checkSolid(largest.subject, 'rest', library);
+});
+
+test('dents for wax are cut along the shorter diagonal of every cell too; where the sparkle was the cells are those of section 16', () => {
+  // The outside of a flat band of 5.0 mm is 5.2 mm wide for wax, and its dents run out along the edges, down to the sides. At the top of the sides, 1.7 mm high, the edges begin.
+  for (const detail of DETAILS) {
+    const [dented, smooth] = [hammered(), sparkle()].map((surface) => waxOf(library, ring('flat', 5, 1.8, { surface })));
+    const { points, count } = linedOutline(dented, detail, library);
+    const isMoved = (v) => Math.abs(points[2 * (v % count)]) < 2.6 - 1e-9 && points[2 * (v % count) + 1] > 1;
+    const { under, other } = checkDiagonals(buildBand(dented, detail, library), (v) => isMoved(v) || isMoved(v + 1), `${detail}:`, 160);
+    assert.ok(under > 15 * 160 && other > under / 10, `${detail}: ${other} of ${under} cells cut the other way`);
+    assert.equal(checkDiagonals(buildBand(smooth, detail, library), () => false, `${detail}, smooth:`).other, 0);
+  }
 });
 
 test('sparkle takes no room in the wax: its solid is that of the ring without it', () => {

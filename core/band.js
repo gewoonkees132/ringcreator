@@ -55,8 +55,8 @@ function square(list, p, q) {
 /**
  * Writes the two triangles of every cell between the row `row` and the row `nextRow`:
  * (u, v), (u + 1, v + 1), (u + 1, v) and (u, v), (u, v + 1), (u + 1, v + 1), v from 0.
- * In this order every normal points outward. Under `bumps` a cell is cut along its shorter diagonal, so
- * that the foot of a bead is round. What two directions differ then counts as a tenth of a millimetre.
+ * In this order every normal points outward. Under `bumps` a cell is cut along its shorter diagonal, so that a bead is
+ * round and the borders of dents and facets are clean. What two directions differ then counts as a tenth of a millimetre.
  * @returns {number} where the next triangle goes
  */
 function fillCells(indices, at, row, nextRow, along, { bumps }, points, normals) {
@@ -84,13 +84,14 @@ function fillCells(indices, at, row, nextRow, along, { bumps }, points, normals)
  * @param {import('./profile.js').Ring} ring
  * @param {'rest'|'drag'} detail 'rest' is the mesh of the file and of the picture at rest
  * @param {number} [steps] the number of steps round, if not that of the level of detail; a relief has its own
- * @returns {{around: number, along: number, positions: Float32Array, normals: Float32Array, indices: Uint32Array, start?: number}}
+ * @returns {{around: number, along: number, positions: Float32Array, normals: Float32Array, indices: Uint32Array, start?: number, bumps?: Uint8Array}}
  *   `positions` in millimetres; `normals` are for the picture; with beads `start` is the step of
- *   the circle of the first points, which is otherwise 0
+ *   the circle of the first points, which is otherwise 0; with a relief `bumps` says per step of the outline
+ *   whether its cells are cut along their shorter diagonal: which one that is changes with the design
  */
 export function buildBand(ring, detail, library, steps) {
   const grid = gridOf(ring, detail, library, steps);
-  const { around, start, outline: { count: along } } = grid;
+  const { around, start, bumps, outline: { count: along } } = grid;
 
   const positions = new Float32Array(3 * around * along);
   const normals = new Float32Array(3 * around * along);
@@ -99,7 +100,7 @@ export function buildBand(ring, detail, library, steps) {
   const indices = new Uint32Array(6 * around * along);
   let at = 0;
   for (let u = 0; u < around; u++) at = fillCells(indices, at, u, (u + 1) % around, along, grid, positions, normals);
-  return { around, along, positions, normals, indices, ...(start && { start }) };
+  return { around, along, positions, normals, indices, ...(start && { start }), ...(bumps && { bumps }) };
 }
 
 /**
@@ -111,7 +112,7 @@ export function buildBand(ring, detail, library, steps) {
  *   indices: Uint32Array, capStart: number, outline: Float32Array}} point (r, v) has the index
  *   r × along + v; the caps' triangles start at `indices[capStart]`, the cap at `from` first;
  *   `outline` holds the x, y of the points of either cap; with a relief it is that of the cap at
- *   `from`, and `far` that of the other; with beads also `start`
+ *   `from`, and `far` that of the other; `start` and `bumps` are those of buildBand
  */
 export function buildCutBand(ring, detail, library, arc) {
   const grid = gridOf(ring, detail, library);
@@ -145,7 +146,7 @@ export function buildCutBand(ring, detail, library, arc) {
   const end = (rows - 1) * along;
   for (let t = 0; t < farEars.length; t++) indices[at++] = end + farEars[t];
 
-  return { rows, along, positions, normals, indices, capStart, outline: Float32Array.from(near), ...(bumps && { far: Float32Array.from(far) }), ...(start && { start }) };
+  return { rows, along, positions, normals, indices, capStart, outline: Float32Array.from(near), ...(bumps && { far: Float32Array.from(far), bumps }), ...(start && { start }) };
 }
 
 /**

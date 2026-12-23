@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { HALF, loadLibrary } from './helpers/library.js';
 import { BEAD_KINDS, NONE, beadSpots, beads, bevel, groove, grooves, named, ringWith, shapesOf, smallestBand, step, tunings } from './helpers/lines.js';
-import { facesOf, isGrid, surveyOf, topologyOf } from './helpers/solid.js';
+import { facesOf, isGrid, reachOf, surveyOf, topologyOf } from './helpers/solid.js';
 import { buildBand, buildCutBand } from '../core/band.js';
 import { outlineVolume } from '../core/measure.js';
 import { buildOutline, linedOutline } from '../core/profile.js';
@@ -32,9 +32,11 @@ function outward(subject, detail, around, along) {
 
 function checkSolid(subject, detail) {
   const name = `${named(subject)}, ${detail}:`;
-  const { around, along, positions, indices } = buildBand(subject, detail, library);
-  assert.equal(along, linedOutline(subject, detail, library).count, name);
-  assert.ok(isGrid(indices, around, along, true), `${name} the grid`);
+  const mesh = buildBand(subject, detail, library);
+  const { around, along, positions, indices } = mesh;
+  const outline = linedOutline(subject, detail, library);
+  assert.equal(along, outline.count, name);
+  assert.ok(isGrid(indices, around, along, reachOf(mesh, outline, subject)), `${name} the grid`);
   assert.ok(indices.length / 3 < 1_000_000, `${name} ${indices.length / 3} triangles`);
 
   const { volume, leastArea, turned, box, leastRadius, mostRadius } = surveyOf(positions, indices, outward(subject, detail, around, along), along);

@@ -10,7 +10,7 @@ import { waxOf } from './files.js';
 import { copyOf } from './library.js';
 import { NONE, beads, bevel, groove, grooves, named, ringWith, shapesOf, step, tunings } from './lines.js';
 import { plainBand } from './plain.js';
-import { crossingOf, isGrid, surveyOf } from './solid.js';
+import { crossingOf, isGrid, reachOf, surveyOf } from './solid.js';
 
 export const EXTRA = 0.1; // mm, "0.1 mm extra on the outside and on the two sides for polishing"
 const NEAR_LINE = 0.27; // mm beside a wall in which the outside cannot be 0.1 mm further on: its rounding of 0.08, and what 0.1 mm square to a steep dome is sideways
@@ -224,11 +224,12 @@ export function checkEveryPair(surface, library) {
 export function checkSolid(subject, detail, library) {
   const name = `${named(subject)}, ${detail}, wax:`;
   const wax = waxOf(library, subject);
-  const { around, along, positions, indices, start = 0 } = buildBand(wax, detail, library);
-  const { count, points, normals } = linedOutline(wax, detail, library);
+  const mesh = buildBand(wax, detail, library);
+  const { around, along, positions, indices, start = 0 } = mesh;
+  const outline = linedOutline(wax, detail, library);
+  const { count, points, normals } = outline;
   assert.equal(along, count, name);
-  const hasBeads = subject.edges.type === 'beads' || subject.middle.type === 'beads';
-  assert.ok(isGrid(indices, around, along, hasBeads), `${name} the grid`);
+  assert.ok(isGrid(indices, around, along, reachOf(mesh, outline, wax)), `${name} the grid`);
   assert.ok(indices.length / 3 < 1_000_000, `${name} ${indices.length / 3} triangles`);
 
   // Which way is out at every point: square to the outline before beads and dents. On a Ridge the points beside the middle go down at a slant.

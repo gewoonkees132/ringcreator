@@ -6,7 +6,7 @@ import { buildBand } from '../../core/band.js';
 import { outlineVolume } from '../../core/measure.js';
 import { linedOutline } from '../../core/profile.js';
 import { beads, bevel, groove, grooves, named, ringWith, step } from './lines.js';
-import { crossingOf, isGrid, surveyOf } from './solid.js';
+import { crossingOf, isGrid, reachOf, surveyOf } from './solid.js';
 
 export const sparkle = (where = 'between') => ({ type: 'sparkle', where });
 export const hammered = (size = 1.25, where = 'between') => ({ type: 'hammered', size, where });
@@ -26,11 +26,13 @@ export function checkPattern(subject, detail, library) {
   const name = `${named(subject)}, ${detail}:`;
   const { type } = subject.surface;
   assert.ok(DEEPEST[type], `${name} no pattern`);
-  const hasBeads = subject.edges.type === 'beads' || subject.middle.type === 'beads';
-  const { around, along, positions, indices } = buildBand(subject, detail, library);
-  const { count, points, normals } = linedOutline(subject, detail, library);
+  const mesh = buildBand(subject, detail, library);
+  const { around, along, positions, indices } = mesh;
+  const outline = linedOutline(subject, detail, library);
+  const { count, points, normals } = outline;
   assert.equal(along, count, name);
-  assert.ok(isGrid(indices, around, along, hasBeads), `${name} the grid`);
+  // A bright strip beside a pattern, a line and the sides keep the cut of section 16.
+  assert.ok(isGrid(indices, around, along, reachOf(mesh, outline, subject)), `${name} the grid`);
   assert.ok(indices.length / 3 < 1_000_000, `${name} ${indices.length / 3} triangles`);
 
   // The deepest place of every row of points, on the cross-section.
