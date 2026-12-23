@@ -111,6 +111,15 @@ const ROUND_AND_FLAT = (surface, metal = 'gold-yellow-14k') => change(
   ['setWidth', { width: 5 }], ['setMetal', { metal }], ['setSurface', { surface }],
   ['overrideRing', { ring: 1, property: 'profile', value: { type: 'flat', dome: 0, inside: 0, edge: 0.2 } }],
 );
+// The lines in the metal. The panel has no cards for them yet: only a design or a link brings them (M2).
+const NONE = { type: 'none' };
+const LINES = {
+  bevel: [{ type: 'bevel', width: 0.8 }, NONE],
+  step: [{ type: 'step', width: 0.8 }, NONE],
+  groove: [NONE, { type: 'groove', width: 0.5, place: 0.33 }],
+  grooves: [NONE, { type: 'grooves', width: 0.5 }],
+};
+const LINED = ([edges, middle]) => change(['setEdges', { edges }], ['setMiddle', { middle }]);
 // From close by, as a visitor gets there: the arrow keys turn the outside to the front, the wheel zooms all the way in.
 const NEAR = `{
   const canvas = document.querySelector('#stage');
@@ -301,6 +310,17 @@ export const SHOTS = [
   { name: 'surface-cut', prepare: `${ROUND_AND_FLAT(OTHERS[3])} app.stage.setView('cut');` },
   { name: 'surface-shape-cards', prepare: `${ROUND_AND_FLAT(OTHERS[0], 'gold-white-14k')} ${GO(1)}` },
   { name: 'surface-real', prepare: `${ROUND_AND_FLAT(OTHERS[4])} ${SCREEN(6)} app.model.toggleReal();` },
+  // Every line on a round and a flat band, polished and with a surface beside it; from close by; cut open; and in the other views.
+  ...Object.entries(LINES).flatMap(([name, line]) => [
+    { name: `line-${name}`, prepare: `${ROUND_AND_FLAT({ type: 'polished' })} ${LINED(line)} ${PANEL()}` },
+    { name: `line-${name}-matte`, prepare: `${ROUND_AND_FLAT(MATTE, 'platinum-950')} ${LINED(line)} ${PANEL()}` },
+    { name: `line-near-${name}`, prepare: `${change(['setRingCount', { count: 1 }], ['setWidth', { width: 5 }])} ${LINED(line)} ${NEAR}` },
+    { name: `line-cut-${name}`, prepare: `${ROUND_AND_FLAT(MATTE)} ${LINED(line)} app.model.toggleCut();` },
+  ]),
+  { name: 'line-everywhere', prepare: `${ROUND_AND_FLAT({ type: 'matte', where: 'all' })} ${LINED([LINES.bevel[0], LINES.grooves[1]])} ${PANEL()}` },
+  { name: 'line-each', prepare: `${ROUND_AND_FLAT(MATTE)} ${LINED(LINES.step)} ${change(['overrideRing', { ring: 1, property: 'edges', value: NONE }], ['overrideRing', { ring: 1, property: 'middle', value: LINES.groove[1] }])} ${GO(4)}` },
+  { name: 'line-real', prepare: `${ROUND_AND_FLAT(MATTE)} ${LINED(LINES.grooves)} ${SCREEN(6)} app.model.toggleReal();` },
+  { name: 'line-shape-cards', prepare: `${ROUND_AND_FLAT(MATTE)} ${LINED(LINES.step)} ${GO(1)}` },
   // The six starting designs, and one ring alone.
   ...DESIGNS.filter((design) => design !== 'classic').map((design) => ({
     name: `design-${design}`,
