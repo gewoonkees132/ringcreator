@@ -9,7 +9,7 @@ import { beads, ringWith } from './helpers/lines.js';
 import { buildPicture } from '../core/band.js';
 import { createCutFaces } from '../render/cutface.js';
 import { createRig } from '../render/rig.js';
-import { Group, Vector3 } from '../vendor/three-r188/three.module.js';
+import { Group, Raycaster, Vector3 } from '../vendor/three-r188/three.module.js';
 
 /** Shadows and cut faces that draw nothing. */
 const nothing = { make: () => new Group(), fit() {}, fill() {} };
@@ -135,4 +135,35 @@ test('cut open, both faces are drawn after their own end of the ring: one goes t
     });
   }
   assert.ok(Math.abs(highest[0] - 1.8) < 1e-5 && Math.abs(highest[1] - 1.57) < 1e-3, `${highest}`);
+});
+
+// ── A tap ───────────────────────────────────────────────────────────────────
+
+test('a tap finds the ring under it among few triangles, also through the hole of the ring in front', () => {
+  // "The stage brings the chosen ring to the front and keeps the other behind it. Tapping the other ring switches too" (section 3.5), within
+  // 50 ms (section 12). To go through every triangle of two rings with beads takes a slow phone four times that.
+  const rig = drawing();
+  const ring = ringWith(library, 'court', 7, 1.8, { edges: beads(), middle: beads() });
+  for (const slot of rig.slots) rig.put(slot, buildPicture(ring, 'drag', library), ring, 'drag');
+  const show = (...figures) => {
+    rig.place(figures.map((figure) => ({ twin: false, cut: false, patches: null, turn: 0, ...figure })), [0, 0, 0], 0);
+    rig.group.updateMatrixWorld(true);
+    return rig.targets(library);
+  };
+  const at = (targets, x, y = 10) => new Raycaster(new Vector3(x, y, 100), new Vector3(0, 0, -1)).intersectObjects(targets, false)[0]?.object.userData.ring;
+
+  // Seen along the finger both have metal from 8.75 to 10.55 mm from their middle. Ring B stands behind ring A and 9 mm to its right.
+  const pair = show({ ring: 0, position: [0, 10, 0] }, { ring: 1, position: [9, 10, -20] });
+  assert.deepEqual([-10.65, -10.5, -9, -1.65, -1.5, 0.2, 5, 9.5, 11, 17.8, 19.5, 19.65].map((x) => at(pair, x)), [undefined, 0, 0, undefined, 1, 1, undefined, 0, undefined, 1, 1, undefined]);
+  assert.ok(pair.reduce((sum, { geometry }) => sum + geometry.index.count / 3, 0) < 15_000);
+
+  // All the way round its edge is within a twentieth of a millimetre of where it is on show.
+  for (let k = 0; k < 96; k += 1) {
+    const [cos, sin] = [Math.cos((Math.PI * k) / 48), Math.sin((Math.PI * k) / 48)];
+    assert.deepEqual([10.5, 10.6].map((radius) => at([pair[0]], radius * cos, 10 + radius * sin)), [0, undefined], `${3.75 * k}°`);
+  }
+
+  // One ring that is drawn twice is the same ring in both places.
+  const twice = show({ ring: 0, position: [0, 10, 0] }, { ring: 0, twin: true, position: [30, 10, 0] });
+  assert.deepEqual([-9.5, 20.5, 39.5].map((x) => at(twice, x)), [0, 0, 0]);
 });

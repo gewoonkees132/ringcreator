@@ -530,9 +530,8 @@ export function createStage({ canvas, library, scene, meshes }) {
       const ray = new Raycaster();
       ray.setFromCamera(new Vector2((x / width) * 2 - 1, 1 - (y / height) * 2), camera);
       world.updateMatrixWorld();
-      const targets = rig.targets();
-      const [hit] = ray.intersectObjects(targets.map((target) => target.object), false);
-      if (hit) emit('tap', { ring: targets.find((target) => target.object === hit.object).ring });
+      const [hit] = ray.intersectObjects(rig.targets(library), false);
+      if (hit) emit('tap', hit.object.userData);
     },
     reset: () => api.resetPose(),
   });

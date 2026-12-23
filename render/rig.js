@@ -10,8 +10,10 @@
 import {
   BufferAttribute, BufferGeometry, DynamicDrawUsage, Group, Mesh, Sphere, Vector3,
 } from '../vendor/three-r188/three.module.js';
+import { buildBand } from '../core/band.js';
 
 const SLOTS = ['a', 'b'];
+const TAP = 48; // the steps round a ring that a tap looks at
 
 /**
  * @param {{name: string, materials: object, shadows: object, cutFaces: object, keep: number[]}} options
@@ -171,14 +173,13 @@ export function createRig({ name, materials, shadows, cutFaces, keep }) {
       }
     },
 
-    /** The meshes that a tap can land on, with the number of their ring. */
-    targets() {
-      const list = [];
-      slots.forEach((slot, ring) => {
-        if (slot.main.visible) list.push({ object: slot.mesh, ring });
-        if (slot.twin.visible) list.push({ object: slot.twinMesh, ring });
-      });
-      return list;
+    /** What a tap can land on: the rings on show as plain bands, because the triangles of beads are too many to go through. */
+    targets(library) {
+      return slots.flatMap((slot, ring) => [[slot.main, slot.mesh], [slot.twin, slot.twinMesh]].filter(([figure]) => figure.visible).map(([, { matrixWorld }]) => {
+        const { positions, indices } = buildBand({ ...slot.ring, edges: null, middle: null }, 'drag', library, TAP);
+        const target = new Mesh(new BufferGeometry().setAttribute('position', new BufferAttribute(positions, 3)).setIndex(new BufferAttribute(indices, 1)));
+        return Object.assign(target, { matrixWorld, userData: { ring } });
+      }));
     },
 
     dispose() {
