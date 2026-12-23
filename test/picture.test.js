@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { HALF, copyOf, loadLibrary } from './helpers/library.js';
-import { BEAD_KINDS, KINDS, NONE, beads, bevel, groove, grooves, named, ringWith, step } from './helpers/lines.js';
+import { BEAD_KINDS, KINDS, NONE, beads, bevel, groove, grooves, named, ringWith, shapesOf, step, tunings } from './helpers/lines.js';
 import { standardDetail, standardProfile } from '../core/library.js';
 import { firstDesign, ringDesign } from '../core/design.js';
 import { pictureRing } from '../core/details.js';
@@ -305,6 +305,32 @@ test('a surface stops at the lines on round bands and soft edges too, and leaves
       }
     }
   }
+});
+
+test('on all of the outside a surface goes from side to side, on every shape at the ends of its ranges', () => {
+  // The softest edges of a flat band of 1.5 mm thick are rounded over 0.675 mm, and a bevel is 0.6 deep: it then ends on the rounding, not on the side.
+  let count = 0;
+  for (const type of shapesOf(library)) {
+    for (const tuning of tunings(library, type)) {
+      for (const [width, thickness] of [[2.5, 1.5], [2.5, 3], [6.5, 1.5]]) {
+        for (const edges of [NONE, bevel(0.5), bevel(1.1), step(0.5), step(1.1)]) {
+          const subject = ringWith(library, type, width, thickness, { edges, tuning, surface: { type: 'matte', where: 'all' } });
+          const [[[from, high], [to, low]], ...more] = stretches(subject, 'drag');
+          const name = `${named(subject)}: from ${from}, ${high} to ${to}, ${low}`;
+          assert.equal(more.length, 0, name);
+          near(from + to, 0, 1e-9, name);
+          near(high - low, 0, 1e-9, name);
+          // It begins at the step nearest to 0.7 of a curve, that of the edge of the band or the one of 0.08 mm that a bevel has: 2 of 3, or 4 of 5
+          // for a long one. Of how far a curve reaches from its corner, at the most 0.8² is then left to the side.
+          const { rounding: [, r], shape } = linedOutline(subject, 'drag', library);
+          const [reach, corner] = [Math.max(r, 0.08), shape.inside + shape.side - (subject.edges.depth ?? 0)];
+          assert.ok(from <= width / 2 && from > width / 2 - 0.65 * reach && high > corner - reach, name);
+          count += 1;
+        }
+      }
+    }
+  }
+  assert.ok(count > 300, `${count} rings`);
 });
 
 // ── The place of the grain ──────────────────────────────────────────────────

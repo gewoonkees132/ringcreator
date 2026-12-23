@@ -247,11 +247,11 @@ function sharpOutline(ring, library) {
  * @param {Ring} ring
  * @param {'rest'|'drag'} detail 'rest' is the 96-point outline of the file and of the picture at rest
  * @param {number} [free] for wax: how much of the side stays straight, where a bevel or a step takes some of it
- * @returns {{count: number, points: Float64Array, normals: Float64Array, curves: [number, number, number][], rounding: number[], shape: object}}
+ * @returns {{count: number, points: Float64Array, normals: Float64Array, curves: [number, number][], rounding: number[], shape: object}}
  *   `points` holds x, y per point, in millimetres, anticlockwise from the curve at C1;
  *   `normals` the direction square to the outline at each point, of length 1, away from the metal;
- *   `curves` the first and the last point of every curve between the two sides, from the right, and the x of the corner it
- *   rounds, as designed; `rounding` the r of the corners C1 to C4; `shape` is resolveProfile's answer
+ *   `curves` the first and the last point of every curve between the two sides, from the right;
+ *   `rounding` the r of the corners C1 to C4; `shape` is resolveProfile's answer
  */
 export function buildOutline(ring, detail, library, free) {
   const counts = library.rules.outline[detail];
@@ -259,7 +259,6 @@ export function buildOutline(ring, detail, library, free) {
   const { shape, right, left, inside, up, down, slope, rounding } = sharpOutline(ring, library);
   const [r1, r2, r3, r4] = rounding;
   const T = shape.thickness;
-  const half = shape.width / 2;
   const out = collector();
 
   // A corner: the curve starts on the part before it, r before the corner, and ends on the
@@ -272,7 +271,7 @@ export function buildOutline(ring, detail, library, free) {
   addCorner(inside, right, r1);
   const raised = out.points.at(-1) - right.at(r1).y; // for wax a side may begin a little higher
   addBetween(out, right, r1 + raised, right.length - r2, counts.side);
-  const curves = [[...addCorner(right, up, r2), half]];
+  const curves = [addCorner(right, up, r2)];
 
   const middleOutside = out.index + (counts.face - 1) / 2;
   if (slope) {
@@ -284,7 +283,7 @@ export function buildOutline(ring, detail, library, free) {
     addBetween(out, up, r2, up.length - r3, counts.face);
   }
 
-  curves.push([...addCorner(down, left, r3), -half]);
+  curves.push(addCorner(down, left, r3));
   addBetween(out, left, r3, left.length - r4 - raised, counts.side);
   addCorner(left, inside, r4);
 
@@ -517,17 +516,15 @@ export function linedOutline(ring, detail, library) {
       // Under a pattern the points keep their places while a width or a line is dragged.
       if (isShaped && !part.least) addSteps(out, part, apart);
       else addBetween(out, part, 0, part.length, (part.steps ?? Math.max(part.least ?? 1, Math.ceil(part.length / apart - 1e-9))) - 1);
-      if (part.least) curves.push([first, out.index, part.at(x > 0 ? 0 : part.length).x]); // it begins at the side, or where a line cut it off
+      if (part.least) curves.push([first, out.index]);
       if (n < length - 1) out.add(part.at(part.length));
     });
     if (!next) return;
-    // Where only one of the two moves, the curve lies between the two as they come to lie, and its corner where the other is.
+    // Where only one of the two moves, the curve lies between the two as they come to lie.
     const ends = [pointOn(row, end), pointOn(next, reach)];
     const [p, q] = !ends[0].lift === !ends[1].lift ? ends : ends.map(placed);
-    const { x } = [pointOn(next, 0), pointOn(row, lengthOf(row))].find(({ lift }) => !lift) ?? pointOn(next, 0);
-    const drawn = addCurve(out, p, meet(p, q), q, corner);
-    curves.push([...drawn, x]);
-    drawn.forEach((v, side) => { out.across[v] = ends[side].across ?? NaN; });
+    curves.push(addCurve(out, p, meet(p, q), q, corner));
+    curves.at(-1).forEach((v, side) => { out.across[v] = ends[side].across ?? NaN; });
     before = reach;
   });
   const nearest = (x) => {
@@ -537,19 +534,17 @@ export function linedOutline(ring, detail, library) {
   };
   const beads = channels.flatMap(({ x, ...row }) => (x ? [x, -x] : [x]).map((place) => ({ at: nearest(place), ...row })));
   // Where a channel ends there is no corner: the surface begins at that very point.
-  for (const { x, rim } of channels) {
-    for (const end of [1, -1].map((side) => side * Math.abs(x - rim))) curves.push([nearest(end), nearest(end), end]);
-  }
+  for (const { x, rim } of channels) for (const side of [1, -1]) curves.push([0, 0].fill(nearest(side * Math.abs(x - rim))));
   take(plain.count - corner - face, plain.count);
   const [measured, bed] = [out.across, out.bed].map((numbers) => Float64Array.from(numbers));
   return { ...plain, ...taken(out), curves: curves.sort((a, b) => a[0] - b[0]), beads, across: measured, corner: curve, bed };
 }
 
-const NEAR = 0.001; // mm: how far beside the end of a strip its corner may lie
+const NEAR = 0.001; // mm: how far beside the end of a strip its curve may begin
 
-/** The curves at both ends of a strip of the outside, the right one first. A strip begins and ends at a corner, or where a channel ends. */
-export function curvesBeside({ curves }, { from, to }) {
-  return [curves.filter(([, , x]) => x > to - NEAR).at(-1), curves.find(([, , x]) => x < from + NEAR)];
+/** The curves at both ends of a strip of the outside, the right one first. A strip begins and ends on one, or where a channel ends: as designed, for wax too. */
+export function curvesBeside({ points, bed = points, curves }, { from, to }) {
+  return [curves.filter(([first]) => bed[2 * first] > to - NEAR).at(-1), curves.find(([, last]) => bed[2 * last] < from + NEAR)];
 }
 
 /**
