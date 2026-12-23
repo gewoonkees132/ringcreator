@@ -141,7 +141,7 @@ test('cut open, both faces are drawn after their own end of the ring: one goes t
 
 test('a tap finds the ring under it among few triangles, also through the hole of the ring in front', () => {
   // "The stage brings the chosen ring to the front and keeps the other behind it. Tapping the other ring switches too" (section 3.5), within
-  // 50 ms (section 12). To go through every triangle of two rings with beads takes a slow phone four times that.
+  // 50 ms (section 12). Going through every triangle of two rings with beads took 210 ms with the page held four times slower.
   const rig = drawing();
   const ring = ringWith(library, 'court', 7, 1.8, { edges: beads(), middle: beads() });
   for (const slot of rig.slots) rig.put(slot, buildPicture(ring, 'drag', library), ring, 'drag');
