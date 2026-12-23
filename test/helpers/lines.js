@@ -1,5 +1,5 @@
-// Rings with a bevel, a step or grooves, for the tests of the outline (test/lines.test.js) and of
-// the solid (test/lines-solid.test.js).
+// Rings with a bevel, a step, grooves or beads, for the tests of the outline (test/lines.test.js), of
+// the beads (test/beads.test.js) and of the solid (test/lines-solid.test.js, test/beads-solid.test.js).
 
 import { pictureRing } from '../../core/details.js';
 import { standardProfile, tuningRange } from '../../core/library.js';
@@ -9,6 +9,7 @@ export const bevel = (width = 0.8) => ({ type: 'bevel', width });
 export const step = (width = 0.8) => ({ type: 'step', width });
 export const groove = (width = 0.5, place = 0.5) => ({ type: 'groove', width, place });
 export const grooves = (width = 0.5) => ({ type: 'grooves', width });
+export const beads = (size = 0.5) => ({ type: 'beads', size });
 
 /** A ring as the stage hands it to the worker: with what section 28 lets it have of these wishes. */
 export const ringWith = (library, type, width, thickness, { edges = NONE, middle = NONE, surface = { type: 'polished' }, tuning = {}, diameter = 17.5 } = {}) => pictureRing({
@@ -36,6 +37,12 @@ export const PAIRS = [NONE, bevel(0.5), bevel(1.1), step(0.5), step(1.1)].flatMa
 
 /** The eight pairs of kinds, each at its start values. */
 export const KINDS = [NONE, bevel(), step()].flatMap((edges) => [NONE, groove(), grooves()].map((middle) => ({ edges, middle }))).slice(1);
+
+/** The seven pairs of kinds with beads in them, each at its start values. */
+export const BEAD_KINDS = [
+  ...[NONE, groove(), grooves(), beads()].map((middle) => ({ edges: beads(), middle })),
+  ...[NONE, bevel(), step()].map((edges) => ({ edges, middle: beads() })),
+];
 
 /** The smallest band of a shape on which both of a pair are built: the narrowest, and of those the thinnest. Null where there is none. */
 export function smallestBand(library, type, { edges, middle }) {
@@ -84,5 +91,40 @@ export const troubleSpots = (library) => {
     'the crispest edges': ring('flat', 5, 1.8, { edges: step(), middle: groove(), tuning: { edge: 0 } }),
     'the smallest finger': ring('court', 10, 3, { edges: bevel(1.1), middle: grooves(1.2), diameter: 14 }),
     'the largest finger': ring('court', 10, 3, { edges: step(1.1), middle: grooves(1.2), diameter: 24 }),
+  };
+};
+
+/** The same for beads. */
+export const beadSpots = (library) => {
+  const ring = (...band) => ringWith(library, ...band);
+  const soft = { edge: 1 };
+  return {
+    'the smallest beads on the narrowest band': ring('flat', 3, 1.6, { edges: beads(0.4) }),
+    'the largest beads on the narrowest band': ring('flat', 3, 1.6, { edges: beads(0.6) }),
+    'the largest beads on the narrowest court': ring('court', 3, 1.6, { edges: beads(0.6) }),
+    'the largest beads on the narrowest D-shape': ring('d-shape', 3, 1.5, { edges: beads(0.6) }),
+    'a row on the steepest D-shape': ring('d-shape', 3, 1.8, { edges: beads(0.6), tuning: { dome: 0.65 } }),
+    'a row on the steepest court': ring('court', 3, 1.8, { edges: beads(0.6), tuning: { dome: 0.55, inside: 0.1 } }),
+    'a row on the steepest High dome': ring('half-round', 3.5, 2.4, { edges: beads(0.4) }),
+    'a row on a Ridge': ring('knife-edge', 6.5, 2.5, { edges: beads(0.6) }),
+    'a row on the steepest Ridge': ring('knife-edge', 3, 3, { edges: beads(0.4), tuning: { inside: 0 } }),
+    'small beads on the softest edges': ring('flat', 3, 3, { edges: beads(0.4), tuning: soft }),
+    'large beads on the softest edges': ring('flat', 3, 3, { edges: beads(0.6), tuning: soft }),
+    'large beads on the softest edges of a court': ring('court', 4, 1.7, { edges: beads(0.6), tuning: soft }),
+    'large beads on edges a little softer than standard': ring('flat', 4, 2, { edges: beads(0.6), tuning: { edge: 0.35 } }),
+    'large beads on the crispest edges': ring('flat', 5, 1.8, { edges: beads(0.6), tuning: { edge: 0 } }),
+    'small beads on the crispest edges of a D-shape': ring('d-shape', 4, 1.6, { edges: beads(0.4), tuning: { edge: 0 } }),
+    'large beads on the thinnest band': ring('flat', 3, 0.8, { edges: beads(0.6) }),
+    'a line of small beads between rows of large ones': ring('court', 6, 1.9, { edges: beads(0.6), middle: beads(0.4) }),
+    'a line of large beads between rows of small ones': ring('d-shape', 6, 1.8, { edges: beads(0.4), middle: beads(0.6) }),
+    'a line and rows of one size on a dome': ring('d-shape', 5, 1.7, { edges: beads(), middle: beads() }),
+    'a line of large beads on the steepest dome': ring('half-round', 4, 2.4, { middle: beads(0.6) }),
+    'a line of beads with 0.8 mm under it': ring('flat', 4, 1, { middle: beads(0.4) }),
+    'a line of beads 0.33 mm from the widest steps': ring('flat', 4, 1.6, { edges: step(1.1), middle: beads(0.6) }),
+    'a line of beads beside bevels on the softest edges': ring('flat', 4, 3, { edges: bevel(0.8), middle: beads(0.6), tuning: soft }),
+    'a groove 0.3 mm from the channel of a row': ring('flat', 4, 1.6, { edges: beads(), middle: groove(0.5, 0.25) }),
+    'two grooves 0.3 mm from the channels': ring('court', 4, 1.7, { edges: beads(), middle: grooves(0.35) }),
+    'the smallest finger': ring('court', 10, 3, { edges: beads(0.4), middle: beads(0.6), diameter: 14 }),
+    'the largest finger': ring('court', 10, 3, { edges: beads(0.6), middle: beads(0.4), diameter: 24 }),
   };
 };

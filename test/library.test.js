@@ -637,3 +637,9 @@ test('section 33: the corners and the points of a bevel, a step and a groove', (
   // that stays straight between a new edge and the rounding of the inside corner is a starting value of ours: section 33 has none.
   assert.deepEqual(rules.lines, { reach: 0.08, clear: 0.01, apart: { rest: 0.1, drag: 0.2 } });
 });
+
+test('section 33: the points of the grid under beads', () => {
+  // "At most 0.06 mm apart for beads …, at rest and in the file; twice that while dragging." Where the channel is deeper than the edge
+  // is round, a point stops at 0.9 of the way to where its neighbours would meet it: a starting value of ours, section 33 has none.
+  assert.deepEqual(rules.relief, { apart: { beads: { rest: 0.06, drag: 0.12 } }, fold: 0.9 });
+});

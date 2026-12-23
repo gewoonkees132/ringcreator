@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadLibrary } from './helpers/library.js';
 import { KINDS, bevel, groove, grooves, named, ringWith, shapesOf, smallestBand, step, troubleSpots } from './helpers/lines.js';
-import { cornersOf, crossOf, measuresOf, topologyOf } from './helpers/solid.js';
+import { cornersOf, crossOf, isGrid, measuresOf, topologyOf } from './helpers/solid.js';
 import { buildBand, buildCutBand } from '../core/band.js';
 import { outlineArea, outlineVolume } from '../core/measure.js';
 import { buildOutline, linedOutline } from '../core/profile.js';
@@ -117,31 +117,12 @@ test('a court of 4.0 × 1.7 mm with a step and a groove at a third holds what it
 
 // ── One closed solid ────────────────────────────────────────────────────────
 
-/** The triangles of a closed grid of this size: every edge of it occurs once in each direction (test/band.test.js, and below). */
-const grids = new Map();
-function gridOf(around, along) {
-  const key = `${around} ${along}`;
-  if (!grids.has(key)) {
-    const indices = new Uint32Array(6 * around * along);
-    let at = 0;
-    for (let u = 0; u < around; u += 1) {
-      for (let v = 0; v < along; v += 1) {
-        const [a, b, c, d] = [[u, v], [u + 1, v + 1], [u + 1, v], [u, v + 1]].map(([i, j]) => (i % around) * along + (j % along));
-        indices.set([a, b, c, a, d, b], at);
-        at += 6;
-      }
-    }
-    grids.set(key, indices);
-  }
-  return grids.get(key);
-}
-
 function checkSolid(subject, detail) {
   const name = `${named(subject)}, ${detail}:`;
   const { around, along, positions, normals, indices } = buildBand(subject, detail, library);
   const outline = linedOutline(subject, detail, library);
   assert.equal(along, outline.count, name);
-  assert.ok(Buffer.compare(Buffer.from(indices.buffer), Buffer.from(gridOf(around, along).buffer)) === 0, `${name} the grid`);
+  assert.ok(isGrid(indices, around, along), `${name} the grid`);
 
   const { volume, leastArea, box, leastRadius, mostRadius } = measuresOf(positions, indices);
   assert.ok(leastArea > 1e-7, `${name} an empty triangle (${leastArea} mm²)`);

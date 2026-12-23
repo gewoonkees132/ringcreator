@@ -3,6 +3,11 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { loadLibrary } from './helpers/library.js';
+import { beads, ringWith } from './helpers/lines.js';
+import { buildPicture } from '../core/band.js';
+import { createCutFaces } from '../render/cutface.js';
 import { createRig } from '../render/rig.js';
 import { Group, Vector3 } from '../vendor/three-r188/three.module.js';
 
@@ -47,4 +52,84 @@ test('the same rig stands a ring up again after it lay', () => {
   assert.deepEqual(at(standing, [0, outer, 0]), top);
   at({ position: [0, width / 2, 0], turn: 0, lying: true }, [0, outer, 0]);
   assert.deepEqual(at(standing, [0, outer, 0]), top);
+});
+
+// ── The meshes of the worker on show ────────────────────────────────────────
+
+const library = loadLibrary();
+const scene = JSON.parse(readFileSync(new URL('../library/scene.json', import.meta.url), 'utf8'));
+const HALF = { from: 0.25, to: 0.75 };
+const drawing = () => createRig({ name: 'test', materials: { of: () => null }, shadows: nothing, cutFaces: nothing, keep: [0.25, 0.75] });
+
+test('the sphere round a ring holds every point of it and not much more, whole and cut open, also after the ring has changed', () => {
+  // The renderer sorts by it and a tap starts from it. It follows from the measures of the ring, so nobody has to go through all the points of
+  // every new mesh for it.
+  const rig = drawing();
+  const [slot] = rig.slots;
+  for (const [width, thickness, details] of [[5, 1.8, {}], [7, 2.2, {}], [4, 1.7, { edges: beads() }]]) {
+    const ring = ringWith(library, 'court', width, thickness, details);
+    for (const arc of [undefined, HALF]) {
+      const mesh = buildPicture(ring, 'drag', library, arc);
+      rig.put(slot, mesh, ring, 'drag');
+      const { center, radius } = (arc ? slot.cut : slot.whole).boundingSphere;
+      let most = 0;
+      for (let p = 0; p < mesh.positions.length; p += 3) most = Math.max(most, Math.hypot(mesh.positions[p] - center.x, mesh.positions[p + 1] - center.y, mesh.positions[p + 2] - center.z));
+      assert.ok(most <= radius + 1e-6 && most > 0.94 * radius, `${width} × ${thickness}: ${most} of ${radius}`);
+    }
+  }
+});
+
+test('a ring keeps its triangles while it is dragged, and one with beads gets those of its new mesh', () => {
+  const rig = drawing();
+  const [slot] = rig.slots;
+  const put = (details, width) => {
+    const ring = ringWith(library, 'court', width, 1.8, details);
+    const mesh = buildPicture(ring, 'drag', library);
+    rig.put(slot, mesh, ring, 'drag');
+    return [mesh, slot.whole];
+  };
+  const [[, first], [, second]] = [put({}, 5), put({}, 5.1)];
+  assert.equal(first, second);
+  // A tenth wider the band has as many points, but some cells at the feet of the beads are cut another way.
+  const [[narrow], [wide, shown]] = [put({ edges: beads() }, 5), put({ edges: beads() }, 5.1)];
+  assert.equal(narrow.positions.length, wide.positions.length);
+  assert.notEqual(Buffer.compare(Buffer.from(narrow.indices.buffer), Buffer.from(wide.indices.buffer)), 0);
+  assert.equal(Buffer.compare(Buffer.from(shown.index.array.buffer), Buffer.from(wide.indices.buffer)), 0);
+  assert.equal(Buffer.compare(Buffer.from(shown.getAttribute('position').array.buffer), Buffer.from(wide.positions.buffer)), 0);
+});
+
+test('cut open, both faces are drawn after their own end of the ring: one goes through a bead, the other through a gap', () => {
+  // 133 beads of 0.5 go round this band, so opposite the bead at the top there is a gap: 0.23 mm lower in the middle (test/beads.test.js).
+  const ring = ringWith(library, 'flat', 5, 1.8, { middle: beads() });
+  const mesh = buildPicture(ring, 'rest', library, HALF);
+  const cutFaces = createCutFaces(scene.cut);
+  const group = cutFaces.make();
+  cutFaces.fill(group, mesh, [HALF.from, HALF.to]);
+  const [face, edge] = group.children.map(({ geometry }) => geometry);
+  const highest = [0, 0];
+  for (let end = 0; end < 2; end += 1) {
+    const shape = Array.from({ length: mesh.along }, (_, v) => {
+      const k = end * mesh.along + v;
+      const [x, y, z] = [0, 1, 2].map((axis) => face.getAttribute('position').array[3 * k + axis]);
+      const point = [z - 2.5, Math.hypot(x, y) - 8.75];
+      // The hatching goes by the place of a point on the outline, which is where the point is.
+      const place = face.getAttribute('place').array.subarray(2 * k, 2 * k + 2);
+      assert.ok(Math.hypot(place[0] - point[0], place[1] - point[1]) < 2e-6, `end ${end}, point ${v}: ${place}, not ${point}`);
+      return point;
+    });
+    highest[end] = shape.reduce((best, [x, y]) => (Math.abs(x) < 1e-6 && y > 1 ? y : best), 0);
+    // The line round the face is laid on its inside: a hair that way from every point there is metal.
+    const isInside = ([x, y]) => shape.reduce((odd, [ax, ay], v) => {
+      const [bx, by] = shape[(v + 1) % shape.length];
+      return (ay > y) !== (by > y) && x < ax + ((y - ay) * (bx - ax)) / (by - ay) ? !odd : odd;
+    }, false);
+    const turn = 2 * Math.PI * [HALF.from, HALF.to][end];
+    shape.forEach(([x, y], v) => {
+      const inward = edge.getAttribute('inward').array.subarray(3 * (2 * (end * mesh.along + v) + 1)).subarray(0, 3);
+      const [across, out] = [inward[2], inward[0] * Math.cos(turn) + inward[1] * Math.sin(turn)];
+      assert.ok(Math.abs(Math.hypot(across, out) - 1) < 1e-6, `end ${end}, point ${v}`);
+      assert.ok(isInside([x + 1e-3 * across, y + 1e-3 * out]), `end ${end}: the line at ${x}, ${y} lies outside the metal`);
+    });
+  }
+  assert.ok(Math.abs(highest[0] - 1.8) < 1e-5 && Math.abs(highest[1] - 1.57) < 1e-3, `${highest}`);
 });

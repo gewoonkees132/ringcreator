@@ -12,7 +12,7 @@
 // points from rules.json. Sine, cosine and arctangent are the core's own (core/math.js).
 
 import { ringDesign } from './design.js';
-import { findProfile } from './library.js';
+import { findDetail, findProfile } from './library.js';
 import { datan2, dcos, dsin } from './math.js';
 
 /**
@@ -268,7 +268,25 @@ function cut(row, from, to, down = 0) {
       const p = part.at(a + s);
       return { ...p, y: p.y - down };
     };
-    return b - a > SHRED ? { ...part, length: b - a, at } : [];
+    return b - a > SHRED ? { ...part, length: b - a, at, apart: down ? undefined : part.apart } : [];
+  });
+}
+
+/** A row with a point at each of these rising distances, and points `apart` between the first and the last. */
+function split(row, stops, apart, most) {
+  let start = 0;
+  return row.flatMap((part) => {
+    const from = start;
+    start += part.length;
+    const ends = [from, ...stops.filter((s) => s > from + SHRED && s < start - SHRED), start];
+    // A piece of a curve keeps its spacing, but no surface stops on it.
+    const own = part.apart ?? Math.min(part.length / part.least, most);
+    return ends.slice(1).flatMap((end, k) => {
+      const middle = (ends[k] + end) / 2;
+      const isFine = middle > stops[0] && middle < stops.at(-1);
+      if (!isFine && !ends[2]) return part;
+      return cut([part], ends[k] - from, end - from).map((piece) => ({ ...piece, least: undefined, apart: isFine ? Math.min(own, apart) : own }));
+    });
   });
 }
 
@@ -294,9 +312,11 @@ function where(row, holds) {
 
 /**
  * The outline of a ring with its bevel, step or grooves, as fitDetails (core/details.js) gives
- * them, with their depth and their places. A ring without these has the plain one.
+ * them, with their depth and their places. A ring without these has the plain one. Beads are cut
+ * into it by core/relief.js: here they get their points.
  * @param {Ring & {edges?: object, middle?: object}} ring
- * @returns {ReturnType<typeof buildOutline>}
+ * @returns {ReturnType<typeof buildOutline> & {beads?: {at: number, size: number, floor: number, rim: number}[]}}
+ *   `beads` has the point on the middle line of every row, and how far from it the floor and the channel reach
  */
 export function linedOutline(ring, detail, library) {
   const plain = buildOutline(ring, detail, library);
@@ -304,9 +324,13 @@ export function linedOutline(ring, detail, library) {
   const isStep = edges?.type === 'step';
   const isCut = isStep || edges?.type === 'bevel';
   const grooves = middle?.type.startsWith('groove') ? [...middle.at].reverse() : [];
-  if (!isCut && !grooves.length) return plain;
+  const channels = Object.entries({ edges, middle }).filter(([, choice]) => choice?.type === 'beads').map(([place, { size }]) => {
+    const { inset, channel } = findDetail(library, place, 'beads');
+    return { x: place === 'edges' ? ring.width / 2 - inset - size / 2 : 0, size, floor: channel.floor * size, rim: channel.rim * size };
+  });
+  if (!isCut && !grooves.length && !channels.length) return plain;
 
-  const { lines, edge: { share } } = library.rules;
+  const { lines, relief, edge: { share } } = library.rules;
   const { corner, side, face, ridge } = library.rules.outline[detail];
   const { shape, right, up, slope, rounding: [r1, r2] } = sharpOutline(ring, library);
   const half = shape.width / 2;
@@ -315,14 +339,25 @@ export function linedOutline(ring, detail, library) {
   const upright = (from, to) => cut([{ ...right, steps: side + 1 }], from, to);
   const round = (from, to) => ({ ...bend(from, to), least: corner - 1 });
   const top = { x: 0, y: shape.thickness, tx: -1, ty: 0 };
-  const climb = [
+  const reach = slope ?? up.length / 2;
+  let climb = [
     ...upright(r1, right.length - r2),
     round(right.at(right.length - r2), up.at(r2)),
-    ...cut([up], r2, slope ?? up.length / 2),
+    // Beside beads the points of the outside lie as far apart as on a plain band.
+    ...cut([{ ...up, apart: channels.length ? (2 * (reach - r2)) / (face + 1) : undefined }], r2, reach),
     ...(slope ? [{ ...bend(up.at(slope), top), least: (ridge - 1) / 2 }] : []),
   ];
   const last = climb.pop();
   climb.push({ ...last, at: (s) => (s < last.length - 1e-9 ? last.at(s) : top) });
+  // A row has points on its middle line, at the foot of its balls, and where its channel rises and ends, at the latest at the
+  // side; and one where the free outside begins.
+  for (const { x, size, floor, rim } of channels) {
+    const { y } = pointOn(climb, where(climb, (p) => p.x <= x));
+    const away = (p) => straight(p, { x, y }).length;
+    const stops = [0, size / 2, floor, rim].flatMap((r) => [where(climb, (p) => p.x <= x || away(p) <= r), where(climb, (p) => p.x <= x && away(p) >= r)]);
+    stops.push(where(climb, (p) => p.x <= Math.abs(x - rim)));
+    climb = split(climb, stops.map((s) => Math.max(s, climb[0].length)).sort((a, b) => a - b), relief.apart.beads[detail], lines.apart[detail]);
+  }
   const way = [...climb, ...mirrored(climb)];
   const across = (x) => where(way, (p) => p.x <= x);
 
@@ -376,7 +411,7 @@ export function linedOutline(ring, detail, library) {
     const end = lengthOf(row) - reach;
     cut(row, before, end).forEach((part, n, { length }) => {
       const first = out.index - 1;
-      const steps = part.steps ?? Math.max(part.least ?? 1, Math.ceil(part.length / lines.apart[detail] - 1e-9));
+      const steps = part.steps ?? Math.max(part.least ?? 1, Math.ceil(part.length / (part.apart ?? lines.apart[detail]) - 1e-9));
       addBetween(out, part, 0, part.length, steps - 1);
       if (part.least) curves.push([first, out.index]);
       if (n < length - 1) out.add(part.at(part.length));
@@ -386,8 +421,16 @@ export function linedOutline(ring, detail, library) {
     curves.push(addCurve(out, p, meet(p, q), q, corner));
     before = reach;
   });
+  const nearest = (x) => {
+    let best = corner;
+    for (let v = corner; v < out.index; v++) if (Math.abs(out.points[2 * v] - x) < Math.abs(out.points[2 * best] - x)) best = v;
+    return best;
+  };
+  const beads = channels.flatMap(({ x, ...row }) => (x ? [x, -x] : [x]).map((place) => ({ at: nearest(place), ...row })));
+  // Where a channel ends there is no corner: the surface begins at that very point.
+  for (const { x, rim } of channels) for (const side of [1, -1]) curves.push([0, 0].fill(nearest(side * Math.abs(x - rim))));
   take(plain.count - corner - face, plain.count);
-  return { ...plain, ...taken(out), curves };
+  return { ...plain, ...taken(out), curves: curves.sort((a, b) => a[0] - b[0]), beads };
 }
 
 /**

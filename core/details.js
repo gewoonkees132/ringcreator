@@ -155,9 +155,7 @@ export function fitDetails(ring, library) {
  */
 export function pictureRing(ring, diameter, library) {
   const { profile, width, thickness } = ring;
-  // Beads are not drawn until build step 5b, so a link that holds them leaves no bright place for them.
-  const drawn = (place) => (ring[place].type === 'beads' ? { type: PLAIN[place] } : ring[place]);
-  const { edges, middle, surface, strips } = fitDetails({ ...ring, edges: drawn('edges'), middle: drawn('middle') }, library);
+  const { edges, middle, surface, strips } = fitDetails(ring, library);
   return { profile, width, thickness, diameter, edges, middle, surface, strips };
 }
 

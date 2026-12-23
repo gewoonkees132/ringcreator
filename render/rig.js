@@ -8,7 +8,7 @@
 // parts and are drawn in two materials (section 34).
 
 import {
-  BufferAttribute, BufferGeometry, DynamicDrawUsage, Group, Mesh,
+  BufferAttribute, BufferGeometry, DynamicDrawUsage, Group, Mesh, Sphere, Vector3,
 } from '../vendor/three-r188/three.module.js';
 
 const SLOTS = ['a', 'b'];
@@ -64,12 +64,12 @@ export function createRig({ name, materials, shadows, cutFaces, keep }) {
     slot.faces.visible = cut;
   }
 
-  function fill(slot, key, mesh, surface, drawn) {
+  function fill(slot, key, mesh, ring, drawn) {
     const attributes = [['position', mesh.positions, 3], ['normal', mesh.normals, 3], ...(mesh.places ? [['uv', mesh.places, 2]] : [])];
     let geometry = slot.geometries.get(key);
     // The grid keeps its size and its triangles, as long as the same part of the outside carries
-    // the surface; only the points move with the design.
-    if (geometry && geometry.userData.carries === mesh.carries && geometry.getAttribute('position').array.length === mesh.positions.length) {
+    // the surface; only the points move with the design. With beads (`start`) its triangles change too.
+    if (geometry && !mesh.start && geometry.userData.carries === mesh.carries && geometry.getAttribute('position').array.length === mesh.positions.length) {
       for (const [attribute, array] of attributes) {
         const target = geometry.getAttribute(attribute);
         target.array.set(array);
@@ -87,10 +87,10 @@ export function createRig({ name, materials, shadows, cutFaces, keep }) {
       geometry.userData.carries = mesh.carries;
       slot.geometries.set(key, geometry);
     }
-    geometry.userData.surface = mesh.places ? surface : 'polished';
+    geometry.userData.surface = mesh.places ? ring.surface.type : 'polished';
     geometry.setDrawRange(0, drawn);
-    // A tap looks for the ring under it: the old sphere round the points no longer holds.
-    geometry.boundingSphere = null;
+    // For a tap and for the order of drawing. Without it three.js goes through every point.
+    geometry.boundingSphere = new Sphere(new Vector3(0, 0, ring.width / 2), Math.hypot(ring.diameter / 2 + ring.thickness, ring.width / 2));
     return geometry;
   }
 
@@ -100,15 +100,14 @@ export function createRig({ name, materials, shadows, cutFaces, keep }) {
 
     /** Puts a mesh from the worker on show: what buildPicture gives for this ring, whole or cut open. */
     put(slot, mesh, ring, detail) {
-      const surface = ring.surface.type;
       if (mesh.capStart === undefined) {
-        slot.whole = fill(slot, `whole ${detail}`, mesh, surface, mesh.indices.length);
+        slot.whole = fill(slot, `whole ${detail}`, mesh, ring, mesh.indices.length);
         slot.ring = ring;
         slot.body.position.z = -ring.width / 2;
         slot.twinMesh.position.z = -ring.width / 2;
       } else {
         // The caps have their own look: only the band is drawn in the metal.
-        slot.cut = fill(slot, `cut ${detail}`, mesh, surface, mesh.capStart);
+        slot.cut = fill(slot, `cut ${detail}`, mesh, ring, mesh.capStart);
         cutFaces.fill(slot.faces, mesh, keep);
       }
       dress(slot);
