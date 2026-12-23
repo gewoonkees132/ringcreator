@@ -88,7 +88,7 @@ test('a ring keeps its triangles while it is dragged, and one with beads gets th
     rig.put(slot, mesh, ring, 'drag');
     return [mesh, slot.whole];
   };
-  const [[, first], [, second]] = [put({}, 5), put({}, 5.1)];
+  const [first, second] = [put({}, 5), put({}, 5.1)].map(([, geometry]) => geometry.id); // not the geometries: Node would write them out whole
   assert.equal(first, second);
   // With large beads this band has 105 × 6 columns of 88 points. With small ones, on a finger 1 mm larger, it has 165 × 4 of 84: as many
   // points, and other neighbours.

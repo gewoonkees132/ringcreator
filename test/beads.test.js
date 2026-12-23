@@ -436,7 +436,7 @@ const angle = (a, b) => (Math.acos(Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] 
 test('the light of a bead is that of a ball, and beside the channel that of the band', () => {
   const subject = ring('flat', 5, 1.8, { middle: beads(0.5) });
   const mesh = read(subject, 'rest');
-  let [onBall, atFoot, onWall] = [0, 0, 0];
+  let [onBall, atFoot, onFoot, onWall] = [0, 0, 0, 0];
   for (const { v, x } of outsideOf(subject, 'rest')) {
     if (Math.abs(x) > 2.3) continue;
     for (let u = 0; u < 60; u += 1) {
@@ -464,6 +464,10 @@ test('the light of a bead is that of a ball, and beside the channel that of the 
         const up = found[0] * outward[0] + found[1] * outward[1];
         assert.ok(up > -1e-6 && up < 1 + 1e-6, `the foot ${name} ${up}`);
         atFoot += 1;
+        if (Math.abs(r - 0.25) > 1e-3) continue;
+        // On the foot itself the ball stands upright and the floor lies flat: the light is halfway. Where two beads touch it leans to neither.
+        near(angle(found, outward), Math.abs(along) > 0.24 ? 0 : 45, 1.5, `on the foot ${name}`);
+        onFoot += 1;
       } else if (Math.abs(x) >= 0.475 - 1e-9) {
         assert.ok(angle(found, outward) < 0.02, `beside the channel ${name}`);
       } else if (Math.abs(x) > 0.275 + 1e-9) {
@@ -477,7 +481,38 @@ test('the light of a bead is that of a ball, and beside the channel that of the 
       }
     }
   }
-  assert.ok(onBall > 200 && atFoot > 50 && onWall === 6 * 60, `${onBall}, ${atFoot} and ${onWall} points`);
+  // Eleven points to a bead lie on its foot: 0.25 across the band, 3 or 4 columns round the ring and 0.2 or 0.15 across, and where it touches the next.
+  assert.ok(onBall > 200 && atFoot > 50 && onFoot === 6 * 11 && onWall === 6 * 60, `${onBall}, ${atFoot}, ${onFoot} and ${onWall} points`);
+});
+
+test('on a steep outside a bead stands square to it, and so does its light', () => {
+  // Which way is out follows from the metal: from the points on both sides, round the ring and over the band. Further out than 0.6 of a bead its
+  // surface bends too fast for that. The app takes the ball as standing on a flat outside, so its light lags by what the outside turns under it.
+  const spots = beadSpots(library);
+  for (const name of ['a row on the steepest D-shape', 'a row on the steepest court', 'a row on the steepest High dome', 'a row on a Ridge', 'a row on the steepest Ridge']) {
+    const subject = spots[name];
+    const { around, along, positions, normals } = buildBand(subject, 'rest', library);
+    const [{ x, s }] = rowsOf(subject);
+    const outside = outsideOf(subject, 'rest');
+    const row = nearest(outside, x);
+    assert.ok(row.ny < 0.91, `${name}: it leans ${angle([row.nx, row.ny, 0], [0, 1, 0])}°`);
+    const columns = around / Math.round((2 * Math.PI * (subject.diameter / 2 + row.y)) / s);
+    const step = (from, to) => [0, 1, 2].map((k) => positions[3 * to + k] - positions[3 * from + k]);
+    let count = 0;
+    for (let u = 0; u < columns; u += 1) {
+      for (const point of outside) {
+        if (Math.hypot((u / columns - Math.round(u / columns)) * s, between(point, row)) > 0.3 * s) continue;
+        const p = u * along + point.v;
+        const [round, over] = [step(((u + around - 1) % around) * along + point.v, p + along), step(p - 1, p + 1)];
+        const out = [over[1] * round[2] - over[2] * round[1], over[2] * round[0] - over[0] * round[2], over[0] * round[1] - over[1] * round[0]];
+        const off = angle(normals.subarray(3 * p, 3 * p + 3), out.map((value) => value / Math.hypot(...out)));
+        const turned = angle([point.nx, point.ny, 0], [row.nx, row.ny, 0]);
+        assert.ok(off < turned + 2.5, `${name}, column ${u} at ${point.x}: ${off}°, while the outside turns ${turned}°`);
+        count += 1;
+      }
+    }
+    assert.ok(count > 20, `${name}: ${count} points`);
+  }
 });
 
 test('the light of a bead is the same on both sides, and between two beads it leans to neither', () => {
@@ -525,7 +560,7 @@ test('how far apart the points lie, where a row lies and how wide its channel is
 
 // ── Cut open ────────────────────────────────────────────────────────────────
 
-test('cut open, every column is that of the whole ring, and the cut at the top goes through the middle of a bead', () => {
+test('cut open, every column and every triangle is that of the whole ring, and the cut at the top goes through the middle of a bead', () => {
   // With an odd number of beads the cut at the bottom goes through a gap, with an even number through a bead.
   for (const [diameter, number, isGap] of [[17.5, 133, true], [17.4, 132, false]]) {
     const subject = ring('flat', 5, 1.8, { edges: beads(0.5), diameter });
@@ -533,9 +568,9 @@ test('cut open, every column is that of the whole ring, and the cut at the top g
     for (const detail of DETAILS) {
       const [whole, cut] = [buildBand(subject, detail, library), buildCutBand(subject, detail, library, HALF)];
       assert.equal(cut.rows, whole.around / 2 + 1);
-      for (const key of ['positions', 'normals']) {
-        const found = Buffer.from(cut[key].buffer);
-        assert.ok(Buffer.compare(found, Buffer.from(whole[key].buffer, 0, found.length)) === 0, `${detail}: ${key}`);
+      for (const [key, count] of [['positions', cut.positions.length], ['normals', cut.normals.length], ['indices', cut.capStart]]) {
+        const [found, expected] = [cut, whole].map((mesh) => Buffer.from(mesh[key].buffer, 0, 4 * count));
+        assert.ok(Buffer.compare(found, expected) === 0, `${detail}: ${key}`);
       }
       const { v } = nearest(outsideOf(subject, detail), 2.08);
       const height = (row) => Math.hypot(...cut.positions.subarray(3 * (row * cut.along + v), 3 * (row * cut.along + v) + 2)) - diameter / 2 - 1.8;
