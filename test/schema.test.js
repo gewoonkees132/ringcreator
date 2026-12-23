@@ -7,10 +7,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { loadLibrary } from './helpers/library.js';
 import { randomSource } from './helpers/random.js';
-import { designSchema } from '../core/fields.js';
 import { firstDesign, normaliseDesign } from '../core/design.js';
 import { applyOperation } from '../core/ops.js';
-import { schemaText } from '../tools/build-schema.mjs';
+import { designSchema, schemaText } from '../tools/build-schema.mjs';
 
 const library = loadLibrary();
 const schema = designSchema(library);
