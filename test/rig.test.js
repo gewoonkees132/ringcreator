@@ -138,6 +138,29 @@ test('a ring with beads and one without never take over each other\'s triangles,
   }), [[840, 114, 0], [360, 266, 0], [840, 114, 0]]);
 });
 
+test('with the band cut open no whole ring is in view, once the cut one is there; in every other picture the ones it shows are', () => {
+  // With sparkle the whole rings are at rest up to 0.6 s after the one cut open. The stage asks this, and then leaves the finished picture alone.
+  const rig = drawing();
+  const rings = [5, 4].map((width) => ringWith(library, 'court', width, 1.8));
+  rig.slots.forEach((slot, index) => rig.put(slot, buildPicture(rings[index], 'drag', library), rings[index], 'drag'));
+  const inView = () => rig.slots.map((slot) => rig.showsWhole(slot));
+  const show = (...figures) => {
+    rig.place(figures.map((figure) => ({ position: [0, 10, 0], turn: 0, twin: false, cut: false, patches: null, ...figure })), [0, 0, 0], 0);
+    return inView();
+  };
+  assert.deepEqual(inView(), [false, false], 'before the first picture');
+  assert.deepEqual(show({ ring: 0 }, { ring: 1 }), [true, true]);
+  assert.deepEqual(show({ ring: 1, twin: true }), [false, true], 'its second showing in Real size is a whole ring too');
+  assert.deepEqual(show({ ring: 0, cut: true }), [true, false], 'until the cut mesh is in, the whole ring stands there');
+  rig.put(rig.slots[0], buildPicture(rings[0], 'drag', library, HALF), rings[0], 'drag');
+  assert.deepEqual(inView(), [false, false]);
+  assert.deepEqual(show({ ring: 0, cut: true }, { ring: 0, twin: true }), [true, false]);
+  assert.deepEqual(show({ ring: 0 }, { ring: 1 }), [true, true], 'back in the pair');
+  show({ ring: 0, cut: true });
+  rig.dropCut(rig.slots[0]);
+  assert.deepEqual(inView(), [true, false], 'the cut mesh is no longer its ring\'s, and the whole ring stands in for it');
+});
+
 test('cut open, both faces are drawn after their own end of the ring: one goes through a bead, the other through a gap', () => {
   // 133 beads of 0.5 go round this band, so opposite the bead at the top there is a gap: 0.23 mm lower in the middle (test/beads.test.js).
   const ring = ringWith(library, 'flat', 5, 1.8, { middle: beads() });

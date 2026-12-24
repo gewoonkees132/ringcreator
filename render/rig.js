@@ -55,9 +55,12 @@ export function createRig({ name, materials, shadows, cutFaces, keep }) {
     };
   });
 
-  /** Which geometry a slot shows: the cut ring where the figure is cut and its mesh is in. */
+  /** Whether a slot shows its ring cut open: where the figure is cut and its mesh is in. */
+  const isOpen = (slot) => slot.showsCut && slot.cut !== null;
+
+  /** Gives a slot the geometry it shows, whole or cut open, and the materials for it. */
   function dress(slot) {
-    const cut = slot.showsCut && slot.cut !== null;
+    const cut = isOpen(slot);
     slot.mesh.geometry = cut ? slot.cut : slot.whole;
     slot.twinMesh.geometry = slot.whole;
     for (const mesh of [slot.mesh, slot.twinMesh]) {
@@ -114,6 +117,9 @@ export function createRig({ name, materials, shadows, cutFaces, keep }) {
       }
       dress(slot);
     },
+
+    /** Whether the whole mesh of a slot is in view. With the band cut open that of neither ring is. */
+    showsWhole: (slot) => slot.twin.visible || (slot.main.visible && !isOpen(slot)),
 
     /** The cut mesh of a slot no longer is its ring's: the whole ring shows until a new one is in. */
     dropCut(slot) {
