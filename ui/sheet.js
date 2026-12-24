@@ -323,8 +323,9 @@ export function createSheet({ model, share }) {
         Object.assign(made, { pictures, of: look });
       }
       update();
+      // It may also move on while the letters are fetched, so the look at the top comes after them.
+      await document.fonts.ready;
     }
-    await document.fonts.ready;
   }
   const ready = () => (working ??= prepare().finally(() => { working = null; }));
 
@@ -346,9 +347,9 @@ export function createSheet({ model, share }) {
     elements: [element, options.element],
     /** Resolves when the sheet is complete. */
     ready,
-    /** The button: opens the browser's print dialog, with the pictures in the sheet. */
+    /** The button: opens the browser's print dialog, with the pictures and the letters in the sheet. */
     async print() {
-      if (!isReady()) await Promise.race([ready().catch(() => {}), new Promise((done) => { setTimeout(done, PATIENCE); })]);
+      if (working || !isReady()) await Promise.race([ready().catch(() => {}), new Promise((done) => { setTimeout(done, PATIENCE); })]);
       window.print();
     },
   };
