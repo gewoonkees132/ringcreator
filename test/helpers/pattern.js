@@ -235,6 +235,7 @@ export const patternSpots = (library) => {
     'sparkle where a point between two rows is seen past its lower end': ring('flat', 3.5, 1.6, { surface: sparkle(), tuning: { edge: 0.19 }, diameter: 16.5 }),
     'sparkle where a point between two rows is seen right beside its lower end': ring('flat-court', 1.8, 2.5, { surface: sparkle(), tuning: { inside: 0.3, edge: 0.24 }, diameter: 16.8 }),
     'sparkle where every line through a cell has a corner on its wrong side': ring('flat', 3.5, 1.5, { surface: sparkle(), tuning: { edge: 0.3 }, diameter: 15.5 }),
+    'sparkle where a point on a row is seen past the side of its cell beside it': ring('d-shape', 1.9, 2.9, { surface: sparkle(), tuning: { dome: 0.6, edge: 0.737 }, diameter: 14.7 }),
     'sparkle on the smallest finger': ring('court', 10, 3, { surface: sparkle(), diameter: 14 }),
     'dents on the largest finger': ring('half-round', 10, 3, { surface: hammered(1.6), diameter: 24 }),
   };

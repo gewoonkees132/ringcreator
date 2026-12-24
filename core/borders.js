@@ -10,6 +10,7 @@
 export const ANY = -2;
 const NONE = -3; // no face, or no point
 const SAME = 1e-9; // mm: heights that differ less are one place on the surface
+const UPRIGHT = 0.005; // cells: a triangle that looks lower than this from straight above is turned over, or can stand within half a degree of upright
 
 /**
  * @param {{at: Function, on: Function}} pattern what lies on the sheet: dents or facets as core/pattern.js gives them, or beads in the same terms
@@ -27,15 +28,18 @@ const SAME = 1e-9; // mm: heights that differ less are one place on the surface
  * @param {(p: number, points: {x: Float64Array, y: Float64Array, kin: Int32Array, home: Int32Array}) => void} metal.lay gives point p,
  *   which has moved or was added, its place there
  * @param {{box: number, ends: number, thin: number}} rules `box` is how far a point may move, as a share of the way to its
- *   neighbour, `ends` how close to an end a side gets a point, as a share of its length, and `thin` how close to a line, in cells,
- *   or to that end as it looks from straight above
+ *   neighbour, `ends` how close to an end a side gets a point, as a share of its length, and `thin` how close to a line, in cells
+ * @param {number[]} [bare] sides that do without a point: only when everything is done once more, see below
  * @returns {{count: number, x: Float64Array, y: Float64Array, kin: Int32Array, home: Int32Array, counts: Uint8Array, corners: Int32Array,
  *   faceOf: (p: number, q: number, r: number) => number}} the places of all points on the sheet, first those of the grid and then the added
  *   ones. `kin` has the faces of each, three numbers per point, of which a point that did not move uses one; `home` is the point of a column
  *   that it lies near. For every cell that a border runs through or along `corners` has the corners of its triangles, cell after cell, and
  *   `counts` how many; it is 0 for the others. `faceOf` gives the face that a triangle lies on, or no more than ANY without one
  */
-export function followBorders(pattern, { faces, across, from, step, isClosed, most }, { places, ups, lay }, { box, ends, thin }) {
+export function followBorders(pattern, grid, metal, rules, bare = []) {
+  const { faces, across, from, step, isClosed, most } = grid;
+  const { places, ups, lay } = metal;
+  const { box, ends, thin } = rules;
   const along = across.length;
   const size = faces.length;
   const columns = size / along;
@@ -175,17 +179,11 @@ export function followBorders(pattern, { faces, across, from, step, isClosed, mo
   }
 
   // ── A side that still crosses a border gets a point there ──────────────────
-  // Whether it can have one, and where a cell is cut, is judged as it looks from straight above. Where the band is rounded the points
-  // that go down come together, and what is a triangle on the sheet could be turned over on the metal.
-  let row = 0; // the cell at hand
-  let tall = 0;
   /** From p to q along the sheet, the short way round. */
   function over(p, q) {
     const far = x[q] - x[p];
     return !isClosed || Math.abs(far) < round / 2 ? far : far - Math.sign(far) * round;
   }
-  /** From p to q across the band, in cells. */
-  const up = (p, q) => ((places[2 * q] - places[2 * p]) * ups[2 * row] + (places[2 * q + 1] - places[2 * p + 1]) * ups[2 * row + 1]) / tall;
   const lies = (p, face) => kin[3 * p] === face || kin[3 * p + 1] === face || kin[3 * p + 2] === face || kin[3 * p] === ANY;
   /** Whether the line between two points lies on one face. Between two points on borders it can leave the face that both lie on. */
   function isClean(p, q) {
@@ -216,19 +214,23 @@ export function followBorders(pattern, { faces, across, from, step, isClosed, mo
       if (face === one) low = share;
       else [high, other] = [share, face];
     }
-    const m = put(count, p, low * u, low * v, one, other, NONE); // where the first face, which it takes its height from, still is the surface
-    // On the way from one row to the next an end that goes down further can come up to this point, or past it. Then the side gets none.
-    const share = up(p, m) / up(p, q);
-    if (home[p] !== home[q] && (share < thin || share > 1 - thin)) return NONE;
-    count += 1;
-    return m;
+    return put(count++, p, low * u, low * v, one, other, NONE); // where the first face, which it takes its height from, still is the surface
   }
   // Two sides belong to every point: 2p to the next row and 2p + 1 to the next column. Each is looked at once, for both its cells.
   const known = new Int32Array(2 * size); // the point on it, or NONE; 0 as long as it has not been looked at
   for (let v = 0; v < along && !isClosed; v++) known[2 * v] = known[2 * (size - along + v)] = NONE; // there the ring is cut open
+  for (const side of bare) known[side] = NONE;
   const pointOn = (side, p, q) => (known[side] ||= crossingOf(p, q));
 
   // ── Every cell is a polygon of its corners and those points ────────────────
+  // Where it is cut is judged as it looks from straight above. Where the band is rounded the points that go down come together,
+  // and what is a triangle on the sheet could be turned over on the metal. Now and then one still is, or stands almost upright, most often because
+  // a point on one side of its cell lies past another side. Then the sides of that cell do without points, and everything is done once more.
+  let row = 0; // the cell at hand
+  let tall = 0;
+  let isTurned = false; // whether it has such a triangle
+  /** From p to q across the band, in cells. */
+  const up = (p, q) => ((places[2 * q] - places[2 * p]) * ups[2 * row] + (places[2 * q + 1] - places[2 * p + 1]) * ups[2 * row + 1]) / tall;
   /** How far r lies to the left of the line from p to q, in cells. */
   function leftOf(p, q, r) {
     const a = over(p, q) / step;
@@ -246,15 +248,6 @@ export function followBorders(pattern, { faces, across, from, step, isClosed, mo
       least = Math.min(least, k > i && k < j ? -far : far);
     }
     return least < -SAME ? least : Math.min(left, right);
-  }
-  /** How well a polygon can be cut at best: how far, in cells, a corner of its worst triangle lies on the right side of the other two. */
-  function bestOf(corners) {
-    const [p, q] = [corners[0], corners.at(-1)];
-    let most = corners.length > 2 ? -Infinity : Infinity;
-    for (let k = 1; k < corners.length - 1; k++) {
-      most = Math.max(most, Math.min(leftOf(p, corners[k], q), bestOf(corners.slice(0, k + 1)), bestOf(corners.slice(k))));
-    }
-    return most;
   }
   /** The face that three points lie on, or NONE. */
   function faceOf(p, q, r) {
@@ -282,6 +275,8 @@ export function followBorders(pattern, { faces, across, from, step, isClosed, mo
   const written = new Int32Array(6 * (size + most)); // two triangles for a cell, and two for every point that is added
   let filled = 0;
   function write(corners) {
+    const [p, q, r] = corners;
+    isTurned ||= Math.min(leftOf(p, q, r), leftOf(q, r, p)) < UPRIGHT; // two of its three heights: the least of all is never less than half of that
     for (let k = 0; k < 3; k++) written[filled++] = corners[k];
   }
   /** Cuts a polygon into triangles: along the shortest line that lies on one face, or from a corner of three faces inside it. */
@@ -304,14 +299,11 @@ export function followBorders(pattern, { faces, across, from, step, isClosed, mo
       const m = cornerIn(corners);
       if (m !== NONE) return corners.forEach((p, i) => divide([p, corners[(i + 1) % n], m]));
       if (n === 3) return write(corners);
-      // No way is clean: the one that lies closest to the surface, or where there is no room, the one with the most. Where every line has a
-      // corner on its wrong side, the one after which the rest can be cut best.
+      // No way is clean: the one that lies closest to the surface, or where there is no room, the one with the most.
       const heightAt = (px, py) => pattern.at(px, py).height;
       for (let i = 0; i < n - 2; i++) for (let j = i + 2; j < n - (i ? 0 : 1); j++) {
         const [p, q, room] = [corners[i], corners[j], roomBeside(corners, i, j)];
-        let off = 1 - room;
-        if (room >= thin) off = Math.abs(heightAt(x[p] + over(p, q) / 2, (y[p] + y[q]) / 2) - (heightAt(x[p], y[p]) + heightAt(x[q], y[q])) / 2);
-        else if (room < 0) off = 2 - Math.min(bestOf(corners.slice(i, j + 1)), bestOf([...corners.slice(j), ...corners.slice(0, i + 1)]));
+        const off = room < thin ? 1 - room : Math.abs(heightAt(x[p] + over(p, q) / 2, (y[p] + y[q]) / 2) - (heightAt(x[p], y[p]) + heightAt(x[q], y[q])) / 2);
         if (off < least) [least, one, other] = [off, i, j];
       }
     }
@@ -319,6 +311,7 @@ export function followBorders(pattern, { faces, across, from, step, isClosed, mo
     divide([...corners.slice(other), ...corners.slice(0, one + 1)]);
   }
 
+  const turned = []; // the sides with a point of every cell that has one
   for (let u = 0; u < columns - fixed; u++) {
     const beside = ((u + 1) % columns) * along;
     for (row = 0; row < along - 1; row++) {
@@ -330,9 +323,12 @@ export function followBorders(pattern, { faces, across, from, step, isClosed, mo
       if (face === faces[b] && face === faces[c] && face === faces[d] && kin[3 * a + 1] === NONE && kin[3 * b + 1] === NONE && kin[3 * c + 1] === NONE && kin[3 * d + 1] === NONE) continue;
       tall = across[row] - across[row + 1];
       const begin = filled;
+      isTurned = false;
       divide([a, pointOn(2 * a, a, b), b, pointOn(2 * b + 1, b, d), d, pointOn(2 * c, c, d), c, pointOn(2 * a + 1, a, c)].filter((p) => p !== NONE));
       counts[a] = filled - begin;
+      if (isTurned) turned.push(...[2 * a, 2 * b + 1, 2 * c, 2 * a + 1].filter((side) => known[side] !== NONE));
     }
   }
+  if (turned.length) return followBorders(pattern, grid, metal, rules, [...bare, ...turned]);
   return { count, x, y, kin, home, counts, corners: written.subarray(0, filled), faceOf };
 }
