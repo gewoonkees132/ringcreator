@@ -68,6 +68,32 @@ export function topologyOf(indices, pointCount) {
   return { closed, edges: directed.size / 2, pieces, used };
 }
 
+/** What topologyOf gives for a closed mesh in one piece that uses every point, for one of hundreds of thousands of triangles: it takes a fifth of the time. */
+export function isWhole(indices, pointCount) {
+  const [one, other] = [new Float64Array(indices.length), new Float64Array(indices.length)];
+  const parent = Int32Array.from({ length: pointCount }, (_, index) => index);
+  const find = (a) => {
+    while (parent[a] !== a) a = parent[a] = parent[parent[a]];
+    return a;
+  };
+  const seen = new Uint8Array(pointCount);
+  for (let k = 0; k < indices.length; k += 1) {
+    const [a, b] = [indices[k], indices[k % 3 === 2 ? k - 2 : k + 1]];
+    if (a === b) return false;
+    one[k] = a * pointCount + b;
+    other[k] = b * pointCount + a;
+    seen[a] = 1;
+    parent[find(a)] = find(b);
+  }
+  one.sort();
+  other.sort();
+  // Every edge has its other side, and none occurs twice in one direction.
+  for (let k = 0; k < one.length; k += 1) if (one[k] !== other[k] || one[k] === one[k - 1]) return false;
+  const root = find(0);
+  for (let p = 0; p < pointCount; p += 1) if (!seen[p] || find(p) !== root) return false;
+  return true;
+}
+
 /**
  * The measures of a mesh.
  * @returns {{volume: number, leastArea: number, box: {min: number[], max: number[]}, leastRadius: number, mostRadius: number}}
@@ -175,12 +201,16 @@ export function checkDiagonals({ around, along, positions, normals, indices }, i
  * What measuresOf gives, and how many triangles are inside out, in one pass and without a list per
  * triangle: a mesh with beads has hundreds of thousands. A triangle is inside out when it looks
  * against the way out in the middle of its cell of the grid.
- * @param {Float32Array} away the way out at every point: x, y, z, of length 1
+ * @param {Float32Array} away the way out at every point of the grid: x, y, z, of length 1
  * @param {number} along how many points the outline has
+ * @param {ArrayLike<number>} [starts] where the triangles of each cell begin, if not all have two
  */
-export function surveyOf(positions, indices, away, along) {
+export function surveyOf(positions, indices, away, along, starts) {
   let [six, leastArea, turned, leastRadius, mostRadius] = [0, Infinity, 0, Infinity, 0];
+  let cell = 0;
   for (let t = 0; t < indices.length; t += 3) {
+    if (starts) while (starts[cell + 1] <= t) cell += 1;
+    else cell = Math.floor(t / 6);
     const [a, b, c] = [3 * indices[t], 3 * indices[t + 1], 3 * indices[t + 2]];
     const ax = positions[a]; const ay = positions[a + 1]; const az = positions[a + 2];
     const bx = positions[b]; const by = positions[b + 1]; const bz = positions[b + 2];
@@ -190,10 +220,10 @@ export function surveyOf(positions, indices, away, along) {
     const nz = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
     leastArea = Math.min(leastArea, Math.hypot(nx, ny, nz) / 2);
     six += ax * (by * cz - bz * cy) + ay * (bz * cx - bx * cz) + az * (bx * cy - by * cx);
-    // The cell of a triangle runs from its first corner to the next point of the outline, whichever way it is cut.
-    const v = indices[t] % along;
-    const d = a + 3 * (v + 1 === along ? 1 - along : 1);
-    if (!(nx * (away[a] + away[d]) + ny * (away[a + 1] + away[d + 1]) + nz * (away[a + 2] + away[d + 2]) > 0)) turned += 1;
+    // The cell of a triangle runs from its own point of the grid to the next one of the outline, whichever way it is cut.
+    const p = 3 * cell;
+    const q = p + 3 * (cell % along === along - 1 ? 1 - along : 1);
+    if (!(nx * (away[p] + away[q]) + ny * (away[p + 1] + away[q + 1]) + nz * (away[p + 2] + away[q + 2]) > 0)) turned += 1;
   }
   const [min, max] = [[Infinity, Infinity, Infinity], [-Infinity, -Infinity, -Infinity]];
   for (let p = 0; p < positions.length; p += 3) {

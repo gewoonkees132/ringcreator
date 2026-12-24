@@ -6,7 +6,7 @@ import { buildBand } from '../../core/band.js';
 import { outlineVolume } from '../../core/measure.js';
 import { linedOutline } from '../../core/profile.js';
 import { beads, bevel, groove, grooves, named, ringWith, step } from './lines.js';
-import { crossingOf, isGrid, reachOf, surveyOf } from './solid.js';
+import { crossingOf, isGrid, isWhole, reachOf, surveyOf } from './solid.js';
 
 export const sparkle = (where = 'between') => ({ type: 'sparkle', where });
 export const hammered = (size = 1.25, where = 'between') => ({ type: 'hammered', size, where });
@@ -14,19 +14,23 @@ export const hammered = (size = 1.25, where = 'between') => ({ type: 'hammered',
 export const PATTERNS = [sparkle(), hammered(1.6, 'all'), sparkle('all'), hammered(1)];
 const DEEPEST = { sparkle: 0.3, hammered: 0.12 }; // mm, section 33
 
+/** The library without the numbers for the borders of dents and facets: the points of a pattern then stay on the grid, at rest too. */
+export const withoutBorders = (library) => ({ ...library, rules: { ...library.rules, relief: { ...library.rules.relief, borders: undefined } } });
+
 const near = (value, expected, within, message) => assert.ok(Math.abs(value - expected) <= within, `${message} ${value}, not ${expected} ± ${within}`);
 
 /**
  * Holds the mesh of a ring with a pattern against sections 16 and 33: one closed solid, in which every point
- * went from its place on the band straight into the metal, no deeper than it may, and past nothing else.
- * @returns {{around: number, along: number, positions: Float32Array, indices: Uint32Array, taken: number, covered: number}}
+ * went from its place on the band straight into the metal, no deeper than it may, and past nothing else. At rest that holds
+ * for the grid from which the mesh is made, and then for the mesh itself, whose points lie on the borders of dents and facets.
+ * @returns {{around: number, along: number, positions: Float32Array, indices: Uint32Array, taken: number, covered: number}} the mesh as the app has it;
  *   `taken` is how many mm³ the pattern takes away, `covered` how many mm² of the outside carry it
  */
 export function checkPattern(subject, detail, library) {
   const name = `${named(subject)}, ${detail}:`;
   const { type } = subject.surface;
   assert.ok(DEEPEST[type], `${name} no pattern`);
-  const mesh = buildBand(subject, detail, library);
+  const mesh = buildBand(subject, detail, withoutBorders(library));
   const { around, along, positions, indices } = mesh;
   const outline = linedOutline(subject, detail, library);
   const { count, points, normals } = outline;
@@ -97,22 +101,68 @@ export function checkPattern(subject, detail, library) {
     assert.equal(crossingOf(Array.from({ length: along }, (_, v) => [section[at(v)], section[at(v) + 1], section[at(v + 1)], section[at(v + 1) + 1]])), null, `${name} the cross-section at column ${u} crosses itself`);
   }
 
-  const { volume, leastArea, turned, box, leastRadius, mostRadius } = surveyOf(positions, indices, away, along);
-  assert.ok(leastArea > 1e-7, `${name} an empty triangle (${leastArea} mm²)`);
-  assert.equal(turned, 0, `${name} triangles that are inside out`);
-  near(leastRadius, inner, 1e-6, `${name} the inside radius:`);
-  near(box.min[2], 0, 0, `${name} below:`);
-  near(box.max[2], subject.width, 1e-6, `${name} above:`);
   const outer = inner + subject.thickness;
-  assert.ok(mostRadius <= outer + 1e-6, `${name} ${mostRadius} is more than ${outer}`);
   // The pattern takes metal away, and no more than its depth all over. On strips of 0.3 mm it can run out before it begins.
-  const flatSteps = Math.sin((2 * Math.PI) / around) / ((2 * Math.PI) / around);
   const channels = [subject.edges, subject.edges, subject.middle].filter((one) => one.type === 'beads').reduce((sum, { size }) => sum + 0.75 * size ** 2, 0);
-  const taken = outlineVolume(linedOutline({ ...subject, surface: { type: 'polished' } }, detail, library), subject.diameter) * flatSteps - volume;
   const most = 2 * Math.PI * outer * (covered * DEEPEST[type] + channels);
   const isWide = subject.strips.some(({ from, to, bright }) => !bright && to - from > 0.6);
-  assert.ok(taken > (isWide ? 0 : -1e-4) && taken < most, `${name} ${taken} mm³ taken away, of ${most}`);
-  return { around, along, positions, indices, taken, covered: 2 * Math.PI * outer * covered };
+  const plain = outlineVolume(linedOutline({ ...subject, surface: { type: 'polished' } }, detail, library), subject.diameter);
+  /** Holds a mesh of this ring against what every solid has to be, and gives how much its pattern takes away. */
+  function checkSolid(one, ways) {
+    const { volume, leastArea, turned, box, leastRadius, mostRadius } = surveyOf(one.positions, one.indices, ways, along, one.starts);
+    assert.ok(leastArea > 1e-7, `${name} an empty triangle (${leastArea} mm²)`);
+    assert.equal(turned, 0, `${name} triangles that are inside out`);
+    near(leastRadius, inner, 1e-6, `${name} the inside radius:`);
+    near(box.min[2], 0, 0, `${name} below:`);
+    near(box.max[2], subject.width, 1e-6, `${name} above:`);
+    assert.ok(mostRadius <= outer + 1e-6, `${name} ${mostRadius} is more than ${outer}`);
+    const flatSteps = Math.sin((2 * Math.PI) / one.around) / ((2 * Math.PI) / one.around);
+    const taken = plain * flatSteps - volume;
+    assert.ok(taken > (isWide ? 0 : -1e-4) && taken < most, `${name} ${taken} mm³ taken away, of ${most}`);
+    return taken;
+  }
+  const taken = checkSolid(mesh, away);
+  covered *= 2 * Math.PI * outer;
+  if (detail === 'drag') return { around, along, positions, indices, taken, covered };
+
+  // At rest: the same ring, with points on the borders.
+  const followed = buildBand(subject, detail, library);
+  const size = followed.around * along;
+  const total = followed.positions.length / 3;
+  assert.equal(followed.along, along, name);
+  assert.ok(total >= size && followed.indices.length === 6 * total, `${name} two triangles per point`);
+  assert.ok(followed.indices.length / 3 < 1_000_000, `${name} ${followed.indices.length / 3} triangles`);
+  assert.ok(isWhole(followed.indices, total), `${name} not one closed piece`);
+  const wayOut = new Float32Array(3 * size);
+  for (let p = 0; p < size; p += 1) {
+    const [px, py] = [followed.positions[3 * p], followed.positions[3 * p + 1]];
+    const out = Math.sqrt(px ** 2 + py ** 2);
+    wayOut.set([(outward[2 * (p % along) + 1] * px) / out, (outward[2 * (p % along) + 1] * py) / out, outward[2 * (p % along)]], 3 * p);
+  }
+  // Whatever a point did, it did not leave the metal: it lies under the plain outline, or on it, and no deeper than it may.
+  const isPattern = (v) => isShaped(v) || isShaped((v + 1) % along);
+  let cell = 0;
+  for (let t = 0; t < followed.indices.length; t += 1) {
+    while (followed.starts[cell + 1] <= t) cell += 1;
+    const [v, p] = [cell % along, followed.indices[t]];
+    if (!isPattern(v)) {
+      // A bright strip beside a pattern, a line and the sides keep the points and the cut of section 16.
+      assert.ok(p < size && followed.starts[cell + 1] - followed.starts[cell] === 6, `${name} a point beside the pattern, at ${points[2 * v]}`);
+      continue;
+    }
+    const [x, y] = [followed.positions[3 * p + 2] - half, Math.sqrt(followed.positions[3 * p] ** 2 + followed.positions[3 * p + 1] ** 2) - inner];
+    let [least, height] = [Infinity, 0];
+    for (let w = Math.max(v - 1, 0); w < Math.min(v + 2, along - 1); w += 1) {
+      const [dx, dy] = [points[2 * w + 2] - points[2 * w], points[2 * w + 3] - points[2 * w + 1]];
+      const long = dx ** 2 + dy ** 2;
+      const share = Math.max(0, Math.min(1, ((x - points[2 * w]) * dx + (y - points[2 * w + 1]) * dy) / long));
+      const [ox, oy] = [x - points[2 * w] - share * dx, y - points[2 * w + 1] - share * dy];
+      if (ox ** 2 + oy ** 2 < least) [least, height] = [ox ** 2 + oy ** 2, (ox * dy - oy * dx) / Math.sqrt(long)];
+    }
+    if (height > 3e-6) assert.fail(`${name} a point stands ${height} mm above the band, at ${x}`);
+    if (!isRidge && least > (DEEPEST[type] + 3e-6) ** 2) assert.fail(`${name} a point lies ${Math.sqrt(least)} mm deep, at ${x}`);
+  }
+  return { ...followed, taken: checkSolid(followed, wayOut), covered };
 }
 
 /** The places where a pattern is most likely to go wrong. Each has a name that says why. */

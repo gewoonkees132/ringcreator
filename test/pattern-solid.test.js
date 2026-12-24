@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { HALF, loadLibrary } from './helpers/library.js';
 import { BEAD_KINDS, KINDS, NONE, beadSpots, beads, bevel, grooves, named, ringWith, shapesOf, step, troubleSpots, tunings } from './helpers/lines.js';
 import { PATTERNS, checkPattern, hammered, patternSpots, sparkle } from './helpers/pattern.js';
-import { facesOf, topologyOf } from './helpers/solid.js';
+import { facesOf, isWhole, topologyOf } from './helpers/solid.js';
 import { buildBand, buildCutBand } from '../core/band.js';
 import { patternOf } from '../core/pattern.js';
 import { linedOutline } from '../core/profile.js';
@@ -66,8 +66,11 @@ test('a pattern takes away what its heights add up to', () => {
     }
     const expected = (sum * one * 2 * Math.PI) / steps;
     const { taken } = checkPattern(ring('flat', 5, 1.8, { edges: bevel(), surface }), 'rest', library);
-    // Between its points the mesh is flat, so it cuts the ridges off and fills the valleys up a little.
-    near(taken / expected, 1, 0.02, `${JSON.stringify(surface)}, ${taken} mm³:`);
+    // The points lie on the ridges and in the valleys, so nothing is cut off, and a facet is as flat as its triangles. A dent is hollow: it
+    // rises by c r² with c = 0.36 k ÷ m², and a flat triangle with two sides of 0.1 mm lies c × 0.1² ÷ 3 higher than that on average. The k
+    // of all dents together is 1.05, and they cover 2 × 1.545 mm of the band, each run-out for half.
+    const filled = surface.type === 'sparkle' ? 0 : ((0.36 * 1.05) / surface.size ** 2) * (0.1 ** 2 / 3) * 2 * 1.545 * round;
+    near((taken + filled) / expected, 1, 0.005, `${JSON.stringify(surface)}, ${taken} mm³ and ${filled}:`);
   }
 });
 
@@ -101,9 +104,26 @@ test('every ring stays under 1,000,000 triangles and 50 MB: the largest get fewe
   assert.ok(over > 20, `${over} rings that ask for more`);
   assert.equal(2 * asked * count, 1_197_840, name); // 155 beads of 12 columns, and 322 points along the outline
   const mesh = checkPattern(subject, 'rest', library);
-  // 10 columns to a bead make 998,200 triangles.
-  assert.deepEqual([group, mesh.along, mesh.around, mesh.indices.length / 3], [310, 322, 1550, 998_200], name);
-  assert.ok(round / mesh.around < 0.0607, `${round / mesh.around} mm apart`);
+  // 10 columns to a bead make 998,200 triangles, and the borders of the facets add 2 for each of their points: more than there is room for.
+  // So it gets 8, and these make 798,560.
+  assert.deepEqual([group, mesh.along, mesh.around], [310, 322, 1240], name);
+  const added = mesh.indices.length / 3 - 798_560;
+  assert.ok(added > 0 && added < 0.06 * 798_560, `${name} ${added} triangles more`);
+  assert.ok(round / mesh.around < 0.0758, `${round / mesh.around} mm apart`);
+  assert.ok(writeStl(mesh).length < 50e6);
+});
+
+test('the largest file of all is that of a ring that just has room for every column it asks for', () => {
+  // By the same count, now with the room for the points that the borders of the facets add: a flat court of 9.5 × 3 mm with the softest edges, beads of
+  // 0.4 mm along them, two of the widest grooves and sparkle between. The beads stand on a circle of 93.71 mm, which has 234 of them, and the 94.25 mm
+  // round the outside take 4 times 2 × 234 columns to lie at most 0.06 mm apart.
+  const subject = ring('flat-court', 9.5, 3, { edges: beads(0.4), middle: grooves(1.2), tuning: { inside: 0.4, edge: 1 }, diameter: 24, surface: sparkle('between') });
+  const mesh = buildBand(subject, 'rest', library);
+  assert.deepEqual([mesh.along, mesh.around], [264, 1872]);
+  const count = mesh.positions.length / 3;
+  assert.equal(mesh.indices.length / 3, 2 * count); // 988,416 for the points of the grid, and 2 for each that was added
+  assert.ok(count > 264 * 1872 && 2 * count < 1_000_000, `${count} points`);
+  assert.ok(isWhole(mesh.indices, count));
   assert.ok(writeStl(mesh).length < 50e6);
 });
 
@@ -111,9 +131,15 @@ test('only a ring that would go over the limit has its columns further apart, wh
   const subject = ring('court', 5, 1.8, { edges: beads(0.5), surface: sparkle() });
   const usual = buildBand(subject, 'rest', library);
   const tuned = loadLibrary();
-  // One triangle more than it has: nothing changes. As many as it has is one too many: two columns to a bead less.
+  // What it may come to: two triangles for every point, and for every 100 points of a column under the facets 6 more, for the borders. The
+  // facets lie between the two channels of beads, which end at 1.605 from the middle.
+  const { count, points } = linedOutline(subject, 'rest', library);
+  const under = Array.from({ length: count }, (_, v) => v).filter((v) => points[2 * v + 1] > 1 && Math.abs(points[2 * v]) < 1.605 - 1e-6).length;
+  const asks = 2 * usual.around * (count + 0.06 * under);
+  assert.ok(under > 50 && usual.indices.length / 3 < asks, `${usual.indices.length / 3} of ${asks}`);
+  // Room for a triangle more than that: nothing changes. For one less: two columns to a bead less.
   const number = usual.around / 10;
-  for (const [most, around] of [[usual.indices.length / 3 + 1, 10 * number], [usual.indices.length / 3, 8 * number], [usual.indices.length / 3 / 2, 4 * number]]) {
+  for (const [most, around] of [[asks + 1, 10 * number], [asks - 1, 8 * number], [asks / 2, 4 * number]]) {
     tuned.rules.mesh.most = most;
     const mesh = buildBand(subject, 'rest', tuned);
     assert.deepEqual([mesh.around, mesh.along], [around, usual.along], `${most}`);
@@ -121,7 +147,7 @@ test('only a ring that would go over the limit has its columns further apart, wh
   // While dragging a ring has a quarter of that, and without beads four quarters stay alike.
   tuned.rules.mesh.most = 100_000;
   const bare = buildBand(ring('court', 5, 1.8, { surface: sparkle() }), 'rest', tuned);
-  assert.ok(bare.around % 4 === 0 && bare.indices.length / 3 < 100_000 && bare.indices.length / 3 > 98_000, `${bare.around}, ${bare.indices.length / 3}`);
+  assert.ok(bare.around % 4 === 0 && bare.indices.length / 3 < 100_000 && bare.indices.length / 3 > 100_000 / 1.06, `${bare.around}, ${bare.indices.length / 3}`);
 });
 
 // ── Cut open ────────────────────────────────────────────────────────────────

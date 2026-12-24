@@ -3,8 +3,9 @@
 // solid stays closed. A ring for wax has no pattern (D153), only beads. Those are laid out as designed, in the
 // outline's `bed`: as many, in the same places. The floor of a channel stays, and what stands above it comes out.
 
+import { ANY, followBorders } from './borders.js';
 import { findDetail } from './library.js';
-import { TAU, clamp, dcos, dsin } from './math.js';
+import { TAU, clamp, dcos, dsin, lerp } from './math.js';
 import { patternOf } from './pattern.js';
 import { curvesBeside, shapedStrips } from './profile.js';
 
@@ -95,8 +96,8 @@ function setLight(slice, v, x, y, lean) {
 
 /**
  * Hammering or sparkle on the strips that carry it.
- * @returns {{reach: number[], cut: (slice: object, share: number) => void}} the points of the outline that it moves, and what
- *   gives a slice its pattern
+ * @returns {{reach: number[], cut: (slice: object, share: number) => void, follow: (all: object, grid: object) => object}}
+ *   the points of the outline that it moves, what gives a slice its pattern, and what makes a mesh of such slices follow the borders in it
  */
 function layPattern(ring, outline, strips, library) {
   const { points, normals, across, corner, shape } = outline;
@@ -121,72 +122,144 @@ function layPattern(ring, outline, strips, library) {
     }
   }
 
+  const rows = []; // per point of the outline what a pattern needs there, with both ends of every strip
   const spots = strips.flatMap((strip) => {
     // Beside a line it runs out from where the rounding of that line ends, at a side of the band along the rounded edge.
     const [[a, b], [c, d]] = curvesBeside(outline, strip);
     const [isRight, isLeft] = [points[2 * a] >= half, points[2 * d] <= -half];
     const [first, last] = [isRight ? a : b, isLeft ? d : c];
-    const easeAt = (v) => Math.min(
-      smooth((across[first] - across[v]) / (isRight ? corner : out)),
-      smooth((across[v] - across[last]) / (isLeft ? corner : out)),
+    const easeAt = (y) => Math.min(
+      smooth((across[first] - y) / (isRight ? corner : out)),
+      smooth((y - across[last]) / (isLeft ? corner : out)),
     );
     // On a steep dome a point also goes sideways: at most halfway to the line beside its strip, so that metal stays between them.
     const asideAt = (x, way) => (way ? (way > 0 ? x - strip.from : strip.to - x) / Math.abs(way) : Infinity);
     const limitAt = (v) => Math.min(deepest, fold * roomFor(points, ways, v), lip * asideAt(points[2 * v], ways[2 * v]));
-    return Array.from({ length: Math.max(last - first - 1, 0) }, (_, k) => {
-      const v = first + 1 + k;
+    for (let v = first; v <= last; v++) {
       const long = gap(points, v - 1, v) + gap(points, v, v + 1);
       const change = (of) => (of(v - 1) - of(v + 1)) / long; // per millimetre to the right
-      return {
-        v, y: across[v],
+      rows[v] = {
+        v, y: across[v], easeAt,
         px: points[2 * v], py: points[2 * v + 1], nx: normals[2 * v], ny: normals[2 * v + 1], dx: ways[2 * v], dy: ways[2 * v + 1],
         ex: change((w) => ways[2 * w]), ey: change((w) => ways[2 * w + 1]),
-        ease: easeAt(v), easing: change(easeAt),
+        ease: easeAt(across[v]), easing: change((w) => easeAt(across[w])),
         limit: limitAt(v), limiting: change((w) => (w > first && w < last ? limitAt(w) : 0)),
       };
-    });
+    }
+    return rows.slice(first + 1, Math.max(last, first + 1));
   });
   const furthest = spots.reduce((most, { y }) => Math.max(most, Math.abs(y)), 0);
   const pattern = patternOf(ring.surface, TAU * outer, furthest, library);
 
+  /** Gives point v of a slice its height and its light: its place on the band, and what the pattern is there. */
+  function lay(slice, v, { px, py, nx, ny, dx, dy, ex, ey, ease, easing, limit, limiting }, { height, along, across: over, facet, face }) {
+    let h = ease * height;
+    let rising = ease * over + easing * height; // to the right
+    let ahead = ease * along; // the way round
+    let flat = facet ? ease : 0; // how much of it is a facet
+    slice.faces[v] = face;
+    if (h < -limit) [h, rising, ahead, flat, slice.faces[v]] = [-limit, -limiting, 0, 0, ANY];
+    slice.points[2 * v] = px + h * dx;
+    slice.points[2 * v + 1] = py + h * dy;
+
+    // The light. A facet is flat: all over it looks the way it does in its middle, where the band has turned a little.
+    const [turn, spin] = flat ? [-flat * bent * facet.v, (-flat * facet.u) / outer] : [0, 0];
+    const [cos, sin] = turn ? [dcos(turn), dsin(turn)] : [1, 0];
+    const [mx, my] = [nx * cos + ny * sin, ny * cos - nx * sin];
+    const [wx, wy] = [dx * cos + dy * sin, dy * cos - dx * sin];
+    ahead *= outer / (inner + py + (flat ? (facet.v * (nx + mx)) / 2 : h * dy));
+    const bend = isRidge ? h : (1 - flat) * h;
+    const [right, down] = [my + rising * wx + bend * ex, rising * wy - mx + bend * ey]; // where a step to the right leads
+    const lean = ahead * (wx * down - wy * right);
+    setLight(slice, v, -down, right - lean * spin, lean + right * spin);
+  }
+
   function cut(slice, share) {
     const x = (share - TOP) * TAU * outer;
-    for (const { v, y, px, py, nx, ny, dx, dy, ex, ey, ease, easing, limit, limiting } of spots) {
-      const { height, along, across: over, facet } = pattern.at(x, y);
-      let h = ease * height;
-      let rising = ease * over + easing * height; // to the right
-      let ahead = ease * along; // the way round
-      let flat = facet ? ease : 0; // how much of it is a facet
-      if (h < -limit) [h, rising, ahead, flat] = [-limit, -limiting, 0, 0];
-      slice.points[2 * v] = px + h * dx;
-      slice.points[2 * v + 1] = py + h * dy;
-
-      // The light. A facet is flat: all over it looks the way it does in its middle, where the band has turned a little.
-      const [turn, spin] = flat ? [-flat * bent * facet.v, (-flat * facet.u) / outer] : [0, 0];
-      const [cos, sin] = turn ? [dcos(turn), dsin(turn)] : [1, 0];
-      const [mx, my] = [nx * cos + ny * sin, ny * cos - nx * sin];
-      const [wx, wy] = [dx * cos + dy * sin, dy * cos - dx * sin];
-      ahead *= outer / (inner + py + (flat ? (facet.v * (nx + mx)) / 2 : h * dy));
-      const bend = isRidge ? h : (1 - flat) * h;
-      const [right, down] = [my + rising * wx + bend * ex, rising * wy - mx + bend * ey]; // where a step to the right leads
-      const lean = ahead * (wx * down - wy * right);
-      setLight(slice, v, -down, right - lean * spin, lean + right * spin);
-    }
+    for (const spot of spots) lay(slice, spot.v, spot, pattern.at(x, spot.y));
   }
-  return { reach: spots.map(({ v }) => v), cut };
+
+  /** The place on the band at y, which lies between two points of the outline, near v. */
+  function placeAt(v, y) {
+    while (y > rows[v].y) v -= 1;
+    while (y < rows[v + 1].y) v += 1;
+    const [a, b] = [rows[v], rows[v + 1]];
+    const t = (a.y - y) / (a.y - b.y);
+    const isWhole = a.ease === 1 && b.ease === 1;
+    return {
+      px: lerp(a.px, b.px, t), py: lerp(a.py, b.py, t), nx: lerp(a.nx, b.nx, t), ny: lerp(a.ny, b.ny, t), dx: lerp(a.dx, b.dx, t), dy: lerp(a.dy, b.dy, t),
+      ex: lerp(a.ex, b.ex, t), ey: lerp(a.ey, b.ey, t), limit: lerp(a.limit, b.limit, t), limiting: lerp(a.limiting, b.limiting, t),
+      ease: isWhole ? 1 : a.easeAt(y), easing: isWhole ? 0 : (a.easeAt(y + 1e-4) - a.easeAt(y - 1e-4)) / 2e-4,
+    };
+  }
+
+  /**
+   * Makes a mesh follow the borders of dents and facets.
+   * @param {object} all its points as one long slice, column after column, with room behind them for those that are added
+   * @param {object} grid
+   * @param {number} grid.size how many points it has
+   * @param {number} grid.first the step of its first column, of `around` in the circle
+   * @param {boolean} grid.isClosed whether it is the whole ring
+   * @param {number} grid.most how many points the borders may add
+   * @param {boolean} grid.isPicture whether every triangle needs the light of its own face, so that a facet is flat and a ridge is sharp:
+   *   a point on a border then comes once more for every other face, behind all others
+   * @returns {{count: number, added: number, counts: Uint8Array, corners: Int32Array, isMoved: (p: number) => boolean, shareOf: (p: number) => number}}
+   *   how many points there are now, how many of them the borders added, and what followBorders gives of the triangles. `isMoved` says which
+   *   points do not lie where the grid had them, or are new, and `shareOf` where in the circle each lies. In `all` these have their new place and light
+   */
+  function follow(all, { size, first, around, isClosed, most, isPicture }) {
+    const round = TAU * outer;
+    const ups = new Float64Array(2 * outline.count);
+    for (let v = 0; v < outline.count - 1; v++) {
+      const [dx, dy] = [ways[2 * v] + ways[2 * v + 2], ways[2 * v + 1] + ways[2 * v + 3]];
+      const long = Math.sqrt(dx * dx + dy * dy);
+      ups[2 * v] = dy / long;
+      ups[2 * v + 1] = -dx / long;
+    }
+    /** Lays point p of the sheet on the metal as point `at` of the mesh, in the light of one of its faces. */
+    const layOn = (at, face, p, { x, y, home }) => lay(all, at, placeAt(home[p], y[p]), pattern.on(face, x[p], y[p]));
+    const sheet = { faces: all.faces.slice(0, size), across, from: (first / around - TOP) * round, step: round / around, isClosed, most };
+    const metal = { places: all.points, ups, lay: (p, found) => layOn(p, found.kin[3 * p], p, found) };
+    const found = followBorders(pattern, sheet, metal, library.rules.relief.borders);
+    const { count, x, kin, counts, corners, faceOf } = found;
+
+    const twins = []; // of which points those behind `count` are
+    const own = new Int32Array(isPicture ? 3 * count : 0); // the twin of a point for each of its faces
+    for (let k = 0, face = ANY; k < corners.length && isPicture; k++) {
+      if (k % 3 === 0) face = faceOf(corners[k], corners[k + 1], corners[k + 2]);
+      const p = corners[k];
+      if (face <= ANY || all.faces[p] === face || all.faces[p] === ANY) continue;
+      const at = 3 * p + (kin[3 * p] === face ? 0 : kin[3 * p + 1] === face ? 1 : 2);
+      if (!own[at]) {
+        own[at] = count + twins.push(p) - 1;
+        layOn(own[at], face, p, found);
+        all.points.copyWithin(2 * own[at], 2 * p, 2 * p + 2); // the same place, to the last bit
+      }
+      corners[k] = own[at];
+    }
+    return {
+      count: count + twins.length, added: count - size, counts, corners,
+      isMoved: (p) => p >= size || kin[3 * p + 1] > ANY,
+      shareOf: (p) => x[p < count ? p : twins[p - count]] / round + TOP,
+    };
+  }
+  return { reach: spots.map(({ v }) => v), cut, follow };
 }
 
 /**
  * What the grid of a ring needs for its relief, or null without one: how many columns, at which step the
  * first one stands, which steps of the outline have a point that it moves, and the outline at a share of the circle.
- * That is one object, filled anew every time; `leans` is how far each direction leans the way round.
- * @returns {{around: number, start: number, bumps: Uint8Array, sliceAt: (share: number) => object} | null}
+ * That is one object, filled anew every time; `leans` is how far each direction leans the way round, and `faces` which dent or facet
+ * each point lies on. A pattern at rest also has `follow`, which makes a mesh of such slices follow its borders, and `spare`, how many
+ * points that may add per column.
+ * @returns {{around: number, start: number, bumps: Uint8Array, sliceAt: (share: number) => object, spare?: number,
+ *   follow?: (all: object, grid: object) => object} | null}
  */
 export function reliefOf(ring, outline, detail, library) {
   const { count, points, normals, beads = [] } = outline;
   const strips = shapedStrips(ring, library);
   if (!beads.length && !strips.length) return null;
-  const { relief: { apart }, mesh } = library.rules;
+  const { relief: { apart, borders }, mesh } = library.rules;
 
   const still = { points: points.slice(), normals: normals.slice() }; // with the channels, still without the beads
   const rows = beads.length ? rowsOfBeads(ring, outline, still, detail, library) : [];
@@ -200,13 +273,20 @@ export function reliefOf(ring, outline, detail, library) {
   const closest = Math.min(rows.length ? apart.beads[detail] : Infinity, strips.length ? apart[ring.surface.type][detail] : Infinity);
   const round = TAU * (ring.diameter / 2 + ring.thickness + (ring.extra ?? 0));
   const asked = Math.ceil(Math.max(round / (group * closest), mesh[detail] / group) - 1e-9);
-  // Two triangles per point. The largest rings would have more than a file may hold: their columns lie a little further apart.
-  const around = group * Math.min(asked, Math.ceil(mesh.most / (2 * count * group)) - 1);
+  // Two triangles per point, and two for every point that the borders of a pattern add. The largest rings would have more
+  // than a file may hold: their columns lie a little further apart.
+  const { follow, reach } = layers.at(-1);
+  const isFollowed = follow && borders && detail === 'rest';
+  const spare = isFollowed ? borders.spare * reach.length : 0;
+  const around = group * Math.min(asked, Math.ceil(mesh.most / (2 * (count + spare) * group)) - 1);
 
-  const slice = { count, points: still.points.slice(), normals: still.normals.slice(), leans: new Float64Array(count) };
+  const slice = { count, points: still.points.slice(), normals: still.normals.slice(), leans: new Float64Array(count), faces: new Int32Array(count).fill(ANY) };
   const sliceAt = (share) => {
     for (const { cut } of layers) cut(slice, share);
     return slice;
   };
-  return { around, start: rows.length ? around * TOP : 0, bumps, sliceAt };
+  return {
+    around, start: rows.length ? around * TOP : 0, bumps, sliceAt,
+    ...(isFollowed && { spare, follow: (all, part) => follow(all, { ...part, around }) }),
+  };
 }

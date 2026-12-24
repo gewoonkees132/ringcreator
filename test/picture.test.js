@@ -198,12 +198,19 @@ function stretches(subject, detail, arc) {
   const { carries, along } = mesh;
   const { points, count } = linedOutline(subject, detail, library);
   assert.equal(carries.length, count);
-  // The triangles of the second part are those of these steps, and there are as many as it takes.
+  // The triangles of the second part are those of these steps, and there are as many as it takes: two for every cell, and at rest two for
+  // every point that the borders of a pattern add. Those come after the points of the grid, then the points on a border once more for their
+  // light, and then the first row once more.
   const [end, rows] = arc ? [mesh.capStart, mesh.rows] : [mesh.indices.length, mesh.around + 1];
-  assert.equal(end - mesh.split, 6 * (rows - 1) * [...carries].filter((one) => one === '1').length);
+  const grid = arc ? rows * along : (rows - 1) * along;
+  const added = (arc ? buildCutBand(subject, detail, library, arc) : buildBand(subject, detail, library)).positions.length / 3 - grid;
+  const more = mesh.positions.length / 3 - rows * along;
+  assert.equal(end - mesh.split, 6 * ((rows - 1) * [...carries].filter((one) => one === '1').length + added));
+  assert.ok(added > 0 ? more > added && detail === 'rest' && subject.surface.type === 'sparkle' : more === 0, `${added} points added, ${more} more in the picture`);
   for (let t = mesh.split; t < end; t += 3) {
-    const steps = [0, 1, 2].map((k) => mesh.indices[t + k] % along);
-    assert.equal(carries[Math.min(...steps)], '1', `the triangle ${t / 3}`);
+    const steps = [0, 1, 2].map((k) => mesh.indices[t + k]).filter((p) => p < grid || p >= grid + more).map((p) => (p < grid ? p : p - more) % along);
+    assert.ok(steps.every((v) => carries[v] === '1' || carries[v - 1] === '1'), `the triangle ${t / 3}`);
+    if (steps.length === 3) assert.equal(carries[Math.min(...steps)], '1', `the triangle ${t / 3}`);
   }
   const at = (v) => [points[2 * v], points[2 * v + 1]];
   return Array.from(carries.matchAll(/1+/g), ({ index, 0: run }) => [at(index), at(index + run.length)]);

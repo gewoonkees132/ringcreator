@@ -654,9 +654,14 @@ test('section 33: the points of the grid under beads, hammering and sparkle, and
   // "Hammering and sparkle run out to zero over 0.15 mm beside a bright strip." Where a relief is deeper than the edge
   // is round, a point stops at 0.9 of the way to where its neighbours would meet it, and on a steep dome at half of the way to the
   // line beside its strip: starting values of ours, section 33 has none.
+  // Along the borders of dents and facets a point moves less than halfway to its neighbour, or a cell could fold. The other three are
+  // starting values too: a side gets a point no closer to its end than 0.12 of it, a cell is cut no closer to a corner than 0.05 of a
+  // cell, and there is room for 6 points on every 100 of a pattern.
   assert.deepEqual(rules.relief, {
     apart: { beads: { rest: 0.06, drag: 0.12 }, hammered: { rest: 0.1, drag: 0.2 }, sparkle: { rest: 0.06, drag: 0.12 } }, out: 0.15, fold: 0.9, lip: 0.5,
+    borders: { box: 0.49, ends: 0.12, thin: 0.05, spare: 0.06 },
   });
+  assert.ok(rules.relief.borders.box < 0.5);
 });
 
 test('sections 30 and 33: what the file for wax adds', () => {

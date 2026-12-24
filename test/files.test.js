@@ -149,6 +149,21 @@ test('and it stays that of the plain band where the details stand on another ban
   }
 });
 
+/** Every triangle as one number, made of the bits of the places of its corners, and these in order: whatever the order of the triangles or the numbers of the points. */
+function trianglesOf({ positions, indices }) {
+  const bits = new Int32Array(positions.buffer, positions.byteOffset, positions.length);
+  return Float64Array.from({ length: indices.length / 3 }, (_, t) => {
+    let [one, other] = [0, 0];
+    for (let k = 3 * t; k < 3 * t + 3; k += 1) {
+      for (let p = 3 * indices[k]; p < 3 * indices[k] + 3; p += 1) {
+        one = Math.imul(one ^ bits[p], 0x01000193);
+        other = Math.imul(other + bits[p], 0x5BD1E995) ^ (other >>> 13);
+      }
+    }
+    return (one >>> 0) * 2 ** 20 + (other >>> 12);
+  }).sort();
+}
+
 test('the file as designed is the picture at rest, point for point and triangle for triangle', () => {
   for (const steps of DETAILED) {
     const design = detailed(steps);
@@ -157,14 +172,12 @@ test('the file as designed is the picture at rest, point for point and triangle 
       const file = buildBand(fileRing(design, index, 'as-designed', library), 'rest', library);
       // What the stage asks the worker for.
       const picture = buildPicture(pictureRing(ringDesign(design, index), design.rings[index].size.diameter, library), 'rest', library);
-      const points = file.around * file.along;
-      assert.equal(file.positions.length, 3 * points, what);
+      const points = file.positions.length / 3; // with those that the borders of a pattern add
+      assert.ok(points >= file.around * file.along, what);
       assert.ok(same(picture.positions.subarray(0, 3 * points), file.positions), `${what}: other points`);
-      // The picture draws what is polished first, and has the first row of points once more at the end. Per cell of the grid its two triangles stay together.
-      const cells = new Uint32Array(file.indices.length);
-      for (let k = 0; k < picture.indices.length; k += 6) cells.set(picture.indices.subarray(k, k + 6).map((v) => v % points), 6 * (picture.indices[k] % points));
+      // The picture draws what is polished first, has a point on a border once more for every other side of it, and the first row at the end.
       assert.equal(picture.indices.length, file.indices.length, what);
-      assert.ok(same(cells, file.indices), `${what}: other triangles`);
+      assert.ok(same(trianglesOf(picture), trianglesOf(file)), `${what}: other triangles`);
     }
   }
 });

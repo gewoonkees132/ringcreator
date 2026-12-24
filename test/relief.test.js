@@ -14,6 +14,10 @@ import { patternOf } from '../core/pattern.js';
 import { linedOutline } from '../core/profile.js';
 
 const library = loadLibrary();
+// At rest the points of a pattern go on to the borders of its dents and facets, and others are added there: test/borders.test.js.
+// Here they stand where the grid has them, so that each can be held against its own place.
+const still = copyOf(library);
+delete still.rules.relief.borders;
 const DETAILS = ['rest', 'drag'];
 // "At most 0.06 mm apart for beads and sparkle and 0.10 mm for hammering, at rest and in the file; twice that while dragging."
 const APART = { sparkle: { rest: 0.06, drag: 0.12 }, hammered: { rest: 0.1, drag: 0.2 } };
@@ -27,7 +31,7 @@ const near = (value, expected, within, message) => assert.ok(Math.abs(value - ex
 const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 
 const roundOf = ({ diameter, thickness }) => 2 * Math.PI * (diameter / 2 + thickness);
-const read = (subject, detail, numbers = library) => readMesh(buildBand(subject, detail, numbers), subject);
+const read = (subject, detail, numbers = still) => readMesh(buildBand(subject, detail, numbers), subject);
 /** The pattern of a ring as a sheet round it, tested in test/pattern.test.js. A height at `turn`, a share of the circle from the top, and `y` mm from the middle. */
 function sheetOf(subject, numbers = library) {
   const round = roundOf(subject);
@@ -188,7 +192,7 @@ test('under dents and facets a cell is cut along its shorter diagonal, so that t
       const subject = ring(...band, { ...pair, surface });
       for (const detail of DETAILS) {
         const name = `${named(subject)}, ${detail}:`;
-        const mesh = buildBand(subject, detail, library);
+        const mesh = buildBand(subject, detail, still);
         const { around, along, start = 0, indices } = mesh;
         assert.equal(indices.length / 3, 2 * around * along, `${name} two triangles per point`);
         const moved = new Set(outsideOf(subject, detail).filter(({ x, y }) => isMoved(x, y, detail)).map(({ v }) => v));
@@ -196,7 +200,7 @@ test('under dents and facets a cell is cut along its shorter diagonal, so that t
         assert.ok(under > 15 * COLUMNS && other > under / 10, `${name} ${other} of ${under} cells cut the other way`);
 
         // Cut open, a ring has the cells it has whole.
-        const cut = buildCutBand(subject, detail, library, HALF);
+        const cut = buildCutBand(subject, detail, still, HALF);
         for (let row = 0; row < cut.rows - 1; row += 1) {
           const u = (HALF.from * around - start + row) % around;
           for (let v = 0; v < along; v += 1) {
@@ -593,7 +597,7 @@ test('where a pattern runs out a point still looks square to the surface, which 
   // t = (1.62 - |x|) / 0.15 and s = 3t² - 2t³. So it rises by s of what the pattern rises, and by 6t(1 - t) / 0.15 of its height towards the line:
   // of a dent of 0.1 mm that is a slope of 1, or 45 degrees. The points lie 0.02 mm apart here, so that some lie in between.
   for (const surface of BOTH) {
-    const close = copyOf(library);
+    const close = copyOf(still);
     close.rules.relief.apart[surface.type].rest = 0.02;
     const subject = ring('flat', 5, 1.8, { edges: step(0.8), surface });
     const mesh = read(subject, 'rest', close);
@@ -712,7 +716,7 @@ test('the same design gives the same bytes, and every figure of the grid is read
     const subject = ring('d-shape', 4.5, 1.8, { edges: beads(0.4), surface });
     const [one, again] = [buildBand(subject, 'rest', library), buildBand(structuredClone(subject), 'rest', copyOf(library))];
     for (const key of ['positions', 'normals', 'indices']) assert.equal(Buffer.compare(Buffer.from(one[key].buffer), Buffer.from(again[key].buffer)), 0, key);
-    const numbers = copyOf(library);
+    const numbers = copyOf(still);
     Object.assign(numbers.rules.relief, { out: 0.4 });
     numbers.rules.relief.apart[surface.type] = { rest: 0.05, drag: 0.15 };
     const flat = ring('flat', 5, 1.8, { edges: bevel(), surface });
