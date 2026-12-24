@@ -3,7 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { HALF, loadLibrary, loadScene } from './helpers/library.js';
+import { HALF, loadLibrary, loadScene, withoutBorders } from './helpers/library.js';
 import { beads, grooves, ringWith, step } from './helpers/lines.js';
 import { hammered, sparkle } from './helpers/pattern.js';
 import { buildPicture } from '../core/band.js';
@@ -128,11 +128,13 @@ test('hammered and sparkle get the triangles of their new mesh too, and no ring 
 
 test('a ring with beads and one without never take over each other\'s triangles, also when they have as many points', () => {
   // At rest a narrow band with 84 large beads has 84 × 10 columns of 114 points, and a wide one with four lines 360 of 266: 95,760 both.
+  // The feet of the beads add some points, and with those it takes chance to find such a pair. So here they add none.
+  const numbers = withoutBorders(library);
   const rig = drawing();
   const [slot] = rig.slots;
   const [narrow, wide] = [ringWith(library, 'flat', 3, 1, { edges: beads(0.6), diameter: 14 }), ringWith(library, 'flat', 10, 2, { edges: step(1.1), middle: grooves(0.8) })];
   assert.deepEqual([narrow, wide, narrow].map((ring) => {
-    const mesh = buildPicture(ring, 'rest', library);
+    const mesh = buildPicture(ring, 'rest', numbers);
     rig.put(slot, mesh, ring, 'rest');
     return [mesh.around, mesh.along, Buffer.compare(Buffer.from(slot.whole.index.array.buffer), Buffer.from(mesh.indices.buffer))];
   }), [[840, 114, 0], [360, 266, 0], [840, 114, 0]]);
