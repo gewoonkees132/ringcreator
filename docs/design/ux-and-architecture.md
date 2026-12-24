@@ -1032,6 +1032,7 @@ Decisions D40–D83, D96 and D97 are the owner's answers in the interview (the q
 | D153 [Q109] | The file for wax leaves the dents of hammered out, as it does with sparkle: the goldsmith casts a smooth ring and hammers it afterwards. | D117, sections 30 and 33 |
 | D154 [Q110] | At rest and in the file, the triangles of hammered and sparkle follow the borders of the dents and facets: points of the grid move onto them, and at most about 3 % more triangles come in. While a hand drags, D150 stays. What takes long is made in a second worker, so that the hand never waits for it. The owner, on 23 December 2026: "can you launch a seperate agent to research the best methods to build it. So it cleanly follows the borders, with a small triangle increase". | D90, D150, sections 16 and 33 |
 | D155 [Q111] | At rest and in every file, the triangles follow the foot of each bead in the way of D154, so that it is round and no longer an octagon. While a hand drags, D147 stays. | D147, D154, section 33 |
+| D156 [Q112] | The switch for what stays bright shows exactly where its two positions give another ring: under a fine surface with a bevel, a step or a groove, and under hammered and sparkle with two grooves or a groove off the middle. Where a groove in the middle is the only detail, its first position reads "Both sides of the line". | D116, sections 27 and 35 |
 
 ### 24. Changes to the brief
 
@@ -1149,7 +1150,7 @@ The *free outside* is the part of the outside between the edge details, or betwe
 | Hammered | size of the marks 1.00–1.60 mm: small 1.0 · medium 1.25 · large 1.6; starts on medium | yes, 0.12 mm deep |
 | Sparkle (*diamond-cut*) | – | yes, facets 0.62 mm apart and about 0.17 mm high |
 
-**What stays bright** (D116). A surface stops at the lines by itself. Beads, bevels, steps and grooves stay polished, and so do the strips outside two grooves and the narrower side beside a groove that is off the middle. A switch [Between the edges | All of the outside] changes that. It shows only where something could stay bright: with an edge detail, two grooves, or a groove off the middle. Where such a groove is the only detail, the first position reads "One side of the line". On "All of the outside" a fine surface also covers bevels, steps, grooves and every strip; hammered and sparkle also cover every strip, but leave bevels, steps and grooves as they are, because a pattern would wipe out their lines. Beads are always bright. A single groove in the middle and a bead line have the surface on both sides.
+**What stays bright** (D116). A surface stops at the lines by itself. Beads, bevels, steps and grooves stay polished, and so do the strips outside two grooves and the narrower side beside a groove that is off the middle. A switch [Between the edges | All of the outside] changes that. It shows exactly where its two positions give another ring (D156): under a fine surface with a bevel, a step or a groove, and under hammered and sparkle with two grooves or a groove off the middle. Where one groove is the only detail, the first position reads "One side of the line", or "Both sides of the line" when it is in the middle. On "All of the outside" a fine surface also covers bevels, steps, grooves and every strip; hammered and sparkle also cover every strip, but leave bevels, steps and grooves as they are, because a pattern would wipe out their lines. Beads are always bright. A single groove in the middle and a bead line have the surface on both sides.
 
 **The three places combine freely.** Edges and middle come first; the surface fills what they leave free.
 
@@ -1418,7 +1419,7 @@ As section 13: English and Dutch, figures are examples, and what is not listed h
 | Width: fine · medium · wide | Breedte: fijn · middel · breed |
 | Place: one third · middle · two thirds | Plek: een derde · midden · twee derde |
 | Direction: Along · Across · Slanted | Richting: In de lengte · Overdwars · Schuin |
-| Where: Between the edges · One side of the line · All of the outside | Waar: Tussen de randen · Eén kant van de lijn · De hele buitenkant |
+| Where: Between the edges · One side of the line · Both sides of the line · All of the outside | Waar: Tussen de randen · Eén kant van de lijn · Beide kanten van de lijn · De hele buitenkant |
 | *On the drawing:* groove 0.5 × 0.5 · 1.3 left underneath · bevel 0.8 · side 1.2 | *Op de tekening:* groef 0,5 × 0,5 · 1,3 blijft eronder · schuine rand 0,8 · zijkant 1,2 |
 | Ring B has its own edges: beads. This changes ring A. Make them the same | Ring B heeft eigen randen: bolletjes. Dit verandert ring A. Maak ze gelijk |
 
