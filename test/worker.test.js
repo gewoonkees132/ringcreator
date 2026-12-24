@@ -251,17 +251,22 @@ test('the client posts the library first, to both workers', () => {
   for (const { posted } of workers) assert.deepStrictEqual(posted, [{ type: 'init', library }]);
 });
 
-test('without stand-ins the client starts engine.js twice, as a module worker', (t) => {
+test('without stand-ins the client starts engine.js twice, as a module worker: first the one for what takes longer', (t) => {
   const started = [];
   const before = globalThis.Worker;
   t.after(() => { globalThis.Worker = before; });
   globalThis.Worker = class {
-    constructor(url, options) { started.push([String(url), options]); }
-    postMessage() {}
+    posted = [];
+    constructor(url, options) { this.made = [String(url), options]; started.push(this); }
+    postMessage(message) { this.posted.push(message); }
   };
-  createMeshClient({ library });
+  const client = createMeshClient({ library });
   const one = [new URL('../worker/engine.js', import.meta.url).href, { type: 'module' }];
-  assert.deepStrictEqual(started, [one, one]);
+  assert.deepStrictEqual(started.map(({ made }) => made), [one, one]);
+  // The first picture of a pair without a pattern is a mesh at rest. The worker that starts first is ready first.
+  client.mesh('a', ringA, 'rest');
+  client.mesh('a', ringA, 'drag');
+  assert.deepStrictEqual(started.map(({ posted }) => posted.at(-1).detail), ['rest', 'drag']);
 });
 
 test('a light mesh has a worker of its own: it never waits for a mesh at rest, a file or a grain', () => {
