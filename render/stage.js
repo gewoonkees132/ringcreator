@@ -12,7 +12,7 @@ import {
 } from '../vendor/three-r188/three.module.js';
 import { ringDesign } from '../core/design.js';
 import { pictureRing } from '../core/details.js';
-import { shapedStrips } from '../core/profile.js';
+import { hasRelief } from '../core/profile.js';
 import { SHIFTS, createBlender, createFader } from './blend.js';
 import { createCutFaces } from './cutface.js';
 import { listenToGestures } from './gestures.js';
@@ -129,14 +129,14 @@ export function createStage({ canvas, library, scene, meshes }) {
   // ── Meshes ────────────────────────────────────────────────────────────────
 
   /**
-   * Asks the worker for a mesh of a slot, whole or cut, unless that very mesh was asked last. With hammering or sparkle the one
-   * at rest takes a while, so a new ring shows the light mesh of a drag until it is there.
+   * Asks the worker for a mesh of a slot, whole or cut, unless that very mesh was asked last. With beads, hammering or sparkle the
+   * one at rest takes a while, so a new ring shows the light mesh of a drag until it is there.
    */
   function ask(slot, ring, kind, level = detail()) {
     const text = JSON.stringify(ring);
     const wanted = `${level} ${text}`;
     if (slot.asked[kind] === wanted) return;
-    if (level === 'rest' && slot.asked[kind] !== `drag ${text}` && shapedStrips(ring, library).length) ask(slot, ring, kind, 'drag');
+    if (level === 'rest' && slot.asked[kind] !== `drag ${text}` && hasRelief(ring, library)) ask(slot, ring, kind, 'drag');
     slot.asked[kind] = wanted;
     waiting++;
     asked++;
@@ -165,7 +165,7 @@ export function createStage({ canvas, library, scene, meshes }) {
 
   /**
    * Asks for every mesh the design and the view need. The ring cut open comes first: only that one is in view, and with
-   * hammering or sparkle each mesh at rest takes a while.
+   * beads, hammering or sparkle each mesh at rest takes a while.
    */
   function refresh() {
     const open = view === 'cut' ? chosen() : -1;

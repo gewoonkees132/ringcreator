@@ -99,14 +99,15 @@ test('the cards of the shapes show the plain band, without a pattern but with a 
   }
 });
 
-test('a card shows what is on the ring; where the whole ring is on it, a pattern has the spacing for dragging', async () => {
-  for (const surface of [SPARKLE, HAMMERED, MATTE]) {
+test('a card shows what is on the ring; where the whole ring is on it, beads and a pattern have the spacing for dragging', async () => {
+  const [bevel, beads] = [{ type: 'bevel', width: 0.8 }, { type: 'beads', size: 0.5 }];
+  for (const [edges, surface] of [[bevel, SPARKLE], [bevel, HAMMERED], [bevel, MATTE], [beads, MATTE]]) {
     for (const view of ['detailCard', 'metalRow', 'designCard']) {
-      const detail = surface === MATTE || view === 'detailCard' ? 'rest' : 'drag';
+      const detail = (edges === bevel && surface === MATTE) || view === 'detailCard' ? 'rest' : 'drag';
       const { asked, thumbs } = studio();
-      await thumbs.picture({ view, design: withDetails(surface), width: 173, height: 72 });
+      await thumbs.picture({ view, design: apply(withDetails(surface), ['setEdges', { edges }]), width: 173, height: 72 });
       assert.ok(asked.length > 0);
-      for (const one of asked) assert.deepEqual([one.ring.edges.type, one.ring.surface.type, one.detail], ['bevel', surface.type, detail], `${view}, ${surface.type}`);
+      for (const one of asked) assert.deepEqual([one.ring.edges.type, one.ring.surface.type, one.detail], [edges.type, surface.type, detail], `${view}, ${edges.type}, ${surface.type}`);
     }
   }
 });

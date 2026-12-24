@@ -8,8 +8,8 @@
 // Only a mesh older than one already delivered for its slot is dropped.
 
 const start = () => new Worker(new URL('./engine.js', import.meta.url), { type: 'module' });
-// The one for what takes longer starts first. It makes the first picture of a pair without a pattern, and from cache a module comes one
-// round trip later to the worker that asks for it second.
+// The one for what takes longer starts first. It makes the first picture of a pair without beads or a pattern, and from cache a module
+// comes one round trip later to the worker that asks for it second.
 const startBoth = () => [start(), start()].reverse();
 
 /**

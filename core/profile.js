@@ -380,6 +380,9 @@ function where(row, holds) {
 /** The strips of a ring that carry hammering or sparkle: a surface with a shape of its own. */
 export const shapedStrips = ({ surface, strips = [] }, library) => (findDetail(library, 'surface', surface?.type)?.shaped ? strips.filter(({ bright }) => !bright) : []);
 
+/** Whether a ring has beads, hammering or sparkle: what core/relief.js cuts into it. Its mesh at rest takes a while. */
+export const hasRelief = (ring, library) => [ring.edges, ring.middle].some((choice) => choice?.type === 'beads') || shapedStrips(ring, library).length > 0;
+
 /**
  * The outline of a ring with its bevel, step or grooves, as fitDetails (core/details.js) gives
  * them, with their depth and their places. A ring without these has the plain one. Beads, hammering

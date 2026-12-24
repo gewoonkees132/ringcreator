@@ -7,12 +7,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { waxOf } from './helpers/files.js';
 import { HALF, copyOf, loadLibrary, withoutBorders } from './helpers/library.js';
-import { beads, named, ringWith } from './helpers/lines.js';
+import { NONE, beads, bevel, groove, grooves, named, ringWith, step } from './helpers/lines.js';
 import { hammered, sparkle } from './helpers/pattern.js';
 import { isWhole } from './helpers/solid.js';
 import { buildBand, buildCutBand, buildPicture } from '../core/band.js';
 import { patternOf } from '../core/pattern.js';
-import { linedOutline } from '../core/profile.js';
+import { hasRelief, linedOutline } from '../core/profile.js';
 
 const library = loadLibrary();
 const TAU = 2 * Math.PI;
@@ -316,6 +316,23 @@ test('while a hand drags the mesh of a ring with beads stays as it is', () => {
     now.forEach((mesh, k) => same(mesh, grid[k], `${what}, ${['the mesh', 'the picture', 'cut open'][k]}:`));
     assert.equal(now[0].indices.length, 6 * now[0].around * now[0].along);
     assert.equal(now[0].starts, undefined);
+  }
+});
+
+test('a mesh takes a while at rest where there are beads, hammering or sparkle, and nowhere else: those add points', () => {
+  const [polished, matte] = [{ type: 'polished' }, { type: 'matte', where: 'between' }];
+  const takesLong = [beads(), hammered(1.6), sparkle('between')].map(({ type }) => type);
+  for (const choice of [
+    [NONE, NONE, polished], [bevel(), groove(), matte], [step(), grooves(), polished], [beads(), NONE, matte], [NONE, beads(), polished],
+    [step(), beads(), matte], [beads(), grooves(), polished], [NONE, NONE, hammered(1.6)], [bevel(), groove(), sparkle('between')], [beads(), beads(), hammered(1.6)],
+  ]) {
+    const [edges, middle, surface] = choice;
+    const subject = ring('court', 6, 2, { edges, middle, surface });
+    assert.deepEqual([subject.edges.type, subject.middle.type, subject.surface.type], choice.map(({ type }) => type));
+    const isLong = choice.some(({ type }) => takesLong.includes(type));
+    assert.equal(hasRelief(subject, library), isLong, named(subject));
+    const { positions, around, along } = buildBand(subject, 'rest', library);
+    assert.equal(positions.length / 3 > around * along, isLong, named(subject));
   }
 });
 

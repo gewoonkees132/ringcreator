@@ -7,10 +7,11 @@
 import { ringDesign } from '../core/design.js';
 import { pictureRing } from '../core/details.js';
 import { findDetail, standardProfile } from '../core/library.js';
+import { hasRelief } from '../core/profile.js';
 import { suggestThickness } from '../core/suggest.js';
 import { composeView } from './views.js';
 
-/** Pictures with whole rings on them, so small that the points of a pattern need not lie as close as in the file. */
+/** Pictures with whole rings on them, so small that the points of beads or a pattern need not lie as close as in the file. */
 const SMALL = ['designCard', 'metalRow'];
 
 /**
@@ -84,7 +85,7 @@ export function createThumbs({ library, scene, meshes, rig, ready, draw, paint, 
       if (figure.twin) continue;
       const slot = rig.slots[figure.ring];
       const ring = rings[figure.ring];
-      const detail = isPattern(ring) && SMALL.includes(request.view) ? 'drag' : 'rest';
+      const detail = hasRelief(ring, library) && SMALL.includes(request.view) ? 'drag' : 'rest';
       const whole = await meshes.mesh(slot.key, ring, detail);
       const cut = figure.cut ? await meshes.mesh(`${slot.key}-cut`, ring, detail, { from: scene.views.cut.keep[0], to: scene.views.cut.keep[1] }) : null;
       if (!whole || (figure.cut && !cut)) throw new Error('The mesh of a small picture was overtaken');
