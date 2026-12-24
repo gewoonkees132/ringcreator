@@ -1031,6 +1031,7 @@ Decisions D40–D83, D96 and D97 are the owner's answers in the interview (the q
 | D152 [Q108] | Where neither ring has a shaped detail, the sentence under Plain is "The ring as designed.", without the one about the weight and the value. | section 35 |
 | D153 [Q109] | The file for wax leaves the dents of hammered out, as it does with sparkle: the goldsmith casts a smooth ring and hammers it afterwards. | D117, sections 30 and 33 |
 | D154 [Q110] | At rest and in the file, the triangles of hammered and sparkle follow the borders of the dents and facets: points of the grid move onto them, and at most about 3 % more triangles come in. While a hand drags, D150 stays. What takes long is made in a second worker, so that the hand never waits for it. The owner, on 23 December 2026: "can you launch a seperate agent to research the best methods to build it. So it cleanly follows the borders, with a small triangle increase". | D90, D150, sections 16 and 33 |
+| D155 [Q111] | At rest and in every file, the triangles follow the foot of each bead in the way of D154, so that it is round and no longer an octagon. While a hand drags, D147 stays. | D147, D154, section 33 |
 
 ### 24. Changes to the brief
 
@@ -1321,9 +1322,10 @@ Page 2, from top to bottom:
 
 How a cell is cut:
 
-- *Under hammering and sparkle, at rest and in the file,* the triangles follow the borders of dents and facets (D154). A point of the grid moves onto the border that runs through its own part of the sheet, which ends just short of halfway to its neighbours, or onto the corner where three dents or flat sides meet. Where a side of a cell still crosses a border, the cells on both sides share a point there, and a corner inside a cell gets a point too. The cell is then cut along lines that each lie on one dent or one flat side. That adds at most about 3 % to the triangles of a ring.
-- *Under beads, and while dragging under hammering and sparkle too,* a cell is cut along the shorter of its two diagonals, so that a bead is round from close by; where the directions at the two ends of a diagonal differ, that counts as extra length (D147, D150).
-- *Every other cell* is cut as in section 16.
+- *Under hammering and sparkle, at rest and in the file,* the triangles follow the borders of dents and facets (D154). A point of the grid moves onto the border that runs through its own part of the sheet, which ends just short of halfway to its neighbours, or onto the corner where three dents or flat sides meet. Where a side of a cell still crosses a border, the cells on both sides share a point there, and a corner inside a cell gets a point too. The cell is then cut along lines that each lie on one dent or one flat side.
+- *Under beads, at rest and in every file,* they follow the foot of each bead in the same way, so that it is round (D155). Those borders and these feet together add at most about 3 % to the triangles of a ring.
+- *Every other cell under beads, and every cell under beads, hammering and sparkle while dragging,* is cut along the shorter of its two diagonals, so that a bead is round from close by; where the directions at the two ends of a diagonal differ, that counts as extra length (D147, D150).
+- *A cell without beads or a pattern* is cut as in section 16.
 
 **The three files.** *Plain* is the file of M1, byte for byte, unless the new cap on the dome changes the shape. *As designed* is the outline and the heights above. *For wax* starts from the same parts:
 
