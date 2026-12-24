@@ -10,5 +10,5 @@ test('sparkle at the places where it is most likely to go wrong, at both spacing
   const library = loadLibrary();
   const spots = Object.values(patternSpots(library)).filter(({ surface }) => surface.type === 'sparkle');
   for (const subject of spots) for (const detail of ['rest', 'drag']) checkPattern(subject, detail, library);
-  assert.ok(spots.length >= 17, `${spots.length}`);
+  assert.ok(spots.length >= 21, `${spots.length}`);
 });
