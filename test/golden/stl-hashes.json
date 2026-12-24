@@ -1,5 +1,5 @@
 {
-  "about": "SHA-256 of the 3D file of each ring of the six starting pairs: ring A at 17.5 mm, ring B at 20.0 mm. Pinned on 21 December 2026, after the solid tests and the reference volumes of section 20 passed. On 22 December 2026, after those of section 33 passed, the two of Bold were pinned again for its 0.25 mm of side (D112), and two sets of test rings for the Classic pair were added: the fine one of ring A and the wide one of ring B. On 23 December 2026, after the solids for wax and the rest of section 33 passed, the three files of both rings of Edge, Heirloom, Hammered and Sparkle (section 31) were added, and the one for wax of both rings of Classic. Later that day the owner asked for two changes, and six were pinned again after the same tests: both rings of Hammered and of Sparkle as designed, for cleaner borders of the dents and the facets (D150), and both rings of Hammered for wax, which has no dents any more (D153). On 24 December 2026, after the same tests, both rings of Hammered and of Sparkle as designed were pinned once more: their triangles follow the borders of the dents and the facets, as the owner asked (D154). Change a hash only when the owner asked for a change to the shape or the file.",
+  "about": "SHA-256 of the 3D file of each ring of the six starting pairs: ring A at 17.5 mm, ring B at 20.0 mm. Pinned on 21 December 2026, after the solid tests and the reference volumes of section 20 passed. On 22 December 2026, after those of section 33 passed, the two of Bold were pinned again for its 0.25 mm of side (D112), and two sets of test rings for the Classic pair were added: the fine one of ring A and the wide one of ring B. On 23 December 2026, after the solids for wax and the rest of section 33 passed, the three files of both rings of Edge, Heirloom, Hammered and Sparkle (section 31) were added, and the one for wax of both rings of Classic. Later that day the owner asked for two changes, and six were pinned again after the same tests: both rings of Hammered and of Sparkle as designed, for cleaner borders of the dents and the facets (D150), and both rings of Hammered for wax, which has no dents any more (D153). On 24 December 2026, after the same tests, both rings of Hammered and of Sparkle as designed were pinned once more: their triangles follow the borders of the dents and the facets, as the owner asked (D154). Later that day, after the same tests, both rings of Heirloom as designed and for wax were pinned again: their triangles follow the foot of every bead, as the owner asked too (D155). Change a hash only when the owner asked for a change to the shape or the file.",
   "hashes": {
     "classic-a": "ea2ca081fdfbb1d09bb537d510ff826c6aebc2cd92975b2e2b8e66354f589861",
     "classic-b": "373f99aa224a0906f75c9555aa9619cf246aedfb609cd06b27e224978e8a34b0",
@@ -21,12 +21,12 @@
     "edge-b-as-designed": "65097ab19566fb9ee775c47655d9e2b0d45eb2ab1937c03960ed4d5e95836f3b",
     "edge-b-plain": "efc427ec836e7dff306812e417d9a4eb6b5efe4675e8d3c224f3b0aa40e05526",
     "edge-b-for-wax": "dc7eb669dff64253a09314a30d33b102410b6b839c3d57ec8f2d7e5b3ed595ed",
-    "heirloom-a-as-designed": "8113e70f4edcb8c4c6c80dea8546ab109c06b49c78d0fa73ddc205a9bbbcc13c",
+    "heirloom-a-as-designed": "7138d80a41ae8f3987562dd317e4bf6ef717b9162b72a6ab3d20162ec182f80e",
     "heirloom-a-plain": "0e63ee59023628acc2a82ffb22eacac94dff2a7589e5e73bf64f893247d21ffb",
-    "heirloom-a-for-wax": "f37609885b08876b9e45bc128d01798db3ea8df879d7ed2dfe975bb734e0dde9",
-    "heirloom-b-as-designed": "e4234835dff7c4310c213d8549699bb6371ac355ae3b79e5b00781c1a071d6be",
+    "heirloom-a-for-wax": "93a515664e485bb1f367f0bcefecd8d5c2112d5e26be35c0be5c6a4660272808",
+    "heirloom-b-as-designed": "cd0203a1e6e73d73cb24f1aff44f1d7be9a50707732a749db6edfbe4d7bc2191",
     "heirloom-b-plain": "2bfb0be152a79fbb550536ca3fb6c54c234e3b3c8fa5046ee33e5d15f358b75b",
-    "heirloom-b-for-wax": "34569d416f22ea5284539b9871e0aadfaf8de821e182125bf4062fe2bb531510",
+    "heirloom-b-for-wax": "f829f8f9069406103cad7df194fd598732882b03c20dbd858eff4387dae0de06",
     "hammered-a-as-designed": "65f8baf1554fb58e9a6c53eb3f6945965870921740d7436e5946fa10f1a74b83",
     "hammered-a-plain": "d3ca51299a6eba033e20ead31d52114391bee5f9e8290a0b20ab519c1d14766d",
     "hammered-a-for-wax": "673977f31cd2bc6042b9420b64b9078d089584f21b57102fa014012f5044e9ec",
