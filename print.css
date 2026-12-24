@@ -1,10 +1,11 @@
-/* Ringcreator on paper. `data-print` on the body names the sheet that prints: "size" is the
+/* Ringcreator on paper. `data-print` on html and body names the sheet that prints: "size" is the
    sizing sheet (ui/sizesheet.js), while its page of "Find my size" stands open; "jeweller" is
-   the sheet for the jeweller (ui/sheet.js, and ui/optionsheet.js for its page 2), on Done. */
+   the sheet for the jeweller (ui/sheet.js, and ui/optionsheet.js for its page 2), on Done.
+   No `:has()` here: a browser of the baseline that does not know it drops the whole rule. */
 
 @page { size: A4 portrait; margin: 0; }
 
-html:has(body[data-print]), body[data-print] { height: auto; background: none; overflow: visible; }
+[data-print] { height: auto; background: none; overflow: visible; }
 body[data-print] { display: block; }
 body[data-print] > * { display: none !important; }
 body[data-print='size'] > .sizesheet { display: block !important; }
@@ -65,7 +66,7 @@ body[data-print='jeweller'] > .jeweller:not([hidden]) { display: flex !important
 .sheet-rings.one { grid-template-columns: 86mm; justify-content: center; }
 .sheet-rings.one::before { display: none; }
 /* The head, two drawings with a caption each and nine rows of two lines, of which the second is white: both rings share the lines. */
-.sheet-ring { display: grid; grid-row: span 23; grid-template: subgrid / 86mm; }
+.sheet-ring { display: grid; grid-row: span 23; grid-template-columns: 86mm; grid-template-rows: subgrid; }
 .sheet-ring :is(table, tbody) { display: contents; }
 .sheet-ring tr { display: grid; grid-row: span 2; grid-template-columns: 23mm 1fr; align-items: center; border-bottom: .15mm solid #DAD6CF; }
 .sheet-ring tr:first-child { margin-top: 2.4mm; border-top: .3mm solid #22201D; }
@@ -120,7 +121,7 @@ body[data-print='jeweller'] > .jeweller:not([hidden]) { display: flex !important
 
 /* With one to three rows everything stands a little wider. On a full page the lines for notes give way first, and then the pictures. */
 .options { break-before: page; }
-.options:has(tbody tr:nth-child(4)) { font-size: 2.9mm; }
+.options.full { font-size: 2.9mm; }
 .options h1 { margin-top: 0; }
 .options .option-text { margin-top: 3.4mm; font-size: 3.3mm; line-height: 1.42; }
 .option-pair { flex: 0 1 50mm; min-height: 34mm; margin-top: 4mm; display: flex; gap: 8mm; }
@@ -153,7 +154,7 @@ body[data-print='jeweller'] > .jeweller:not([hidden]) { display: flex !important
 
 .option-notes { flex: 0 1000 auto; min-height: 21mm; margin: 5mm 0 3mm; overflow: hidden; }
 .option-notes .rule { display: block; height: 8mm; margin: 0; }
-.options:has(tbody tr:nth-child(4)) :is(.option-pair, table) { margin-top: 2mm; }
-.options:has(tbody tr:nth-child(4)) :is(.option-sections, .option-notes) { margin-top: 3.4mm; }
-.options:has(tbody tr:nth-child(4)) tbody tr > * { padding-block: 1.5mm; }
+.options.full :is(.option-pair, table) { margin-top: 2mm; }
+.options.full :is(.option-sections, .option-notes) { margin-top: 3.4mm; }
+.options.full tbody tr > * { padding-block: 1.5mm; }
 .options footer { margin-top: auto; border-top: .15mm solid #DAD6CF; color: #5C5853; }

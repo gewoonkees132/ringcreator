@@ -1,8 +1,10 @@
 // The letters of the title on the sheet (ui/paper.js): as large as they may be with the title on two lines.
 // Every letter here is half as wide as it is high, so that a column of 10 holds 20 letters of size 1.
+// And what print.css may ask of a browser.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { lettersFor } from '../ui/paper.js';
 
 const measure = (text) => text.length / 2;
@@ -29,4 +31,13 @@ test('a name breaks after a line between two letters, as a browser breaks it, an
   assert.equal(sizeOf('aaaaaaaaa bbbbbbbbb-222222222222'), 0.9);
   // A line in front of a word stays with it: 21 letters.
   assert.equal(sizeOf('aaaaaaaaaaaaaaaaaa -bbbbbbbbbbbbbbbbbbbb'), 0.95);
+});
+
+test('the styles on paper hold in the oldest browsers of the baseline: Chrome 103 and Firefox 114 (D89)', () => {
+  const css = readFileSync(new URL('../print.css', import.meta.url), 'utf8').replace(/\/\*[^]*?\*\//g, '');
+  // They do not know `:has()` and leave out every rule with it: a full page 2 would lose its foot.
+  assert.deepEqual([...css.matchAll(/[^{}]*:has\([^{}]*/g)].map(([rule]) => rule.trim()), []);
+  // Chrome up to 116 does not know `subgrid` and leaves out the declaration it stands in, so nothing else may be in that one.
+  const withSubgrid = [...css.matchAll(/(?<=[;{])[^;{}:]+:([^;{}]*\bsubgrid\b[^;{}]*)/g)].map(([, value]) => value.trim());
+  assert.deepEqual(withSubgrid, withSubgrid.map(() => 'subgrid'));
 });

@@ -203,7 +203,9 @@ export function createOptionSheet({ model }) {
       });
 
       [words.t('place'), words.tn('sheet.options.wish', rings), words.t('sheet.options.answer')].forEach((said, index) => setText(heads[index], said));
-      rows.replaceChildren(...optionRows(design, library, words.all).map(drawRow));
+      const list = optionRows(design, library, words.all);
+      rows.replaceChildren(...list.map(drawRow));
+      element.classList.toggle('full', list.length > 3); // print.css sets it a little closer then
 
       const scale = sheetScales(design, library).section;
       const plans = optionSections(design, library).map((one) => planOf(design, one, scale));
