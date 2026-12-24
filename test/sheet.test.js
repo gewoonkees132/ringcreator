@@ -10,6 +10,7 @@ import { firstDesign } from '../core/design.js';
 import { standardProfile } from '../core/library.js';
 import { applyOperation } from '../core/ops.js';
 import { scaleText, sheetNotes, sheetRows, sheetScales, sheetTitle } from '../core/sheet.js';
+import { keepReady } from '../ui/sheet.js';
 
 const words = (language) => JSON.parse(readFileSync(new URL(`../i18n/${language}.json`, import.meta.url), 'utf8'));
 const en = words('en');
@@ -214,4 +215,80 @@ test('every pair of metals has its words, in both languages', () => {
       for (const language of [en, nl]) assert.equal(notes(apply(classic, ['setMetal', { metal: a }], own('metal', b)), language).length, 5, `${a} and ${b}`);
     }
   }
+});
+
+// ── Kept ready while Done is on show ────────────────────────────────────────
+
+/** A sheet without a page: `wanted` is the design on show. A round makes the code, then the pictures, and then waits for the letters. */
+function keeping({ no3d = false } = {}) {
+  const now = { wanted: 'a', code: null, pictures: null, rounds: [], under: 0 };
+  const kept = keepReady({
+    wanted: () => now.wanted,
+    isMade: () => now.code === now.wanted && now.pictures === now.wanted,
+    async make() {
+      const of = now.wanted;
+      now.rounds.push(of);
+      now.under += 1;
+      assert.equal(now.under, 1, 'one round at a time');
+      try {
+        await null;
+        if (now.wanted === of) now.code = of;
+        await null;
+        if (no3d) throw new Error(`no pictures of ${of}`);
+        now.pictures = of;
+        await null;
+      } finally {
+        now.under -= 1;
+      }
+    },
+  });
+  return { now, kept };
+}
+
+test('two changes in one task of the browser, of which the first changes nothing: the sheet has its pictures and its code all the same', async () => {
+  const { now, kept } = keeping();
+  await kept.ready();
+  assert.deepEqual(now.rounds, ['a']);
+  const first = kept.ready(); // finds everything made
+  now.wanted = 'b';
+  await Promise.all([first, kept.ready()]);
+  assert.deepEqual([now.code, now.pictures, kept.isReady()], ['b', 'b', true]);
+});
+
+test('a change while the sheet is being made: one round at a time, and it is ready once the last design is made', async () => {
+  const { now, kept } = keeping();
+  const waits = [kept.ready()];
+  for (const next of ['b', 'c']) {
+    now.wanted = next;
+    waits.push(kept.ready());
+    await null;
+  }
+  await waits[0]; // also who asked first gets the sheet of the design on show
+  assert.deepEqual([now.code, now.pictures, now.rounds], ['c', 'c', ['a', 'c']]);
+  await Promise.all(waits);
+  assert.deepEqual(now.rounds, ['a', 'c']);
+});
+
+test('a sheet that is complete is ready at once, without a round; one that still waits for its letters is not', async () => {
+  const { now, kept } = keeping();
+  assert.equal(kept.isReady(), false);
+  const wait = kept.ready();
+  while (now.pictures === null) await null;
+  assert.equal(kept.isReady(), false);
+  await wait;
+  assert.equal(kept.isReady(), true);
+  await kept.ready();
+  assert.deepEqual(now.rounds, ['a']);
+});
+
+test('without 3D the sheet gets the code of the design on show, also when a round fails for the one before it', async () => {
+  const { now, kept } = keeping({ no3d: true });
+  const first = kept.ready();
+  now.wanted = 'b';
+  const answers = await Promise.allSettled([first, kept.ready()]);
+  assert.deepEqual([now.code, now.rounds], ['b', ['a', 'b']]);
+  assert.deepEqual(answers.map(({ reason }) => reason?.message), ['no pictures of b', 'no pictures of b']);
+  // It does not go on by itself, and a next call tries again.
+  await assert.rejects(kept.ready(), /no pictures of b/);
+  assert.deepEqual(now.rounds, ['a', 'b', 'b']);
 });

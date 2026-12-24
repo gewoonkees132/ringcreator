@@ -25,6 +25,34 @@ const OPTIONS = { width: 430, height: 230, ratio: 2.8 }; // the two on page 2: 1
 const PATIENCE = 8000; // milliseconds the button waits for pictures; after that it prints without
 const TITLE = { size: 6, room: 230, column: 141.6, lines: 2 }; // the letters of the title, the length of two lines of it, and how wide a line may be
 
+/**
+ * Keeps something ready that takes time to make, while what it has to fit can change at any moment. It is made in
+ * rounds, one at a time, for as long as it does not fit.
+ * @param {{wanted: () => string, isMade: () => boolean, make: () => Promise<void>}} of `wanted` is what it has to fit
+ *   now, `isMade` whether it does, and `make` is one round
+ * @returns {{isReady: () => boolean, ready: () => Promise<void>}} `ready` resolves once it fits and no round is under
+ *   way. It rejects when a round fails, but not when that was for something that is no longer wanted
+ */
+export function keepReady({ wanted, isMade, make }) {
+  let round = null;
+  const isReady = () => round === null && isMade();
+  async function begin() {
+    const goal = wanted();
+    try {
+      await make();
+    } catch (error) {
+      if (wanted() === goal) throw error;
+    }
+  }
+  return {
+    isReady,
+    // It looks again after every round: one that was under way may have been for something older.
+    async ready() {
+      while (!isReady()) await (round ??= begin().finally(() => { round = null; }));
+    },
+  };
+}
+
 /** @param {{model: object, share: object}} options ui/model.js and ui/share.js */
 export function createSheet({ model, share }) {
   const { library, words } = model;
@@ -302,32 +330,33 @@ export function createSheet({ model, share }) {
   function lookOf(design) {
     return JSON.stringify([design.base, design.rings.map(({ size, own }) => [size.diameter, own])]);
   }
-  const isReady = () => made.pictures !== null && made.of === lookOf(model.design()) && made.code !== null && made.link === writeDesign(model.design());
+  const wanted = () => writeDesign(model.design());
 
-  let working = null;
-
-  /** Makes what is missing, until the sheet fits the design. */
-  async function prepare() {
-    while (!isReady()) {
-      const design = model.design();
-      const [look, text] = [lookOf(design), writeDesign(design)];
-      // The code first: a browser without 3D has no pictures, and its sheet still gets the code.
-      if (made.link !== text || !made.code) {
-        const link = await share.link();
-        // The design may have moved on while the link was made.
-        if (writeDesign(model.design()) === text) Object.assign(made, { code: drawCode(link), link: text });
-        update();
-      }
-      if (made.of !== look || !made.pictures) {
-        const pictures = await model.stage.printPictures(design, { pixelsPerMm: DOTS, pair: HEAD, options: OPTIONS });
-        Object.assign(made, { pictures, of: look });
-      }
+  /** One round: makes what is missing for the design as it is now. */
+  async function make() {
+    const design = model.design();
+    const [look, text] = [lookOf(design), wanted()];
+    // The code first: a browser without 3D has no pictures, and its sheet still gets the code.
+    if (made.link !== text || !made.code) {
+      const link = await share.link();
+      // The design may have moved on while the link was made.
+      if (wanted() === text) Object.assign(made, { code: drawCode(link), link: text });
       update();
-      // It may also move on while the letters are fetched, so the look at the top comes after them.
-      await document.fonts.ready;
     }
+    if (made.of !== look || !made.pictures) {
+      const pictures = await model.stage.printPictures(design, { pixelsPerMm: DOTS, pair: HEAD, options: OPTIONS });
+      Object.assign(made, { pictures, of: look });
+    }
+    update();
+    // It may also move on while the letters are fetched: the next look comes after them.
+    await document.fonts.ready;
   }
-  const ready = () => (working ??= prepare().finally(() => { working = null; }));
+
+  const { isReady, ready } = keepReady({
+    wanted,
+    isMade: () => made.pictures !== null && made.of === lookOf(model.design()) && made.code !== null && made.link === wanted(),
+    make,
+  });
 
   const onShow = () => model.step() === 'done';
   model.on((kind) => {
@@ -349,7 +378,7 @@ export function createSheet({ model, share }) {
     ready,
     /** The button: opens the browser's print dialog, with the pictures and the letters in the sheet. */
     async print() {
-      if (working || !isReady()) await Promise.race([ready().catch(() => {}), new Promise((done) => { setTimeout(done, PATIENCE); })]);
+      if (!isReady()) await Promise.race([ready().catch(() => {}), new Promise((done) => { setTimeout(done, PATIENCE); })]);
       window.print();
     },
   };
