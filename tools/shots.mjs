@@ -411,6 +411,8 @@ export const SHOTS = [
   { name: 'sheet-options', ...PAPER(2), prepare: `${NAMES} ${MEASURED} ${LINED(LINES.bevel)} ${change(['setSurface', { surface: MATTE }])} ${SHEET}` },
   { name: 'sheet-options-differ-nl', language: 'nl', ...PAPER(2), prepare: `${NAMES} ${FLAT(6)} ${LINED([LINES.beads[0], LINES.groove[1]])} ${PATTERNS} ${change(
     ['overrideRing', { ring: 1, property: 'edges', value: LINES.bevel[0] }], ['overrideRing', { ring: 1, property: 'middle', value: LINES.grooves[1] }])} ${SHEET}` },
+  // Only ring B has a name: the two cross-sections stand level all the same.
+  { name: 'sheet-options-one-name-nl', language: 'nl', ...PAPER(2), prepare: `${FLAT(6)} ${LINED([LINES.beads[0], LINES.groove[1]])} ${change(['overrideRing', { ring: 1, property: 'width', value: 5 }], ['setName', { ring: 1, name: 'Bo' }])} ${SHEET}` },
   { name: 'sheet-options-surface-nl', language: 'nl', ...PAPER(2), prepare: `${change(['setSurface', { surface: OTHERS[0] }])} ${SHEET}` },
   { name: 'sheet-options-one', ...PAPER(2), prepare: `${change(['setRingCount', { count: 1 }], ['setWidth', { width: 5 }], ['setName', { ring: 0, name: 'Sam' }])} ${LINED(LINES['bead-line'])} ${SHEET}` },
   // Page 1 at its fullest: the longest names, high drawings and long rows. Its white gives way.

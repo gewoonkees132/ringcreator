@@ -70,6 +70,13 @@ export function surfaceStretches(outline, strips, library) {
   });
 }
 
+/** Which ring each cross-section is of, as it stands over it. Beside a ring with a name, one without keeps that line empty: the two drawings stand level. */
+export function sectionHeads(design, sections, words) {
+  const names = sections.map(({ ring, both }) => (both ? '' : design.rings[ring].name ?? ''));
+  const empty = names.some(Boolean) ? '\u00a0' : '';
+  return sections.map(({ ring, both }, k) => ({ letter: say(words, both ? 'sheet.options.both' : `ring.${'ab'[ring]}`), name: names[k] || empty }));
+}
+
 // ── The page ────────────────────────────────────────────────────────────────
 
 /** @param {{model: object}} options ui/model.js */
@@ -116,7 +123,7 @@ export function createOptionSheet({ model }) {
     // One drawing for the two shows the surface only where they have the same one.
     const [own, other] = [built, builtRing(design, both ? 1 : index, library)].map(({ surface, strips }) => JSON.stringify([surface, strips]));
     return {
-      index, both, ring, sizes, levels, plain: buildOutline(ringOf(design, index), 'rest', library), outline: sectionOutline(ring, library),
+      index, ring, sizes, levels, plain: buildOutline(ringOf(design, index), 'rest', library), outline: sectionOutline(ring, library),
       surface: own === other && built.surface.type !== PLAIN.surface ? built.surface.type : null, strips: built.strips,
       before: left ? widthOf(left.words.join(' '), 600, FONT.word) + 4.8 : 1, half: (built.width * scale) / 2, high: built.thickness * scale,
       above: 1 + levels * LEVEL, below: sizes.some(({ at }) => at === 'below') ? 5.4 : 0.8,
@@ -124,7 +131,7 @@ export function createOptionSheet({ model }) {
   }
 
   /** The cross-section with its details, and what it says: which ring it is of, its scale and what the lines mean. */
-  function drawSection(plan, scale, bottom, below) {
+  function drawSection(plan, head, scale, bottom, below) {
     const { index, ring, plain, outline, sizes, levels, surface, strips, before, half, high } = plan;
     const [middle, top] = [before + half, bottom - high];
     const [left, right] = [middle - half, middle + half];
@@ -169,7 +176,7 @@ export function createOptionSheet({ model }) {
 
     const size = say(words.all, 'line.size', { width: formatMm(ring.width, words.all), thickness: formatMm(ring.thickness, words.all) });
     return el('article', {},
-      el('div.sheet-ring-head', {}, el('span.sheet-letter', {}, words.t(plan.both ? 'sheet.options.both' : `ring.${'ab'[index]}`)), el('b.sheet-name', {}, (!plan.both && model.design().rings[index].name) || ''), el('span.sheet-shape', {}, size)),
+      el('div.sheet-ring-head', {}, el('span.sheet-letter', {}, head.letter), el('b.sheet-name', {}, head.name), el('span.sheet-shape', {}, size)),
       drawing(COLUMN, bottom + below, ...parts),
       el('p.sheet-caption', {}, el('span', {}, `${words.t('sheet.section')}${words.t('format.separator')}${scaleText(scale, words.all)}`),
         el('span', {}, words.t('sheet.options.dashed'), ...(surface ? [el('br'), words.t('sheet.options.thick', { surface: words.t(`surface.${surface}.inline`) })] : []))));
@@ -208,10 +215,11 @@ export function createOptionSheet({ model }) {
       element.classList.toggle('full', list.length > 3); // print.css sets it a little closer then
 
       const scale = sheetScales(design, library).section;
-      const plans = optionSections(design, library).map((one) => planOf(design, one, scale));
+      const drawn = optionSections(design, library);
+      const [plans, over] = [drawn.map((one) => planOf(design, one, scale)), sectionHeads(design, drawn, words.all)];
       // Both stand on one line.
       const [bottom, below] = [Math.max(...plans.map(({ above, high }) => above + high)), Math.max(...plans.map((plan) => plan.below))];
-      sections.replaceChildren(...plans.map((plan) => drawSection(plan, scale, bottom, below)));
+      sections.replaceChildren(...plans.map((plan, k) => drawSection(plan, over[k], scale, bottom, below)));
 
       setText(notes, words.t('sheet.options.notes'));
       setText(foot, optionFoot(design, library, words.all));

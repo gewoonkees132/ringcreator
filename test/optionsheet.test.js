@@ -11,11 +11,11 @@ import { firstDesign } from '../core/design.js';
 import { builtOf, builtRing, pictureRing, spanAt } from '../core/details.js';
 import { standardProfile } from '../core/library.js';
 import { applyOperation } from '../core/ops.js';
-import { optionRows } from '../core/options.js';
+import { optionRows, optionSections } from '../core/options.js';
 import { formatParts } from '../core/describe.js';
 import { buildOutline, ringOf } from '../core/profile.js';
 import { sizesOnCut } from '../ui/draw.js';
-import { sectionOutline, sectionSizes, surfaceStretches } from '../ui/optionsheet.js';
+import { sectionHeads, sectionOutline, sectionSizes, surfaceStretches } from '../ui/optionsheet.js';
 
 const library = loadLibrary();
 const [en, nl] = ['en', 'nl'].map((language) => JSON.parse(readFileSync(new URL(`../i18n/${language}.json`, import.meta.url), 'utf8')));
@@ -180,4 +180,26 @@ test('the thick line lies on the outline, over every strip that has the surface 
   }
   assert.ok(count > 1000, `${count} strips`);
   assert.deepEqual(surfaceStretches(outlineOf({}), builtWith({}).strips, library), [], 'polished has none');
+});
+
+// ── What stands over it ─────────────────────────────────────────────────────
+
+test('over two cross-sections stand two heads of one height, so that the drawings are level: a ring without a name keeps the line of the other one\'s', () => {
+  const change = (design, name, args) => applyOperation(design, name, args, library).design;
+  // A groove on both rings, and ring B wider: a drawing of each.
+  const grooved = change(firstDesign(library), 'setMiddle', { middle: groove() });
+  const two = change(grooved, 'overrideRing', { ring: 1, property: 'width', value: 5 });
+  const named = (design, ...names) => names.reduce((now, name, ring) => change(now, 'setName', { ring, name }), design);
+  const heads = (design, words = en) => sectionHeads(design, optionSections(design, library), words).map(({ letter, name }) => [letter, name]);
+  const line = '\u00a0'; // it is as high as a name, and shows nothing
+  assert.deepEqual(heads(named(two, 'Sam', 'Robin')), [['Ring A', 'Sam'], ['Ring B', 'Robin']]);
+  assert.deepEqual(heads(named(two, '', 'Bo')), [['Ring A', line], ['Ring B', 'Bo']]);
+  assert.deepEqual(heads(named(two, 'Bo', '')), [['Ring A', 'Bo'], ['Ring B', line]]);
+  assert.deepEqual(heads(two), [['Ring A', ''], ['Ring B', '']]);
+  // One drawing has none beside it: that of the two rings (the style sheet writes its head in capitals), of the only one with a detail, and of a single ring.
+  assert.deepEqual([en, nl].map((words) => heads(named(grooved, 'Sam', ''), words)), [[['both rings', '']], [['beide ringen', '']]]);
+  const onlyB = named(change(firstDesign(library), 'overrideRing', { ring: 1, property: 'middle', value: groove() }), 'Sam', '');
+  assert.deepEqual(heads(onlyB), [['Ring B', '']]);
+  const single = change(firstDesign(library, 1), 'setMiddle', { middle: groove() });
+  assert.deepEqual([heads(single), heads(named(single, 'Sam'))], [[['Ring A', '']], [['Ring A', 'Sam']]]);
 });
