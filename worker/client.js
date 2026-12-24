@@ -1,4 +1,5 @@
-// The main thread's side of the engine worker (design document, section 16).
+// The main thread's side of the engine worker (design document, section 16). It runs twice: once for the
+// light meshes that follow a hand, and once for what takes longer, so that a hand never waits for that.
 //
 // mesh() keeps only the latest request per slot, but not by dropping what is done: the
 // worker drops the requests it has not started, and a mesh it did finish is delivered even
@@ -6,9 +7,11 @@
 // during a drag, and dropping them all would freeze the picture until the finger lifts.
 // Only a mesh older than one already delivered for its slot is dropped.
 
+const start = () => new Worker(new URL('./engine.js', import.meta.url), { type: 'module' });
+
 /**
- * @param {{library: object, worker?: {postMessage: Function, onmessage: Function, onerror: Function, terminate: Function}}} options
- *   `worker` is for the tests; without it the engine starts in a Web Worker
+ * @param {{library: object, workers?: {postMessage: Function, onmessage: Function, onerror: Function, terminate: Function}[]}} options
+ *   `workers` is for the tests, one or two; without it the engine starts in two Web Workers
  * @returns {{
  *   mesh: (slot: string, ring: import('../core/details.js').PictureRing, detail: 'rest'|'drag', cut?: {from: number, to: number}) => Promise<object | null>,
  *   stl: (ring: import('../core/profile.js').Ring) => Promise<Uint8Array>,
@@ -18,7 +21,8 @@
  * }} `mesh` resolves with what buildPicture gives, of the ring cut open when `cut` names the
  *   part of the circle to keep; null when a newer request for the same slot overtook this one
  */
-export function createMeshClient({ library, worker = new Worker(new URL('./engine.js', import.meta.url), { type: 'module' }) }) {
+export function createMeshClient({ library, workers = [start(), start()] }) {
+  const [quick, slow = quick] = workers;
   const waiting = new Map(); // id → { resolve, reject, slot }; only a mesh has a slot
   const latest = new Map(); // slot → the id last asked for
   const delivered = new Map(); // slot → the id last delivered
@@ -26,9 +30,7 @@ export function createMeshClient({ library, worker = new Worker(new URL('./engin
   let disposed = false;
   let broken = null;
 
-  worker.postMessage({ type: 'init', library });
-
-  worker.onmessage = (event) => {
+  const hear = (event) => {
     const message = event.data;
     const job = waiting.get(message.id);
     if (!job) return;
@@ -55,12 +57,18 @@ export function createMeshClient({ library, worker = new Worker(new URL('./engin
 
   // An error event means the worker itself failed (it did not load, or threw outside a
   // request); it answers nothing after that, so later requests fail at once.
-  worker.onerror = (event) => {
+  const fail = (event) => {
     event.preventDefault?.();
     broken = new Error(event.message || 'The engine stopped working');
     for (const job of waiting.values()) job.reject(broken);
     waiting.clear();
   };
+
+  for (const worker of workers) {
+    worker.onmessage = hear;
+    worker.onerror = fail;
+    worker.postMessage({ type: 'init', library });
+  }
 
   function request(message) {
     if (disposed) return Promise.reject(new Error('The engine has been closed'));
@@ -68,7 +76,7 @@ export function createMeshClient({ library, worker = new Worker(new URL('./engin
     const id = nextId++;
     return new Promise((resolve, reject) => {
       // A ring that cannot be posted throws here, which rejects the promise.
-      worker.postMessage({ ...message, id });
+      (message.detail === 'drag' ? quick : slow).postMessage({ ...message, id });
       waiting.set(id, { resolve, reject, slot: message.slot });
       if (message.slot !== undefined) latest.set(message.slot, id);
     });
@@ -82,7 +90,7 @@ export function createMeshClient({ library, worker = new Worker(new URL('./engin
     dispose() {
       if (disposed) return;
       disposed = true;
-      worker.terminate();
+      for (const worker of workers) worker.terminate();
       for (const job of waiting.values()) {
         if (job.slot !== undefined) job.resolve(null);
         else job.reject(new Error('The engine has been closed'));
