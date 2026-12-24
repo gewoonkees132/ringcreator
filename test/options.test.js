@@ -328,8 +328,8 @@ test('a cross-section only for an edge or a middle, and twice where the rings di
 });
 
 test('the same details on another band are another cross-section: a goldsmith has to be able to make both rings', () => {
-  // A bevel by itself is the same on each of these bands; what a groove leaves under it is not.
-  for (const details of [{ edges: bevel() }, { edges: bevel(), middle: groove() }]) {
+  // A step by itself is as wide and as deep on each of these bands; what a groove leaves under it is not the same.
+  for (const details of [{ edges: step() }, { edges: bevel(), middle: groove() }]) {
     const drawn = (values) => optionSections(apply(pairOf({ width: 6, ...details }), ...own(values)), library).length;
     assert.equal(drawn({ width: 5 }), 2);
     assert.equal(drawn({ thickness: 1.9 }), 2);
