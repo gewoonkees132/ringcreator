@@ -375,6 +375,22 @@ test('the grid goes round without a double column; the picture adds one, so the 
   }
 });
 
+test('a pattern puts points of its own before the last column, which lies where the first one does and is once round the ring further', () => {
+  const sparkling = ring('court', 4, 1.7, { type: 'sparkle', where: 'between' });
+  for (const detail of ['rest', 'drag']) { // at rest on the borders of its facets, and while dragging for their light
+    const { around, along, positions, normals, places } = buildPicture(sparkling, detail, library);
+    const [grid, all] = [around * along, places.length / 2];
+    assert.ok(all - along > grid, `${detail}: ${all} points on a grid of ${grid}`);
+    for (const [name, list] of Object.entries({ positions, normals })) same(list.slice(3 * (all - along)), list.slice(0, 3 * along), `${detail}, the last column's ${name}`);
+    const round = places[2 * (all - along)] - places[0];
+    near(round, Math.max(1, Math.round(round)), 1e-5, `${detail}: once round is a whole number of pictures,`);
+    for (let v = 0; v < along; v += 1) {
+      near(places[2 * (all - along + v)], places[2 * v] + round, 1e-5, `${detail}, point ${v}, round the ring:`);
+      near(places[2 * (all - along + v) + 1], places[2 * v + 1], 0, `${detail}, point ${v}, across the band:`);
+    }
+  }
+});
+
 test('the grain closes round the ring on every size, whichever way it runs', () => {
   for (const diameter of [14, 17.35, 20, 24]) {
     for (const [thickness, direction] of [[0.8, 'along'], [1.7, 'across'], [2.3, 'slanted'], [3, 'along'], [3, 'slanted']]) {
