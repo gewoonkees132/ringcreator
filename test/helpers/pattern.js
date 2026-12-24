@@ -141,6 +141,9 @@ export function checkPattern(subject, detail, library) {
     if ([0, 1, 2].some((k) => followed.positions[3 * p + k] !== positions[3 * p + k])) moved[v] += 1;
   }
   const isStop = (v) => stops[v] > 9;
+  // From one row to the next both the way down and how far it goes run evenly. So halfway a point can lie a quarter of the one difference times the other
+  // past the straight line between the two rows.
+  const bows = Array.from({ length: along - 1 }, (_, v) => (Math.abs(depth[v] - depth[v + 1]) * Math.hypot(back[2 * v] - back[2 * v + 2], back[2 * v + 1] - back[2 * v + 3])) / 4);
   for (let v = 0; v < along; v += 1) if (isStop(v)) assert.ok(moved[v] <= Math.max(1, stops[v] / 100), `${name} ${moved[v]} of ${stops[v]} points moved that stop short, at ${points[2 * v]}`);
   const total = followed.positions.length / 3;
   assert.equal(followed.along, along, name);
@@ -189,7 +192,7 @@ export function checkPattern(subject, detail, library) {
     if (height > 3e-6) assert.fail(`${name} a point stands ${height} mm above the band, at ${x}`);
     if (!isRidge && least > (DEEPEST[type] + 3e-6) ** 2) assert.fail(`${name} a point lies ${Math.sqrt(least)} mm deep, at ${x}`);
     if (!isStop(v) || !isStop(v + 1)) continue;
-    // Between two rows where points stop short none goes deeper than they do.
+    // Between two rows where points stop short none goes deeper than they do, but for that bow.
     least = Infinity;
     for (let w = v - 1; w < v + 2; w += 1) {
       const dx = deep[2 * w + 2] - deep[2 * w];
@@ -201,9 +204,9 @@ export function checkPattern(subject, detail, library) {
       const far = ox * ox + oy * oy;
       if (!(far < least)) continue;
       least = far;
-      height = isStop(w) && isStop(w + 1) ? (ox * dy - oy * dx) / Math.sqrt(long) : 0;
+      height = isStop(w) && isStop(w + 1) ? (ox * dy - oy * dx) / Math.sqrt(long) + bows[w] : 0;
     }
-    if (height < -1e-5) assert.fail(`${name} a point lies ${-height} mm deeper than those beside it that stop short, at ${x}`);
+    if (height < -3e-6) assert.fail(`${name} a point lies ${-height} mm deeper than those beside it that stop short, at ${x}`);
   }
   return { ...followed, taken: checkSolid(followed, wayOut), covered };
 }

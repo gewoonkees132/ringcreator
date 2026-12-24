@@ -209,7 +209,7 @@ export function followBorders(pattern, { faces, across, from, step, isClosed, mo
       if (face === one) low = share;
       else [high, other] = [share, face];
     }
-    return put(count++, p, high * u, high * v, one, other, NONE);
+    return put(count++, p, low * u, low * v, one, other, NONE); // where the first face, which it takes its height from, still is the surface
   }
   // Two sides belong to every point: 2p to the next row and 2p + 1 to the next column. Each is looked at once, for both its cells.
   const known = new Int32Array(2 * size); // the point on it, or NONE; 0 as long as it has not been looked at

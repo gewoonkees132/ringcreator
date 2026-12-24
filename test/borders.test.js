@@ -92,6 +92,23 @@ test('where a point lies on a border the surface has another slope on either sid
   }
 });
 
+test('a point that moved or was added lies on the surface: never above it, so never above the metal', () => {
+  for (const surface of SURFACES) {
+    const { x, y, kin, size, count, pattern } = sheet(surface, { wide: 12 });
+    let [added, off] = [0, 0];
+    for (let p = 0; p < count; p += 1) {
+      if (kin[3 * p + 1] <= ANY) continue;
+      // The height of the first of its faces, which is the one it gets on the metal, and that of the surface at the same place.
+      const own = pattern.on(kin[3 * p], x[p], y[p]).height;
+      off = Math.max(off, Math.abs(own - pattern.at(x[p], y[p]).height));
+      if (p >= size) added += 1;
+    }
+    assert.ok(added > 5, `${JSON.stringify(surface)}: ${added} points added`);
+    // Two faces count as equally high from 0.000000001 mm.
+    assert.ok(off < 3e-9, `${JSON.stringify(surface)}: a point lies ${off} mm off the surface`);
+  }
+});
+
 test('the triangles lie side by side over all of the sheet: none is turned over, none is empty, and every side has two', () => {
   for (const surface of SURFACES) {
     for (const wide of [ROUND, 12]) {
