@@ -86,42 +86,57 @@ test('the rows of a ring, in the order of section 3.6', () => {
   assert.equal(value.value, '≈ €350');
 });
 
-test('the row Finish says where a matte ring is matte, and what stays polished', () => {
+// Page 1 with and without a page 2 (section 30).
+const surface = (type, more = {}) => ({ type, where: 'between', ...more });
+const bevelled = ['setEdges', { edges: { type: 'bevel', width: 0.8 } }];
+/** What a ring's rows Finish and Details say, and whether they have a dot. */
+const said = (design, ring, language = en) => {
+  const { finish, details } = rowsOf(design, ring, language);
+  return [finish.value, details.value, finish.differs || details.differs];
+};
+
+test('without a page 2 the row Finish says where a matte ring is matte, and what stays polished', () => {
   // Section 30, "Page 1 without a page 2", and the Dutch of section 35.
-  const matte = apply(classic, ['setSurface', { surface: { type: 'matte', where: 'between' } }]);
-  assert.equal(rowsOf(matte, 0).finish.value, 'Matte on the outside; the sides and the inside polished');
-  assert.equal(rowsOf(matte, 1, nl).finish.value, 'Mat aan de buitenkant; de zijkanten en de binnenkant gepolijst');
-  // Page 2 comes in build step 7. Until then the row names every other surface.
-  assert.equal(rowsOf(apply(classic, ['setSurface', { surface: { type: 'ice-matte', where: 'between' } }]), 0).finish.value, 'Ice matte');
+  const matte = apply(classic, ['setSurface', { surface: surface('matte') }]);
+  assert.deepEqual(said(matte, 0), ['Matte on the outside; the sides and the inside polished', 'None', false]);
+  assert.deepEqual(said(matte, 1, nl), ['Mat aan de buitenkant; de zijkanten en de binnenkant gepolijst', 'Geen', false]);
+  const one = apply(classic, own('surface', surface('matte')));
+  assert.deepEqual([0, 1].map((ring) => said(one, ring)), [['Polished', 'None', false], ['Matte on the outside; the sides and the inside polished', 'None', true]]);
+  // Without a line on the ring "where" says nothing, so two matte rings are alike.
+  assert.deepEqual(said(apply(matte, own('surface', surface('matte', { where: 'all' }))), 1), ['Matte on the outside; the sides and the inside polished', 'None', false]);
 });
 
-test('the row Finish names the direction of a brushed ring: the goldsmith reads it nowhere else', () => {
-  // The words of section 35: Brushed, with Along, Across or Slanted.
-  const brushed = (direction) => ({ type: 'brushed', where: 'between', direction });
-  const across = apply(classic, ['setSurface', { surface: brushed('across') }]);
-  assert.equal(rowsOf(across, 0).finish.value, 'Brushed, across');
-  assert.equal(rowsOf(across, 1, nl).finish.value, 'Geborsteld, overdwars');
-  // Two rings that differ in the direction alone: the dot has something to point at.
-  const two = apply(classic, ['setSurface', { surface: brushed('along') }], own('surface', brushed('slanted')));
-  const said = (language) => [0, 1].map((ring) => [rowsOf(two, ring, language).finish.value, rowsOf(two, ring, language).finish.differs]);
-  assert.deepEqual(said(en), [['Brushed, along', false], ['Brushed, slanted', true]]);
-  assert.deepEqual(said(nl), [['Geborsteld, in de lengte', false], ['Geborsteld, schuin', true]]);
+test('with a page 2 the page is about two plain bands: Finish reads "Polished", and Details says where to look', () => {
+  // Section 30, "Page 1 when there is a page 2", with the words of section 35.
+  const [english, dutch] = [['Polished', 'See page 2: options to discuss', false], ['Gepolijst', 'Zie pagina 2: opties om te bespreken', false]];
+  for (const [name, steps] of Object.entries({
+    'an edge': [bevelled],
+    'a middle': [['setMiddle', { middle: { type: 'grooves', width: 0.5 } }]],
+    'matte beside an edge': [bevelled, ['setSurface', { surface: surface('matte') }]],
+    brushed: [['setSurface', { surface: surface('brushed', { direction: 'across' }) }]],
+    'ice matte': [['setSurface', { surface: surface('ice-matte') }]],
+    sandblasted: [['setSurface', { surface: surface('sandblasted') }]],
+    hammered: [['setSurface', { surface: surface('hammered', { size: 1.25 }) }]],
+    'sparkle on ring B alone': [own('surface', surface('sparkle'))],
+    'beads on ring B alone, beside a matte ring A': [['setSurface', { surface: surface('matte') }], own('edges', { type: 'beads', size: 0.5 }), own('surface', { type: 'polished' })],
+    'matte on ring B, an edge on ring A': [own('edges', { type: 'step', width: 0.8 }, 0), own('surface', surface('matte'))],
+  })) {
+    const design = apply(classic, ...steps);
+    for (const ring of [0, 1]) assert.deepEqual([said(design, ring), said(design, ring, nl)], [english, dutch], `${name}, ring ${ring}`);
+  }
+  const one = apply(single, bevelled);
+  assert.deepEqual(['finish', 'details'].map((id) => sheetRows(one, 0, { rings: [price.rings[0]] }, library, en).find((row) => row.id === id).value), english.slice(0, 2));
 });
 
-test('the row Finish gives what is built, never what is left off, and the dot goes by that too (section 28)', () => {
+test('whether there is a page 2 goes by what is built, never by what is left off (section 28)', () => {
   // "Hammered needs a band of at least 1.5 mm thick."
-  const hammered = { type: 'hammered', size: 1.25, where: 'between' };
-  const said = (design, language) => design.rings.map((_, ring) => [rowsOf(design, ring, language).finish.value, rowsOf(design, ring, language).finish.differs]);
+  const hammered = surface('hammered', { size: 1.25 });
   const both = apply(classic, ['setSurface', { surface: hammered }]);
-  assert.deepEqual(said(both, en), [['Hammered', false], ['Hammered', false]]);
-  // Ring B is too thin for what it shares with ring A: the two differ, though nobody gave ring B a finish of its own.
-  assert.deepEqual(said(apply(both, own('thickness', 1.4)), en), [['Hammered', false], ['Polished', true]]);
-  assert.deepEqual(said(apply(both, own('thickness', 1.5)), nl), [['Hamerslag', false], ['Hamerslag', false]]);
-  // And too thin for one of its own: then both are polished.
-  assert.deepEqual(said(apply(classic, own('thickness', 1.4), own('surface', hammered)), nl), [['Gepolijst', false], ['Gepolijst', false]]);
-  // Or ring A is too thin for the hammering that ring B has not got.
-  assert.deepEqual(said(apply(both, ['setThickness', { thickness: 1.4 }], own('surface', { type: 'polished' })), nl), [['Gepolijst', false], ['Gepolijst', false]]);
-  assert.deepEqual(said(apply(classic, own('surface', { type: 'sparkle', where: 'between' })), nl), [['Gepolijst', false], ['Fonkeling', true]]);
+  const [english] = [['Polished', 'See page 2: options to discuss', false]];
+  // Ring B is too thin for what it shares with ring A: ring A still has it.
+  assert.deepEqual([0, 1].map((ring) => said(apply(both, own('thickness', 1.4)), ring)), [english, english]);
+  // Too thin for one of its own, and ring A has none: then both are plain and polished, on one page.
+  assert.deepEqual([0, 1].map((ring) => said(apply(classic, own('thickness', 1.4), own('surface', hammered)), ring)), [['Polished', 'None', false], ['Polished', 'None', false]]);
 });
 
 test('the rows of ring B, in Dutch', () => {
@@ -143,8 +158,9 @@ test('a dot marks what differs from ring A, in ring B\'s column only, and never 
   assert.deepEqual(dots(pair, 0), []);
   const all = apply(pair, own('thickness', 2), own('profile', standardProfile(library, 'flat')), own('metal', 'platinum-950'), own('surface', { type: 'matte', where: 'between' }));
   assert.deepEqual(dots(all, 1), ['width', 'thickness', 'shape', 'metal', 'finish']);
-  // The row Finish names the surface, so edges of ring B's own put no dot there.
+  // Details of ring B's own are on page 2: page 1 is about the two plain bands, and there they are alike.
   assert.deepEqual(dots(apply(classic, own('edges', { type: 'bevel', width: 0.8 })), 1), []);
+  assert.deepEqual(dots(apply(all, own('edges', { type: 'bevel', width: 0.8 })), 1), ['width', 'thickness', 'shape', 'metal']);
 });
 
 // ── The notes for the jeweller ──────────────────────────────────────────────
@@ -168,13 +184,13 @@ test('the notes of one ring', () => {
   assert.equal(notes(single)[4], 'File ring-a-size-17.5-plain.stl: a solid model at finished size, in mm. No shrinkage allowance, no sprues. A file with "for-wax" in its name is for casting, with 0.1 mm extra on the outside and the sides.');
 });
 
-test('page 1 is the plain band, so its note names the plain files; where a ring has a detail with a shape, page 2 is about the others', () => {
+test('page 1 is the plain band, so its note names the plain files; where there is a page 2, that is about the others', () => {
   const PLAIN_FILES = 'Files ring-a-size-17.5-plain.stl and ring-b-size-20.0-plain.stl: solid models at finished size, in mm. No shrinkage allowance, no sprues.';
-  const bevelled = ['setEdges', { edges: { type: 'bevel', width: 0.8 } }];
   assert.equal(notes(apply(classic, bevelled))[4], PLAIN_FILES);
   assert.equal(notes(apply(classic, own('edges', { type: 'bevel', width: 0.8 })))[4], PLAIN_FILES, 'on ring B alone');
-  // A fine surface has no file of its own.
-  assert.ok(notes(apply(classic, ['setSurface', { surface: { type: 'matte', where: 'between' } }]))[4].startsWith(`${PLAIN_FILES} A file with "for-wax"`));
+  assert.equal(notes(apply(classic, ['setSurface', { surface: surface('ice-matte') }]))[4], PLAIN_FILES, 'the foot of page 2 tells of the one for wax');
+  // Matte alone has no page 2.
+  assert.ok(notes(apply(classic, ['setSurface', { surface: surface('matte') }]))[4].startsWith(`${PLAIN_FILES} A file with "for-wax"`));
   // The names on the sheet are those the files get.
   assert.ok(notes(apply(classic, name(0, 'Sam'), name(1, 'sam')))[4].startsWith('Files sam-a-size-17.5-plain.stl and sam-b-size-20.0-plain.stl:'));
 });

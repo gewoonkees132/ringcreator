@@ -4,22 +4,25 @@
 
 import { doneLines, fileText, ringName } from '../../core/describe.js';
 import { FILE_KINDS } from '../../core/files.js';
+import { hasOptions } from '../../core/options.js';
 import { el, icon, setAttribute, setText, svg, whileBusy, whole } from '../dom.js';
 import { createNote } from '../controls/note.js';
 import { createSwitch } from '../controls/switch.js';
 import { createNames } from '../names.js';
 import { createBack } from './parts.js';
 
-/** A little sheet of paper with a circle for each ring. */
+/** A little sheet of paper with a circle for each ring, and a second sheet behind it where there are two. */
 function createSheetSign() {
   const second = svg('circle', { cx: 31, cy: 24, r: 6 });
   const first = svg('circle', { cx: 16, cy: 24, r: 6 });
+  const element = svg('svg', { class: 'sheet-sign', viewBox: '0 0 47 66', 'aria-hidden': 'true' },
+    svg('path', { class: 'strong', d: 'M7 9h33' }), svg('path', { d: 'M7 14h33M7 50h33M7 56h33' }), first, second);
   return {
-    element: svg('svg', { class: 'sheet-sign', viewBox: '0 0 47 66', 'aria-hidden': 'true' },
-      svg('path', { class: 'strong', d: 'M7 9h33' }), svg('path', { d: 'M7 14h33M7 50h33M7 56h33' }), first, second),
-    update(pair) {
+    element,
+    update(pair, isTwo) {
       first.setAttribute('cx', pair ? 16 : 23.5);
       second.style.display = pair ? '' : 'none';
+      element.classList.toggle('two', isTwo);
     },
   };
 }
@@ -119,9 +122,10 @@ export function createDone({ model, share, sheet, files, openSize }) {
       setText(lede, words.tn('done.intro', rings));
       const said = doneLines(design, model.library, words.all);
       written.forEach((line, index) => setText(line, said[index] ?? ''));
-      sign.update(rings > 1);
+      const isTwo = hasOptions(design, model.library);
+      sign.update(rings > 1, isTwo);
       setText(sheetBlock.head, words.tn('done.sheet.title', rings));
-      setText(sheetBlock.text, words.tn('done.sheet.text', rings));
+      setText(sheetBlock.text, words.tn(`done.sheet.text${isTwo ? '.two' : ''}`, rings));
       setText(printText, words.t('done.sheet.short'));
       setAttribute(print, 'aria-label', words.t('done.sheet.action'));
       setAttribute(print, 'title', words.t('done.sheet.action'));

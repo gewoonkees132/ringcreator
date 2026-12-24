@@ -106,9 +106,9 @@ export function createSpeed({ words }) {
       },
       async stl(ring) {
         const asked = performance.now();
-        const bytes = await client.stl(ring);
+        const file = await client.stl(ring);
         set('file', { ms: performance.now() - asked });
-        return bytes;
+        return file;
       },
     }),
   };

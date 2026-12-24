@@ -82,14 +82,15 @@ export function formatRounding(value, words) {
 
 /**
  * The parts of a thickness, to 0.01 mm (D145): its dome or ridge, the side and the inside. The side
- * is what the other two, as they are written, leave of it, so that the three add up.
+ * is what the others, as they are written, leave of it, so that they add up. `depth` is what a bevel
+ * or a step takes off the top of the side.
  */
-export function formatParts({ thickness, dome, inside }, words) {
+export function formatParts({ thickness, dome, inside, depth = 0 }, words) {
   // By way of whole thousandths: half a hundredth goes up, also where the product lies a hair under it.
   const hundredths = (value) => Math.round(Math.round(value * 1000) / 10);
   const write = (value) => formatDiameter(value / 100, words);
   const [outer, inner] = [hundredths(dome), hundredths(inside)];
-  return { dome: write(outer), side: write(hundredths(thickness) - outer - inner), inside: write(inner) };
+  return { dome: write(outer), side: write(hundredths(thickness) - outer - inner - hundredths(depth)), inside: write(inner) };
 }
 
 /** A weight: "9.6 g" / "9,6 g" (section 7). */

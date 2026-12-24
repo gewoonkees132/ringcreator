@@ -686,6 +686,7 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
 .for-sheet .done-buttons { flex: 1 0 auto; max-width: none; }
 .button[aria-busy='true'] { opacity: .6; cursor: progress; }
 .sheet-sign { flex: none; width: 47px; height: 66px; border: 1px solid var(--line); border-radius: 4px; background: #fff; fill: none; stroke: var(--line); stroke-width: 1.6; }
+.sheet-sign.two { margin: 0 4px 4px 0; box-shadow: 4px 4px #fff, 4px 4px 0 1px var(--line); }
 .sheet-sign .strong { stroke: var(--ink); }
 .sheet-sign circle { stroke: var(--blue); stroke-width: 1.4; }
 .names-head { font-size: 12.5px; }

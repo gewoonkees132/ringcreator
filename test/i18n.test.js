@@ -104,7 +104,7 @@ test('every id of the library has its words', () => {
   for (const size of ['width', 'thickness']) keys.push(`fit.back.${size}`, `fit.make.${size}`);
   for (const { id } of library.facts) keys.push(`${id}.fact`);
   for (const kind of FILE_KINDS) keys.push(`done.files.${kind}`, `done.files.${kind}.text`);
-  for (const { id, shaped } of library.details.surface) if (shaped) keys.push(`done.files.${id}`);
+  for (const { id, shaped } of library.details.surface) if (shaped) keys.push(`done.files.${id}`, `sheet.options.${id}`, `sheet.options.files.${id}`);
   for (const system of library.sizes.systems) keys.push(`system.${system.id}.short`, `system.${system.id}.name`);
   for (const id of library.sizes.methods) keys.push(`method.${id}.found`, `method.${id}.sheet`, `way.${id}.title`, `way.${id}.line`);
 
@@ -270,6 +270,30 @@ test('copied from section 35: the three files on Done', () => {
   // "Matte is a finish", and so are the other three.
   same('done.files.finish', '{finish} is a finish, not a shape: it is on the sheet and not in the file.',
     '{finish} is een afwerking, geen vorm: het staat op het blad en zit niet in het bestand.');
+});
+
+test('copied from section 35: the two pages of the sheet', () => {
+  const same = (key, english, dutch) => assert.deepEqual([en[key], nl[key]], [english, dutch], key);
+  same('done.sheet.text.two', 'Page 1: your bands, plain, with every size. Page 2: what you like, as options to discuss.',
+    'Pagina 1: jullie ringen, glad, met alle maten. Pagina 2: wat jullie mooi vinden, als opties om te bespreken.');
+  same('sheet.options', 'Options to discuss', 'Opties om te bespreken');
+  same('sheet.page', 'page {page} of {pages}', 'pagina {page} van {pages}');
+  same('sheet.options.text',
+    'Page 1 is complete: two plain bands. The couple also likes the details below. They are a wish. Please say what you can make, how you would do it, and what it adds.',
+    'Pagina 1 is compleet: twee gladde ringen. Het stel vindt ook de details hieronder mooi. Ze zijn een wens. Zeg gerust wat je kunt maken, hoe je het zou doen en wat het extra kost.');
+  same('sheet.options.plain', 'As on page 1, plain and polished', 'Zoals op pagina 1, glad en gepolijst');
+  same('sheet.options.with', 'With the options, as the couple sees them', 'Met de opties, zoals het stel ze ziet');
+  same('place', 'Place', 'Plek');
+  same('sheet.options.wish', 'What the couple likes', 'Wat het stel mooi vindt');
+  same('sheet.options.answer', 'Your answer', 'Jouw antwoord');
+  same('sheet.options.yes', 'Yes', 'Ja');
+  same('sheet.options.but', 'Yes, but', 'Ja, maar');
+  same('sheet.options.adds', 'Adds €', 'Kost extra €');
+  same('sheet.options.edges', 'on both edges', 'op beide randen');
+  same('sheet.options.dashed', 'dashed: the plain band', 'streeplijn: de gladde ring');
+  same('sheet.row.options', 'See page 2: options to discuss', 'Zie pagina 2: opties om te bespreken');
+  same('sheet.row.matte', 'Matte on the outside; the sides and the inside polished', 'Mat aan de buitenkant; de zijkanten en de binnenkant gepolijst');
+  // "What stays polished" and the foot are put together from parts: test/options.test.js has them whole.
 });
 
 test('copied from section 35: test rings', () => {

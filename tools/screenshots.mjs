@@ -67,6 +67,7 @@ async function take(browser, url, shot, layout, size) {
     page = await browser.newPage(size);
     await page.goto(url + (shot.query ?? ''));
     await page.evaluate(script(shot));
+    if (shot.media) await page.send('Emulation.setEmulatedMedia', { media: shot.media });
     await page.screenshot(join(out, `${name}.png`));
     console.log(`${name}.png  ${Date.now() - began} ms`);
   } catch (error) {

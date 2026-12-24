@@ -47,7 +47,9 @@ export function createApp({ canvas, library, words, store, persist, stage, price
   const pictures = createPictures({ model, persist, stamp, layout: () => layout().layout });
   // Which sheet goes to paper: that of an open page of Find my size, or on Done the jeweller's.
   let pageSheet = null;
-  const chooseSheet = () => setAttribute(document.body, 'data-print', pageSheet ?? (model.step() === 'done' ? 'jeweller' : null));
+  const chooseSheet = () => {
+    for (const node of [document.documentElement, document.body]) setAttribute(node, 'data-print', pageSheet ?? (model.step() === 'done' ? 'jeweller' : null));
+  };
   const files = createFiles({ model, engine });
   const ways = createWays({ model, files, onSheet: (sheet) => { pageSheet = sheet; chooseSheet(); } });
   const byHand = createLinkField({ words });
@@ -76,7 +78,7 @@ export function createApp({ canvas, library, words, store, persist, stage, price
   frame.stage.append(createRealSize({ model, ways }).element);
   const shipped = document.querySelector('.first-still');
   for (const element of document.querySelectorAll('body > .first')) element.remove();
-  document.body.prepend(...frame.elements, ways.element, linkDialog.element, byHand.element, createSizeSheet({ model }).element, sheet.element, ...announcer.elements);
+  document.body.prepend(...frame.elements, ways.element, linkDialog.element, byHand.element, createSizeSheet({ model }).element, ...sheet.elements, ...announcer.elements);
 
   const present = () => steps.find((step) => step.id === model.step());
   let arranged = '';

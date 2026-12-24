@@ -432,6 +432,34 @@ test('details with one ring: it stands alone in the middle, turned as ring A', (
   assert.deepEqual(figures[0].position, [0, outerOf(ring), 0]);
 });
 
+test('page 2 of the sheet: the pair as on Details, so close by that the rings fill the picture, and whole at every size', () => {
+  const aspect = 86 / 46; // the paper that print.css gives a picture
+  const profile = classicPair[0].profile;
+  const ringsOf = (widths, thickness, diameters) => diameters.map((diameter, index) => ({ profile, width: widths[index], thickness, diameter }));
+  const pairs = [classicPair, softPair, [classicPair[0]]];
+  for (const widths of [[2, 2], [10, 10], [2, 10], [10, 2]]) for (const thickness of [1, 3]) for (const diameters of [[14, 14], [24, 24], [14, 24], [24, 14]]) pairs.push(ringsOf(widths, thickness, diameters));
+  for (const rings of pairs) {
+    const shot = composeView('optionPair', { rings, layout: 'laptop', aspect }, scene, library);
+    const onDetails = composeView('details', { rings, layout: 'laptop', aspect }, scene, library);
+    assert.deepEqual(shot.figures, onDetails.figures, 'the rings stand as on Details');
+    assert.deepEqual([shot.aim.up, shot.aim.round, shot.aim.fieldOfView], [onDetails.aim.up, onDetails.aim.round, onDetails.aim.fieldOfView]);
+
+    const said = rings.map(({ width, thickness, diameter }) => `${width} × ${thickness}, ø ${diameter}`).join(' and ');
+    /** Where the points of a figure land: x and z along the floor and y up, before the figure is turned and placed. */
+    const land = ({ position, turn }, points) => points.map(([x, y, z]) => seen(
+      [x * Math.cos(turn) + z * Math.sin(turn) + position[0], y + position[1], -x * Math.sin(turn) + z * Math.cos(turn) + position[2]], shot.aim, aspect));
+    const round = (point) => Array.from({ length: 90 }, (_, k) => point(Math.cos(4 * k * RAD), Math.sin(4 * k * RAD)));
+    // Every ring as two circles: the outside of the band at its two sides.
+    const band = shot.figures.flatMap((figure, index) => [-1, 1].flatMap((side) => land(figure, round((cos, sin) => [figure.outer * cos, figure.outer * sin, (side * rings[index].width) / 2]))));
+    assert.ok(band.every(([across, up]) => Math.abs(across) < 0.99 && Math.abs(up) < 0.97), `${said}: whole`);
+    // A shadow is as good as white at 0.7 of the way to its end: 0.2 × e^(−4.2 × 0.49) × (1 − 0.24) = 0.019 of black. That much is on the picture.
+    const shade = shot.figures.flatMap((figure) => land({ ...figure, position: [figure.position[0], 0, figure.position[2]] },
+      round((cos, sin) => [0.35 * figure.patches[0].along * cos, 0, 0.35 * figure.patches[0].across * sin])));
+    assert.ok(shade.every(([across, up]) => Math.abs(across) < 1 && Math.abs(up) < 1), `${said}: with their shadows`);
+    if (rings === classicPair) assert.ok(Math.max(...band.map(([, up]) => up)) - Math.min(...band.map(([, up]) => up)) > 1.65, 'the rings take more than 82 % of the height');
+  }
+});
+
 test('the card of a choice: one ring lying down, seen from outside, 20° up and 14° to the side, 12.5 mm of the band in view', () => {
   const aspect = 127 / 56;
   for (const ring of [classicPair[0], softPair[0], softPair[1]]) {
