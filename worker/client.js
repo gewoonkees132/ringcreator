@@ -8,6 +8,9 @@
 // Only a mesh older than one already delivered for its slot is dropped.
 
 const start = () => new Worker(new URL('./engine.js', import.meta.url), { type: 'module' });
+// The one for what takes longer starts first. It makes the first picture of a pair without a pattern, and from cache a module comes one
+// round trip later to the worker that asks for it second.
+const startBoth = () => [start(), start()].reverse();
 
 /**
  * @param {{library: object, workers?: {postMessage: Function, onmessage: Function, onerror: Function, terminate: Function}[]}} options
@@ -21,7 +24,7 @@ const start = () => new Worker(new URL('./engine.js', import.meta.url), { type: 
  * }} `mesh` resolves with what buildPicture gives, of the ring cut open when `cut` names the
  *   part of the circle to keep; null when a newer request for the same slot overtook this one
  */
-export function createMeshClient({ library, workers = [start(), start()] }) {
+export function createMeshClient({ library, workers = startBoth() }) {
   const [quick, slow = quick] = workers;
   const waiting = new Map(); // id → { resolve, reject, slot }; only a mesh has a slot
   const latest = new Map(); // slot → the id last asked for
