@@ -134,7 +134,9 @@ test('the caps of a cut ring stay last, and the cut face finds its points where 
     const [old, mesh] = [buildCutBand(subject, 'rest', library, HALF), buildPicture(subject, 'rest', library, HALF)];
     assert.equal(mesh.capStart, old.capStart);
     same(mesh.indices.subarray(mesh.capStart), old.indices.subarray(old.capStart), 'the caps');
-    for (const key of keys) same(mesh[key], old[key], key);
+    for (const key of keys) same(mesh[key].subarray(0, old[key].length), old[key], key);
+    // On the foot of a bead a point comes once more in the light of the floor, behind all others (D155).
+    assert.equal(mesh.positions.length > old.positions.length, subject === beaded);
     assert.deepEqual([mesh.rows, mesh.along, mesh.far === undefined], [old.rows, old.along, subject === classic]);
   }
 });
@@ -199,15 +201,18 @@ function stretches(subject, detail, arc) {
   const { points, count } = linedOutline(subject, detail, library);
   assert.equal(carries.length, count);
   // The triangles of the second part are those of these steps, and there are as many as it takes: two for every cell, and at rest two for
-  // every point that the borders of a pattern add. Those come after the points of the grid, then points that come once more for the light of
-  // another facet, and then the first row once more.
+  // every point that the borders of a pattern add; what the feet of beads add belongs to the first part. Those come after the points of the grid,
+  // then points that come once more for the light of another facet or of the floor beside a bead, and then the first row once more.
   const [end, rows] = arc ? [mesh.capStart, mesh.rows] : [mesh.indices.length, mesh.around + 1];
   const grid = arc ? rows * along : (rows - 1) * along;
   const added = (arc ? buildCutBand(subject, detail, library, arc) : buildBand(subject, detail, library)).positions.length / 3 - grid;
   const more = mesh.positions.length / 3 - rows * along;
-  assert.equal(end - mesh.split, 6 * ((rows - 1) * [...carries].filter((one) => one === '1').length + added));
-  const isSparkle = subject.surface.type === 'sparkle';
-  assert.deepEqual([added > 0, more > added, more > 0], [isSparkle && detail === 'rest', isSparkle, isSparkle], `${added} points added, ${more} more in the picture`);
+  const [isSparkle, isRest] = [subject.surface.type === 'sparkle', detail === 'rest'];
+  const isBeaded = subject.edges.type === 'beads' || subject.middle.type === 'beads';
+  assert.ok(!(isSparkle && isBeaded), 'one of the two adds points here');
+  assert.equal(end - mesh.split, 6 * ((rows - 1) * [...carries].filter((one) => one === '1').length + (isSparkle ? added : 0)));
+  const isMore = isSparkle || (isBeaded && isRest);
+  assert.deepEqual([added > 0, more > added, more > 0], [isMore && isRest, isMore, isMore], `${added} points added, ${more} more in the picture`);
   const isCarried = Array.from(carries, (one) => one === '1');
   for (let t = mesh.split; t < end; t += 3) {
     let [held, least] = [0, along];
@@ -352,7 +357,10 @@ test('on all of the outside a surface goes from side to side, on every shape at 
 // ── The place of the grain ──────────────────────────────────────────────────
 
 /** The place of the grain at row r, step v of the outline, in millimetres. */
-const placeOf = ({ places, along }, r, v) => [places[2 * (r * along + v)] * tile, places[2 * (r * along + v) + 1] * tile];
+function placeOf({ places, along, around }, r, v) {
+  const at = 2 * (r === around ? places.length / 2 - along + v : r * along + v); // the first row once more comes behind all other points
+  return [places[at] * tile, places[at + 1] * tile];
+}
 const MIDDLE = { rest: 35, drag: 21 }; // the middle of the outside
 
 test('the grid goes round without a double column; the picture adds one, so the grain does not run back in the last', () => {
@@ -499,8 +507,11 @@ test('beads leave the grain where it was: on the whole ring, which then starts a
         near(pictures, share === 1 ? Math.round(pictures) : 0, 1e-5, `${direction}, ${share} from the top:`);
       });
     }
+    // The second half of the columns, and the first one once more: that comes behind all other points.
     const cut = buildPicture(beaded, 'rest', library, HALF);
-    same(cut.places, after.places.slice(-cut.places.length), `${direction}, cut open: from the bottom on`);
+    const [half, column] = [after.around * after.along, 2 * after.along];
+    same(cut.places.slice(0, half), after.places.slice(half, 2 * half), `${direction}, cut open: from the bottom on`);
+    same(cut.places.slice(half, half + column), after.places.slice(-column), `${direction}, cut open: at the top`);
   }
 });
 

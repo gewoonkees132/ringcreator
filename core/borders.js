@@ -1,18 +1,18 @@
-// The borders of hammering and sparkle in a mesh at rest and in a file (design document, section 33, "The grid").
-// The cells of a grid run across the borders between dents and between facets, and a program that shows every triangle flat
-// shows that as teeth. So a point of the grid moves onto the border that runs through its own part of the sheet, or to
+// The borders of hammering and sparkle and the feet of beads, in a mesh at rest and in a file (design document, section 33, "The grid").
+// The cells of a grid run across the borders between dents, between facets and between a bead and the floor beside it, and a program that shows
+// every triangle flat shows that as teeth. So a point of the grid moves onto the border that runs through its own part of the sheet, or to
 // the corner where three faces meet. That part ends short of halfway to every neighbour, so no cell can fold. A side
 // that still crosses a border gets a point there, which the cells on both sides of it have, so the solid stays closed.
 // Then every cell is cut along lines that lie on one face. All this happens on the sheet of core/pattern.js;
 // core/relief.js lays the points on the metal, and says how a cell looks from straight above.
 
-/** The face of a point where a pattern has run out or is held back: such a point lies on every face, and stays. */
+/** The face of a point where a pattern has run out or is held back, or on the wall of a channel: such a point lies on every face, and stays. */
 export const ANY = -2;
 const NONE = -3; // no face, or no point
 const SAME = 1e-9; // mm: heights that differ less are one place on the surface
 
 /**
- * @param {ReturnType<typeof import('./pattern.js').patternOf>} pattern
+ * @param {{at: Function, on: Function}} pattern what lies on the sheet: dents or facets as core/pattern.js gives them, or beads in the same terms
  * @param {object} grid point v of column u has the index u × along + v
  * @param {Int32Array} grid.faces the face of every point, or ANY
  * @param {Float64Array} grid.across how far across the sheet each of the `along` points of a column lies, falling

@@ -26,6 +26,12 @@ export function named(ring) {
   return names.get(ring);
 }
 
+/** The rows of beads of a ring: how far from the middle of the band each lies, "0.17 mm + s/2 from the side, or in the middle", and how wide its beads are. */
+export const rowsOf = ({ width, edges, middle }) => [
+  ...(edges.type === 'beads' ? [1, -1].map((side) => ({ x: side * (width / 2 - 0.17 - edges.size / 2), size: edges.size })) : []),
+  ...(middle.type === 'beads' ? [{ x: 0, size: middle.size }] : []),
+];
+
 export const shapesOf = (library) => library.profiles.map(({ id }) => id);
 
 /** The fine-tuning of a shape at both ends of every slider it has, in every combination. */

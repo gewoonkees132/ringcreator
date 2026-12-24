@@ -266,25 +266,25 @@ test('a bead line on a flat band: as many beads in the same places, each point a
     // Counted on the outside of the band as designed: on that of the wax, 0.1 mm further out, there could be one more.
     const round = 2 * Math.PI * (diameter / 2 + 1.8);
     const number = Math.round(round / s);
-    const mesh = readMesh(buildBand(wax, 'rest', library), { width: 5.2, diameter });
-    assert.equal(mesh.around % (2 * number), 0, `${s}: ${mesh.around} columns for ${number} beads`);
+    const { positions, around, along: points } = buildBand(wax, 'rest', library);
+    assert.equal(around % (2 * number), 0, `${s}: ${around} columns for ${number} beads`);
+    // Every point there is: those of the grid, those that moved onto the foot of a bead and those that were added there (D155).
     let [held, most, least] = [0, -1, 1];
-    for (let v = 0; v < mesh.along; v += 1) {
-      if (mesh.at(0, v).y < 1 || Math.abs(mesh.at(0, v).x) > 2.3) continue;
-      for (let u = 0; u < mesh.around; u += 1) {
-        const { turn, x, y } = mesh.at(u, v);
-        const beside = turn * number;
-        const along = ((beside - Math.round(beside)) * round) / number;
-        const height = heightOf(s, along, Math.abs(x));
-        // Near its foot a ball goes almost straight up. A mesh holds a place to about a millionth of a millimetre, so there a height is less sure.
-        const unsure = Math.abs(heightOf(s, along * (1 - 4e-6), Math.abs(x) * (1 - 4e-6)) - height);
-        near(y - 1.8, height, 3e-6 + unsure, `${s}: ${turn} from the top, ${x} from the middle:`);
-        held += 1;
-        most = Math.max(most, height);
-        least = Math.min(least, height);
-      }
+    for (let p = 0; p < positions.length; p += 3) {
+      const [x, y] = [positions[p + 2] - 2.6, Math.hypot(positions[p], positions[p + 1]) - diameter / 2];
+      if (y < 1 || Math.abs(x) > 2.3) continue;
+      const turn = Math.atan2(positions[p + 1], positions[p]) / (2 * Math.PI) - 0.25;
+      const beside = turn * number;
+      const along = ((beside - Math.round(beside)) * round) / number;
+      const height = heightOf(s, along, Math.abs(x));
+      // Near its foot a ball goes almost straight up. A mesh holds a place to about a millionth of a millimetre, so there a height is less sure.
+      const unsure = Math.max(...[1 - 4e-6, 1 + 4e-6].map((much) => Math.abs(heightOf(s, along * much, Math.abs(x) * much) - height)));
+      near(y - 1.8, height, 3e-6 + unsure, `${s}: ${turn} from the top, ${x} from the middle:`);
+      held += 1;
+      most = Math.max(most, height);
+      least = Math.min(least, height);
     }
-    assert.ok(held > 20_000, `${held}`);
+    assert.ok(held > 20_000 && positions.length / 3 > around * points, `${held}`);
     near(most, 0.1, 1e-9, 'the tops and the outside:');
     near(least, -s / 2, 1e-9, 'the floor:');
   }

@@ -5,25 +5,23 @@ import assert from 'node:assert/strict';
 import { buildBand } from '../../core/band.js';
 import { outlineVolume } from '../../core/measure.js';
 import { linedOutline } from '../../core/profile.js';
-import { beads, bevel, groove, grooves, named, ringWith, step } from './lines.js';
-import { crossingOf, isGrid, isWhole, reachOf, surveyOf } from './solid.js';
+import { withoutBorders } from './library.js';
+import { beads, bevel, groove, grooves, named, ringWith, rowsOf, step } from './lines.js';
+import { checkFollowed, crossingOf, floorsOf, isGrid, reachOf, surveyOf } from './solid.js';
 
 export const sparkle = (where = 'between') => ({ type: 'sparkle', where });
 export const hammered = (size = 1.25, where = 'between') => ({ type: 'hammered', size, where });
 /** Both patterns, on what they cover from the start and on all of the outside, with the smallest and the largest dents. */
 export const PATTERNS = [sparkle(), hammered(1.6, 'all'), sparkle('all'), hammered(1)];
 const DEEPEST = { sparkle: 0.3, hammered: 0.12 }; // mm, section 33
-const MORE = 1.03; // "That adds at most about 3 % to the triangles of a ring", section 33
-
-/** The library without the numbers for the borders of dents and facets: the points of a pattern then stay on the grid, at rest too. */
-export const withoutBorders = (library) => ({ ...library, rules: { ...library.rules, relief: { ...library.rules.relief, borders: undefined } } });
 
 const near = (value, expected, within, message) => assert.ok(Math.abs(value - expected) <= within, `${message} ${value}, not ${expected} ± ${within}`);
 
 /**
  * Holds the mesh of a ring with a pattern against sections 16 and 33: one closed solid, in which every point
  * went from its place on the band straight into the metal, no deeper than it may, and past nothing else. At rest that holds
- * for the grid from which the mesh is made, and then for the mesh itself, whose points lie on the borders of dents and facets.
+ * for the grid from which the mesh is made, and then for the mesh itself, whose points lie on the borders of dents and facets and on the
+ * feet of beads beside them.
  * @returns {{around: number, along: number, positions: Float32Array, indices: Uint32Array, taken: number, covered: number}} the mesh as the app has it;
  *   `taken` is how many mm³ the pattern takes away, `covered` how many mm² of the outside carry it
  */
@@ -127,15 +125,16 @@ export function checkPattern(subject, detail, library) {
   covered *= 2 * Math.PI * outer;
   if (detail === 'drag') return { around, along, positions, indices, taken, covered };
 
-  // At rest: the same ring, with points on the borders.
+  // At rest: the same ring, with points on the borders and on the feet of its beads.
   const followed = buildBand(subject, detail, library);
   const size = followed.around * along;
+  const floors = floorsOf(outline, rowsOf(subject)); // per cell the size of the beads that stand there
   // Where the ways down of neighbours come together, a point stops before the pattern does. Those of one row then lie equally deep. That is no dent
   // and no facet, so there a point stays where the grid has it, but for a few that their own dent or facet brings just as deep.
   const [stops, moved] = [new Uint32Array(along), new Uint32Array(along)];
   for (let p = 0; p < section.length / 2 && followed.around === around; p += 1) {
     const v = p % along;
-    if (depth[v] < 1e-3 || depth[v] > DEEPEST[type] - 1e-3) continue;
+    if (floors[v] || floors[(v + along - 1) % along] || depth[v] < 1e-3 || depth[v] > DEEPEST[type] - 1e-3) continue;
     if (Math.sqrt((section[2 * p] - points[2 * v]) ** 2 + (section[2 * p + 1] - points[2 * v + 1]) ** 2) < depth[v] - 2e-6) continue;
     stops[v] += 1;
     if ([0, 1, 2].some((k) => followed.positions[3 * p + k] !== positions[3 * p + k])) moved[v] += 1;
@@ -145,12 +144,9 @@ export function checkPattern(subject, detail, library) {
   // past the straight line between the two rows.
   const bows = Array.from({ length: along - 1 }, (_, v) => (Math.abs(depth[v] - depth[v + 1]) * Math.hypot(back[2 * v] - back[2 * v + 2], back[2 * v + 1] - back[2 * v + 3])) / 4);
   for (let v = 0; v < along; v += 1) if (isStop(v)) assert.ok(moved[v] <= Math.max(1, stops[v] / 100), `${name} ${moved[v]} of ${stops[v]} points moved that stop short, at ${points[2 * v]}`);
-  const total = followed.positions.length / 3;
-  assert.equal(followed.along, along, name);
-  assert.ok(total >= size && followed.indices.length === 6 * total, `${name} two triangles per point`);
-  assert.ok(total <= MORE * size, `${name} ${(100 * (total / size - 1)).toFixed(2)} % more triangles`);
-  assert.ok(followed.indices.length / 3 < 1_000_000, `${name} ${followed.indices.length / 3} triangles`);
-  assert.ok(isWhole(followed.indices, total), `${name} not one closed piece`);
+  // A bright strip beside a pattern, a line and the sides keep the points and the cut of section 16.
+  const deepest = Array.from({ length: along }, (_, v) => (isShaped(v) || isShaped((v + 1) % along) ? DEEPEST[type] : floors[v] / 2));
+  checkFollowed(followed, mesh, (v) => deepest[v], name);
   const wayOut = new Float32Array(3 * size);
   for (let p = 0; p < size; p += 1) {
     const v = p % along;
@@ -162,17 +158,12 @@ export function checkPattern(subject, detail, library) {
     wayOut[3 * p + 2] = outward[2 * v];
   }
   // Whatever a point did, it did not leave the metal: it lies under the plain outline, or on it, and no deeper than it may.
-  const isPattern = Array.from({ length: along }, (_, v) => isShaped(v) || isShaped((v + 1) % along));
   let cell = 0;
   for (let t = 0; t < followed.indices.length; t += 1) {
     while (followed.starts[cell + 1] <= t) cell += 1;
     const v = cell % along;
     const p = followed.indices[t];
-    if (!isPattern[v]) {
-      // A bright strip beside a pattern, a line and the sides keep the points and the cut of section 16.
-      if (p >= size || followed.starts[cell + 1] - followed.starts[cell] !== 6) assert.fail(`${name} a point beside the pattern, at ${points[2 * v]}`);
-      continue;
-    }
+    if (!deepest[v]) continue;
     const x = followed.positions[3 * p + 2] - half;
     const y = Math.sqrt(followed.positions[3 * p] ** 2 + followed.positions[3 * p + 1] ** 2) - inner;
     let least = Infinity;
@@ -190,7 +181,7 @@ export function checkPattern(subject, detail, library) {
       height = (ox * dy - oy * dx) / Math.sqrt(long);
     }
     if (height > 3e-6) assert.fail(`${name} a point stands ${height} mm above the band, at ${x}`);
-    if (!isRidge && least > (DEEPEST[type] + 3e-6) ** 2) assert.fail(`${name} a point lies ${Math.sqrt(least)} mm deep, at ${x}`);
+    if (!isRidge && least > (deepest[v] + 3e-6) ** 2) assert.fail(`${name} a point lies ${Math.sqrt(least)} mm deep, at ${x}`);
     if (!isStop(v) || !isStop(v + 1)) continue;
     // Between two rows where points stop short none goes deeper than they do, but for that bow.
     least = Infinity;

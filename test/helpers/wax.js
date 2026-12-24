@@ -8,10 +8,10 @@ import { buildBand } from '../../core/band.js';
 import { buildOutline, linedOutline } from '../../core/profile.js';
 import { reliefOf } from '../../core/relief.js';
 import { waxOf } from './files.js';
-import { copyOf } from './library.js';
-import { named } from './lines.js';
+import { copyOf, withoutBorders } from './library.js';
+import { named, rowsOf } from './lines.js';
 import { plainBand } from './plain.js';
-import { crossingOf, isGrid, reachOf, surveyOf } from './solid.js';
+import { checkFollowed, crossingOf, floorsOf, isGrid, reachOf, surveyOf, waysOut } from './solid.js';
 
 export const EXTRA = 0.1; // mm, "0.1 mm extra on the outside and on the two sides for polishing"
 const NEAR_LINE = 0.27; // mm beside a wall in which the outside cannot be 0.1 mm further on: its rounding of 0.08, and what 0.1 mm square to a steep dome is sideways
@@ -22,12 +22,6 @@ function sectionsOf(ring, detail, library) {
   const relief = reliefOf(ring, outline, detail, library);
   return { outline, at: (share) => (relief ? relief.sliceAt(share).points.slice() : outline.points) };
 }
-
-/** The rows of beads of a ring: how far from the middle of the band each lies, and how wide its beads are. */
-const rowsOf = ({ width, edges, middle }) => [
-  ...(edges.type === 'beads' ? [1, -1].map((side) => ({ x: side * (width / 2 - 0.17 - edges.size / 2), size: edges.size })) : []),
-  ...(middle.type === 'beads' ? [{ x: 0, size: middle.size }] : []),
-];
 
 /** How many beads stand round a ring: in the rows along the edges, or else in the one in the middle. */
 export function beadsRound(subject, library) {
@@ -181,33 +175,29 @@ export function checkSections(subject, detail, shares, library) {
 
 /**
  * Holds the mesh of the wax against section 33: "the wax solid measures W + 0.2 and T + 0.1 mm with the same inside diameter",
- * and it passes "the same tests for a closed solid".
- * @returns {{around: number, along: number, indices: Uint32Array, volume: number}}
+ * and it passes "the same tests for a closed solid". In the file the triangles follow the feet of the beads: the grid is held first, and then that mesh.
+ * @returns {{around: number, along: number, indices: Uint32Array, volume: number}} the mesh as the app has it
  */
 export function checkSolid(subject, detail, library) {
   const name = `${named(subject)}, ${detail}, wax:`;
   const wax = waxOf(library, subject);
-  const mesh = buildBand(wax, detail, library);
-  const { around, along, positions, indices, start = 0 } = mesh;
   const outline = linedOutline(wax, detail, library);
-  const { count, normals } = outline;
-  assert.equal(along, count, name);
-  assert.ok(isGrid(indices, around, along, reachOf(mesh, outline, wax)), `${name} the grid`);
-  assert.ok(indices.length / 3 < 1_000_000, `${name} ${indices.length / 3} triangles`);
+  const grid = buildBand(wax, detail, withoutBorders(library));
+  assert.equal(grid.along, outline.count, name);
+  assert.ok(isGrid(grid.indices, grid.around, grid.along, reachOf(grid, outline, wax)), `${name} the grid`);
+  assert.ok(grid.indices.length / 3 < 1_000_000, `${name} ${grid.indices.length / 3} triangles`);
+  const found = checkSize(grid, outline, subject, name);
+  if (detail === 'drag' || !rowsOf(subject).length) return found;
+  const mesh = buildBand(wax, detail, library);
+  const floors = floorsOf(outline, rowsOf(subject));
+  checkFollowed(mesh, grid, (v) => floors[v], name);
+  return checkSize(mesh, outline, subject, name);
+}
 
-  // Which way is out at every point: square to the outline before the beads.
-  const away = new Float32Array(3 * around * along);
-  for (let u = 0; u < around; u += 1) {
-    const theta = (2 * Math.PI * (start + u)) / around;
-    const [cos, sin] = [Math.cos(theta), Math.sin(theta)];
-    for (let v = 0; v < along; v += 1) {
-      const p = 3 * (u * along + v);
-      away[p] = normals[2 * v + 1] * cos;
-      away[p + 1] = normals[2 * v + 1] * sin;
-      away[p + 2] = normals[2 * v];
-    }
-  }
-  const { volume, leastArea, turned, box, leastRadius, mostRadius } = surveyOf(positions, indices, away, along);
+/** That a mesh of the wax has no triangle that is empty or inside out, and measures what it should. */
+function checkSize(mesh, outline, subject, name) {
+  const { around, along, positions, indices, starts } = mesh;
+  const { volume, leastArea, turned, box, leastRadius, mostRadius } = surveyOf(positions, indices, waysOut(mesh, outline), along, starts);
   assert.ok(leastArea > 1e-7, `${name} an empty triangle (${leastArea} mm²)`);
   assert.equal(turned, 0, `${name} triangles that are inside out`);
   const near = (value, expected, within, what) => assert.ok(Math.abs(value - expected) <= within, `${name} ${what} ${value}, not ${expected} ± ${within}`);

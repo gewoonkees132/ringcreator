@@ -84,8 +84,8 @@ function lightFacets({ positions, normals, indices, end }, faces) {
  * The points of `rows` rows of the grid, from the step `first`, and the triangles of the cells between them, row after row:
  * (u, v), (u + 1, v + 1), (u + 1, v) and (u, v), (u, v + 1), (u + 1, v + 1), v from 0. In this order every normal points outward.
  * Under `bumps` a cell is cut along its shorter diagonal, so that a bead is round. What two directions differ then counts as a tenth
- * of a millimetre. A pattern at rest also moves points onto the borders of its dents and facets, says which way a cell there is cut,
- * and adds points, after those of the grid: two triangles for each (core/borders.js).
+ * of a millimetre. Beads and a pattern at rest also move points onto their feet and borders, say which way a cell there is cut,
+ * and add points, after those of the grid: two triangles for each (core/borders.js).
  * @param {object} part
  * @param {number} part.first
  * @param {number} part.rows
@@ -158,11 +158,11 @@ function buildGrid(grid, ring, { first, rows, isClosed, more = 0, isPicture = fa
  * @param {import('./profile.js').Ring} ring
  * @param {'rest'|'drag'} detail 'rest' is the mesh of the file and of the picture at rest
  * @param {number} [steps] the number of steps round, if not that of the level of detail; a relief has its own
- * @param {boolean} [isPicture] whether a point comes once for each face of a pattern whose light it has: buildPicture asks that
+ * @param {boolean} [isPicture] whether a point comes once for each face whose light it has: buildPicture asks that
  * @returns {{around: number, along: number, positions: Float32Array, normals: Float32Array, indices: Uint32Array, start?: number, bumps?: Uint8Array,
  *   starts?: Uint32Array}} `positions` in millimetres; `normals` are for the picture; with beads `start` is the step of
  *   the circle of the first points, which is otherwise 0; with a relief `bumps` says per step of the outline
- *   whether its cells are cut along their shorter diagonal: which one that is changes with the design. With a pattern at rest
+ *   whether its cells are cut along their shorter diagonal: which one that is changes with the design. With a relief at rest
  *   the points that its borders add come after those of the grid, and `starts` says where in `indices` the triangles of each cell begin
  */
 export function buildBand(ring, detail, library, steps, isPicture) {
@@ -250,7 +250,7 @@ function placeGrain({ count, points, curves }, rows, size, first, around, ring, 
   const { direction } = ring.surface;
   const slant = direction === 'slanted' ? Math.sqrt(2) : 1;
   const pictures = Math.max(1, Math.round(length / (tile * slant)));
-  // In a whole ring the last row comes after all other points; those that a pattern adds have no grain.
+  // In a whole ring the last row comes after all other points; those that a relief adds have no grain.
   const places = new Float32Array(2 * Math.max(size, rows * count, size + (rows > around ? count : 0)));
   for (let row = 0; row < rows; row++) {
     const u = (pictures * (first + row)) / around;

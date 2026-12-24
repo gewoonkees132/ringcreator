@@ -113,8 +113,10 @@ test('the largest file for wax stays under 1,000,000 triangles and 50 MB', () =>
     }
   }
   const mesh = buildBand(waxOf(library, largest.subject), 'rest', library);
-  assert.equal(mesh.indices.length / 3, largest.triangles, named(largest.subject));
-  assert.ok(largest.triangles > 900_000 && largest.triangles < 1_000_000, `${largest.triangles} triangles: ${named(largest.subject)}`);
+  assert.equal(2 * mesh.around * mesh.along, largest.triangles, named(largest.subject));
+  // And what the feet of its beads add.
+  const triangles = mesh.indices.length / 3;
+  assert.ok(triangles > largest.triangles && largest.triangles > 900_000 && triangles < 1_000_000, `${triangles} triangles: ${named(largest.subject)}`);
   assert.ok(writeStl(mesh).length < 50e6);
   checkSolid(largest.subject, 'rest', library);
 });

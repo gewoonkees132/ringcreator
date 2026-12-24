@@ -131,6 +131,68 @@ export function isGrid(indices, around, along, reached) {
   return true;
 }
 
+/** The way out at every point of a grid: square to its outline, as it is before a relief is cut into it. */
+export function waysOut({ around, along, start = 0 }, { normals }) {
+  const away = new Float32Array(3 * around * along);
+  for (let u = 0; u < around; u += 1) {
+    const theta = (2 * Math.PI * (start + u)) / around;
+    const [cos, sin] = [Math.cos(theta), Math.sin(theta)];
+    for (let v = 0, p = 3 * u * along; v < along; v += 1, p += 3) {
+      away[p] = normals[2 * v + 1] * cos;
+      away[p + 1] = normals[2 * v + 1] * sin;
+      away[p + 2] = normals[2 * v];
+    }
+  }
+  return away;
+}
+
+/**
+ * Per cell between the points v and v + 1 of an outline how wide the beads are of which a foot can run there, or 0: "the channel lies at −s/2, out
+ * to 0.55 s from the row's middle line" (section 33). On the grid the light of a ball reaches half a cell past its foot, 0.03 mm: that is as far,
+ * or with beads under 0.6 mm a little further, and it can turn the cut of a cell there.
+ * @param {{x: number, size: number}[]} rows how far from the middle of the band each row lies, from rowsOf
+ */
+export function floorsOf({ count, bed }, rows) {
+  const sizes = new Float64Array(count);
+  for (const { x, size } of rows) {
+    let at = 0; // the first point there is on the outside
+    while (Math.abs(bed[2 * at] - x) > 1e-9) at += 1;
+    for (let v = 0; v < count; v += 1) {
+      if (Math.hypot(bed[2 * v] - bed[2 * at], bed[2 * v + 1] - bed[2 * at + 1]) < size / 2 + 0.03 + 1e-6) sizes[v] = sizes[(v + count - 1) % count] = size;
+    }
+  }
+  return sizes;
+}
+
+const MORE = 1.03; // "Those borders and these feet together add at most about 3 % to the triangles of a ring", section 33
+
+/**
+ * Holds a mesh at rest, in which the triangles follow the feet of beads and the borders of a pattern, against the grid it is made from: one closed
+ * piece, with two triangles for every point and hardly more of them, and the points and triangles of the grid wherever no foot and no border runs.
+ * @param {(v: number) => unknown} isUnder whether one can run through the cells between the points v and v + 1 of the outline
+ */
+export function checkFollowed({ around, along, positions, indices, starts }, grid, isUnder, name) {
+  const size = around * along;
+  const total = positions.length / 3;
+  const fail = (what) => { throw new Error(`${name} ${what}`); };
+  if (along !== grid.along || total < size || indices.length !== 6 * total) fail(`${indices.length / 3} triangles for ${total} points of a grid of ${size}`);
+  if (total > MORE * size) fail(`${(100 * (total / size - 1)).toFixed(2)} % more triangles`);
+  if (total >= 500_000) fail(`${2 * total} triangles`);
+  if (!isWhole(indices, total)) fail('not one closed piece');
+  if (around !== grid.around) return; // the room for more points can cost the largest rings a few columns
+  const under = Array.from({ length: along }, (_, v) => Boolean(isUnder(v)));
+  for (let cell = 0; cell < size; cell += 1) {
+    const v = cell % along;
+    if (under[v]) continue;
+    const [from, was] = [starts[cell], 6 * cell];
+    let isSame = starts[cell + 1] - from === 6;
+    for (let k = 0; k < 6 && isSame; k += 1) isSame = indices[from + k] === grid.indices[was + k];
+    // Its first point belongs to the cell before it too.
+    for (let k = 3 * cell; k < 3 * cell + 3 && isSame && !under[(v + along - 1) % along]; k += 1) isSame = positions[k] === grid.positions[k];
+    if (!isSame) fail(`a cell changed where no foot and no border runs, after point ${v}`);
+  }
+}
+
 /**
  * Which points of the outline beads, hammering or sparkle reach: somewhere round the ring they do not lie where the outline has them,
  * or do not look the way it does there.
