@@ -35,10 +35,12 @@ function studio() {
 }
 
 const PRINT = { pixelsPerMm: 20, pair: { width: 300, height: 200, ratio: 2 }, options: { width: 430, height: 220, ratio: 2 } };
-/** What the sheet asks for: the pictures it gets, and the rings of every mesh. */
+/** What the sheet asks for: the pictures it gets, the rings of every mesh, and the requests themselves. */
 async function printed(design) {
   const { asked, thumbs } = studio();
-  return { made: await printPictures(thumbs, design, PRINT, scene, library), asked };
+  const requests = [];
+  const picture = (request) => { requests.push(request); return thumbs.picture(request); };
+  return { made: await printPictures({ picture }, design, PRINT, scene, library), asked, requests };
 }
 const details = ({ edges, middle, surface }) => [edges.type, middle.type, surface.type];
 const isPlain = ({ ring }) => details(ring).join() === 'none,none,polished';
@@ -69,6 +71,22 @@ test('page 2 has the pair twice, as on Details: plain and polished, and with eve
     // Large pictures: the points lie as close as in the file.
     for (const { detail, cut } of asked.slice(-4)) assert.deepEqual([detail, cut], ['rest', undefined]);
   }
+});
+
+test('the pictures of the sheet are its own: it gives them a place and a size, so none of them is kept for a card', async () => {
+  for (const design of [firstDesign(library), withDetails(MATTE)]) {
+    const { requests } = await printed(design);
+    assert.ok(requests.length >= 5 && requests.every(({ keep }) => keep === false));
+  }
+});
+
+test('a kept picture comes back for the same request only: with its details, plain and polished are three', async () => {
+  const { thumbs } = studio();
+  const ask = (more) => thumbs.picture({ view: 'designCard', design: withDetails(MATTE), width: 173, height: 72, ...more });
+  const [whole, plain, polished] = [await ask(), await ask({ bare: 'plain' }), await ask({ bare: 'polished' })];
+  assert.equal(new Set([whole, plain, polished]).size, 3);
+  assert.equal(await ask({ bare: 'plain' }), plain);
+  assert.equal(await ask(), whole);
 });
 
 test('the cards of the shapes show the plain band, without a pattern but with a fine surface', async () => {

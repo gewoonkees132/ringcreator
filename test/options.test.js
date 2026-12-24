@@ -319,6 +319,7 @@ test('a cross-section only for an edge or a middle, and twice where the rings di
   assert.deepEqual(drawn(wide({ edges: bevel() })), [{ ring: 0, both: true }]);
   assert.deepEqual(drawn(wide({ edges: bevel(), middle: grooves() })), [{ ring: 0, both: true }]);
   assert.deepEqual(drawn(apply(wide({ edges: bevel() }), ...own({ edges: beads() }))), [{ ring: 0, both: false }, { ring: 1, both: false }]);
+  assert.deepEqual(drawn(apply(wide({ edges: bevel(), middle: groove() }), ...own({ middle: grooves() }))), [{ ring: 0, both: false }, { ring: 1, both: false }]);
   // The ring that has nothing there is drawn on page 1 as it is.
   assert.deepEqual(drawn(apply(wide({}), ...own({ middle: groove() }))), [{ ring: 1, both: false }]);
   assert.deepEqual(drawn(apply(wide({}), ...own({ middle: groove() }, 0))), [{ ring: 0, both: false }]);
@@ -327,13 +328,16 @@ test('a cross-section only for an edge or a middle, and twice where the rings di
 });
 
 test('the same details on another band are another cross-section: a goldsmith has to be able to make both rings', () => {
-  const drawn = (values) => optionSections(apply(pairOf({ width: 6, edges: bevel(), middle: groove() }), ...own(values)), library).length;
-  assert.equal(drawn({ width: 5 }), 2);
-  assert.equal(drawn({ thickness: 1.9 }), 2);
-  assert.equal(drawn({ profile: standardProfile(library, 'court') }), 2);
-  // Another metal, size or surface does not change it.
-  assert.equal(drawn({ metal: 'platinum-950' }), 1);
-  assert.equal(drawn({ surface: surface('matte') }), 1);
+  // A bevel by itself is the same on each of these bands; what a groove leaves under it is not.
+  for (const details of [{ edges: bevel() }, { edges: bevel(), middle: groove() }]) {
+    const drawn = (values) => optionSections(apply(pairOf({ width: 6, ...details }), ...own(values)), library).length;
+    assert.equal(drawn({ width: 5 }), 2);
+    assert.equal(drawn({ thickness: 1.9 }), 2);
+    assert.equal(drawn({ profile: standardProfile(library, 'court') }), 2);
+    // Another metal, size or surface does not change it.
+    assert.equal(drawn({ metal: 'platinum-950' }), 1);
+    assert.equal(drawn({ surface: surface('matte') }), 1);
+  }
   assert.deepEqual(optionSections(apply(pairOf({ edges: bevel() }), ['setSize', { ring: 1, diameter: 22, method: 'known' }]), library), [{ ring: 0, both: true }]);
   // What is left off on one of the two is not on its drawing: beads on 2.9 mm.
   assert.deepEqual(optionSections(apply(pairOf({ edges: beads() }), ...own({ width: 2.9 })), library), [{ ring: 0, both: false }]);

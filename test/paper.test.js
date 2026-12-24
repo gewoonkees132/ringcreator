@@ -16,6 +16,8 @@ test('the letters of a title: as asked for while it takes two lines, and smaller
   assert.equal(sizeOf('aaaaaaaaaaaa bbbbbbbbbbbb cccccccc'), 0.95);
   // 10, 16 and 6 letters: three lines of size 1. The last two on one line are 23 letters: 10 / 11.5 = 0.870.
   assert.equal(sizeOf('aaaaaaaaaa bbbbbbbbbbbbbbbb cccccc'), 0.85);
+  // 10 + 1 + 9 = 20 letters on both lines: the space at the end of the first takes no room.
+  assert.equal(sizeOf('aaaaaaaaaa bbbbbbbbb cccccccccc ddddddddd'), 1);
   // A word of 24 letters is not broken: 10 / 12 = 0.833.
   assert.equal(sizeOf('bbbbbbbbbbbbbbbbbbbbbbbb'), 0.8);
 });
