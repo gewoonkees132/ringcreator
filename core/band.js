@@ -2,6 +2,7 @@
 // section 16). The grid is addressed with wrap-around in both directions, so there is no seam and
 // the solid is closed by construction. The picture and the file come from this one builder.
 
+import { ANY } from './borders.js';
 import { clipEars } from './earclip.js';
 import { TAU, dcos, dsin } from './math.js';
 import { curvesBeside, linedOutline } from './profile.js';
@@ -46,6 +47,39 @@ function square(list, p, q) {
   return x * x + y * y + z * z;
 }
 
+/** Which of three corners lies on another face than the two others: 0, 1 or 2, or −1 if none does. */
+const oddOf = (one, two, three) => (one === two ? (two === three ? -1 : 2) : two === three ? 0 : one === three ? 1 : -1);
+
+/**
+ * In a light mesh no point moves onto a border, so the light would run from one facet into the next over a whole cell and sparkle would look soft.
+ * So a triangle with two corners on one facet has the light of that one all over: its third corner comes once more for it, behind all other
+ * points and in the same place. With its corners on three facets it stays as it is, and beside a point without a face too.
+ * @param {{positions: Float32Array, normals: Float32Array, indices: Uint32Array, end: number}} mesh of which `indices` are changed
+ * @param {Int32Array} faces the face of every point
+ * @returns {{positions: Float32Array, normals: Float32Array}} with the points that come once more
+ */
+function lightFacets({ positions, normals, indices, end }, faces) {
+  const twins = new Int32Array((2 * end) / 3); // per point that comes once more, whose place it has and whose light
+  let count = 0;
+  for (let k = 0; k < end; k += 3) {
+    const one = faces[indices[k]];
+    const two = faces[indices[k + 1]];
+    const three = faces[indices[k + 2]];
+    const odd = oddOf(one, two, three);
+    if (odd < 0 || one === ANY || two === ANY || three === ANY) continue;
+    twins[2 * count] = indices[k + odd];
+    twins[2 * count + 1] = indices[k + ((odd + 1) % 3)];
+    indices[k + odd] = faces.length + count++;
+  }
+  const withTwins = (list, from) => {
+    const all = new Float32Array(list.length + 3 * count);
+    all.set(list);
+    for (let n = 0, at = list.length; n < count; n++) for (let p = 3 * twins[2 * n + from], k = 0; k < 3; k++) all[at++] = list[p + k];
+    return all;
+  };
+  return { positions: withTwins(positions, 0), normals: withTwins(normals, 1) };
+}
+
 /**
  * The points of `rows` rows of the grid, from the step `first`, and the triangles of the cells between them, row after row:
  * (u, v), (u + 1, v + 1), (u + 1, v) and (u, v), (u, v + 1), (u + 1, v + 1), v from 0. In this order every normal points outward.
@@ -57,13 +91,14 @@ function square(list, p, q) {
  * @param {number} part.rows
  * @param {boolean} part.isClosed whether the first row comes after the last
  * @param {number} [part.more] room for how many corners of other triangles, at the end of `indices`
- * @param {boolean} [part.isPicture] whether it is for the picture: there a point on a border comes once for each of its faces
+ * @param {boolean} [part.isPicture] whether it is for the picture: there a point comes once for each face whose light it has
  * @returns {{positions: Float32Array, normals: Float32Array, indices: Uint32Array, end: number, starts?: Uint32Array}} the triangles of the
  *   cells end at `end`; `starts` is where those of each cell begin, if not all have two
  */
 function buildGrid(grid, ring, { first, rows, isClosed, more = 0, isPicture = false }) {
-  const { bumps, follow, spare, outline: { count: along } } = grid;
+  const { bumps, follow, spare, isFaceted, outline: { count: along } } = grid;
   const size = rows * along;
+  const faces = isPicture && isFaceted && !follow ? new Int32Array(size) : null;
   const most = follow ? Math.floor(spare * rows) : 0;
   const room = (follow && isPicture ? 3 : 1) * (size + most); // where three faces meet a point comes three times
   const all = follow && { points: new Float64Array(2 * room), normals: new Float64Array(2 * room), leans: new Float64Array(room), faces: new Int32Array(room) };
@@ -77,6 +112,7 @@ function buildGrid(grid, ring, { first, rows, isClosed, more = 0, isPicture = fa
     const [cos, sin] = [dcos(theta), dsin(theta)];
     for (let v = 0; v < along; v++) turn(row * along + v, slice, v, cos, sin);
     if (all) for (const key of ['points', 'normals', 'leans', 'faces']) all[key].set(slice[key], (all[key].length / room) * row * along);
+    faces?.set(slice.faces, row * along);
   }
   const borders = follow?.(all, { size, first, isClosed, most, isPicture });
   if (borders) {
@@ -112,7 +148,8 @@ function buildGrid(grid, ring, { first, rows, isClosed, more = 0, isPicture = fa
     indices[at++] = b;
     indices[at++] = d;
   }
-  return { positions, normals, indices, end, ...(starts && { starts }) };
+  const mesh = { positions, normals, indices, end, ...(starts && { starts }) };
+  return faces ? { ...mesh, ...lightFacets(mesh, faces) } : mesh;
 }
 
 /**
@@ -121,7 +158,7 @@ function buildGrid(grid, ring, { first, rows, isClosed, more = 0, isPicture = fa
  * @param {import('./profile.js').Ring} ring
  * @param {'rest'|'drag'} detail 'rest' is the mesh of the file and of the picture at rest
  * @param {number} [steps] the number of steps round, if not that of the level of detail; a relief has its own
- * @param {boolean} [isPicture] whether a point on a border of a pattern comes once for each side of it, for its light: buildPicture asks that
+ * @param {boolean} [isPicture] whether a point comes once for each face of a pattern whose light it has: buildPicture asks that
  * @returns {{around: number, along: number, positions: Float32Array, normals: Float32Array, indices: Uint32Array, start?: number, bumps?: Uint8Array,
  *   starts?: Uint32Array}} `positions` in millimetres; `normals` are for the picture; with beads `start` is the step of
  *   the circle of the first points, which is otherwise 0; with a relief `bumps` says per step of the outline

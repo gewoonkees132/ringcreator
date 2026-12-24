@@ -243,16 +243,16 @@ function layPattern(ring, outline, strips, library) {
       shareOf: (p) => x[p < count ? p : twins[p - count]] / round + TOP,
     };
   }
-  return { reach: spots.map(({ v }) => v), cut, follow };
+  return { reach: spots.map(({ v }) => v), cut, follow, isFaceted: ring.surface.type === 'sparkle' };
 }
 
 /**
  * What the grid of a ring needs for its relief, or null without one: how many columns, at which step the
  * first one stands, which steps of the outline have a point that it moves, and the outline at a share of the circle.
  * That is one object, filled anew every time; `leans` is how far each direction leans the way round, and `faces` which dent or facet
- * each point lies on. A pattern at rest also has `follow`, which makes a mesh of such slices follow its borders, and `spare`, how many
- * points that may add per column.
- * @returns {{around: number, start: number, bumps: Uint8Array, sliceAt: (share: number) => object, spare?: number,
+ * each point lies on; `isFaceted` says whether a face is flat, so that it has one light. A pattern at rest also has `follow`, which makes a
+ * mesh of such slices follow its borders, and `spare`, how many points that may add per column.
+ * @returns {{around: number, start: number, bumps: Uint8Array, sliceAt: (share: number) => object, isFaceted?: boolean, spare?: number,
  *   follow?: (all: object, grid: object) => object} | null}
  */
 export function reliefOf(ring, outline, detail, library) {
@@ -275,7 +275,7 @@ export function reliefOf(ring, outline, detail, library) {
   const asked = Math.ceil(Math.max(round / (group * closest), mesh[detail] / group) - 1e-9);
   // Two triangles per point, and two for every point that the borders of a pattern add. The largest rings would have more
   // than a file may hold: their columns lie a little further apart.
-  const { follow, reach } = layers.at(-1);
+  const { follow, reach, isFaceted } = layers.at(-1);
   const isFollowed = follow && borders && detail === 'rest';
   const spare = isFollowed ? borders.spare * reach.length : 0;
   const around = group * Math.min(asked, Math.ceil(mesh.most / (2 * (count + spare) * group)) - 1);
@@ -286,7 +286,7 @@ export function reliefOf(ring, outline, detail, library) {
     return slice;
   };
   return {
-    around, start: rows.length ? around * TOP : 0, bumps, sliceAt,
+    around, start: rows.length ? around * TOP : 0, bumps, sliceAt, isFaceted,
     ...(isFollowed && { spare, follow: (all, part) => follow(all, { ...part, around }) }),
   };
 }

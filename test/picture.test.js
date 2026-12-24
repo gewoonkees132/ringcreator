@@ -199,14 +199,15 @@ function stretches(subject, detail, arc) {
   const { points, count } = linedOutline(subject, detail, library);
   assert.equal(carries.length, count);
   // The triangles of the second part are those of these steps, and there are as many as it takes: two for every cell, and at rest two for
-  // every point that the borders of a pattern add. Those come after the points of the grid, then the points on a border once more for their
-  // light, and then the first row once more.
+  // every point that the borders of a pattern add. Those come after the points of the grid, then points that come once more for the light of
+  // another facet, and then the first row once more.
   const [end, rows] = arc ? [mesh.capStart, mesh.rows] : [mesh.indices.length, mesh.around + 1];
   const grid = arc ? rows * along : (rows - 1) * along;
   const added = (arc ? buildCutBand(subject, detail, library, arc) : buildBand(subject, detail, library)).positions.length / 3 - grid;
   const more = mesh.positions.length / 3 - rows * along;
   assert.equal(end - mesh.split, 6 * ((rows - 1) * [...carries].filter((one) => one === '1').length + added));
-  assert.ok(added > 0 ? more > added && detail === 'rest' && subject.surface.type === 'sparkle' : more === 0, `${added} points added, ${more} more in the picture`);
+  const isSparkle = subject.surface.type === 'sparkle';
+  assert.deepEqual([added > 0, more > added, more > 0], [isSparkle && detail === 'rest', isSparkle, isSparkle], `${added} points added, ${more} more in the picture`);
   const isCarried = Array.from(carries, (one) => one === '1');
   for (let t = mesh.split; t < end; t += 3) {
     let [held, least] = [0, along];

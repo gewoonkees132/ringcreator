@@ -706,8 +706,9 @@ test('in the picture the strips that carry a pattern are the second part, and th
     assert.equal(picture.indices.length, band.indices.length);
     assert.ok(picture.split > 0 && picture.split < picture.indices.length);
     assert.deepEqual(Buffer.compare(Buffer.from(picture.positions.buffer, 0, band.positions.byteLength), Buffer.from(band.positions.buffer)), 0);
-    // The points once more at the end are the first ones.
-    assert.deepEqual([...picture.positions.subarray(band.positions.length)], [...band.positions.subarray(0, 3 * band.along)]);
+    // The points once more at the end are the first ones. Before them come those for the light of a facet: a dent has none.
+    assert.deepEqual([...picture.positions.subarray(-3 * band.along)], [...band.positions.subarray(0, 3 * band.along)]);
+    assert.equal(picture.positions.length > band.positions.length + 3 * band.along, surface.type === 'sparkle');
   }
 });
 

@@ -7,9 +7,10 @@ import assert from 'node:assert/strict';
 import { HALF, copyOf, loadLibrary } from './helpers/library.js';
 import { beads, bevel, groove, named, ringWith } from './helpers/lines.js';
 import { hammered, sparkle, withoutBorders } from './helpers/pattern.js';
-import { isWhole, readMesh } from './helpers/solid.js';
+import { isWhole, reachOf, readMesh } from './helpers/solid.js';
 import { buildBand, buildCutBand, buildPicture } from '../core/band.js';
 import { patternOf } from '../core/pattern.js';
+import { linedOutline } from '../core/profile.js';
 
 const library = loadLibrary();
 const ring = (...band) => ringWith(library, ...band);
@@ -114,6 +115,53 @@ test('in the picture a facet is flat and a ridge is sharp: every triangle has th
       if (surface.type === 'sparkle') assert.ok(uneven < 0.005 * all, `${name} ${((100 * uneven) / all).toFixed(2)} % does not have one light`);
     }
   }
+});
+
+test('while dragging a facet is flat too: a triangle has the light of the one that two of its corners lie on', () => {
+  // Section 34: "a facet is flat and its ridges are sharp". In the light mesh the points stay on the grid and a cell runs across a border. If its
+  // light did that too, sparkle would look soft as long as a hand drags. On a flat band the place along the finger is the one on the sheet.
+  const subject = ring('flat', 5, 1.8, { surface: sparkle() });
+  const round = 2 * Math.PI * 10.55;
+  const pattern = patternOf(subject.surface, round, 7, library);
+  const beside = [[0, 0], [1e-5, 0], [-1e-5, 0], [0, 1e-5], [0, -1e-5]]; // so close to a border a mesh cannot tell which side a point is on
+  const faceAt = (s, x) => beside.map(([a, b]) => pattern.at(s + a, x + b).face).reduce((one, face) => (one === face ? one : NaN));
+  const whole = [undefined, true].map((isPicture) => buildBand(subject, 'drag', library, undefined, isPicture));
+  const open = [undefined, true].map((isPicture) => buildCutBand(subject, 'drag', library, HALF, isPicture));
+  const reached = reachOf(whole[0], linedOutline(subject, 'drag', library), subject);
+  const BARE = -9;
+  for (const [grid, picture] of [whole, open]) {
+    const { indices, along, capStart = indices.length } = grid;
+    assert.equal(picture.indices.length, indices.length);
+    // Within 0.3 mm of the sides the pattern runs out, and no two points of a facet are lit alike: there only their places count.
+    const faces = Array.from(pointsOf(grid, subject), ({ p, turn, x }) => (!reached[p % along] ? BARE : Math.abs(x) < 2.2 ? faceAt(turn * round, x) : NaN));
+    const three = (list, p) => list.subarray(3 * p, 3 * p + 3);
+    let odds = 0;
+    for (let t = 0; t < indices.length; t += 3) {
+      const corners = indices.subarray(t, t + 3);
+      const [f, g, h] = Array.from(corners, (p) => faces[p]);
+      const isBare = t >= capStart || [f, g, h].includes(BARE); // the band itself, and the last row of facets beside it, whose light runs into that of the band
+      const odd = isBare ? -1 : f === g && h !== f ? 2 : g === h && f !== g ? 0 : f === h && g !== f ? 1 : -1;
+      const isKnown = isBare || !Number.isNaN(f + g + h);
+      if (isKnown && odd >= 0) odds += 1;
+      for (let k = 0; k < 3; k += 1) {
+        const [p, q] = [corners[k], picture.indices[t + k]];
+        const from = k === odd ? corners[(k + 1) % 3] : p;
+        const name = `${named(subject)}, corner ${k} of triangle ${t / 3}`;
+        if (three(picture.positions, q).some((value, n) => value !== grid.positions[3 * p + n])) assert.fail(`${name} lies somewhere else`);
+        if (isKnown && three(picture.normals, q).some((value, n) => Math.abs(value - grid.normals[3 * from + n]) > 1e-3)) assert.fail(`${name} is lit ${three(picture.normals, q)}, not ${three(grid.normals, from)}`);
+      }
+    }
+    // A facet takes 0.62 × 0.5 mm of the 4.4 × 66.3 looked at. Its border is longer than that of a round one, 1.97 mm, and is that of a neighbour
+    // too, so it runs through at least 1.97 ÷ 2 ÷ (0.12 × √2) = 5.8 cells of its own.
+    const facets = ((4.4 * round) / (0.62 * 0.5)) * (grid === whole[0] ? 1 : 0.5);
+    assert.ok(odds > 5.8 * facets, `${odds} triangles across a border, with ${facets} facets`);
+  }
+});
+
+test('while dragging the light of a dent runs on: hammering has one point for every place', () => {
+  const subject = ring('court', 5, 1.8, { surface: hammered(1) });
+  const [grid, picture] = [undefined, true].map((isPicture) => buildBand(subject, 'drag', library, undefined, isPicture));
+  for (const key of ['positions', 'normals', 'indices']) assert.equal(Buffer.compare(Buffer.from(picture[key].buffer), Buffer.from(grid[key].buffer)), 0, key);
 });
 
 test('the picture has no crack either: a point that it has once for every face lies in one place, to the last bit', () => {
