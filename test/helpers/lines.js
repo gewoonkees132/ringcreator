@@ -16,8 +16,15 @@ export const ringWith = (library, type, width, thickness, { edges = NONE, middle
   profile: { ...standardProfile(library, type), ...tuning }, width, thickness, metal: 'gold-yellow-14k', edges, middle, surface,
 }, diameter, library);
 
-/** What a ring has, in words, for a message. */
-export const named = ({ profile, width, thickness, diameter, edges, middle, surface }) => `${JSON.stringify(profile)} ${width} × ${thickness} at ${diameter}, ${JSON.stringify([edges, middle, surface])}`;
+const names = new WeakMap();
+/** What a ring has, in words, for a message. Some tests ask it for every point, so it is made once. */
+export function named(ring) {
+  if (!names.has(ring)) {
+    const { profile, width, thickness, diameter, edges, middle, surface } = ring;
+    names.set(ring, `${JSON.stringify(profile)} ${width} × ${thickness} at ${diameter}, ${JSON.stringify([edges, middle, surface])}`);
+  }
+  return names.get(ring);
+}
 
 export const shapesOf = (library) => library.profiles.map(({ id }) => id);
 

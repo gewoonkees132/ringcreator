@@ -10,7 +10,6 @@
 export const ANY = -2;
 const NONE = -3; // no face, or no point
 const SAME = 1e-9; // mm: heights that differ less are one place on the surface
-const FLAT = 5e-4; // mm: a line that bends away less from a face lies on it
 
 /**
  * @param {ReturnType<typeof import('./pattern.js').patternOf>} pattern
@@ -192,10 +191,7 @@ export function followBorders(pattern, { faces, across, from, step, isClosed, mo
       shared += 1;
     }
     if (shared !== 1 || kin[3 * p + 1] === NONE || kin[3 * q + 1] === NONE) return shared > 0;
-    const mx = x[p] + over(p, q) / 2;
-    const my = (y[p] + y[q]) / 2;
-    const { height, face: top } = pattern.at(mx, my);
-    return top === face || Math.abs(pattern.on(face, mx, my).height - height) < FLAT;
+    return pattern.at(x[p] + over(p, q) / 2, (y[p] + y[q]) / 2).face === face;
   }
   /** Adds a point where the line from p to q crosses a border, if it does: halving the way 16 times finds the place to a millionth of a millimetre. */
   function crossingOf(p, q) {
@@ -206,7 +202,6 @@ export function followBorders(pattern, { faces, across, from, step, isClosed, mo
     let [low, high] = [ends, 1 - ends];
     const one = faceAt(low);
     let other = faceAt(high);
-    if (one === other) [high, other] = [0.5, faceAt(0.5)];
     if (one === other) return NONE;
     for (let n = 0; n < 16; n++) {
       const share = (low + high) / 2;

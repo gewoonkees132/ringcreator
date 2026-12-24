@@ -207,10 +207,18 @@ function stretches(subject, detail, arc) {
   const more = mesh.positions.length / 3 - rows * along;
   assert.equal(end - mesh.split, 6 * ((rows - 1) * [...carries].filter((one) => one === '1').length + added));
   assert.ok(added > 0 ? more > added && detail === 'rest' && subject.surface.type === 'sparkle' : more === 0, `${added} points added, ${more} more in the picture`);
+  const isCarried = Array.from(carries, (one) => one === '1');
   for (let t = mesh.split; t < end; t += 3) {
-    const steps = [0, 1, 2].map((k) => mesh.indices[t + k]).filter((p) => p < grid || p >= grid + more).map((p) => (p < grid ? p : p - more) % along);
-    assert.ok(steps.every((v) => carries[v] === '1' || carries[v - 1] === '1'), `the triangle ${t / 3}`);
-    if (steps.length === 3) assert.equal(carries[Math.min(...steps)], '1', `the triangle ${t / 3}`);
+    let [held, least] = [0, along];
+    for (let k = t; k < t + 3; k += 1) {
+      const p = mesh.indices[k];
+      if (p >= grid && p < grid + more) continue;
+      const v = (p < grid ? p : p - more) % along;
+      if (!isCarried[v] && !isCarried[v - 1]) assert.fail(`the triangle ${t / 3}`);
+      held += 1;
+      least = Math.min(least, v);
+    }
+    if (held === 3 && !isCarried[least]) assert.fail(`the triangle ${t / 3}`);
   }
   const at = (v) => [points[2 * v], points[2 * v + 1]];
   return Array.from(carries.matchAll(/1+/g), ({ index, 0: run }) => [at(index), at(index + run.length)]);
