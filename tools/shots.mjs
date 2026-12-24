@@ -150,6 +150,8 @@ const LINES = {
   'beads-and-line': [{ type: 'beads', size: 0.6 }, { type: 'beads', size: 0.4 }],
 };
 const LINED = ([edges, middle]) => change(['setEdges', { edges }], ['setMiddle', { middle }]);
+// A groove in the middle and nothing else: the first position of "Where" reads "Both sides of the line" (D156).
+const IN_THE_MIDDLE = LINED([NONE, { type: 'groove', width: 0.5, place: 0.5 }]);
 // Hammered on ring A and sparkle on ring B.
 const PATTERNS = change(['setSurface', { surface: HAMMERED }], ['overrideRing', { ring: 1, property: 'surface', value: SPARKLE }]);
 // A flat pair of this width; what it had room for before is left off or built smaller.
@@ -253,6 +255,11 @@ export const SHOTS = [
   { name: 'panel-middle-groove-nl', language: 'nl', prepare: `${FLAT(5)} ${PLACE('middle', 'groove')}` },
   { name: 'panel-middle-line', prepare: `${FLAT(5)} ${PLACE('middle', 'beads')}` },
   { name: 'panel-where-nl', language: 'nl', prepare: `${FLAT(5)} ${LINED(LINES.bevel)} ${PANEL('brushed')}` },
+  { name: 'panel-sides', prepare: `${FLAT(5)} ${IN_THE_MIDDLE} ${PANEL('matte')}` },
+  { name: 'panel-sides-nl', language: 'nl', prepare: `${FLAT(5)} ${IN_THE_MIDDLE} ${PANEL('brushed')}` },
+  { name: 'each-sides-nl', language: 'nl', prepare: `${NAMES} ${FLAT(5)} ${IN_THE_MIDDLE} ${change(['setSurface', { surface: MATTE }], ['overrideRing', { ring: 1, property: 'surface', value: { ...MATTE, where: 'all' } }])} ${ROW(1)}` },
+  { name: 'small-sides', layouts: SMALL, prepare: `${FLAT(5)} ${IN_THE_MIDDLE} ${PANEL('brushed')}` },
+  { name: 'small-sides-nl', language: 'nl', layouts: SMALL, prepare: `${FLAT(5)} ${IN_THE_MIDDLE} ${PANEL('brushed')}` },
   { name: 'fit-card', prepare: `${FLAT(2.5)} ${PLACE('edges', 'beads')}` },
   { name: 'fit-card-nl', language: 'nl', prepare: `${FLAT(2.5)} ${PLACE('edges', 'beads')}` },
   { name: 'fit-ridge-nl', language: 'nl', prepare: `${change(['startFrom', { design: 'ridge' }])} ${PLACE('middle', 'groove')}` },

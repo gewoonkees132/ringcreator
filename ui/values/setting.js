@@ -8,7 +8,7 @@ import { findDetail, settingsOf } from '../../core/library.js';
 const APART = 54; // on the ruler, the pixels between the two names nearest to each other: room for a thumb
 const EVERY = 0.05; // and a line for every so much of the value
 
-/** The settings that show for the choice of a place: "Where" only where something beside the lines could stay bright (D116). */
+/** The settings that show for the choice of a place: "Where" only where its two positions give another ring (D156). */
 export const settingsShown = (built, place, library) => settingsOf(findDetail(library, place, built[place].type))
   .filter((key) => key !== 'where' || innerPart(built) !== null);
 

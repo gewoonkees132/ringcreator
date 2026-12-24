@@ -30,7 +30,7 @@ function layOf({ edges, middle, strips }, words) {
   if (hasLine && !left && !right) where = 'sheet.options.between';
   else if (hasLine && left !== right) where = 'where.line.inline';
   else if (hasEdges) where = 'where.between.inline';
-  else if (at.length === 1 && isBright) where = 'sheet.options.sides';
+  else if (at.length === 1 && isBright) where = 'where.sides.inline';
 
   const stay = [];
   if (hasEdges) stay.push(the('property.edges'));

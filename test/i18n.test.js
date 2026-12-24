@@ -99,7 +99,7 @@ test('every id of the library has its words', () => {
       }
     }
   }
-  for (const part of ['between', 'line', 'all']) keys.push(`where.${part}`, `where.${part}.inline`);
+  for (const part of ['between', 'line', 'sides', 'all']) keys.push(`where.${part}`, `where.${part}.inline`);
   for (const reason of ['ridge', 'side', 'narrow', 'room', 'thin']) keys.push(`fit.${reason}`, `fit.off.${reason}`);
   for (const size of ['width', 'thickness']) keys.push(`fit.back.${size}`, `fit.make.${size}`);
   for (const { id } of library.facts) keys.push(`${id}.fact`);
@@ -240,12 +240,25 @@ test('copied from section 35: the row Details and the panel behind it', () => {
   same('where', 'Where', 'Waar');
   same('where.between', 'Between the edges', 'Tussen de randen');
   same('where.line', 'One side of the line', 'Eén kant van de lijn');
+  same('where.sides', 'Both sides of the line', 'Beide kanten van de lijn');
   same('where.all', 'All of the outside', 'De hele buitenkant');
   same('details.intro', 'Plain is a fine choice. Or add something in one of three places.', 'Glad is een prima keuze. Of voeg op één van drie plekken iets toe.');
   // Section 27: "Ice matte (ijsmat)".
   same('surface.ice-matte.term', 'ijsmat', 'ijsmat');
   // Section 29: on Each ring the row, and the chip on a phone, take the place of Finish.
   same('each.chip.details', 'Details', 'Details');
+});
+
+test('what the switch "Where" says, for the middle of a sentence: once, and page 2 of the sheet has no words of its own for it', () => {
+  const inline = {
+    between: ['between the edges', 'tussen de randen'], line: ['one side of the line', 'één kant van de lijn'],
+    sides: ['both sides of the line', 'beide kanten van de lijn'], all: ['all of the outside', 'de hele buitenkant'],
+  };
+  for (const [part, texts] of Object.entries(inline)) {
+    for (const [words, text] of [[en, texts[0]], [nl, texts[1]]]) {
+      assert.deepEqual(Object.keys(words).filter((key) => words[key] === text), [`where.${part}.inline`]);
+    }
+  }
 });
 
 test('copied from section 35: the three files on Done', () => {

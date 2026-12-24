@@ -4,7 +4,7 @@
 // browsers. Numbers are rounded once, a half up.
 
 import { ringDesign } from './design.js';
-import { builtRing, innerPart } from './details.js';
+import { builtOf, builtRing, innerPart } from './details.js';
 import { fineTuningOnly, isOwn, ownProperties } from './diff.js';
 import { fileKinds } from './files.js';
 import { PLACES, PLAIN, findDesign, findDetail, findMetal, hasDetail, settingsOf } from './library.js';
@@ -163,14 +163,14 @@ const shapeName = (profile, words) => word(words, `shape.${profile.type}.name`);
 
 /**
  * What is set on a choice, in a sentence: "1.1 mm", "one third", "2.0 mm from the left", "across".
- * Null where a surface covers all there is.
- * @param {object} ring what `builtRing` gives
+ * Null for what a surface covers where it has nothing to stop at (D156).
+ * @param {object} ring what a ring shows, as it is built or as it was asked for
  */
 export function settingText(ring, place, key, library, words) {
   const { type, at, [key]: value } = ring[place];
   if (key === 'direction') return word(words, `direction.${value}`).toLowerCase();
   if (key === 'where') {
-    const part = innerPart(ring);
+    const part = innerPart(builtOf(ring, library));
     return part && word(words, `where.${value === 'all' ? 'all' : part}.inline`);
   }
   if (key !== 'place') return mm(formatDiameter(value, words), words);
