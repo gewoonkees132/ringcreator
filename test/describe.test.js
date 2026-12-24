@@ -792,6 +792,14 @@ test('the side is written as what the other two, as they are written, leave of t
   assert.deepEqual(formatParts({ thickness: 1.7, dome: 0.36 * 1.7, inside: 0.22 * 1.7 }, en), { dome: '0.61', side: '0.72', inside: '0.37' });
 });
 
+test('under a bevel or a step the side is what that leaves of it, as the two are written (D145)', () => {
+  // The same Classic with a step of 0.35 mm: 0.72 − 0.35 = 0.37. The side itself is 0.714 − 0.35 = 0.364.
+  assert.equal(formatParts({ thickness: 1.7, dome: 0.36 * 1.7, inside: 0.22 * 1.7, depth: 0.35 }, en).side, '0.37');
+  // A D-shape: 0.55 × 1.7 = 0.935 is written 0.94, and a bevel 0.515 deep as 0.52: 1.70 − 0.94 − 0.52 = 0.24.
+  assert.equal(formatDiameter(0.515, en), '0.52');
+  assert.equal(formatParts({ thickness: 1.7, dome: 0.55 * 1.7, inside: 0, depth: 0.515 }, en).side, '0.24');
+});
+
 test('half a hundredth is rounded up, also where a computer comes out a hair under it', () => {
   // 0.35 × 1.5 = 0.525. And 0.22 × 1.5 = 0.33, which leaves 1.50 − 0.53 − 0.33 = 0.64.
   assert.ok(0.35 * 1.5 < 0.525);

@@ -184,9 +184,9 @@ test('a size is measured from the metal that is there', () => {
 
 test('on a curved band the metal and the side are measured between the curves', () => {
   // A court of 5.0 × 1.7 mm: dome 0.612, inside curve 0.374, so the side runs from 0.374 to 1.088, and a step
-  // takes 0.35 of it: up to 0.738, 0.364 of side, written as 0.36.
+  // takes 0.35 of it: up to 0.738. Written it is what the others leave (D145): 1.70 − 0.61 − 0.37 − 0.35 = 0.37.
   saysAndSpans(builtWith('court', 5, 1.7, { edges: { type: 'step', width: 0.8 } }), 'edges.width', en, [
-    { says: ['0.8 mm', 'step', true], x: [1.7, 2.5] }, { says: ['0.36 mm', 'side', false], y: [0.738, 0.374] },
+    { says: ['0.8 mm', 'step', true], x: [1.7, 2.5] }, { says: ['0.37 mm', 'side', false], y: [0.738, 0.374] },
   ]);
   // The outside is an arc through (2.5, 1.088) and (0, 1.7), the inside one through (2.5, 0.374) and (0, 0). What either
   // rises or falls at x from the middle: R − √(R² − x²), with R = (2.5² + h²) / 2h.

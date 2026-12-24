@@ -13,7 +13,9 @@ import { standardProfile } from '../core/library.js';
 import { spanAt } from '../core/details.js';
 import { applyOperation } from '../core/ops.js';
 import { optionRows } from '../core/options.js';
-import { buildOutline } from '../core/profile.js';
+import { formatParts } from '../core/describe.js';
+import { buildOutline, ringOf } from '../core/profile.js';
+import { sizesOnCut } from '../ui/draw.js';
 import { sectionOutline, sectionSizes, surfaceStretches } from '../ui/optionsheet.js';
 
 const library = loadLibrary();
@@ -85,10 +87,10 @@ test('over every combination the drawing says what the table says, and every lin
     assert.equal(at('above').length, [edge, line].filter(Boolean).length, said);
     if (edge) {
       assert.equal(edge.sizes[0], figures(row.edges.lines[0])[0], `${said}: the edge`);
-      // The side is what page 1 has, less what a bevel or a step takes of it.
-      const { dome, inside } = ring.profile;
-      const side = values.thickness * (1 - dome - inside) - (ring.edges.type === 'beads' ? 0 : ring.edges.depth);
-      near(at('left')[0].sizes[0], side, 0.0101, `${said}: the side`);
+      // The side is what page 1 says, less what the table says that a bevel or a step takes of it: a goldsmith can do the sum.
+      const before = Number(formatParts(sizesOnCut(ringOf(design, 0), library), en).side);
+      const depth = ring.edges.type === 'beads' ? 0 : figures(row.edges.lines[0])[1];
+      near(at('left')[0].sizes[0], before - depth, 1e-9, `${said}: the side`);
     }
     if (line) {
       assert.deepEqual(line.sizes, figures(row.middle.lines[0]).slice(0, line.sizes.length), `${said}: the line`);
@@ -98,7 +100,8 @@ test('over every combination the drawing says what the table says, and every lin
       assert.deepEqual(at('below').flatMap(({ sizes }) => sizes), place, `${said}: its place`);
     }
     for (const { at: side, sizes, from, to, told } of drawn) {
-      near(['left', 'right'].includes(side) ? from.y - to.y : to.x - from.x, sizes[0], 0.0101, `${said}: the line at "${told}"`);
+      // Of the side four figures are rounded, and of the others one or two.
+      near(['left', 'right'].includes(side) ? from.y - to.y : to.x - from.x, sizes[0], side === 'left' ? 0.0151 : 0.0101, `${said}: the line at "${told}"`);
     }
     count += 1;
   }
