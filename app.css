@@ -421,7 +421,8 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
 .add-names .icon { width: 17px; height: 17px; }
 .names { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .names.one { grid-template-columns: 1fr; }
-.name-field { display: grid; gap: 3px; min-width: 0; font-size: 12px; color: var(--ink-2); }
+/* Its label is out of sight on Done: placed here, it does not make the page longer than its window. */
+.name-field { position: relative; display: grid; gap: 3px; min-width: 0; font-size: 12px; color: var(--ink-2); }
 .name { width: 100%; min-width: 0; height: 36px; padding: 0 10px; border: 1px solid var(--ink-3); border-radius: 10px; background: var(--tent); color: var(--ink); font-size: 13px; }
 .name:focus { border-color: var(--blue); outline: 1px solid var(--blue); }
 .size-block { display: grid; gap: 6px; justify-items: start; }
