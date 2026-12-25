@@ -106,6 +106,17 @@ export function createThumbs({ library, scene, meshes, rig, ready, draw, paint, 
     return { canvas, frame: shot.frame, size: shot.size ?? null };
   }
 
+  /**
+   * A kept picture for one who asks, on a canvas of their own. A canvas stands in the page once: put in a second
+   * place, it leaves the first one empty. So the one that is kept is never handed out.
+   */
+  async function copyOf(result) {
+    const made = await result;
+    const canvas = made.canvas.cloneNode();
+    canvas.getContext('2d').drawImage(made.canvas, 0, 0);
+    return { ...made, canvas };
+  }
+
   return {
     /**
      * Makes a picture, or gives the one that was made before for the same request.
@@ -116,21 +127,20 @@ export function createThumbs({ library, scene, meshes, rig, ready, draw, paint, 
      *   `crop` cuts the picture to the frame the camera fitted; `bare` leaves out what is cut into
      *   the band, and with 'polished' a fine surface too; `keep: false` makes it anew
      * @returns {Promise<{canvas: HTMLCanvasElement, frame: number[], size: number[] | null}>}
-     *   the canvas is shared by everyone who asked for this picture: show it, do not draw on it
+     *   the canvas belongs to who asked, for one place in the page
      */
     picture(request) {
       const key = JSON.stringify([request.view, request.shape, request.front, request.layout, request.width, request.height,
         request.ratio ?? Math.min(ratio(), scene.slots.pixelRatio), request.pixelsPerMm, request.crop, request.maxWidth, request.bare, request.design]);
-      if (request.keep !== false && kept.has(key)) return kept.get(key);
+      if (request.keep !== false && kept.has(key)) return copyOf(kept.get(key));
       const result = line.then(() => make(request));
       // A picture that failed does not hold up the next one.
       line = result.catch(() => {});
-      if (request.keep !== false) {
-        kept.set(key, result);
-        result.catch(() => kept.delete(key));
-        if (kept.size > scene.slots.kept) kept.delete(kept.keys().next().value);
-      }
-      return result;
+      if (request.keep === false) return result;
+      kept.set(key, result);
+      result.catch(() => kept.delete(key));
+      if (kept.size > scene.slots.kept) kept.delete(kept.keys().next().value);
+      return copyOf(result);
     },
   };
 }
