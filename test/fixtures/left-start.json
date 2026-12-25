@@ -1,0 +1,127 @@
+{
+ "about": "What the app of 25 December 2026 (commit 98ffc4d) made of three starting designs that phase 8a of M2 took from Start: see test/left-start.test.js. They stand for what visitors have in their browsers and in their links, so they are never changed.",
+ "examples": {
+  "flat": {
+   "about": "Flat with a bevel and matte on it: a design of version 2 that began at one of the three.",
+   "presses": [
+    "card Flat",
+    "Next: Shape, Width and Metal",
+    "Details, Add",
+    "Bevel",
+    "Surface",
+    "Matte"
+   ],
+   "document": "{\"schema\":\"ringcreator.design\",\"version\":2,\"base\":{\"profile\":{\"type\":\"flat\",\"dome\":0,\"inside\":0,\"edge\":0.2},\"width\":5,\"thickness\":1.6,\"thicknessFollows\":true,\"metal\":\"platinum-950\",\"edges\":{\"type\":\"bevel\",\"width\":0.8},\"middle\":{\"type\":\"none\"},\"surface\":{\"type\":\"matte\",\"where\":\"between\"}},\"rings\":[{\"size\":{\"diameter\":17.5,\"method\":\"average\"}},{\"size\":{\"diameter\":20,\"method\":\"average\"}}]}",
+   "link": "#z.bVDbaoUwEPyXeU7FI9jLfkB_ovQhx6y6NBdJotJK_r2oUCyct1l2bsyG1I3sNAhR_NBF1jnEynCSwUNh4ZgkeFCjcNeJQRumGHqxB8zfE4PQW52hYIJjUK0gPok5IZthB1VTFFYxeQS1CnmU7stzSqBb9Xy534O1YU2gHGdWcJy1BWGyOouf3dNbW-M0TZf8Oy9s8RdQV69FwYkx_1r64BlFIc2x193143TOvOtHjqdfXpk9SlHHLAn0sSHJzyEyoh1njqDbS9UeJcdgQNALRz3wLnvEbuqH3M_yCw",
+   "storage": {
+    "ringcreator.design": "{\"version\":1,\"texts\":[\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":2,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"court\\\",\\\"dome\\\":0.36,\\\"inside\\\":0.22,\\\"edge\\\":0.6},\\\"width\\\":4,\\\"thickness\\\":1.7,\\\"thicknessFollows\\\":true,\\\"metal\\\":\\\"gold-yellow-14k\\\",\\\"edges\\\":{\\\"type\\\":\\\"none\\\"},\\\"middle\\\":{\\\"type\\\":\\\"none\\\"},\\\"surface\\\":{\\\"type\\\":\\\"polished\\\"}},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"}},{\\\"size\\\":{\\\"diameter\\\":20,\\\"method\\\":\\\"average\\\"}}]}\",\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":2,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"flat\\\",\\\"dome\\\":0,\\\"inside\\\":0,\\\"edge\\\":0.2},\\\"width\\\":5,\\\"thickness\\\":1.6,\\\"thicknessFollows\\\":true,\\\"metal\\\":\\\"platinum-950\\\",\\\"edges\\\":{\\\"type\\\":\\\"none\\\"},\\\"middle\\\":{\\\"type\\\":\\\"none\\\"},\\\"surface\\\":{\\\"type\\\":\\\"polished\\\"}},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"}},{\\\"size\\\":{\\\"diameter\\\":20,\\\"method\\\":\\\"average\\\"}}]}\",\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":2,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"flat\\\",\\\"dome\\\":0,\\\"inside\\\":0,\\\"edge\\\":0.2},\\\"width\\\":5,\\\"thickness\\\":1.6,\\\"thicknessFollows\\\":true,\\\"metal\\\":\\\"platinum-950\\\",\\\"edges\\\":{\\\"type\\\":\\\"bevel\\\",\\\"width\\\":0.8},\\\"middle\\\":{\\\"type\\\":\\\"none\\\"},\\\"surface\\\":{\\\"type\\\":\\\"polished\\\"}},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"}},{\\\"size\\\":{\\\"diameter\\\":20,\\\"method\\\":\\\"average\\\"}}]}\",\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":2,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"flat\\\",\\\"dome\\\":0,\\\"inside\\\":0,\\\"edge\\\":0.2},\\\"width\\\":5,\\\"thickness\\\":1.6,\\\"thicknessFollows\\\":true,\\\"metal\\\":\\\"platinum-950\\\",\\\"edges\\\":{\\\"type\\\":\\\"bevel\\\",\\\"width\\\":0.8},\\\"middle\\\":{\\\"type\\\":\\\"none\\\"},\\\"surface\\\":{\\\"type\\\":\\\"matte\\\",\\\"where\\\":\\\"between\\\"}},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"}},{\\\"size\\\":{\\\"diameter\\\":20,\\\"method\\\":\\\"average\\\"}}]}\"],\"steps\":[{\"operation\":\"startFrom\",\"args\":{\"design\":\"flat\"}},{\"operation\":\"setEdges\",\"args\":{\"edges\":{\"type\":\"bevel\",\"width\":0.8}}},{\"operation\":\"setSurface\",\"args\":{\"surface\":{\"type\":\"matte\",\"where\":\"between\"}}}],\"at\":3}",
+    "ringcreator.ui": "{\"step\":\"metal\",\"tags\":[],\"system\":null,\"language\":\"en\",\"karat\":14,\"ringB\":{\"size\":{\"diameter\":20,\"method\":\"average\"}},\"screen\":null}"
+   },
+   "undo": {
+    "back": [
+     "Undone: surface back to polished",
+     "Undone: edges back to none",
+     "Undone: your design is back"
+    ],
+    "forward": [
+     "Redone: the new design",
+     "Redone: edges bevel",
+     "Redone: surface matte"
+    ]
+   },
+   "rings": [
+    {
+     "volume": 478.96948304214135,
+     "files": {
+      "ring-a-size-17.5-as-designed.stl": "ff85355a341b7d01d41568f1096866acedd54935849a8ad141ae608c576b9543",
+      "ring-a-size-17.5-plain.stl": "103ad7c6fc380181eb14eb71a1c8855e7aa3874344f23970f92040674c3735bc",
+      "ring-a-size-17.5-for-wax.stl": "4357921cf2f337b021c0a01666a0870f0c655ffd92f494a87ef2ef1a56a014d6"
+     }
+    },
+    {
+     "volume": 541.6618237544635,
+     "files": {
+      "ring-b-size-20.0-as-designed.stl": "4c2e80afce83c36c6b70b46264bda86803f511986d58e2cb02f53f7af3490b70",
+      "ring-b-size-20.0-plain.stl": "0caffc6f5fc5117cc1f35bd86f43943823440b8fbcf2400cd25c47bbbbdc4d07",
+      "ring-b-size-20.0-for-wax.stl": "06cb68096b25589a6eb8de26dadbd10fabb7e26f52f58a76cd4bfcbba0d69c8e"
+     }
+    }
+   ]
+  },
+  "bold": {
+   "about": "Bold as one ring, made on a phone and in Dutch.",
+   "presses": [
+    "card Stoer",
+    "Eén ring",
+    "Verder: Vorm"
+   ],
+   "document": "{\"schema\":\"ringcreator.design\",\"version\":2,\"base\":{\"profile\":{\"type\":\"half-round\",\"dome\":0.9,\"inside\":0,\"edge\":0.6},\"width\":6,\"thickness\":2.3,\"thicknessFollows\":true,\"metal\":\"gold-yellow-14k\",\"edges\":{\"type\":\"none\"},\"middle\":{\"type\":\"none\"},\"surface\":{\"type\":\"polished\"}},\"rings\":[{\"size\":{\"diameter\":17.5,\"method\":\"average\"}}]}",
+   "link": "#z.VZDRTsMwDEX_5T6nFRswhD-An5h4CLXbWkuTKk43jSr_jlaEVN58fSzr6K6wbpTJg5A1Dl0WX1JuWUyHCIerZNMUQUeHL28CWjHn1GvYxnKfBYTRh77JaYkMB06TgJ7adweNpvwIDsLDtj1Vh5tyGUEnhzJqd4liBjq2z7v8kUJINwOVvIjDJMUHEIYUuLnLgzWHlwt-_9pOJaYoqA6TMv9z_AO25N53ezKnoDYKo1a3tWCg8wrT7-2K1U9SJIMOb-3r5jImBsFfJftBUOtn_QE",
+   "storage": {
+    "ringcreator.design": "{\"version\":1,\"texts\":[\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":2,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"court\\\",\\\"dome\\\":0.36,\\\"inside\\\":0.22,\\\"edge\\\":0.6},\\\"width\\\":4,\\\"thickness\\\":1.7,\\\"thicknessFollows\\\":true,\\\"metal\\\":\\\"gold-yellow-14k\\\",\\\"edges\\\":{\\\"type\\\":\\\"none\\\"},\\\"middle\\\":{\\\"type\\\":\\\"none\\\"},\\\"surface\\\":{\\\"type\\\":\\\"polished\\\"}},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"}},{\\\"size\\\":{\\\"diameter\\\":20,\\\"method\\\":\\\"average\\\"}}]}\",\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":2,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"half-round\\\",\\\"dome\\\":0.9,\\\"inside\\\":0,\\\"edge\\\":0.6},\\\"width\\\":6,\\\"thickness\\\":2.3,\\\"thicknessFollows\\\":true,\\\"metal\\\":\\\"gold-yellow-14k\\\",\\\"edges\\\":{\\\"type\\\":\\\"none\\\"},\\\"middle\\\":{\\\"type\\\":\\\"none\\\"},\\\"surface\\\":{\\\"type\\\":\\\"polished\\\"}},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"}},{\\\"size\\\":{\\\"diameter\\\":20,\\\"method\\\":\\\"average\\\"}}]}\",\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":2,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"half-round\\\",\\\"dome\\\":0.9,\\\"inside\\\":0,\\\"edge\\\":0.6},\\\"width\\\":6,\\\"thickness\\\":2.3,\\\"thicknessFollows\\\":true,\\\"metal\\\":\\\"gold-yellow-14k\\\",\\\"edges\\\":{\\\"type\\\":\\\"none\\\"},\\\"middle\\\":{\\\"type\\\":\\\"none\\\"},\\\"surface\\\":{\\\"type\\\":\\\"polished\\\"}},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"}}]}\"],\"steps\":[{\"operation\":\"startFrom\",\"args\":{\"design\":\"bold\"}},{\"operation\":\"setRingCount\",\"args\":{\"count\":1}}],\"at\":2}",
+    "ringcreator.ui": "{\"step\":\"shape\",\"tags\":[],\"system\":null,\"language\":\"nl\",\"karat\":14,\"ringB\":{\"size\":{\"diameter\":20,\"method\":\"average\"}},\"screen\":null}"
+   },
+   "undo": {
+    "back": [
+     "Ongedaan gemaakt: ring B is terug",
+     "Ongedaan gemaakt: je ontwerp is terug"
+    ],
+    "forward": [
+     "Opnieuw gedaan: het nieuwe ontwerp",
+     "Opnieuw gedaan: één ring"
+    ]
+   },
+   "rings": [
+    {
+     "volume": 634.4097226684786,
+     "files": {
+      "ring-a-size-17.5-plain.stl": "5060a246e2f0c99eabe12dcc0ebe78af968cf1239113ced8e0924d3ce8f1b640",
+      "ring-a-size-17.5-for-wax.stl": "3c20d5a4838a2bcee8d6eb7d6619267cf913996a8ac60374c8a5448cd8bb11e7"
+     }
+    }
+   ]
+  },
+  "ridge": {
+   "about": "Bold, Ridge and Slim one after the other, and one step back: Ridge is on show, with a step to it, a step from it, and Bold behind it.",
+   "presses": [
+    "card Bold",
+    "card Ridge",
+    "card Slim",
+    "Undo"
+   ],
+   "document": "{\"schema\":\"ringcreator.design\",\"version\":2,\"base\":{\"profile\":{\"type\":\"knife-edge\",\"dome\":0.62,\"inside\":0.14,\"edge\":0.7},\"width\":4,\"thickness\":2,\"thicknessFollows\":true,\"metal\":\"gold-white-14k\",\"edges\":{\"type\":\"none\"},\"middle\":{\"type\":\"none\"},\"surface\":{\"type\":\"polished\"}},\"rings\":[{\"size\":{\"diameter\":17.5,\"method\":\"average\"}},{\"size\":{\"diameter\":20,\"method\":\"average\"}}]}",
+   "link": "#z.bZBRboQwDETvMt8BAaJdyQfoJap-pMQQC0hQnF3UIu5eNVWrrbR_Hs2zPZoDOnheLQhJwjQktjmm2rHKFGBw46QSA6gzeLfKoANbiqMsZcwfG4MwBxm5YjcxDFxcGdTUz52BBBVXVNsbFICa-nIa7OKyB_UG2cswB1YtT_7US1yWuCsopysbrJztAsIUF1ftXjJXbT_j56jeZQkxME6DVZz7F_LX0Gsa7XDvbHER9exwnqbUoKDXAyqfhXJiV86cQO2lfipRfHQg2BsnO_H32iO6ax6yb-cX",
+   "storage": {
+    "ringcreator.design": "{\"version\":1,\"texts\":[\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":2,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"court\\\",\\\"dome\\\":0.36,\\\"inside\\\":0.22,\\\"edge\\\":0.6},\\\"width\\\":4,\\\"thickness\\\":1.7,\\\"thicknessFollows\\\":true,\\\"metal\\\":\\\"gold-yellow-14k\\\",\\\"edges\\\":{\\\"type\\\":\\\"none\\\"},\\\"middle\\\":{\\\"type\\\":\\\"none\\\"},\\\"surface\\\":{\\\"type\\\":\\\"polished\\\"}},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"}},{\\\"size\\\":{\\\"diameter\\\":20,\\\"method\\\":\\\"average\\\"}}]}\",\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":2,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"half-round\\\",\\\"dome\\\":0.9,\\\"inside\\\":0,\\\"edge\\\":0.6},\\\"width\\\":6,\\\"thickness\\\":2.3,\\\"thicknessFollows\\\":true,\\\"metal\\\":\\\"gold-yellow-14k\\\",\\\"edges\\\":{\\\"type\\\":\\\"none\\\"},\\\"middle\\\":{\\\"type\\\":\\\"none\\\"},\\\"surface\\\":{\\\"type\\\":\\\"polished\\\"}},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"}},{\\\"size\\\":{\\\"diameter\\\":20,\\\"method\\\":\\\"average\\\"}}]}\",\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":2,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"knife-edge\\\",\\\"dome\\\":0.62,\\\"inside\\\":0.14,\\\"edge\\\":0.7},\\\"width\\\":4,\\\"thickness\\\":2,\\\"thicknessFollows\\\":true,\\\"metal\\\":\\\"gold-white-14k\\\",\\\"edges\\\":{\\\"type\\\":\\\"none\\\"},\\\"middle\\\":{\\\"type\\\":\\\"none\\\"},\\\"surface\\\":{\\\"type\\\":\\\"polished\\\"}},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"}},{\\\"size\\\":{\\\"diameter\\\":20,\\\"method\\\":\\\"average\\\"}}]}\",\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":2,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"court\\\",\\\"dome\\\":0.36,\\\"inside\\\":0.22,\\\"edge\\\":0.6},\\\"width\\\":2.5,\\\"thickness\\\":1.5,\\\"thicknessFollows\\\":true,\\\"metal\\\":\\\"gold-rose-14k\\\",\\\"edges\\\":{\\\"type\\\":\\\"none\\\"},\\\"middle\\\":{\\\"type\\\":\\\"none\\\"},\\\"surface\\\":{\\\"type\\\":\\\"polished\\\"}},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"}},{\\\"size\\\":{\\\"diameter\\\":20,\\\"method\\\":\\\"average\\\"}}]}\"],\"steps\":[{\"operation\":\"startFrom\",\"args\":{\"design\":\"bold\"}},{\"operation\":\"startFrom\",\"args\":{\"design\":\"ridge\"}},{\"operation\":\"startFrom\",\"args\":{\"design\":\"slim\"}}],\"at\":2}",
+    "ringcreator.ui": "{\"step\":\"start\",\"tags\":[],\"system\":null,\"language\":\"en\",\"karat\":14,\"ringB\":{\"size\":{\"diameter\":20,\"method\":\"average\"}},\"screen\":null}"
+   },
+   "undo": {
+    "back": [
+     "Undone: your design is back",
+     "Undone: your design is back"
+    ],
+    "forward": [
+     "Redone: the new design",
+     "Redone: the new design",
+     "Redone: the new design"
+    ]
+   },
+   "rings": [
+    {
+     "volume": 310.05183382734344,
+     "files": {
+      "ring-a-size-17.5-plain.stl": "10054dfa414aa8e63e0c663fed49eecb573d872be18bee48cb5d9fcdd6585ac2",
+      "ring-a-size-17.5-for-wax.stl": "d3cd16cc7e17c75884b5d7f863dfe8d988576b864894b52cbb39aa52d8c584fc"
+     }
+    },
+    {
+     "volume": 350.6755344077319,
+     "files": {
+      "ring-b-size-20.0-plain.stl": "447cfd9a4ec99343e64a7aa5f4028ef02d016ca36524b9e253e39fce656053bf",
+      "ring-b-size-20.0-for-wax.stl": "a290e58f915b8504aeedb63f885fc08d74e50d63fa12d8fc498cb9c11a62358e"
+     }
+    }
+   ]
+  }
+ }
+}

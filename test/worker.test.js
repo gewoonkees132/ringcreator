@@ -6,10 +6,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { isDeepStrictEqual } from 'node:util';
+import { STARTING_M1 } from './helpers/designs.js';
 import { loadLibrary } from './helpers/library.js';
 import { firstDesign, ringDesign } from '../core/design.js';
 import { pictureRing } from '../core/details.js';
-import { applyOperation } from '../core/ops.js';
 import { ringOf } from '../core/profile.js';
 import { buildBand, buildCutBand, buildPicture } from '../core/band.js';
 import { drawGrain } from '../core/grain.js';
@@ -24,7 +24,7 @@ const library = loadLibrary();
 // (two sizes) and a knife-edge.
 const ringA = ringOf(firstDesign(library), 0);
 const ringB = ringOf(firstDesign(library), 1);
-const ridge = ringOf(applyOperation(firstDesign(library), 'startFrom', { design: 'ridge' }, library).design, 0);
+const ridge = ringOf(STARTING_M1.ridge, 0);
 // The first of them as the stage asks for it, brushed.
 const brushed = pictureRing({ ...ringDesign(firstDesign(library), 0), surface: { type: 'brushed', direction: 'along', where: 'between' } }, ringA.diameter, library);
 

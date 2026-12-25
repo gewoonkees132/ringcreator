@@ -278,7 +278,7 @@ test('the step of a list goes by the last operation that changed something', () 
   assert.equal(lineOf([{ operation: 'setThickness', args: { thickness: 2 } }], { operation: 'setThickness', args: { thickness: 1.7 } }, { operation: 'followThickness' }), 'Undone: thickness back to 2.0 mm');
   // A whole design and the number of rings are more than what comes after them; and the ring
   // that is named afterwards need not be there before.
-  assert.equal(lineOf([], { operation: 'startFrom', args: { design: 'flat' } }, { operation: 'setMetal', args: { metal: 'silver-925' } }), 'Undone: your design is back');
+  assert.equal(lineOf([], { operation: 'startFrom', args: { design: 'edge' } }, { operation: 'setMetal', args: { metal: 'silver-925' } }), 'Undone: your design is back');
   assert.equal(lineOf([{ operation: 'setRingCount', args: { count: 1 } }], { operation: 'setRingCount', args: { count: 2 } }, { operation: 'setName', args: { ring: 1, name: 'Robin' } }), 'Undone: one ring again');
 });
 

@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { STARTING_M1 } from './helpers/designs.js';
 import { loadLibrary } from './helpers/library.js';
 import { NONE, beads, bevel, groove, grooves, step } from './helpers/lines.js';
 import { hammered, sparkle } from './helpers/pattern.js';
@@ -18,7 +19,6 @@ import { ringOf } from '../core/profile.js';
 import { ringStl } from '../core/stl.js';
 
 const library = loadLibrary();
-const POLISHED = { type: 'polished' };
 const FINE = [{ type: 'matte', where: 'between' }, { type: 'brushed', direction: 'along', where: 'all' }, { type: 'ice-matte', where: 'all' }, { type: 'sandblasted', where: 'between' }];
 /** Every detail with a shape. "Edges, grooves, beads, hammering and sparkle." */
 const SHAPED = [
@@ -111,7 +111,7 @@ test('two rings that would get the same name are told apart with -a and -b', () 
 
 // ── What each holds ─────────────────────────────────────────────────────────
 
-/** Designs with every detail on them somewhere, as they fit: the starting design, and what is set on it. */
+/** Designs with every detail on them somewhere, as they fit: the starting design of M1, and what is set on it. */
 const DETAILED = [
   ['classic', set('edges', beads()), set('middle', groove()), set('surface', hammered())],
   ['classic', ['setWidth', { width: 6 }], set('edges', step()), set('middle', beads()), set('surface', sparkle())],
@@ -121,13 +121,12 @@ const DETAILED = [
   ['bold', set('middle', grooves(1.2)), set('surface', sparkle())],
   ['ridge', ['setWidth', { width: 6.5 }], set('edges', bevel(1.1)), own('surface', hammered(1))],
 ];
-const detailed = ([start, ...steps]) => apply(classic, ['startFrom', { design: start }], ...steps);
+const detailed = ([start, ...steps]) => apply(STARTING_M1[start], ...steps);
 
 test('the plain file is that of M1 to the last byte, whatever the rings have on them', () => {
   const { hashes } = JSON.parse(readFileSync(new URL('./golden/stl-hashes.json', import.meta.url), 'utf8'));
   const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
-  for (const id of ['classic', 'slim', 'flat', 'soft', 'bold', 'ridge']) {
-    const plain = apply(classic, ['startFrom', { design: id }], set('surface', POLISHED));
+  for (const [id, plain] of Object.entries(STARTING_M1)) {
     for (const [place, value] of [[null], ...SHAPED, ...FINE.map((surface) => ['surface', surface])]) {
       const design = place ? apply(plain, set(place, value)) : plain;
       for (const index of [0, 1]) {

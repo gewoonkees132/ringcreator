@@ -1,5 +1,5 @@
 // The design in words (design document, section 13 and the places it points to: the rail
-// of section 2, the starting designs of 3.1, Done of 3.6, the link dialog of section 8, the
+// of section 2, the starting designs of 3.1 and 31, Done of 3.6, the link dialog of section 8, the
 // screen-reader sentence of section 11, the sentence for the two numbers of 3.3). Every
 // expected value is a sentence copied from the document, in English and in Dutch.
 //
@@ -273,32 +273,57 @@ test('where ring B differs in its details, the row and the line on the rail say 
   assert.equal(railLines(named(sandB, 1, 'Robin'), library, nl).details, 'Mat · Robin wijkt af');
 });
 
-// ── The starting designs (sections 3.1 and 13) ──────────────────────────────
+// ── The starting designs (sections 3.1, 13, 31 and 35) ──────────────────────
 
-test('the line of each starting design, from the numbers of the library', () => {
-  assert.equal(designCardLine('classic', 2, library, en), 'Softly rounded, 4 mm, yellow gold');
-  assert.equal(designCardLine('classic', 2, library, nl), 'Zacht gebold, 4 mm, geelgoud');
-  assert.equal(designCardLine('slim', 2, library, en), 'Narrow and light, 2.5 mm, rose gold');
-  assert.equal(designCardLine('slim', 2, library, nl), 'Smal en licht, 2,5 mm, roségoud');
-  assert.equal(designCardLine('flat', 2, library, en), 'Flat and crisp, 5 mm, platinum');
-  assert.equal(designCardLine('flat', 2, library, nl), 'Vlak en strak, 5 mm, platina');
-  assert.equal(designCardLine('soft', 2, library, en), 'Low dome, 3 and 5 mm, yellow gold');
-  assert.equal(designCardLine('soft', 2, library, nl), 'Laag gebold, 3 en 5 mm, geelgoud');
-  assert.equal(designCardLine('bold', 2, library, en), 'High dome, 6 mm, yellow gold');
-  assert.equal(designCardLine('ridge', 2, library, en), 'Two slopes and a ridge, 4 mm, white gold');
-  assert.equal(designCardLine('ridge', 2, library, nl), 'Twee schuine vlakken met een rug, 4 mm, witgoud');
+/** Each design as the document writes it: its name, what it looks like, its widths as a pair and as one ring, and its metal. */
+const CARDS = {
+  classic: [['Classic', 'Softly rounded', '4 mm', '4 mm', 'yellow gold'], ['Klassiek', 'Zacht gebold', '4 mm', '4 mm', 'geelgoud']],
+  slim: [['Slim', 'Narrow and light', '2.5 mm', '2.5 mm', 'rose gold'], ['Slank', 'Smal en licht', '2,5 mm', '2,5 mm', 'roségoud']],
+  soft: [['Soft', 'Low dome', '3 and 5 mm', '3 mm', 'yellow gold'], ['Zacht', 'Laag gebold', '3 en 5 mm', '3 mm', 'geelgoud']],
+  edge: [['Edge', 'Matte with bright edges', '5 mm', '5 mm', 'platinum'], ['Rand', 'Mat met glanzende randen', '5 mm', '5 mm', 'platina']],
+  sand: [['Sand', 'Flat and frosted', '4 mm', '4 mm', 'yellow gold'], ['Zand', 'Vlak met een fijne korrel', '4 mm', '4 mm', 'geelgoud']],
+  heirloom: [['Heirloom', 'Beaded edges', '4 mm', '4 mm', 'yellow gold'], ['Erfstuk', 'Bolletjes langs de randen', '4 mm', '4 mm', 'geelgoud']],
+  hammered: [['Hammered', 'Small bright dents', '4 and 6 mm', '4 mm', 'white gold'], ['Hamerslag', 'Kleine glanzende deukjes', '4 en 6 mm', '4 mm', 'witgoud']],
+  sparkle: [['Sparkle', 'Tiny cut facets', '3 mm', '3 mm', 'yellow gold'], ['Fonkeling', 'Kleine geslepen vlakjes', '3 mm', '3 mm', 'geelgoud']],
+};
+
+test('the line of each starting design, with the figures of the library: "Matte with bright edges, 5 mm, platinum"', () => {
+  assert.deepEqual(Object.keys(CARDS), library.designs.designs.map(({ id }) => id));
+  for (const [id, both] of Object.entries(CARDS)) {
+    both.forEach(([, look, two, one, metal], index) => {
+      const language = [en, nl][index];
+      // One ring has the width of ring A: "Low dome, 3 mm, yellow gold" (section 13).
+      for (const [count, widths] of [[2, two], [1, one]]) {
+        assert.equal(designCardLine(id, count, library, language), `${look}, ${widths}, ${metal}`);
+        // The two short lines of its card (section 3.1).
+        assert.deepEqual(designCardLines(id, count, library, language), [look, `${widths} · ${metal}`]);
+      }
+    });
+  }
 });
 
-test('Soft as one ring: "Low dome, 3 mm, yellow gold" (section 13, one ring)', () => {
-  assert.equal(designCardLine('soft', 1, library, en), 'Low dome, 3 mm, yellow gold');
-  assert.equal(designCardLine('soft', 1, library, nl), 'Laag gebold, 3 mm, geelgoud');
-  assert.equal(designCardLine('classic', 1, library, en), 'Softly rounded, 4 mm, yellow gold');
-});
-
-test('the two short lines of a card (section 3.1)', () => {
-  assert.deepEqual(designCardLines('classic', 2, library, en), ['Softly rounded', '4 mm · yellow gold']);
-  assert.deepEqual(designCardLines('soft', 2, library, nl), ['Laag gebold', '3 en 5 mm · geelgoud']);
-  assert.deepEqual(designCardLines('soft', 1, library, en), ['Low dome', '3 mm · yellow gold']);
+test('the rail names every starting design for as long as its card shows as chosen, with its choices under the metal', () => {
+  // Section 26: the choices "in the order edges, middle, surface", and nothing where the pair is plain.
+  const under = {
+    classic: [null, null], slim: [null, null], soft: [null, null],
+    edge: ['Bevel, matte', 'Schuine rand, mat'], sand: ['Sandblasted', 'Gezandstraald'], heirloom: ['Beads', 'Bolletjes'],
+    hammered: ['Hammered', 'Hamerslag'], sparkle: ['Sparkle', 'Fonkeling'],
+  };
+  for (const [id, both] of Object.entries(CARDS)) {
+    both.forEach(([name], index) => {
+      const [language, two, one] = [[en, 'A pair', 'One ring'], [nl, 'Een paar', 'Eén ring']][index];
+      for (const [start, count] of [[classic, two], [single, one]]) {
+        const chosen = apply(start, 'startFrom', { design: id });
+        const lines = railLines(chosen, library, language);
+        assert.deepEqual([lines.start, lines.details], [`${count} · ${name}`, under[id][index]], id);
+        // The row on Metal says the same, or that there is nothing yet.
+        assert.equal(detailsRow(chosen, library, language).text, under[id][index] ?? ['Polished, no extras', "Gepolijst, geen extra's"][index], id);
+        const other = under[id][0] ? { type: 'polished' } : { type: 'matte', where: 'between' };
+        const changed = id === 'heirloom' ? apply(chosen, 'setEdges', { edges: { type: 'none' } }) : apply(chosen, 'setSurface', { surface: other });
+        assert.equal(railLines(changed, library, language).start, count, `${id}, with another detail`);
+      }
+    });
+  }
 });
 
 // ── Done (sections 3.6 and 13) ──────────────────────────────────────────────

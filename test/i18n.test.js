@@ -143,8 +143,6 @@ test('copied from section 13', () => {
   same('shape.court.name', 'Rounded all round', 'Rondom bol');
   same('shape.knife-edge.name', 'Ridge', 'Dakvorm');
   same('shape.knife-edge.term', 'knife-edge', 'knife-edge');
-  same('design.ridge.name', 'Ridge', 'Scherp');
-  same('design.classic.look', 'Softly rounded', 'Zacht gebold');
   same('metal.gold-white.sentence',
     'Bright white from a thin coat of rhodium. The coat wears off with time; a jeweller renews it.',
     'Helderwit door een dun laagje rhodium. Dat laagje slijt op den duur; een juwelier brengt het opnieuw aan.');
@@ -179,6 +177,26 @@ test('copied from section 13', () => {
   same('ring.named.inline', "{name}'s ring", 'de ring van {name}');
   same('frame.value.one', '≈ {price} metal value, without the goldsmith\'s work',
     '≈ {price} metaalwaarde, zonder het werk van de goudsmid');
+});
+
+test('copied from sections 13, 31 and 35: the starting designs, and the line for a Look and a Feel that match nothing', () => {
+  const designs = {
+    classic: ['Classic', 'Softly rounded', 'Klassiek', 'Zacht gebold'],
+    slim: ['Slim', 'Narrow and light', 'Slank', 'Smal en licht'],
+    soft: ['Soft', 'Low dome', 'Zacht', 'Laag gebold'],
+    edge: ['Edge', 'Matte with bright edges', 'Rand', 'Mat met glanzende randen'],
+    sand: ['Sand', 'Flat and frosted', 'Zand', 'Vlak met een fijne korrel'],
+    heirloom: ['Heirloom', 'Beaded edges', 'Erfstuk', 'Bolletjes langs de randen'],
+    hammered: ['Hammered', 'Small bright dents', 'Hamerslag', 'Kleine glanzende deukjes'],
+    sparkle: ['Sparkle', 'Tiny cut facets', 'Fonkeling', 'Kleine geslepen vlakjes'],
+  };
+  for (const [words, at] of [[en, 0], [nl, 2]]) {
+    const found = Object.fromEntries(Object.keys(words).filter((key) => key.startsWith('design.')).map((key) => [key, words[key]]));
+    assert.deepEqual(found, Object.fromEntries(Object.entries(designs).flatMap(([id, texts]) => [[`design.${id}.name`, texts[at]], [`design.${id}.look`, texts[at + 1]]])));
+  }
+  assert.deepEqual([en['start.none'], nl['start.none']], ['No design matches both choices. Here are all eight.', 'Geen ontwerp past bij beide keuzes. Hier zijn ze alle acht.']);
+  // The shapes are still six (section 13).
+  assert.deepEqual([en['shape.none'], nl['shape.none']], ['No shape matches both choices. Here are all six.', 'Geen vorm past bij beide keuzes. Hier zijn ze alle zes.']);
 });
 
 test('copied from section 35: the names of the choices for the edges, the middle and the surface', () => {

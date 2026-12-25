@@ -3,9 +3,11 @@
   "designs": [
     { "id": "classic", "tags": ["classic", "comfortable"], "profile": "court", "width": 4, "thickness": 1.7, "metal": "gold-yellow-14k" },
     { "id": "slim", "tags": ["minimal", "classic", "slim"], "profile": "court", "width": 2.5, "thickness": 1.5, "metal": "gold-rose-14k" },
-    { "id": "flat", "tags": ["modern", "minimal", "comfortable"], "profile": "flat", "width": 5, "thickness": 1.6, "metal": "platinum-950" },
     { "id": "soft", "tags": ["classic", "vintage", "comfortable"], "profile": "d-shape", "width": 3, "thickness": 1.7, "metal": "gold-yellow-14k", "own": { "width": 5 } },
-    { "id": "bold", "tags": ["vintage", "substantial"], "profile": "half-round", "width": 6, "thickness": 2.3, "metal": "gold-yellow-14k" },
-    { "id": "ridge", "tags": ["modern", "substantial"], "profile": "knife-edge", "width": 4, "thickness": 2, "metal": "gold-white-14k" }
+    { "id": "edge", "tags": ["modern", "substantial"], "profile": "flat", "width": 5, "thickness": 1.8, "metal": "platinum-950", "edges": { "type": "bevel", "width": 0.8 }, "surface": { "type": "matte", "where": "between" } },
+    { "id": "sand", "tags": ["modern", "minimal", "comfortable"], "profile": "flat", "width": 4, "thickness": 1.6, "metal": "gold-yellow-14k", "surface": { "type": "sandblasted", "where": "between" } },
+    { "id": "heirloom", "tags": ["vintage", "classic", "comfortable"], "profile": "d-shape", "width": 4, "thickness": 1.8, "metal": "gold-yellow-14k", "edges": { "type": "beads", "size": 0.5 } },
+    { "id": "hammered", "tags": ["vintage", "modern", "substantial"], "profile": "court", "width": 4, "thickness": 2, "metal": "gold-white-14k", "surface": { "type": "hammered", "size": 1.25, "where": "between" }, "own": { "width": 6 } },
+    { "id": "sparkle", "tags": ["modern", "vintage", "slim"], "profile": "half-round", "width": 3, "thickness": 2, "metal": "gold-yellow-14k", "surface": { "type": "sparkle", "where": "between" } }
   ]
 }

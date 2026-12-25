@@ -1,5 +1,5 @@
 // The pictures the browser keeps for the next visit (design document, sections 2 "The first
-// second", 17 and 18): the still of the stage, and the six starting designs. Also what stands
+// second", 17 and 18): the still of the stage, and the starting designs. Also what stands
 // in for the live picture until the 3D is there: that still, or a line drawing of the rings.
 
 import { firstDesign, ringDesign, writeDesign } from '../core/design.js';

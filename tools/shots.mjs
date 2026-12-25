@@ -163,7 +163,13 @@ const NEAR = `{
   for (let step = 0; step < 4; step += 1) canvas.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
   for (let step = 0; step < 10; step += 1) canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: -100 }));
 }`;
-const DESIGNS = ['classic', 'slim', 'flat', 'soft', 'bold', 'ridge'];
+const DESIGNS = ['classic', 'slim', 'soft', 'edge', 'sand', 'heirloom', 'hammered', 'sparkle'];
+// Three designs that stood on Start in M1, made with Shape, Width and Metal. Many pictures show them, so that they can be laid beside older ones.
+const PLATINUM_FLAT = change(['setProfile', { profile: 'flat' }], ['setWidth', { width: 5 }], ['setThickness', { thickness: 1.6 }], ['setMetal', { metal: 'platinum-950' }]);
+const HALF_ROUND = change(['setProfile', { profile: 'half-round' }], ['setWidth', { width: 6 }], ['setThickness', { thickness: 2.3 }]);
+const KNIFE_EDGE = change(['setProfile', { profile: 'knife-edge' }], ['setMetal', { metal: 'gold-white-14k' }]);
+// Start scrolled to its last design.
+const LAST = "document.querySelector('.start .panel-body').scrollTop = 9999; document.querySelector('.start .cards').scrollLeft = 9999;";
 
 /**
  * One entry per picture. `prepare` is the body of an async function that runs in the
@@ -175,23 +181,25 @@ const DESIGNS = ['classic', 'slim', 'flat', 'soft', 'bold', 'ridge'];
 export const SHOTS = [
   // The page as it opens: the Classic pair.
   { name: 'pair-classic', prepare: '' },
-  // Start and the frame (build step 5a).
+  // Start and the frame (build step 5a). The eight starting designs (M2, phase 8a): the last of them, and all in a tall window.
   { name: 'start-nl', language: 'nl', prepare: '' },
+  { name: 'start-last-nl', language: 'nl', prepare: LAST },
+  { name: 'start-all', layouts: { tall: { width: 1440, height: 960, deviceScaleFactor: 1, mobile: false } }, prepare: '' },
   { name: 'start-one-ring-nl', language: 'nl', prepare: change(['setRingCount', { count: 1 }]) },
-  { name: 'start-modern', prepare: `app.model.toggleTag('modern'); ${change(['startFrom', { design: 'flat' }])}` },
-  { name: 'start-no-match', prepare: "app.model.toggleTag('vintage'); app.model.toggleTag('slim');" },
-  { name: 'start-undone', prepare: `${change(['startFrom', { design: 'bold' }])} app.model.undo();` },
+  { name: 'start-modern', prepare: `app.model.toggleTag('modern'); ${change(['startFrom', { design: 'edge' }])}` },
+  { name: 'start-no-match', prepare: "app.model.toggleTag('classic'); app.model.toggleTag('substantial');" },
+  { name: 'start-undone', prepare: `${change(['startFrom', { design: 'heirloom' }])} app.model.undo();` },
   { name: 'start-menu', prepare: "document.querySelector('.menu > button').click();" },
   { name: 'about-nl', language: 'nl', prepare: "document.querySelector('.menu > button').click(); document.querySelectorAll('.menu-item')[2].click();" },
   // Shape, Width and Metal (build step 5b).
   { name: 'step-shape', prepare: `app.model.toggleTag('classic'); app.model.toggleTag('comfortable'); ${GO(1)}` },
   { name: 'step-shape-nl', language: 'nl', prepare: GO(1) },
   { name: 'step-shape-none', prepare: `app.model.toggleTag('minimal'); app.model.toggleTag('substantial'); ${GO(1)}` },
-  { name: 'step-shape-platinum', prepare: `${change(['startFrom', { design: 'flat' }], ['setSurface', { surface: MATTE }])} ${GO(1)}` },
+  { name: 'step-shape-platinum', prepare: `${PLATINUM_FLAT} ${change(['setSurface', { surface: MATTE }])} ${GO(1)}` },
   { name: 'tune-court', prepare: `${GO(1)} app.model.tune('dome');` },
   { name: 'tune-court-nl', language: 'nl', prepare: `${GO(1)} app.model.tune('inside');` },
-  { name: 'tune-ridge-nl', language: 'nl', prepare: `${change(['startFrom', { design: 'ridge' }])} ${GO(1)} app.model.tune('edge');` },
-  { name: 'tune-flat', prepare: `${change(['startFrom', { design: 'flat' }], ['tuneProfile', { edge: 0 }])} ${GO(1)} app.model.tune('edge');` },
+  { name: 'tune-ridge-nl', language: 'nl', prepare: `${KNIFE_EDGE} ${GO(1)} app.model.tune('edge');` },
+  { name: 'tune-flat', prepare: `${PLATINUM_FLAT} ${change(['tuneProfile', { edge: 0 }])} ${GO(1)} app.model.tune('edge');` },
   { name: 'tune-capped', prepare: `${change(['setProfile', { profile: 'half-round' }], ['setWidth', { width: 2 }], ['setThickness', { thickness: 1.5 }])} ${GO(1)} app.model.tune('dome');` },
   { name: 'tune-thin', prepare: `${change(['setProfile', { profile: 'half-round' }], ['setWidth', { width: 5 }], ['setThickness', { thickness: 1.5 }])} ${GO(1)} app.model.tune('dome');` },
   { name: 'tune-thin-nl', language: 'nl', prepare: `${change(['setProfile', { profile: 'knife-edge' }], ['setThickness', { thickness: 0.8 }])} ${GO(1)} app.model.tune('dome');` },
@@ -217,8 +225,8 @@ export const SHOTS = [
   { name: 'panel-brushed', prepare: PANEL('brushed') },
   { name: 'panel-brushed-nl', language: 'nl', prepare: PANEL('brushed', 'across') },
   { name: 'panel-ice-matte', prepare: `${change(['startFrom', { design: 'soft' }])} ${PANEL('ice-matte')}` },
-  { name: 'panel-sandblasted-nl', language: 'nl', prepare: `${change(['startFrom', { design: 'flat' }])} ${PANEL('sandblasted')}` },
-  { name: 'panel-ridge', prepare: `${change(['startFrom', { design: 'ridge' }])} ${PANEL('brushed', 'slanted')}` },
+  { name: 'panel-sandblasted-nl', language: 'nl', prepare: `${PLATINUM_FLAT} ${PANEL('sandblasted')}` },
+  { name: 'panel-ridge', prepare: `${KNIFE_EDGE} ${PANEL('brushed', 'slanted')}` },
   { name: 'panel-wide', prepare: `${change(['setProfile', { profile: 'flat' }], ['setWidth', { width: 10 }], ['setMetal', { metal: 'gold-rose-18k' }])} ${PANEL('matte')}` },
   { name: 'panel-one-nl', language: 'nl', prepare: `${change(['setRingCount', { count: 1 }])} ${PANEL('matte')}` },
   { name: 'panel-own', prepare: `${FLAT_B} ${PANEL()}` },
@@ -262,7 +270,7 @@ export const SHOTS = [
   { name: 'small-sides-nl', language: 'nl', layouts: SMALL, prepare: `${FLAT(5)} ${IN_THE_MIDDLE} ${PANEL('brushed')}` },
   { name: 'fit-card', prepare: `${FLAT(2.5)} ${PLACE('edges', 'beads')}` },
   { name: 'fit-card-nl', language: 'nl', prepare: `${FLAT(2.5)} ${PLACE('edges', 'beads')}` },
-  { name: 'fit-ridge-nl', language: 'nl', prepare: `${change(['startFrom', { design: 'ridge' }])} ${PLACE('middle', 'groove')}` },
+  { name: 'fit-ridge-nl', language: 'nl', prepare: `${KNIFE_EDGE} ${PLACE('middle', 'groove')}` },
   { name: 'fit-slider-nl', language: 'nl', prepare: `${FLAT(4)} ${change(['setThickness', { thickness: 1.6 }])} ${LINED([LINES.beads[0], LINES.grooves[1]])} ${PLACE('middle')}` },
   { name: 'fit-place', prepare: `${FLAT(2.5)} ${LINED([NONE, { type: 'groove', width: 1.2, place: 0.25 }])} ${PLACE('middle')}` },
   { name: 'fit-off-nl', language: 'nl', prepare: `${FLAT(5)} ${LINED(LINES.beads)} ${FLAT(2.5)} ${PLACE('edges')}` },
@@ -378,12 +386,12 @@ export const SHOTS = [
   { name: 'price-stale', prepare: `${STALE} ${DETAILS}` },
   { name: 'price-old-nl', language: 'nl', prepare: STALE },
   { name: 'link-over-own', prepare: LINK_OVER(`${change(['setMetal', { metal: 'gold-white-14k' }])} ${WIDE_B}`, change(['setMetal', { metal: 'gold-yellow-14k' }], ['linkRing', { ring: 1, property: 'width' }])) },
-  { name: 'link-over-own-nl', language: 'nl', prepare: LINK_OVER(`${NAMES} ${FLAT_B}`, change(['startFrom', { design: 'bold' }], ['setSurface', { surface: MATTE }], ['setRingCount', { count: 1 }])) },
+  { name: 'link-over-own-nl', language: 'nl', prepare: LINK_OVER(`${NAMES} ${FLAT_B}`, `${HALF_ROUND} ${change(['setSurface', { surface: MATTE }], ['setRingCount', { count: 1 }])}`) },
   { name: 'link-copied-nl', language: 'nl', prepare: "app.model.notice(app.model.words.t('message.copied'));" },
   { name: 'link-by-hand', prepare: "navigator.clipboard.writeText = () => Promise.reject(new Error('blocked')); await app.share.press(false);" },
   { name: 'link-damaged-nl', language: 'nl', prepare: "location.hash = '#z.kapot'; while (!document.querySelector('.notice.on')) await new Promise((done) => { setTimeout(done, 20); });" },
   { name: 'small-price-nl', language: 'nl', layouts: SMALL, prepare: `${NAMES} ${GO(4)} ${DETAILS}` },
-  { name: 'small-link-nl', language: 'nl', layouts: SMALL, prepare: LINK_OVER(`${NAMES} ${FLAT_B}`, change(['startFrom', { design: 'bold' }], ['setRingCount', { count: 1 }])) },
+  { name: 'small-link-nl', language: 'nl', layouts: SMALL, prepare: LINK_OVER(`${NAMES} ${FLAT_B}`, `${HALF_ROUND} ${change(['setRingCount', { count: 1 }])}`) },
   { name: 'done-classic', prepare: GO(5) },
   { name: 'done-names', prepare: `${NAMES} ${MEASURED} ${GO(5)}` },
   { name: 'done-nl', language: 'nl', prepare: `${WIDE_B} ${GO(5)}` },
@@ -427,6 +435,7 @@ export const SHOTS = [
   { name: 'speed-nl', language: 'nl', query: '?speed', prepare: '' },
   { name: 'start-cut-open', prepare: 'app.model.toggleCut();' },
   { name: 'small-start-nl', language: 'nl', layouts: SMALL, prepare: '' },
+  { name: 'small-start-last-nl', language: 'nl', layouts: SMALL, prepare: LAST },
   { name: 'small-each-nl', language: 'nl', layouts: SMALL, prepare: `${WIDE_B} for (let step = 0; step < 4; step += 1) app.model.next();` },
   // The pair in every metal, polished and matte (build step 4a).
   ...METALS.flatMap((metal) => SURFACES.map((surface) => ({
@@ -460,7 +469,7 @@ export const SHOTS = [
   { name: 'line-each', prepare: `${ROUND_AND_FLAT(MATTE)} ${LINED(LINES.step)} ${change(['overrideRing', { ring: 1, property: 'edges', value: NONE }], ['overrideRing', { ring: 1, property: 'middle', value: LINES.groove[1] }])} ${GO(4)}` },
   { name: 'line-real', prepare: `${ROUND_AND_FLAT(MATTE)} ${LINED(LINES.grooves)} ${SCREEN(6)} app.model.toggleReal();` },
   { name: 'line-shape-cards', prepare: `${ROUND_AND_FLAT(MATTE)} ${LINED(LINES.step)} ${GO(1)}` },
-  // The six starting designs, and one ring alone.
+  // The starting designs, and one ring alone.
   ...DESIGNS.filter((design) => design !== 'classic').map((design) => ({
     name: `design-${design}`,
     prepare: change(['startFrom', { design }]),

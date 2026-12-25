@@ -73,6 +73,14 @@ test('page 2 has the pair twice, as on Details: plain and polished, and with eve
   }
 });
 
+test('at the head of page 1 the pair stands as on the stage, not turned as on a card of Start; page 2 has it as on Details', async () => {
+  // Section 34 turns the pair 58° for a starting-design card and nowhere else.
+  for (const [design, views] of [[firstDesign(library), ['pairCard']], [withDetails(MATTE), ['pairCard', 'optionPair', 'optionPair']]]) {
+    const { requests } = await printed(design);
+    assert.deepEqual(requests.map(({ view }) => view).filter((view) => view.toLowerCase().includes('pair') || view === 'designCard'), views);
+  }
+});
+
 test('the pictures of the sheet are its own: it gives them a place and a size, so none of them is kept for a card', async () => {
   for (const design of [firstDesign(library), withDetails(MATTE)]) {
     const { requests } = await printed(design);
@@ -82,7 +90,7 @@ test('the pictures of the sheet are its own: it gives them a place and a size, s
 
 test('a kept picture comes back for the same request only: with its details, plain and polished are three', async () => {
   const { thumbs } = studio();
-  const ask = (more) => thumbs.picture({ view: 'designCard', design: withDetails(MATTE), width: 173, height: 72, ...more });
+  const ask = (more) => thumbs.picture({ view: 'pairCard', design: withDetails(MATTE), width: 173, height: 72, ...more });
   const [whole, plain, polished] = [await ask(), await ask({ bare: 'plain' }), await ask({ bare: 'polished' })];
   assert.equal(new Set([whole, plain, polished]).size, 3);
   assert.equal(await ask({ bare: 'plain' }), plain);
@@ -102,7 +110,7 @@ test('the cards of the shapes show the plain band, without a pattern but with a 
 test('a card shows what is on the ring; where the whole ring is on it, beads and a pattern have the spacing for dragging', async () => {
   const [bevel, beads] = [{ type: 'bevel', width: 0.8 }, { type: 'beads', size: 0.5 }];
   for (const [edges, surface] of [[bevel, SPARKLE], [bevel, HAMMERED], [bevel, MATTE], [beads, MATTE]]) {
-    for (const view of ['detailCard', 'metalRow', 'designCard']) {
+    for (const view of ['detailCard', 'metalRow', 'designCard', 'pairCard']) {
       const detail = (edges === bevel && surface === MATTE) || view === 'detailCard' ? 'rest' : 'drag';
       const { asked, thumbs } = studio();
       await thumbs.picture({ view, design: apply(withDetails(surface), ['setEdges', { edges }]), width: 173, height: 72 });

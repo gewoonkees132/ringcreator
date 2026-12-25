@@ -1,4 +1,4 @@
-// Start (design document, section 3.1): a pair or one ring, the Look and Feel chips, and six
+// Start (design document, sections 3.1 and 31): a pair or one ring, the Look and Feel chips, and the
 // starting designs. Side by side it is a panel; stacked, a dock with a film strip.
 
 import { designCardLine, designCardLines } from '../../core/describe.js';

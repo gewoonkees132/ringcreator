@@ -191,7 +191,7 @@ test('with one ring no ring is named for what belongs to the design; its size an
 });
 
 test('a starting design, an opened link and the number of rings', () => {
-  assert.deepEqual(changeOf('startFrom', { design: 'flat' }, classic, apply(classic, 'startFrom', { design: 'flat' })), { property: 'design', ring: null });
+  assert.deepEqual(changeOf('startFrom', { design: 'edge' }, classic, apply(classic, 'startFrom', { design: 'edge' })), { property: 'design', ring: null });
   // Opening a link is the store's `open`, not an operation.
   assert.deepEqual(changeOf('open', {}, classic, single), { property: 'design', ring: null });
   assert.deepEqual(changeOf('setRingCount', { count: 1 }, classic, single), { property: 'count', ring: null });

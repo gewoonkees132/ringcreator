@@ -5,10 +5,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { STARTING, STARTING_M1 } from './helpers/designs.js';
 import { loadLibrary } from './helpers/library.js';
 import { cornersOf, crossOf, inwardFacing, measuresOf, readStl, topologyOf, weld } from './helpers/solid.js';
 import { firstDesign } from '../core/design.js';
-import { applyOperation } from '../core/ops.js';
 import { buildOutline, ringOf } from '../core/profile.js';
 import { outlineVolume, ringVolume } from '../core/measure.js';
 import { buildBand } from '../core/band.js';
@@ -25,11 +25,10 @@ const tetrahedron = {
   indices: Uint32Array.from([0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3]),
 };
 
-/** Each ring of the six starting pairs: ring A at 17.5 mm and ring B at 20.0 mm. */
+/** The plain band of each ring of the starting pairs, those of M1 and those of today: ring A at 17.5 mm and ring B at 20.0 mm. */
 function* startingRings() {
-  for (const start of library.designs.designs) {
-    const { design } = applyOperation(firstDesign(library), 'startFrom', { design: start.id }, library);
-    for (const index of [0, 1]) yield { id: `${start.id}-${'ab'[index]}`, ring: ringOf(design, index) };
+  for (const [id, design] of Object.entries({ ...STARTING_M1, ...STARTING })) {
+    for (const index of [0, 1]) yield { id: `${id}-${'ab'[index]}`, ring: ringOf(design, index) };
   }
 }
 
@@ -116,7 +115,7 @@ test('a number that only becomes zero when it is rounded to 32 bits is written a
 
 // ── The solid in the file ───────────────────────────────────────────────────
 
-test('the file of each ring of the six starting pairs is a solid', () => {
+test('the file of each ring of the starting pairs, without its details, is a solid', () => {
   for (const { id, ring } of startingRings()) {
     const file = readStl(ringStl(ring, library));
     assert.equal(file.count, 69120, id);

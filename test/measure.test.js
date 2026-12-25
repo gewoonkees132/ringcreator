@@ -75,9 +75,10 @@ test('the exact volumes of sections 20 and 33, within 0.02 mm³', () => {
   }
 });
 
-test('the six starting pairs as the operations make them give the same volumes', () => {
-  for (const [name, , , , , volumeA, volumeB] of REFERENCE.slice(0, 6)) {
-    const { design } = applyOperation(firstDesign(library), 'startFrom', { design: name.toLowerCase() }, library);
+test('the eight starting pairs as the operations make them give the same volumes', () => {
+  for (const { id } of library.designs.designs) {
+    const [name, , , , , volumeA, volumeB] = REFERENCE.find(([each]) => each.toLowerCase() === id);
+    const { design } = applyOperation(firstDesign(library), 'startFrom', { design: id }, library);
     near(ringVolume(ringOf(design, 0), library), volumeA, 0.02, `${name}, ring A:`);
     near(ringVolume(ringOf(design, 1), library), volumeB, 0.02, `${name}, ring B:`);
   }

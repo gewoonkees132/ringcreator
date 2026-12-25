@@ -12,7 +12,7 @@ import { suggestThickness } from '../core/suggest.js';
 import { composeView } from './views.js';
 
 /** Pictures with whole rings on them, so small that the points of beads or a pattern need not lie as close as in the file. */
-const SMALL = ['designCard', 'metalRow'];
+const SMALL = ['designCard', 'pairCard', 'metalRow'];
 
 /**
  * @param {{
