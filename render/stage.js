@@ -365,6 +365,7 @@ export function createStage({ canvas, library, scene, meshes }) {
    * @param {number[]} region the part of it to draw: x, y from the top left, width, height
    * @param {number} ratio the picture's pixels per CSS pixel, for the lines of the cut face
    * @param {number} [lines] how thick those lines are next to the stage's own
+   * @returns {HTMLCanvasElement | null} null when the 3D is gone: the page hears of that a moment later, and until then what it draws is empty
    */
   function paint(aim, full, region, ratio, lines = 1) {
     const out = document.createElement('canvas');
@@ -398,7 +399,7 @@ export function createStage({ canvas, library, scene, meshes }) {
     pictureRig.group.visible = false;
     rig.group.visible = true;
     cutFaces.scale(...ownLines);
-    return out;
+    return renderer.getContext().isContextLost() ? null : out;
   }
 
   const thumbs = createThumbs({
@@ -577,6 +578,7 @@ export function createStage({ canvas, library, scene, meshes }) {
     materials.setMaps(tents.maps);
     blender?.forget();
     fader.drop();
+    thumbs.forget();
     move = null;
     size();
     invalidate();

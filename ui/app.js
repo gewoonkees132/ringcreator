@@ -106,7 +106,10 @@ export function createApp({ canvas, library, words, store, persist, stage, price
     canvas.classList.add('on');
   });
   stage.on('failed', () => frame.setNo3d(true, stage.retry));
-  stage.on('back', () => frame.setNo3d(false));
+  stage.on('back', () => {
+    frame.setNo3d(false);
+    model.refresh(); // every small picture on show is asked for again
+  });
 
   model.on((kind) => {
     if (kind === 'change') {

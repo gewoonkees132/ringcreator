@@ -14,7 +14,7 @@ const COUNTS = ['2', '1'];
 
 /** @param {{model: object, pictures: object}} options `pictures` is ui/pictures.js */
 export function createStart({ model, pictures }) {
-  const { library, words } = model;
+  const { library, words, stage } = model;
   const designs = library.designs.designs;
 
   const title = el('h1');
@@ -42,12 +42,12 @@ export function createStart({ model, pictures }) {
   let overlooked = null; // the chips that matched nothing when a card was tapped: its sentence is back
   let drawn = ''; // the pictures on the cards: the number of rings and the size of the slot
 
-  /** Puts the pictures on the cards, once per number of rings and size of the slot. */
+  /** Puts the pictures on the cards, once per number of rings and size of the slot, and again after a lost 3D. */
   function draw() {
     const slot = cards.slot();
     if (!slot) return;
     const rings = model.ringCount();
-    const wanted = JSON.stringify([rings, slot, window.devicePixelRatio]);
+    const wanted = JSON.stringify([rings, slot, window.devicePixelRatio, stage.returns()]);
     if (wanted === drawn) return;
     drawn = wanted;
     for (const { id } of designs) {

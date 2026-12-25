@@ -62,20 +62,23 @@ export function createLinkDialog({ model }) {
   });
   const element = el('dialog.dialog.link-dialog', { 'aria-labelledby': 'link-title', 'aria-describedby': 'link-text', on: { close: closed } },
     el('div.dialog-body', {}, title, text, el('div.link-cards', {}, ...cards.map((card) => card.element)), el('div.dialog-actions', {}, keep, open)));
-  let asked = null;
+  let asked = null; // the question on show, with the two designs it is about
 
   // The event comes a moment later: by then another link may have opened the dialog again.
   function closed() {
     if (!element.open) asked = null;
   }
 
-  /** The rings as they are, once the 3D is there. */
-  function draw(picture, design, now) {
-    picture.replaceChildren();
-    const { width, height } = picture.getBoundingClientRect();
-    model.stage.picture({ view: 'pairCard', design, width: Math.round(width), height: Math.round(height) })
-      .then((canvas) => { if (asked === now) picture.replaceChildren(canvas); }, () => {});
+  /** The rings as they are, once the 3D is there, and again when it was lost and is back. */
+  function draw() {
+    const now = asked;
+    cards.forEach(({ picture }, index) => {
+      const { width, height } = picture.getBoundingClientRect();
+      model.stage.picture({ view: 'pairCard', design: now.designs[index], width: Math.round(width), height: Math.round(height) })
+        .then((canvas) => { if (asked === now) picture.replaceChildren(canvas); }, () => {});
+    });
   }
+  model.stage.on('back', () => { if (asked) draw(); });
 
   return {
     element,
@@ -84,9 +87,9 @@ export function createLinkDialog({ model }) {
      *   design of the link, `compared` what compareDesigns gave for it and the visitor's own
      */
     ask(question) {
-      asked = question;
       const { theirs, compared } = question;
       const designs = [theirs, model.design()];
+      asked = { ...question, designs };
       const differs = [compared.lines.metal, compared.lines.width, compared.lines.profile, true];
       const also = compared.also.length ? alsoLine(compared.also, words.all) : '';
       setText(title, words.t('message.link.title'));
@@ -100,8 +103,9 @@ export function createLinkDialog({ model }) {
           setText(lines[at], line);
           lines[at].classList.toggle('differs', differs[at]);
         });
-        draw(picture, designs[index], question);
+        picture.replaceChildren();
       });
+      draw();
     },
   };
 }

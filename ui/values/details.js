@@ -71,7 +71,7 @@ export function createPlaces({ model, info, onShape }) {
       const slot = cards.slot();
       if (!slot) return;
       const own = ringAlone(model.design(), model.ringInHand());
-      const wanted = JSON.stringify([{ ...own.base, ...plain }, own.rings, slot, window.devicePixelRatio]);
+      const wanted = JSON.stringify([{ ...own.base, ...plain }, own.rings, slot, window.devicePixelRatio, stage.returns()]);
       if (wanted === drawn) return;
       drawn = wanted;
       const { shape, width, thickness } = library.rules.interface.cardBand;

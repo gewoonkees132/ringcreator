@@ -12,7 +12,8 @@ export function createStageBox() {
   arrived.catch(() => {}); // told to whoever asked for a picture
   // The last of each call that sets something, in the order they have to be made.
   const asked = { resize: null, setIdle: null, setView: null, setMoving: null, show: null };
-  const listeners = [];
+  let returns = 0;
+  const listeners = [['back', () => { returns += 1; }]]; // the first to hear of it
 
   const setter = (name) => (...values) => {
     asked[name] = values;
@@ -32,6 +33,8 @@ export function createStageBox() {
     picture: (request) => arrived.then((there) => there.picture(request)),
     still: () => arrived.then((there) => there.still()),
     printPictures: (...values) => arrived.then((there) => there.printPictures(...values)),
+    /** How often the 3D was lost and came back. A small picture of before can be empty by then, so whoever shows one asks for it again. */
+    returns: () => returns,
 
     /** Listens to the stage, also before it is there. */
     on(name, listener) {
