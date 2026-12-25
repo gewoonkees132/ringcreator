@@ -17,21 +17,28 @@ const HAMMERED = { type: 'hammered', size: 1.25, where: 'between' };
 const MATTE = { type: 'matte', where: 'between' };
 const withDetails = (surface) => apply(firstDesign(library), ['setEdges', { edges: { type: 'bevel', width: 0.8 } }], ['setSurface', { surface }]);
 
-/** The maker of small pictures, with a worker and a stage that only write down what they are asked for. */
-function studio() {
+/** A stand-in for a canvas that knows what it shows: the picture that was made on it, or the one of the canvas that was drawn on it. */
+function sheet(shows = null) {
+  const canvas = { shows, cloneNode: () => sheet(), getContext: () => ({ drawImage: (from) => { canvas.shows = from.shows; } }) };
+  return canvas;
+}
+
+/** The maker of small pictures, with a worker and a stage that only write down what they are asked for. Each picture it makes has a number. */
+function studio(ready = async () => {}) {
   const asked = [];
+  const made = [];
   const slot = (key) => ({ key });
   const thumbs = createThumbs({
     library,
     scene,
     meshes: { mesh: async (key, ring, detail, cut) => { asked.push({ ring, detail, cut }); return {}; } },
     rig: { slots: [slot('a'), slot('b')], clear() {}, setMetal() {}, put() {}, place() {} },
-    ready: async () => {},
+    ready,
     draw: async (job) => job(),
-    paint: () => ({}),
+    paint: () => { made.push(made.length + 1); return sheet(made.length); },
     ratio: () => 2,
   });
-  return { asked, thumbs };
+  return { asked, made, thumbs };
 }
 
 const PRINT = { pixelsPerMm: 20, pair: { width: 300, height: 200, ratio: 2 }, options: { width: 430, height: 220, ratio: 2 } };
@@ -89,12 +96,37 @@ test('the pictures of the sheet are its own: it gives them a place and a size, s
 });
 
 test('a kept picture comes back for the same request only: with its details, plain and polished are three', async () => {
-  const { thumbs } = studio();
-  const ask = (more) => thumbs.picture({ view: 'pairCard', design: withDetails(MATTE), width: 173, height: 72, ...more });
-  const [whole, plain, polished] = [await ask(), await ask({ bare: 'plain' }), await ask({ bare: 'polished' })];
-  assert.equal(new Set([whole, plain, polished]).size, 3);
-  assert.equal(await ask({ bare: 'plain' }), plain);
-  assert.equal(await ask(), whole);
+  const { made, thumbs } = studio();
+  const ask = async (more) => (await thumbs.picture({ view: 'pairCard', design: withDetails(MATTE), width: 173, height: 72, ...more })).canvas.shows;
+  assert.deepEqual([await ask(), await ask({ bare: 'plain' }), await ask({ bare: 'polished' })], [1, 2, 3]);
+  assert.deepEqual([await ask({ bare: 'plain' }), await ask()], [2, 1]);
+  assert.equal(made.length, 3);
+});
+
+test('whoever asks for a picture gets a canvas of their own, and the picture is made once', async () => {
+  // "None" of Edges, "Nothing" of Middle and "Polished" of Surface show one and the same ring (section 26), and the metals stand on Metal
+  // and on Each ring (section 3.5). A canvas stands in the page once: put in a second place, it leaves the first one empty.
+  const { made, thumbs } = studio();
+  const ask = async () => (await thumbs.picture({ view: 'detailCard', design: firstDesign(library), width: 106, height: 48 })).canvas;
+  // Two ask while it is being made, and two when it is there.
+  const places = [...await Promise.all([ask(), ask()]), await ask(), await ask()];
+  assert.equal(new Set(places).size, 4);
+  assert.deepEqual(places.map(({ shows }) => shows), [1, 1, 1, 1]);
+  // What one of them does with it changes nothing for who asks next.
+  places[0].shows = 'something else';
+  assert.equal((await ask()).shows, 1);
+  assert.equal(made.length, 1);
+});
+
+test('a picture that failed is made again for who asks next, and one that is made anew is not kept', async () => {
+  let isBroken = true;
+  const { made, thumbs } = studio(async () => { if (isBroken) throw new Error('no grain'); });
+  const ask = async (more) => (await thumbs.picture({ view: 'detailCard', design: firstDesign(library), width: 106, height: 48, ...more })).canvas.shows;
+  // Everyone who waits for it hears that it failed.
+  assert.deepEqual((await Promise.allSettled([ask(), ask()])).map(({ status }) => status), ['rejected', 'rejected']);
+  isBroken = false;
+  assert.deepEqual([await ask(), await ask({ keep: false }), await ask()], [1, 2, 1]);
+  assert.equal(made.length, 2);
 });
 
 test('the cards of the shapes show the plain band, without a pattern but with a fine surface', async () => {
