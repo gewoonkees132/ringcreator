@@ -7,10 +7,11 @@
 import { ringDesign } from '../core/design.js';
 import { pictureRing } from '../core/details.js';
 import { findDetail, standardProfile } from '../core/library.js';
+import { hasRelief } from '../core/profile.js';
 import { suggestThickness } from '../core/suggest.js';
 import { composeView } from './views.js';
 
-/** Pictures with whole rings on them, so small that the points of a pattern need not lie as close as in the file. */
+/** Pictures with whole rings on them, so small that the points of beads or a pattern need not lie as close as in the file. */
 const SMALL = ['designCard', 'metalRow'];
 
 /**
@@ -31,8 +32,10 @@ export function createThumbs({ library, scene, meshes, rig, ready, draw, paint, 
 
   /** Whether a ring has hammering or sparkle: a surface with a shape. */
   const isPattern = ({ surface }) => findDetail(library, 'surface', surface.type).shaped === true;
-  /** What a ring is without anything that is cut into it. */
-  const plain = (ring) => ({ ...ring, edges: { type: 'none' }, middle: { type: 'none' }, ...(isPattern(ring) && { surface: { type: 'polished' } }) });
+  /** What a ring is without anything that is cut into it; 'polished' takes a fine surface off as well. */
+  const plain = (ring, bare = 'plain') => ({
+    ...ring, edges: { type: 'none' }, middle: { type: 'none' }, ...((bare === 'polished' || isPattern(ring)) && { surface: { type: 'polished' } }),
+  });
 
   /** The rings of a request with their details, and their metals. */
   function subjects(request) {
@@ -49,7 +52,10 @@ export function createThumbs({ library, scene, meshes, rig, ready, draw, paint, 
       return { rings: [pictureRing(ring, library.sizes.average[0], library)], metals: [ring.metal] };
     }
     return {
-      rings: design.rings.map(({ size }, index) => pictureRing((request.bare ? plain : (ring) => ring)(ringDesign(design, index)), size.diameter, library)),
+      rings: design.rings.map(({ size }, index) => {
+        const ring = ringDesign(design, index);
+        return pictureRing(request.bare ? plain(ring, request.bare) : ring, size.diameter, library);
+      }),
       metals: design.rings.map((_, index) => ringDesign(design, index).metal),
     };
   }
@@ -79,7 +85,7 @@ export function createThumbs({ library, scene, meshes, rig, ready, draw, paint, 
       if (figure.twin) continue;
       const slot = rig.slots[figure.ring];
       const ring = rings[figure.ring];
-      const detail = isPattern(ring) && SMALL.includes(request.view) ? 'drag' : 'rest';
+      const detail = hasRelief(ring, library) && SMALL.includes(request.view) ? 'drag' : 'rest';
       const whole = await meshes.mesh(slot.key, ring, detail);
       const cut = figure.cut ? await meshes.mesh(`${slot.key}-cut`, ring, detail, { from: scene.views.cut.keep[0], to: scene.views.cut.keep[1] }) : null;
       if (!whole || (figure.cut && !cut)) throw new Error('The mesh of a small picture was overtaken');
@@ -105,10 +111,10 @@ export function createThumbs({ library, scene, meshes, rig, ready, draw, paint, 
      * Makes a picture, or gives the one that was made before for the same request.
      * @param {{view: string, design: object, shape?: string, front?: number, layout?: string,
      *   width: number, height: number, ratio?: number, pixelsPerMm?: number, crop?: boolean,
-     *   maxWidth?: number, bare?: boolean, keep?: boolean}} request `width` and `height` in CSS pixels;
+     *   maxWidth?: number, bare?: 'plain'|'polished', keep?: boolean}} request `width` and `height` in CSS pixels;
      *   `ratio` the pixels per CSS pixel, by default the screen's, at most that of the slots;
      *   `crop` cuts the picture to the frame the camera fitted; `bare` leaves out what is cut into
-     *   the band; `keep: false` makes it anew
+     *   the band, and with 'polished' a fine surface too; `keep: false` makes it anew
      * @returns {Promise<{canvas: HTMLCanvasElement, frame: number[], size: number[] | null}>}
      *   the canvas is shared by everyone who asked for this picture: show it, do not draw on it
      */

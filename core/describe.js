@@ -4,8 +4,9 @@
 // browsers. Numbers are rounded once, a half up.
 
 import { ringDesign } from './design.js';
-import { builtRing, innerPart } from './details.js';
+import { builtOf, builtRing, innerPart } from './details.js';
 import { fineTuningOnly, isOwn, ownProperties } from './diff.js';
+import { fileKinds } from './files.js';
 import { PLACES, PLAIN, findDesign, findDetail, findMetal, hasDetail, settingsOf } from './library.js';
 import { startingDesignOf } from './ops.js';
 import { countedMetals } from './price.js';
@@ -81,14 +82,15 @@ export function formatRounding(value, words) {
 
 /**
  * The parts of a thickness, to 0.01 mm (D145): its dome or ridge, the side and the inside. The side
- * is what the other two, as they are written, leave of it, so that the three add up.
+ * is what the others, as they are written, leave of it, so that they add up. `depth` is what a bevel
+ * or a step takes off the top of the side.
  */
-export function formatParts({ thickness, dome, inside }, words) {
+export function formatParts({ thickness, dome, inside, depth = 0 }, words) {
   // By way of whole thousandths: half a hundredth goes up, also where the product lies a hair under it.
   const hundredths = (value) => Math.round(Math.round(value * 1000) / 10);
   const write = (value) => formatDiameter(value / 100, words);
   const [outer, inner] = [hundredths(dome), hundredths(inside)];
-  return { dome: write(outer), side: write(hundredths(thickness) - outer - inner), inside: write(inner) };
+  return { dome: write(outer), side: write(hundredths(thickness) - outer - inner - hundredths(depth)), inside: write(inner) };
 }
 
 /** A weight: "9.6 g" / "9,6 g" (section 7). */
@@ -161,14 +163,14 @@ const shapeName = (profile, words) => word(words, `shape.${profile.type}.name`);
 
 /**
  * What is set on a choice, in a sentence: "1.1 mm", "one third", "2.0 mm from the left", "across".
- * Null where a surface covers all there is.
- * @param {object} ring what `builtRing` gives
+ * Null for what a surface covers where it has nothing to stop at (D156).
+ * @param {object} ring what a ring shows, as it is built or as it was asked for
  */
 export function settingText(ring, place, key, library, words) {
   const { type, at, [key]: value } = ring[place];
   if (key === 'direction') return word(words, `direction.${value}`).toLowerCase();
   if (key === 'where') {
-    const part = innerPart(ring);
+    const part = innerPart(builtOf(ring, library));
     return part && word(words, `where.${value === 'all' ? 'all' : part}.inline`);
   }
   if (key !== 'place') return mm(formatDiameter(value, words), words);
@@ -339,6 +341,26 @@ export function doneLines(design, library, words) {
       : say(words, 'line.own', { ring, items: joinWith(items, words) }));
   }
   return lines;
+}
+
+/**
+ * What stands under the switch of the files (section 30): what a file of this kind holds, and what the rings show that is not
+ * in it. That is a pattern in the one for wax (D153), and a fine surface in all three. Where no file is called as designed, the
+ * plain one is the ring as designed (D152).
+ * @param {string} kind one of FILE_KINDS of core/files.js
+ */
+export function fileText(design, kind, library, words) {
+  const isWhole = kind === 'plain' && !fileKinds(design, library).includes('as-designed');
+  const sentences = [say(words, `done.files.${kind}.${isWhole ? 'as-designed' : 'text'}`, { extra: formatDiameter(library.rules.wax.extra, words) })];
+  const surfaces = [...new Set(builtRings(design, library).map(({ surface }) => surface.type))].map((type) => findDetail(library, 'surface', type));
+  if (kind === 'for-wax') for (const { id, shaped } of surfaces) if (shaped) sentences.push(word(words, `done.files.${id}`));
+  const [a, b] = surfaces.filter(({ id, shaped }) => id !== PLAIN.surface && !shaped);
+  if (a) {
+    const name = word(words, `surface.${a.id}.name`);
+    const finish = b ? say(words, 'format.list.two', { a: name, b: word(words, `surface.${b.id}.inline`) }) : name;
+    sentences.push(say(words, `done.files.finish${b ? '.two' : ''}`, { finish }));
+  }
+  return sentences.join(' ');
 }
 
 // ── Each ring: the other ring's value (section 3.5) ─────────────────────────

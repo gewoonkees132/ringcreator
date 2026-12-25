@@ -7,6 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { copyOf, loadLibrary } from './helpers/library.js';
 import { KINDS, NONE, PAIRS, bevel, groove, grooves, named, ringWith, shapesOf, smallestBand, step, troubleSpots, tunings } from './helpers/lines.js';
+import { has, list, rounds } from './helpers/outline.js';
 import { plainBand } from './helpers/plain.js';
 import { buildOutline, linedOutline } from '../core/profile.js';
 
@@ -16,25 +17,6 @@ const ring = (...band) => ringWith(library, ...band);
 const near = (value, expected, within, message) => assert.ok(Math.abs(value - expected) <= within, `${message ?? ''} ${value}, not ${expected} ± ${within}`);
 const same = (found, expected) => Buffer.compare(Buffer.from(found.buffer, found.byteOffset, found.byteLength), Buffer.from(expected.buffer, expected.byteOffset, expected.byteLength)) === 0;
 
-/** The points of an outline as [x, y, and the direction square to it]. */
-const list = ({ count, points, normals }) => Array.from({ length: count }, (_, v) => [points[2 * v], points[2 * v + 1], normals[2 * v], normals[2 * v + 1]]);
-/** That an outline has a point there, looking that way. */
-function has(outline, [x, y], [nx, ny], message = '') {
-  const found = list(outline).find(([px, py]) => Math.abs(px - x) < 1e-9 && Math.abs(py - y) < 1e-9);
-  assert.ok(found, `${message} no point at ${x}, ${y}`);
-  assert.ok(Math.hypot(found[2] - nx, found[3] - ny) < 1e-9, `${message} the point at ${x}, ${y} looks towards ${found[2]}, ${found[3]}`);
-}
-/** That an outline goes round a corner as section 16 says: 8 points, or 4, of the quadratic curve from p over the corner q to r. */
-function rounds(outline, count, p, q, r, message = '') {
-  const all = list(outline);
-  const from = all.findIndex(([x, y]) => Math.hypot(x - p[0], y - p[1]) < 1e-9);
-  assert.ok(from >= 0, `${message} no curve starts at ${p}`);
-  for (let k = 0; k < count; k += 1) {
-    const t = k / (count - 1);
-    const [x, y] = [0, 1].map((i) => (1 - t) ** 2 * p[i] + 2 * (1 - t) * t * q[i] + t ** 2 * r[i]);
-    assert.ok(Math.hypot(all[from + k][0] - x, all[from + k][1] - y) < 1e-9, `${message} point ${k} of the corner at ${q}`);
-  }
-}
 const mirrored = ([x, y]) => [-x, y];
 
 // ── A ring without lines ────────────────────────────────────────────────────

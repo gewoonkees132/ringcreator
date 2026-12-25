@@ -6,6 +6,8 @@ import { buildBand } from './band.js';
 
 /** The text at the start of the 80-byte header. It never starts with the word "solid". */
 export const STL_HEADER = 'Ringcreator STL, millimetres';
+/** What a browser calls such a file. */
+export const STL_TYPE = 'model/stl';
 
 const HEADER_BYTES = 80;
 const TRIANGLE_BYTES = 50;

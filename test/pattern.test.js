@@ -440,3 +440,54 @@ test('every figure of the table is read from the library', () => {
   for (let x = 0; x < ROUND; x += 0.05) for (let y = -2; y < 2; y += 0.05) low = Math.min(low, apart.at(x, y).height);
   assert.equal(low, -0.3);
 });
+
+// ── One dent or facet by itself ─────────────────────────────────────────────
+
+test('a place knows which dent, plane or flank it lies on, and that goes on past its borders in the same shape', () => {
+  const random = randomSource(7);
+  for (const [name, pattern] of [['hammered 1', hammered(1)], ['hammered 1.6', hammered(1.6)], ['sparkle', sparkle()]]) {
+    const seen = new Set();
+    for (let n = 0; n < 4000; n += 1) {
+      const [x, y] = [random.next() * ROUND, (random.next() - 0.5) * 5];
+      const { height, along, across, face } = pattern.at(x, y);
+      seen.add(face);
+      // On the spot it is the surface itself.
+      const here = structuredClone(pattern.on(face, x, y));
+      near(here.height, height, 1e-12, `${name}, at ${x}, ${y}:`);
+      near(Math.hypot(here.along - along, here.across - across), 0, 1e-12, `${name}, the slopes at ${x}, ${y}:`);
+      near(here.over, 0, 1e-12, `${name}, over its own facet at ${x}, ${y}:`);
+      // Somewhere else, up to 0.7 mm away and past any border: a plane goes on by its slopes, and a dent also by 0.36 k r² ÷ m².
+      const [dx, dy] = [random.next() - 0.5, random.next() - 0.5];
+      const there = pattern.on(face, x + dx, y + dy);
+      near(there.height, height + along * dx + across * dy + here.bend * (dx ** 2 + dy ** 2), 1e-12, `${name}, ${dx}, ${dy} from ${x}, ${y}:`);
+      const bends = name === 'sparkle' || face === -1 ? [0, 0] : [0.36 * 0.8, 0.36 * 1.3].map((bend) => bend / (name === 'hammered 1' ? 1 : 1.6 ** 2));
+      assert.ok(there.bend >= bends[0] - 1e-9 && there.bend <= bends[1] + 1e-9, `${name}: it bends by ${there.bend}, not from ${bends[0]} to ${bends[1]}`);
+      // The same once more round the ring.
+      near(pattern.on(face, x + dx + ROUND, y + dy).height, there.height, 1e-9, `${name}, a round further:`);
+    }
+    // 66.288 × 5 mm hold some 530 dents of 0.86 mm² or 120 of 2.2 mm², and where the band is flat between them is one more; facets have seven faces each.
+    assert.ok(seen.size > { 'hammered 1': 300, 'hammered 1.6': 100, sparkle: 1500 }[name], `${name}: ${seen.size} faces`);
+  }
+});
+
+test('a plane ends at its own flanks: how far it lies above its facet past them is what "over" gives', () => {
+  const pattern = sparkle();
+  const random = randomSource(8);
+  let [under, past] = [0, 0];
+  for (let n = 0; n < 4000; n += 1) {
+    const [x, y] = [random.next() * ROUND, (random.next() - 0.5) * 5];
+    const { face } = pattern.at(x, y);
+    if (face === -1) continue; // the floor
+    // A facet has its plane and six flanks, with numbers one after the other: it is the lowest of the seven.
+    const plane = face - (face % 10);
+    const [px, py] = [x + random.next() - 0.5, y + random.next() - 0.5];
+    const faces = [0, 1, 2, 3, 4, 5, 6].map((k) => structuredClone(pattern.on(plane + k, px, py)));
+    const lowest = Math.min(...faces.map(({ height }) => height));
+    faces.forEach(({ height, over }, k) => near(over, height - lowest, 1e-12, `face ${k} at ${px}, ${py}:`));
+    // The surface is the highest of all facets, so it lies nowhere under this one.
+    assert.ok(pattern.at(px, py).height >= lowest - 1e-12, `the facet stands above the surface at ${px}, ${py}`);
+    if (faces[0].height === lowest) under += 1;
+    else past += 1;
+  }
+  assert.ok(under > 200 && past > 1000, `${under} on the plane, ${past} past it`);
+});

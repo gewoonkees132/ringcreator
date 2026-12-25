@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { loadLibrary } from './helpers/library.js';
+import { FILE_KINDS } from '../core/files.js';
 import { PLACES, PROFILE_PARTS, findDetail, settingsOf } from '../core/library.js';
 
 const read = (file) => readFileSync(new URL(`../i18n/${file}`, import.meta.url), 'utf8');
@@ -98,10 +99,12 @@ test('every id of the library has its words', () => {
       }
     }
   }
-  for (const part of ['between', 'line', 'all']) keys.push(`where.${part}`, `where.${part}.inline`);
+  for (const part of ['between', 'line', 'sides', 'all']) keys.push(`where.${part}`, `where.${part}.inline`);
   for (const reason of ['ridge', 'side', 'narrow', 'room', 'thin']) keys.push(`fit.${reason}`, `fit.off.${reason}`);
   for (const size of ['width', 'thickness']) keys.push(`fit.back.${size}`, `fit.make.${size}`);
   for (const { id } of library.facts) keys.push(`${id}.fact`);
+  for (const kind of FILE_KINDS) keys.push(`done.files.${kind}`, `done.files.${kind}.text`);
+  for (const { id, shaped } of library.details.surface) if (shaped) keys.push(`done.files.${id}`, `sheet.options.${id}`, `sheet.options.files.${id}`);
   for (const system of library.sizes.systems) keys.push(`system.${system.id}.short`, `system.${system.id}.name`);
   for (const id of library.sizes.methods) keys.push(`method.${id}.found`, `method.${id}.sheet`, `way.${id}.title`, `way.${id}.line`);
 
@@ -237,12 +240,73 @@ test('copied from section 35: the row Details and the panel behind it', () => {
   same('where', 'Where', 'Waar');
   same('where.between', 'Between the edges', 'Tussen de randen');
   same('where.line', 'One side of the line', 'Eén kant van de lijn');
+  same('where.sides', 'Both sides of the line', 'Beide kanten van de lijn');
   same('where.all', 'All of the outside', 'De hele buitenkant');
   same('details.intro', 'Plain is a fine choice. Or add something in one of three places.', 'Glad is een prima keuze. Of voeg op één van drie plekken iets toe.');
   // Section 27: "Ice matte (ijsmat)".
   same('surface.ice-matte.term', 'ijsmat', 'ijsmat');
   // Section 29: on Each ring the row, and the chip on a phone, take the place of Finish.
   same('each.chip.details', 'Details', 'Details');
+});
+
+test('what the switch "Where" says, for the middle of a sentence: once, and page 2 of the sheet has no words of its own for it', () => {
+  const inline = {
+    between: ['between the edges', 'tussen de randen'], line: ['one side of the line', 'één kant van de lijn'],
+    sides: ['both sides of the line', 'beide kanten van de lijn'], all: ['all of the outside', 'de hele buitenkant'],
+  };
+  for (const [part, texts] of Object.entries(inline)) {
+    for (const [words, text] of [[en, texts[0]], [nl, texts[1]]]) {
+      assert.deepEqual(Object.keys(words).filter((key) => words[key] === text), [`where.${part}.inline`]);
+    }
+  }
+});
+
+test('copied from section 35: the three files on Done', () => {
+  const same = (key, english, dutch) => assert.deepEqual([en[key], nl[key]], [english, dutch], key);
+  same('done.files.as-designed', 'As designed', 'Zoals ontworpen');
+  same('done.files.plain', 'Plain', 'Glad');
+  same('done.files.for-wax', 'For wax', 'Voor was');
+  same('done.files.as-designed.text', 'The finished ring, with every edge, groove, bead and facet.',
+    'De ring zoals hij wordt, met elke rand, elke groef, elk bolletje en elk vlakje.');
+  same('done.files.plain.text', 'The same band without details. The weight and the value belong to this one.',
+    'Dezelfde ring zonder details. Het gewicht en de waarde horen bij deze.');
+  // Where neither ring has a detail with a shape (D152).
+  same('done.files.plain.as-designed', 'The ring as designed.', 'De ring zoals ontworpen.');
+  // The figure comes from the library.
+  same('done.files.for-wax.text', 'For printing in wax and casting: {extra} mm extra on the outside and the sides, for polishing. No shrinkage allowance, no sprues.',
+    'Om in was te printen en te gieten: {extra} mm extra aan de buitenkant en de zijkanten, voor het polijsten. Zonder krimptoeslag, zonder gietkanalen.');
+  same('done.files.sparkle', 'Sparkle is cut into the finished ring, so it is not in this file.',
+    'Fonkeling wordt in de afgewerkte ring geslepen en zit dus niet in dit bestand.');
+  // And so it is with the dents (D153).
+  same('done.files.hammered', 'The dents are hammered into the finished ring, so they are not in this file.',
+    'De deukjes worden in de afgewerkte ring gehamerd en zitten dus niet in dit bestand.');
+  // "Matte is a finish", and so are the other three.
+  same('done.files.finish', '{finish} is a finish, not a shape: it is on the sheet and not in the file.',
+    '{finish} is een afwerking, geen vorm: het staat op het blad en zit niet in het bestand.');
+});
+
+test('copied from section 35: the two pages of the sheet', () => {
+  const same = (key, english, dutch) => assert.deepEqual([en[key], nl[key]], [english, dutch], key);
+  same('done.sheet.text.two', 'Page 1: your bands, plain, with every size. Page 2: what you like, as options to discuss.',
+    'Pagina 1: jullie ringen, glad, met alle maten. Pagina 2: wat jullie mooi vinden, als opties om te bespreken.');
+  same('sheet.options', 'Options to discuss', 'Opties om te bespreken');
+  same('sheet.page', 'page {page} of {pages}', 'pagina {page} van {pages}');
+  same('sheet.options.text',
+    'Page 1 is complete: two plain bands. The couple also likes the details below. They are a wish. Please say what you can make, how you would do it, and what it adds.',
+    'Pagina 1 is compleet: twee gladde ringen. Het stel vindt ook de details hieronder mooi. Ze zijn een wens. Zeg gerust wat je kunt maken, hoe je het zou doen en wat het extra kost.');
+  same('sheet.options.plain', 'As on page 1, plain and polished', 'Zoals op pagina 1, glad en gepolijst');
+  same('sheet.options.with', 'With the options, as the couple sees them', 'Met de opties, zoals het stel ze ziet');
+  same('place', 'Place', 'Plek');
+  same('sheet.options.wish', 'What the couple likes', 'Wat het stel mooi vindt');
+  same('sheet.options.answer', 'Your answer', 'Jouw antwoord');
+  same('sheet.options.yes', 'Yes', 'Ja');
+  same('sheet.options.but', 'Yes, but', 'Ja, maar');
+  same('sheet.options.adds', 'Adds €', 'Kost extra €');
+  same('sheet.options.edges', 'on both edges', 'op beide randen');
+  same('sheet.options.dashed', 'dashed: the plain band', 'streeplijn: de gladde ring');
+  same('sheet.row.options', 'See page 2: options to discuss', 'Zie pagina 2: opties om te bespreken');
+  same('sheet.row.matte', 'Matte on the outside; the sides and the inside polished', 'Mat aan de buitenkant; de zijkanten en de binnenkant gepolijst');
+  // "What stays polished" and the foot are put together from parts: test/options.test.js has them whole.
 });
 
 test('copied from section 35: test rings', () => {

@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { loadLibrary } from './helpers/library.js';
 import { firstDesign, ringDesign } from '../core/design.js';
-import { fitDetails, innerPart } from '../core/details.js';
+import { builtOf, fitDetails, innerPart } from '../core/details.js';
 import { PLACES, settingsOf, standardDetail } from '../core/library.js';
 import { applyOperation } from '../core/ops.js';
 import { settingScale, settingsShown } from '../ui/values/setting.js';
@@ -131,33 +131,78 @@ test('every value between the two ends of a slider is built as it is, and none b
   assert.ok(count > 5000, String(count));
 });
 
-test('which settings show: those of the choice as it is built, and "Where" only where something could stay bright (section 27)', () => {
+test('which settings show: those of the choice as it is built (section 27)', () => {
   const surface = { type: 'brushed', direction: 'along', where: 'between' };
-  const shown = (details, width = 5) => { const ring = ringOf(width, details); return PLACES.map((place) => settingsShown({ ...ring, ...fitDetails(ring, library) }, place, library).join(' ')); };
+  const shown = (details, width = 5) => PLACES.map((place) => settingsShown(builtOf(ringOf(width, details), library), place, library).join(' '));
   assert.deepEqual(shown({}), ['', '', '']);
   assert.deepEqual(shown({ edges: beads(), middle: groove() }), ['size', 'width place', '']);
   assert.deepEqual(shown({ edges: step(), middle: beads(), surface }), ['width', 'size', 'direction where']);
-  // "with an edge detail, two grooves, or a groove off the middle"
-  assert.deepEqual(shown({ surface })[2], 'direction');
-  assert.deepEqual(shown({ surface, middle: groove() })[2], 'direction');
-  assert.deepEqual(shown({ surface, middle: beads() })[2], 'direction');
-  assert.deepEqual(shown({ surface, middle: groove(0.5, 0.33) })[2], 'direction where');
-  assert.deepEqual(shown({ surface, middle: grooves() })[2], 'direction where');
-  assert.deepEqual(shown({ surface, edges: bevel() })[2], 'direction where');
-  // Left off: nothing to set on it, and no edge to stop at.
-  assert.deepEqual(shown({ surface, edges: beads() }, 2.5), ['', '', 'direction']);
+  assert.deepEqual(shown({ surface }), ['', '', 'direction']);
+  // Left off: nothing to set on it, and no edge to stop at. A bevel needs a band of 2.5 mm.
+  assert.deepEqual(shown({ edges: bevel(), surface }, 2.4), ['', '', 'direction']);
 });
 
-test('the first position of "Where" reads "One side of the line" where a groove off the middle is the only detail', () => {
-  const part = (details, width = 5) => { const ring = ringOf(width, details); return innerPart({ ...ring, ...fitDetails(ring, library) }); };
-  assert.equal(part({ middle: groove(0.5, 0.33) }), 'line');
-  assert.equal(part({ middle: groove(0.5, 0.33), edges: bevel() }), 'between');
+const isPattern = (type) => ['hammered', 'sparkle'].includes(type);
+const SURFACES = library.details.surface.filter(({ id }) => id !== 'polished').map(({ id }) => standardDetail(library, 'surface', id));
+const showsWhere = (built) => settingsShown(built, 'surface', library).includes('where');
+
+test('"Where" shows under a fine surface with a bevel, a step or a groove, and under a pattern with two grooves or one off the middle (section 27, D156)', () => {
+  const edges = { none: { type: 'none' }, beads: beads(), bevel: bevel(), step: step() };
+  const middles = { none: { type: 'none' }, 'groove in the middle': groove(), 'groove off the middle': groove(0.5, 0.33), 'two grooves': grooves(), 'bead line': beads() };
+  // "under a fine surface with a bevel, a step or a groove, and under hammered and sparkle with two grooves or a groove off the middle"
+  const says = (edge, middle, type) => (isPattern(type) ? ['groove off the middle', 'two grooves'].includes(middle) : ['bevel', 'step'].includes(edge) || middle.includes('groove'));
+  let count = 0;
+  for (const [edge, one] of Object.entries(edges)) for (const [middle, two] of Object.entries(middles)) for (const surface of SURFACES) for (const where of ['between', 'all']) {
+    const shows = showsWhere(builtOf(ringOf(7, { edges: one, middle: two, surface: { ...surface, where } }), library));
+    assert.equal(shows, says(edge, middle, surface.type), `${surface.type}, ${where}: edges ${edge}, middle ${middle}`);
+    count += shows ? 1 : 0;
+  }
+  // Of the 20 pairs of lines 16 under each of the four fine surfaces: all but none, beads, a bead line and both. 8 under each pattern. In both positions.
+  assert.equal(count, 2 * (4 * 16 + 2 * 8));
+});
+
+test('on every shape "Where" shows exactly where its two positions give another ring, also where a line got smaller, had to move or is left off (D156)', () => {
+  const edges = [{ type: 'none' }, beads(0.6), bevel(1.1), step(0.5)];
+  const middles = [{ type: 'none' }, groove(), groove(1.2, 0.25), groove(0.3, 0.51), grooves(1.2), beads(0.4)];
+  const seen = { shown: 0, hidden: 0 };
+  for (const { id: shape } of library.profiles) for (const [width, thickness] of [[2, 1.2], [2.5, 1.1], [3.2, 1.5], [4.5, 1.6], [6.5, 2.5], [10, 3]]) {
+    const band = ringOf(width, {}, shape, thickness);
+    for (const one of edges) for (const two of middles) for (const surface of SURFACES) {
+      const [between, all] = ['between', 'all'].map((where) => builtOf({ ...band, edges: one, middle: two, surface: { ...surface, where } }, library));
+      const differs = JSON.stringify(between.strips) !== JSON.stringify(all.strips);
+      const name = `${shape} ${width} × ${thickness} ${JSON.stringify([one, two, surface.type])}`;
+      assert.deepEqual([between, all].map(showsWhere), [differs, differs], name);
+      seen[differs ? 'shown' : 'hidden'] += 1;
+    }
+  }
+  assert.ok(seen.shown > 1000 && seen.hidden > 1000, JSON.stringify(seen));
+});
+
+test('the first position of "Where" names what the surface covers there, and is not there where the switch does not show (sections 27 and 35, D156)', () => {
+  const part = (details, width = 5) => innerPart(builtOf(ringOf(width, { surface: { type: 'matte', where: 'between' }, ...details }), library));
+  // "Where one groove is the only detail, the first position reads "One side of the line", or "Both sides of the line" when it is in the middle."
+  for (const place of [0.25, 0.33, 0.49, 0.51, 0.67]) assert.equal(part({ middle: groove(0.5, place) }), 'line');
+  assert.equal(part({ middle: groove() }), 'sides');
+  // Beside an edge, and with two grooves, it is the switch of section 27: "Between the edges".
+  for (const middle of [groove(), groove(0.5, 0.33), grooves(), beads(), { type: 'none' }]) assert.equal(part({ middle, edges: bevel() }), 'between');
+  assert.equal(part({ middle: groove(), edges: beads() }), 'between');
   assert.equal(part({ middle: grooves() }), 'between');
-  assert.equal(part({ edges: beads() }), 'between');
-  for (const middle of [groove(), beads(), { type: 'none' }]) assert.equal(part({ middle }), null);
-  // It goes by what is built: beads that have no room leave the groove alone, and one that had to move to the middle is in the middle.
-  assert.equal(part({ edges: beads(), middle: groove(0.5, 0.33) }, 2.5), 'line');
-  assert.equal(part({ edges: bevel(1.1), middle: groove(1.2, 0.33) }, 3.5), 'between');
+  for (const details of [{}, { middle: beads() }, { edges: beads() }, { edges: beads(), middle: beads() }]) assert.equal(part(details), null);
+  // Under a pattern a groove in the middle and a bevel stay as they are.
+  const hammered = standardDetail(library, 'surface', 'hammered');
+  assert.deepEqual([{ middle: groove() }, { edges: bevel() }, { middle: groove(0.5, 0.67) }, { edges: bevel(), middle: groove(0.5, 0.67) }].map((details) => part({ surface: hammered, ...details })), [null, null, 'line', 'between']);
+  assert.equal(part({ surface: { type: 'polished' }, edges: bevel(), middle: grooves() }), null);
+  // It goes by what is built: beads that have no room leave the groove alone.
+  assert.deepEqual([groove(0.5, 0.33), groove()].map((middle) => part({ edges: beads(), middle }, 2.5)), ['line', 'sides']);
+});
+
+test('what was chosen under "Where" stays in the design while the switch does not show, and counts again when it does (D156)', () => {
+  const now = (design) => { const built = builtOf(ringDesign(design, 0), library); return [showsWhere(built), built.surface.where, built.strips.some(({ bright }) => bright)]; };
+  const chosen = apply(firstDesign(library), ['setWidth', { width: 5 }], ['setEdges', { edges: bevel() }], ['setSurface', { surface: { type: 'matte', where: 'all' } }]);
+  assert.deepEqual(now(chosen), [true, 'all', false]);
+  const without = apply(chosen, ['setEdges', { edges: beads() }]);
+  assert.deepEqual(now(without), [false, 'all', true]);
+  assert.deepEqual(now(apply(without, ['setEdges', { edges: bevel(0.5) }])), [true, 'all', false]);
 });
 
 test('a slider under Surface needs no more than its place in the library: the size of hammered marks (phase 6)', () => {

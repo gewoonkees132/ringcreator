@@ -55,9 +55,12 @@ export function createRig({ name, materials, shadows, cutFaces, keep }) {
     };
   });
 
-  /** Which geometry a slot shows: the cut ring where the figure is cut and its mesh is in. */
+  /** Whether a slot shows its ring cut open: where the figure is cut and its mesh is in. */
+  const isOpen = (slot) => slot.showsCut && slot.cut !== null;
+
+  /** Gives a slot the geometry it shows, whole or cut open, and the materials for it. */
   function dress(slot) {
-    const cut = slot.showsCut && slot.cut !== null;
+    const cut = isOpen(slot);
     slot.mesh.geometry = cut ? slot.cut : slot.whole;
     slot.twinMesh.geometry = slot.whole;
     for (const mesh of [slot.mesh, slot.twinMesh]) {
@@ -70,8 +73,8 @@ export function createRig({ name, materials, shadows, cutFaces, keep }) {
     const attributes = [['position', mesh.positions, 3], ['normal', mesh.normals, 3], ...(mesh.places ? [['uv', mesh.places, 2]] : [])];
     let geometry = slot.geometries.get(key);
     // The grid keeps its size and its triangles, as long as the same part of the outside carries
-    // the surface; only the points move with the design. With beads (`start`) its triangles change too.
-    if (geometry && !mesh.start && geometry.userData.carries === mesh.carries && geometry.getAttribute('position').array.length === mesh.positions.length) {
+    // the surface; only the points move with the design. Under a relief (`bumps`) its triangles change too.
+    if (geometry && !mesh.bumps && geometry.userData.carries === mesh.carries && geometry.getAttribute('position').array.length === mesh.positions.length) {
       for (const [attribute, array] of attributes) {
         const target = geometry.getAttribute(attribute);
         target.array.set(array);
@@ -86,7 +89,7 @@ export function createRig({ name, materials, shadows, cutFaces, keep }) {
         geometry.addGroup(0, mesh.split, 0);
         geometry.addGroup(mesh.split, drawn - mesh.split, 1);
       }
-      geometry.userData.carries = mesh.start ? null : mesh.carries; // null: nor can a ring without beads take these over
+      geometry.userData.carries = mesh.bumps ? null : mesh.carries; // null: nor can a ring without a relief take these over
       slot.geometries.set(key, geometry);
     }
     geometry.userData.surface = mesh.places ? ring.surface.type : 'polished';
@@ -114,6 +117,9 @@ export function createRig({ name, materials, shadows, cutFaces, keep }) {
       }
       dress(slot);
     },
+
+    /** Whether the whole mesh of a slot is in view. With the band cut open that of neither ring is. */
+    showsWhole: (slot) => slot.twin.visible || (slot.main.visible && !isOpen(slot)),
 
     /** The cut mesh of a slot no longer is its ring's: the whole ring shows until a new one is in. */
     dropCut(slot) {

@@ -3,7 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { HALF, loadLibrary, loadScene } from './helpers/library.js';
+import { HALF, loadLibrary, loadScene, withoutBorders } from './helpers/library.js';
 import { beads, grooves, ringWith, step } from './helpers/lines.js';
 import { hammered, sparkle } from './helpers/pattern.js';
 import { buildPicture } from '../core/band.js';
@@ -98,26 +98,28 @@ test('a ring keeps its triangles while it is dragged, and one with beads gets th
   assert.equal(Buffer.compare(Buffer.from(shown.getAttribute('position').array.buffer), Buffer.from(wide.positions.buffer)), 0);
 });
 
-test('hammered and sparkle keep their triangles as long as their grid keeps its size, and take over no others', () => {
+test('hammered and sparkle get the triangles of their new mesh too, and no ring takes over theirs', () => {
   const rig = drawing();
   const [slot] = rig.slots;
   const put = (details, thickness = 1.8) => {
     const ring = ringWith(library, 'flat', 5, thickness, details);
-    const mesh = buildPicture(ring, 'drag', library);
-    rig.put(slot, mesh, ring, 'drag');
-    const shown = slot.whole;
-    // Whatever was there before, the ring on show is this one.
-    for (const [mine, theirs] of [[shown.index.array, mesh.indices], [shown.getAttribute('position').array, mesh.positions], [shown.getAttribute('normal').array, mesh.normals]]) {
-      assert.equal(Buffer.compare(Buffer.from(mine.buffer), Buffer.from(theirs.buffer)), 0, JSON.stringify(details));
+    const [mesh, open] = [undefined, HALF].map((arc) => buildPicture(ring, 'drag', library, arc));
+    for (const [one, part] of [[mesh, 'whole'], [open, 'cut']]) {
+      rig.put(slot, one, ring, 'drag');
+      const shown = slot[part];
+      // Whatever was there before, the ring on show is this one, whole and cut open.
+      for (const [mine, theirs] of [[shown.index.array, one.indices], [shown.getAttribute('position').array, one.positions], [shown.getAttribute('normal').array, one.normals]]) {
+        assert.equal(Buffer.compare(Buffer.from(mine.buffer), Buffer.from(theirs.buffer)), 0, `${JSON.stringify(details)}, ${part}`);
+      }
     }
-    return shown.id;
+    return Buffer.from(mesh.indices.buffer);
   };
-  const dents = put({ surface: hammered(1.2) });
-  assert.equal(put({ surface: hammered(1.25) }), dents);
-  const facets = put({ surface: sparkle() });
-  assert.notEqual(facets, dents);
-  assert.equal(put({ surface: sparkle() }), facets);
-  assert.notEqual(put({ surface: sparkle() }, 2.2), facets); // more columns
+  // Dents that are 0.05 mm larger lie on a grid of the same size, but some of its cells are cut another way (section 33).
+  const [small, large] = [1.2, 1.25].map((size) => put({ surface: hammered(size) }));
+  assert.equal(small.length, large.length);
+  assert.notEqual(Buffer.compare(small, large), 0);
+  put({ surface: sparkle() });
+  put({ surface: sparkle() }, 2.2); // more columns
   put({});
   put({ edges: beads(), surface: sparkle() });
   put({ edges: beads(0.45), surface: sparkle() });
@@ -126,14 +128,39 @@ test('hammered and sparkle keep their triangles as long as their grid keeps its 
 
 test('a ring with beads and one without never take over each other\'s triangles, also when they have as many points', () => {
   // At rest a narrow band with 84 large beads has 84 × 10 columns of 114 points, and a wide one with four lines 360 of 266: 95,760 both.
+  // The feet of the beads add some points, and with those it takes chance to find such a pair. So here they add none.
+  const numbers = withoutBorders(library);
   const rig = drawing();
   const [slot] = rig.slots;
   const [narrow, wide] = [ringWith(library, 'flat', 3, 1, { edges: beads(0.6), diameter: 14 }), ringWith(library, 'flat', 10, 2, { edges: step(1.1), middle: grooves(0.8) })];
   assert.deepEqual([narrow, wide, narrow].map((ring) => {
-    const mesh = buildPicture(ring, 'rest', library);
+    const mesh = buildPicture(ring, 'rest', numbers);
     rig.put(slot, mesh, ring, 'rest');
     return [mesh.around, mesh.along, Buffer.compare(Buffer.from(slot.whole.index.array.buffer), Buffer.from(mesh.indices.buffer))];
   }), [[840, 114, 0], [360, 266, 0], [840, 114, 0]]);
+});
+
+test('with the band cut open no whole ring is in view, once the cut one is there; in every other picture the ones it shows are', () => {
+  // With sparkle the whole rings are at rest up to 0.6 s after the one cut open. The stage asks this, and then leaves the finished picture alone.
+  const rig = drawing();
+  const rings = [5, 4].map((width) => ringWith(library, 'court', width, 1.8));
+  rig.slots.forEach((slot, index) => rig.put(slot, buildPicture(rings[index], 'drag', library), rings[index], 'drag'));
+  const inView = () => rig.slots.map((slot) => rig.showsWhole(slot));
+  const show = (...figures) => {
+    rig.place(figures.map((figure) => ({ position: [0, 10, 0], turn: 0, twin: false, cut: false, patches: null, ...figure })), [0, 0, 0], 0);
+    return inView();
+  };
+  assert.deepEqual(inView(), [false, false], 'before the first picture');
+  assert.deepEqual(show({ ring: 0 }, { ring: 1 }), [true, true]);
+  assert.deepEqual(show({ ring: 1, twin: true }), [false, true], 'its second showing in Real size is a whole ring too');
+  assert.deepEqual(show({ ring: 0, cut: true }), [true, false], 'until the cut mesh is in, the whole ring stands there');
+  rig.put(rig.slots[0], buildPicture(rings[0], 'drag', library, HALF), rings[0], 'drag');
+  assert.deepEqual(inView(), [false, false]);
+  assert.deepEqual(show({ ring: 0, cut: true }, { ring: 0, twin: true }), [true, false]);
+  assert.deepEqual(show({ ring: 0 }, { ring: 1 }), [true, true], 'back in the pair');
+  show({ ring: 0, cut: true });
+  rig.dropCut(rig.slots[0]);
+  assert.deepEqual(inView(), [true, false], 'the cut mesh is no longer its ring\'s, and the whole ring stands in for it');
 });
 
 test('cut open, both faces are drawn after their own end of the ring: one goes through a bead, the other through a gap', () => {

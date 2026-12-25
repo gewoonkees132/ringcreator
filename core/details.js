@@ -38,10 +38,11 @@ export function spanAt({ count, points }, x) {
  * What is built of the details of one ring: the edges first, then the middle, then the
  * surface, each at the largest size that fits.
  * @param {object} ring what a ring shows, as `ringDesign` gives it
- * @returns {{edges: object, middle: object, surface: object, strips: {from: number, to: number, bright: boolean}[], leftOff: {place: string, reason: 'ridge'|'side'|'narrow'|'room'|'thin'}[]}}
+ * @returns {{edges: object, middle: object, surface: object, strips: {from: number, to: number, bright: boolean}[], stops: boolean, leftOff: {place: string, reason: 'ridge'|'side'|'narrow'|'room'|'thin'}[]}}
  *   Each choice as it is built, in millimetres, with its `depth`; a line in the middle also with
  *   `at`, its places from the middle of the band (left is negative), and `under`, the metal below
- *   it. `strips` cover the outside from left to right
+ *   it. `strips` cover the outside from left to right, and `stops` is whether the two positions of
+ *   "Where" give other ones (D156)
  */
 export function fitDetails(ring, library) {
   const { fits, side } = library.rules;
@@ -121,10 +122,9 @@ export function fitDetails(ring, library) {
 
   // What stays bright (D116). Between the borders lie, by turns, a line and a strip beside it:
   // the left edge, a strip, a line in the middle, a strip, the right edge.
-  const all = surface.where === 'all';
   const isPattern = findDetail(library, 'surface', surface.type).shaped;
   const borders = [-width / 2, ...ends, width / 2];
-  const isBright = (k) => {
+  const isBright = (k, all) => {
     if (surface.type === 'polished') return true;
     if (k % 2 === 0) return !all || isPattern || (k === 0 || k === borders.length - 2 ? edges : middle).type === 'beads';
     if (all) return false;
@@ -133,13 +133,15 @@ export function fitDetails(ring, library) {
     return middle.type === 'groove' && (k === 1 ? middle.at[0] < 0 : middle.at[0] > 0);
   };
   const strips = [];
+  let stops = false;
   for (let k = 0; k < borders.length - 1; k += 1) {
-    const [from, to, bright] = [mm(borders[k]), mm(borders[k + 1]), isBright(k)];
+    const [from, to, bright] = [mm(borders[k]), mm(borders[k + 1]), isBright(k, surface.where === 'all')];
     if (to === from) continue;
+    stops ||= isBright(k, false) !== isBright(k, true);
     if (strips.at(-1)?.bright === bright) strips.at(-1).to = to;
     else strips.push({ from, to, bright });
   }
-  return { edges, middle, surface, strips, leftOff };
+  return { edges, middle, surface, strips, stops, leftOff };
 }
 
 /** A ring with its details as they are built. */
@@ -148,10 +150,15 @@ export const builtOf = (ring, library) => ({ ...ring, ...fitDetails(ring, librar
 /** The same for one ring of a design. */
 export const builtRing = (design, index, library) => builtOf(ringDesign(design, index), library);
 
-/** What a surface that stops at the lines covers: the part between them, one side of a groove, or null for all (section 27). */
-export function innerPart({ edges, middle }) {
+/**
+ * What the first position of "Where" covers: the part between the edges, one side of the line or both (section 27).
+ * Null where the two positions give the same ring: there is no switch then, and no word about it (D156).
+ * @param {object} built what `builtOf` gives
+ */
+export function innerPart({ edges, middle, stops }) {
+  if (!stops) return null;
   if (edges.type !== PLAIN.edges || middle.type === 'grooves') return 'between';
-  return middle.type === 'groove' && middle.place !== 0.5 ? 'line' : null;
+  return middle.place === 0.5 ? 'sides' : 'line';
 }
 
 /**

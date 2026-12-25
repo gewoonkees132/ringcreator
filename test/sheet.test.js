@@ -1,5 +1,5 @@
-// What the sheet for the jeweller says (design document, sections 3.6 and 13): the file
-// names, the scales, the title, the rows of the table and the notes. Every expected sentence
+// What the sheet for the jeweller says (design document, sections 3.6, 13 and 30): the
+// scales, the title, the rows of the table and the notes. Every expected sentence
 // is copied from section 13; every other value is worked out beside it.
 
 import { test } from 'node:test';
@@ -9,7 +9,8 @@ import { loadLibrary } from './helpers/library.js';
 import { firstDesign } from '../core/design.js';
 import { standardProfile } from '../core/library.js';
 import { applyOperation } from '../core/ops.js';
-import { fileNames, scaleText, sheetNotes, sheetRows, sheetScales, sheetTitle } from '../core/sheet.js';
+import { scaleText, sheetNotes, sheetRows, sheetScales, sheetTitle } from '../core/sheet.js';
+import { keepReady } from '../ui/sheet.js';
 
 const words = (language) => JSON.parse(readFileSync(new URL(`../i18n/${language}.json`, import.meta.url), 'utf8'));
 const en = words('en');
@@ -28,34 +29,6 @@ const pair = apply(classic, own('width', 5));
 // The example prices of section 19, and the figures of section 3.6: ≈ €350 and ≈ €490, together ≈ €840.
 const prices = { date: '2026-12-21T06:10:00Z', perGram: { au: 109.47, ag: 1.284, pt: 39.98, pd: 27.79 } };
 const price = { rings: [{ weight: 4.5, value: 350 }, { weight: 6.4, value: 490 }], weight: 10.9, value: 840 };
-
-// ── File names (section 3.6, "The files") ───────────────────────────────────
-
-test('a file is named after its ring and its diameter, with at least one decimal', () => {
-  assert.deepEqual(fileNames(classic), ['ring-a-size-17.5.stl', 'ring-b-size-20.0.stl']);
-  assert.deepEqual(fileNames(single), ['ring-a-size-17.5.stl']);
-  assert.deepEqual(fileNames(apply(classic, size(0, 17.25), size(1, 18.14))), ['ring-a-size-17.25.stl', 'ring-b-size-18.14.stl']);
-});
-
-test('a name takes the place of ring-a: lower case, letters and digits of any alphabet, one hyphen between', () => {
-  const stem = (text) => fileNames(apply(single, name(0, text)))[0].replace('-size-17.5.stl', '');
-  assert.equal(fileNames(apply(classic, name(0, 'Sam')))[0], 'sam-size-17.5.stl');
-  assert.equal(fileNames(apply(classic, name(0, 'Sam')))[1], 'ring-b-size-20.0.stl');
-  assert.equal(stem('Anne-Marie  de Wit'), 'anne-marie-de-wit');
-  assert.equal(stem('  (Zoë & Jan!) '), 'zoë-jan');
-  assert.equal(stem('Ωμέγα 2'), 'ωμέγα-2');
-  assert.equal(stem('../../etc'), 'etc');
-  // The vowel signs of Devanagari are marks on their letters, so they belong to the letters.
-  assert.equal(stem('प्रिया'), 'प्रिया');
-  // An é of one sign and an é of two are the same name.
-  assert.equal(stem('Rene\u0301'), 'ren\u00e9');
-  assert.equal(stem('♥ ♥'), 'ring-a', 'nothing is left, so the name is not used');
-});
-
-test('two rings that would get the same name are told apart with -a and -b', () => {
-  assert.deepEqual(fileNames(apply(classic, name(0, 'Sam'), name(1, 'sam!'))), ['sam-a-size-17.5.stl', 'sam-b-size-20.0.stl']);
-  assert.deepEqual(fileNames(apply(classic, name(0, 'Ring B'))), ['ring-b-a-size-17.5.stl', 'ring-b-b-size-20.0.stl']);
-});
 
 // ── Scales (section 3.6, "Scales") ──────────────────────────────────────────
 
@@ -114,42 +87,57 @@ test('the rows of a ring, in the order of section 3.6', () => {
   assert.equal(value.value, '≈ €350');
 });
 
-test('the row Finish says where a matte ring is matte, and what stays polished', () => {
+// Page 1 with and without a page 2 (section 30).
+const surface = (type, more = {}) => ({ type, where: 'between', ...more });
+const bevelled = ['setEdges', { edges: { type: 'bevel', width: 0.8 } }];
+/** What a ring's rows Finish and Details say, and whether they have a dot. */
+const said = (design, ring, language = en) => {
+  const { finish, details } = rowsOf(design, ring, language);
+  return [finish.value, details.value, finish.differs || details.differs];
+};
+
+test('without a page 2 the row Finish says where a matte ring is matte, and what stays polished', () => {
   // Section 30, "Page 1 without a page 2", and the Dutch of section 35.
-  const matte = apply(classic, ['setSurface', { surface: { type: 'matte', where: 'between' } }]);
-  assert.equal(rowsOf(matte, 0).finish.value, 'Matte on the outside; the sides and the inside polished');
-  assert.equal(rowsOf(matte, 1, nl).finish.value, 'Mat aan de buitenkant; de zijkanten en de binnenkant gepolijst');
-  // Page 2 comes in build step 7. Until then the row names every other surface.
-  assert.equal(rowsOf(apply(classic, ['setSurface', { surface: { type: 'ice-matte', where: 'between' } }]), 0).finish.value, 'Ice matte');
+  const matte = apply(classic, ['setSurface', { surface: surface('matte') }]);
+  assert.deepEqual(said(matte, 0), ['Matte on the outside; the sides and the inside polished', 'None', false]);
+  assert.deepEqual(said(matte, 1, nl), ['Mat aan de buitenkant; de zijkanten en de binnenkant gepolijst', 'Geen', false]);
+  const one = apply(classic, own('surface', surface('matte')));
+  assert.deepEqual([0, 1].map((ring) => said(one, ring)), [['Polished', 'None', false], ['Matte on the outside; the sides and the inside polished', 'None', true]]);
+  // Without a line on the ring "where" says nothing, so two matte rings are alike.
+  assert.deepEqual(said(apply(matte, own('surface', surface('matte', { where: 'all' }))), 1), ['Matte on the outside; the sides and the inside polished', 'None', false]);
 });
 
-test('the row Finish names the direction of a brushed ring: the goldsmith reads it nowhere else', () => {
-  // The words of section 35: Brushed, with Along, Across or Slanted.
-  const brushed = (direction) => ({ type: 'brushed', where: 'between', direction });
-  const across = apply(classic, ['setSurface', { surface: brushed('across') }]);
-  assert.equal(rowsOf(across, 0).finish.value, 'Brushed, across');
-  assert.equal(rowsOf(across, 1, nl).finish.value, 'Geborsteld, overdwars');
-  // Two rings that differ in the direction alone: the dot has something to point at.
-  const two = apply(classic, ['setSurface', { surface: brushed('along') }], own('surface', brushed('slanted')));
-  const said = (language) => [0, 1].map((ring) => [rowsOf(two, ring, language).finish.value, rowsOf(two, ring, language).finish.differs]);
-  assert.deepEqual(said(en), [['Brushed, along', false], ['Brushed, slanted', true]]);
-  assert.deepEqual(said(nl), [['Geborsteld, in de lengte', false], ['Geborsteld, schuin', true]]);
+test('with a page 2 the page is about two plain bands: Finish reads "Polished", and Details says where to look', () => {
+  // Section 30, "Page 1 when there is a page 2", with the words of section 35.
+  const [english, dutch] = [['Polished', 'See page 2: options to discuss', false], ['Gepolijst', 'Zie pagina 2: opties om te bespreken', false]];
+  for (const [name, steps] of Object.entries({
+    'an edge': [bevelled],
+    'a middle': [['setMiddle', { middle: { type: 'grooves', width: 0.5 } }]],
+    'matte beside an edge': [bevelled, ['setSurface', { surface: surface('matte') }]],
+    brushed: [['setSurface', { surface: surface('brushed', { direction: 'across' }) }]],
+    'ice matte': [['setSurface', { surface: surface('ice-matte') }]],
+    sandblasted: [['setSurface', { surface: surface('sandblasted') }]],
+    hammered: [['setSurface', { surface: surface('hammered', { size: 1.25 }) }]],
+    'sparkle on ring B alone': [own('surface', surface('sparkle'))],
+    'beads on ring B alone, beside a matte ring A': [['setSurface', { surface: surface('matte') }], own('edges', { type: 'beads', size: 0.5 }), own('surface', { type: 'polished' })],
+    'matte on ring B, an edge on ring A': [own('edges', { type: 'step', width: 0.8 }, 0), own('surface', surface('matte'))],
+  })) {
+    const design = apply(classic, ...steps);
+    for (const ring of [0, 1]) assert.deepEqual([said(design, ring), said(design, ring, nl)], [english, dutch], `${name}, ring ${ring}`);
+  }
+  const one = apply(single, bevelled);
+  assert.deepEqual(['finish', 'details'].map((id) => sheetRows(one, 0, { rings: [price.rings[0]] }, library, en).find((row) => row.id === id).value), english.slice(0, 2));
 });
 
-test('the row Finish gives what is built, never what is left off, and the dot goes by that too (section 28)', () => {
+test('whether there is a page 2 goes by what is built, never by what is left off (section 28)', () => {
   // "Hammered needs a band of at least 1.5 mm thick."
-  const hammered = { type: 'hammered', size: 1.25, where: 'between' };
-  const said = (design, language) => design.rings.map((_, ring) => [rowsOf(design, ring, language).finish.value, rowsOf(design, ring, language).finish.differs]);
+  const hammered = surface('hammered', { size: 1.25 });
   const both = apply(classic, ['setSurface', { surface: hammered }]);
-  assert.deepEqual(said(both, en), [['Hammered', false], ['Hammered', false]]);
-  // Ring B is too thin for what it shares with ring A: the two differ, though nobody gave ring B a finish of its own.
-  assert.deepEqual(said(apply(both, own('thickness', 1.4)), en), [['Hammered', false], ['Polished', true]]);
-  assert.deepEqual(said(apply(both, own('thickness', 1.5)), nl), [['Hamerslag', false], ['Hamerslag', false]]);
-  // And too thin for one of its own: then both are polished.
-  assert.deepEqual(said(apply(classic, own('thickness', 1.4), own('surface', hammered)), nl), [['Gepolijst', false], ['Gepolijst', false]]);
-  // Or ring A is too thin for the hammering that ring B has not got.
-  assert.deepEqual(said(apply(both, ['setThickness', { thickness: 1.4 }], own('surface', { type: 'polished' })), nl), [['Gepolijst', false], ['Gepolijst', false]]);
-  assert.deepEqual(said(apply(classic, own('surface', { type: 'sparkle', where: 'between' })), nl), [['Gepolijst', false], ['Fonkeling', true]]);
+  const [english] = [['Polished', 'See page 2: options to discuss', false]];
+  // Ring B is too thin for what it shares with ring A: ring A still has it.
+  assert.deepEqual([0, 1].map((ring) => said(apply(both, own('thickness', 1.4)), ring)), [english, english]);
+  // Too thin for one of its own, and ring A has none: then both are plain and polished, on one page.
+  assert.deepEqual([0, 1].map((ring) => said(apply(classic, own('thickness', 1.4), own('surface', hammered)), ring)), [['Polished', 'None', false], ['Polished', 'None', false]]);
 });
 
 test('the rows of ring B, in Dutch', () => {
@@ -171,8 +159,9 @@ test('a dot marks what differs from ring A, in ring B\'s column only, and never 
   assert.deepEqual(dots(pair, 0), []);
   const all = apply(pair, own('thickness', 2), own('profile', standardProfile(library, 'flat')), own('metal', 'platinum-950'), own('surface', { type: 'matte', where: 'between' }));
   assert.deepEqual(dots(all, 1), ['width', 'thickness', 'shape', 'metal', 'finish']);
-  // The row Finish names the surface, so edges of ring B's own put no dot there.
+  // Details of ring B's own are on page 2: page 1 is about the two plain bands, and there they are alike.
   assert.deepEqual(dots(apply(classic, own('edges', { type: 'bevel', width: 0.8 })), 1), []);
+  assert.deepEqual(dots(apply(all, own('edges', { type: 'bevel', width: 0.8 })), 1), ['width', 'thickness', 'shape', 'metal']);
 });
 
 // ── The notes for the jeweller ──────────────────────────────────────────────
@@ -185,15 +174,26 @@ test('the five notes of the pair', () => {
     '* US and UK sizes are approximate; the millimetres count.',
     'Weight is calculated from the model at 13.7 g/cm³. Expect a few per cent either way.',
     "Metal value: the fine gold in the rings at €109.47 per gram (21 December 2026), plus 21 % VAT. The goldsmith's work is not included. The pair: ≈ €840.",
-    'Files ring-a-size-17.5.stl and ring-b-size-20.0.stl: solid models at finished size, in mm. No shrinkage allowance, no sprues.',
+    'Files ring-a-size-17.5-plain.stl and ring-b-size-20.0-plain.stl: solid models at finished size, in mm. No shrinkage allowance, no sprues. A file with "for-wax" in its name is for casting, with 0.1 mm extra on the outside and the sides.',
   ]);
   assert.equal(notes(pair, nl)[3], 'Metaalwaarde: het fijngoud in de ringen à € 109,47 per gram (21 december 2026), plus 21 % btw. Het werk van de goudsmid zit er niet in. Het paar: ≈ € 840.');
-  assert.equal(notes(pair, nl)[4], 'Bestanden ring-a-size-17.5.stl en ring-b-size-20.0.stl: massieve modellen op eindmaat, in mm. Zonder krimptoeslag, zonder gietkanalen.');
+  assert.equal(notes(pair, nl)[4], 'Bestanden ring-a-size-17.5-plain.stl en ring-b-size-20.0-plain.stl: massieve modellen op eindmaat, in mm. Zonder krimptoeslag, zonder gietkanalen. Een bestand met "for-wax" in de naam is om te gieten, met 0,1 mm extra aan de buitenkant en de zijkanten.');
 });
 
 test('the notes of one ring', () => {
   assert.equal(notes(single)[3], "Metal value: the fine gold in the ring at €109.47 per gram (21 December 2026), plus 21 % VAT. The goldsmith's work is not included.");
-  assert.equal(notes(single)[4], 'File ring-a-size-17.5.stl: a solid model at finished size, in mm. No shrinkage allowance, no sprues.');
+  assert.equal(notes(single)[4], 'File ring-a-size-17.5-plain.stl: a solid model at finished size, in mm. No shrinkage allowance, no sprues. A file with "for-wax" in its name is for casting, with 0.1 mm extra on the outside and the sides.');
+});
+
+test('page 1 is the plain band, so its note names the plain files; where there is a page 2, that is about the others', () => {
+  const PLAIN_FILES = 'Files ring-a-size-17.5-plain.stl and ring-b-size-20.0-plain.stl: solid models at finished size, in mm. No shrinkage allowance, no sprues.';
+  assert.equal(notes(apply(classic, bevelled))[4], PLAIN_FILES);
+  assert.equal(notes(apply(classic, own('edges', { type: 'bevel', width: 0.8 })))[4], PLAIN_FILES, 'on ring B alone');
+  assert.equal(notes(apply(classic, ['setSurface', { surface: surface('ice-matte') }]))[4], PLAIN_FILES, 'the foot of page 2 tells of the one for wax');
+  // Matte alone has no page 2.
+  assert.ok(notes(apply(classic, ['setSurface', { surface: surface('matte') }]))[4].startsWith(`${PLAIN_FILES} A file with "for-wax"`));
+  // The names on the sheet are those the files get.
+  assert.ok(notes(apply(classic, name(0, 'Sam'), name(1, 'sam')))[4].startsWith('Files sam-a-size-17.5-plain.stl and sam-b-size-20.0-plain.stl:'));
 });
 
 test('rings of two metals: the density of each, and every counted metal with its price', () => {
@@ -215,4 +215,80 @@ test('every pair of metals has its words, in both languages', () => {
       for (const language of [en, nl]) assert.equal(notes(apply(classic, ['setMetal', { metal: a }], own('metal', b)), language).length, 5, `${a} and ${b}`);
     }
   }
+});
+
+// ── Kept ready while Done is on show ────────────────────────────────────────
+
+/** A sheet without a page: `wanted` is the design on show. A round makes the code, then the pictures, and then waits for the letters. */
+function keeping({ no3d = false } = {}) {
+  const now = { wanted: 'a', code: null, pictures: null, rounds: [], under: 0 };
+  const kept = keepReady({
+    wanted: () => now.wanted,
+    isMade: () => now.code === now.wanted && now.pictures === now.wanted,
+    async make() {
+      const of = now.wanted;
+      now.rounds.push(of);
+      now.under += 1;
+      assert.equal(now.under, 1, 'one round at a time');
+      try {
+        await null;
+        if (now.wanted === of) now.code = of;
+        await null;
+        if (no3d) throw new Error(`no pictures of ${of}`);
+        now.pictures = of;
+        await null;
+      } finally {
+        now.under -= 1;
+      }
+    },
+  });
+  return { now, kept };
+}
+
+test('two changes in one task of the browser, of which the first changes nothing: the sheet has its pictures and its code all the same', async () => {
+  const { now, kept } = keeping();
+  await kept.ready();
+  assert.deepEqual(now.rounds, ['a']);
+  const first = kept.ready(); // finds everything made
+  now.wanted = 'b';
+  await Promise.all([first, kept.ready()]);
+  assert.deepEqual([now.code, now.pictures, kept.isReady()], ['b', 'b', true]);
+});
+
+test('a change while the sheet is being made: one round at a time, and it is ready once the last design is made', async () => {
+  const { now, kept } = keeping();
+  const waits = [kept.ready()];
+  for (const next of ['b', 'c']) {
+    now.wanted = next;
+    waits.push(kept.ready());
+    await null;
+  }
+  await waits[0]; // also who asked first gets the sheet of the design on show
+  assert.deepEqual([now.code, now.pictures, now.rounds], ['c', 'c', ['a', 'c']]);
+  await Promise.all(waits);
+  assert.deepEqual(now.rounds, ['a', 'c']);
+});
+
+test('a sheet that is complete is ready at once, without a round; one that still waits for its letters is not', async () => {
+  const { now, kept } = keeping();
+  assert.equal(kept.isReady(), false);
+  const wait = kept.ready();
+  while (now.pictures === null) await null;
+  assert.equal(kept.isReady(), false);
+  await wait;
+  assert.equal(kept.isReady(), true);
+  await kept.ready();
+  assert.deepEqual(now.rounds, ['a']);
+});
+
+test('without 3D the sheet gets the code of the design on show, also when a round fails for the one before it', async () => {
+  const { now, kept } = keeping({ no3d: true });
+  const first = kept.ready();
+  now.wanted = 'b';
+  const answers = await Promise.allSettled([first, kept.ready()]);
+  assert.deepEqual([now.code, now.rounds], ['b', ['a', 'b']]);
+  assert.deepEqual(answers.map(({ reason }) => reason?.message), ['no pictures of b', 'no pictures of b']);
+  // It does not go on by itself, and a next call tries again.
+  await assert.rejects(kept.ready(), /no pictures of b/);
+  assert.deepEqual(now.rounds, ['a', 'b', 'b']);
 });

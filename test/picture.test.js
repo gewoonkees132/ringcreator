@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { HALF, copyOf, loadLibrary } from './helpers/library.js';
-import { BEAD_KINDS, KINDS, NONE, beads, bevel, groove, grooves, named, ringWith, step } from './helpers/lines.js';
+import { BEAD_KINDS, KINDS, NONE, beads, bevel, groove, grooves, named, ringWith, shapesOf, step, tunings } from './helpers/lines.js';
 import { standardDetail, standardProfile } from '../core/library.js';
 import { firstDesign, ringDesign } from '../core/design.js';
 import { pictureRing } from '../core/details.js';
@@ -134,7 +134,9 @@ test('the caps of a cut ring stay last, and the cut face finds its points where 
     const [old, mesh] = [buildCutBand(subject, 'rest', library, HALF), buildPicture(subject, 'rest', library, HALF)];
     assert.equal(mesh.capStart, old.capStart);
     same(mesh.indices.subarray(mesh.capStart), old.indices.subarray(old.capStart), 'the caps');
-    for (const key of keys) same(mesh[key], old[key], key);
+    for (const key of keys) same(mesh[key].subarray(0, old[key].length), old[key], key);
+    // On the foot of a bead a point comes once more in the light of the floor, behind all others (D155).
+    assert.equal(mesh.positions.length > old.positions.length, subject === beaded);
     assert.deepEqual([mesh.rows, mesh.along, mesh.far === undefined], [old.rows, old.along, subject === classic]);
   }
 });
@@ -198,12 +200,31 @@ function stretches(subject, detail, arc) {
   const { carries, along } = mesh;
   const { points, count } = linedOutline(subject, detail, library);
   assert.equal(carries.length, count);
-  // The triangles of the second part are those of these steps, and there are as many as it takes.
+  // The triangles of the second part are those of these steps, and there are as many as it takes: two for every cell, and at rest two for
+  // every point that the borders of a pattern add; what the feet of beads add belongs to the first part. Those come after the points of the grid,
+  // then points that come once more for the light of another facet or of the floor beside a bead, and then the first row once more.
   const [end, rows] = arc ? [mesh.capStart, mesh.rows] : [mesh.indices.length, mesh.around + 1];
-  assert.equal(end - mesh.split, 6 * (rows - 1) * [...carries].filter((one) => one === '1').length);
+  const grid = arc ? rows * along : (rows - 1) * along;
+  const added = (arc ? buildCutBand(subject, detail, library, arc) : buildBand(subject, detail, library)).positions.length / 3 - grid;
+  const more = mesh.positions.length / 3 - rows * along;
+  const [isSparkle, isRest] = [subject.surface.type === 'sparkle', detail === 'rest'];
+  const isBeaded = subject.edges.type === 'beads' || subject.middle.type === 'beads';
+  assert.ok(!(isSparkle && isBeaded), 'one of the two adds points here');
+  assert.equal(end - mesh.split, 6 * ((rows - 1) * [...carries].filter((one) => one === '1').length + (isSparkle ? added : 0)));
+  const isMore = isSparkle || (isBeaded && isRest);
+  assert.deepEqual([added > 0, more > added, more > 0], [isMore && isRest, isMore, isMore], `${added} points added, ${more} more in the picture`);
+  const isCarried = Array.from(carries, (one) => one === '1');
   for (let t = mesh.split; t < end; t += 3) {
-    const steps = [0, 1, 2].map((k) => mesh.indices[t + k] % along);
-    assert.equal(carries[Math.min(...steps)], '1', `the triangle ${t / 3}`);
+    let [held, least] = [0, along];
+    for (let k = t; k < t + 3; k += 1) {
+      const p = mesh.indices[k];
+      if (p >= grid && p < grid + more) continue;
+      const v = (p < grid ? p : p - more) % along;
+      if (!isCarried[v] && !isCarried[v - 1]) assert.fail(`the triangle ${t / 3}`);
+      held += 1;
+      least = Math.min(least, v);
+    }
+    if (held === 3 && !isCarried[least]) assert.fail(`the triangle ${t / 3}`);
   }
   const at = (v) => [points[2 * v], points[2 * v + 1]];
   return Array.from(carries.matchAll(/1+/g), ({ index, 0: run }) => [at(index), at(index + run.length)]);
@@ -307,10 +328,39 @@ test('a surface stops at the lines on round bands and soft edges too, and leaves
   }
 });
 
+test('on all of the outside a surface goes from side to side, on every shape at the ends of its ranges', () => {
+  // The softest edges of a flat band of 1.5 mm thick are rounded over 0.675 mm, and a bevel is 0.6 deep: it then ends on the rounding, not on the side.
+  let count = 0;
+  for (const type of shapesOf(library)) {
+    for (const tuning of tunings(library, type)) {
+      for (const [width, thickness] of [[2.5, 1.5], [2.5, 3], [6.5, 1.5]]) {
+        for (const edges of [NONE, bevel(0.5), bevel(1.1), step(0.5), step(1.1)]) {
+          const subject = ringWith(library, type, width, thickness, { edges, tuning, surface: { type: 'matte', where: 'all' } });
+          const [[[from, high], [to, low]], ...more] = stretches(subject, 'drag');
+          const name = `${named(subject)}: from ${from}, ${high} to ${to}, ${low}`;
+          assert.equal(more.length, 0, name);
+          near(from + to, 0, 1e-9, name);
+          near(high - low, 0, 1e-9, name);
+          // It begins at the step nearest to 0.7 of a curve, that of the edge of the band or the one of 0.08 mm that a bevel has: 2 of 3, or 4 of 5
+          // for a long one. Of how far a curve reaches from its corner, at the most 0.8² is then left to the side.
+          const { rounding: [, r], shape } = linedOutline(subject, 'drag', library);
+          const [reach, corner] = [Math.max(r, 0.08), shape.inside + shape.side - (subject.edges.depth ?? 0)];
+          assert.ok(from <= width / 2 && from > width / 2 - 0.65 * reach && high > corner - reach, name);
+          count += 1;
+        }
+      }
+    }
+  }
+  assert.ok(count > 300, `${count} rings`);
+});
+
 // ── The place of the grain ──────────────────────────────────────────────────
 
 /** The place of the grain at row r, step v of the outline, in millimetres. */
-const placeOf = ({ places, along }, r, v) => [places[2 * (r * along + v)] * tile, places[2 * (r * along + v) + 1] * tile];
+function placeOf({ places, along, around }, r, v) {
+  const at = 2 * (r === around ? places.length / 2 - along + v : r * along + v); // the first row once more comes behind all other points
+  return [places[at] * tile, places[at + 1] * tile];
+}
 const MIDDLE = { rest: 35, drag: 21 }; // the middle of the outside
 
 test('the grid goes round without a double column; the picture adds one, so the grain does not run back in the last', () => {
@@ -330,6 +380,22 @@ test('the grid goes round without a double column; the picture adds one, so the 
       const [a, b, c] = corners.map((index) => [mesh.places[2 * index] * tile, mesh.places[2 * index + 1] * tile]);
       for (const [p, q] of [[a, b], [b, c], [c, a]]) assert.ok(Math.abs(p[0] - q[0]) < 1.1 * step, `${detail}: the grain runs from ${p} to ${q}`);
     });
+  }
+});
+
+test('a pattern puts points of its own before the last column, which lies where the first one does and is once round the ring further', () => {
+  const sparkling = ring('court', 4, 1.7, { type: 'sparkle', where: 'between' });
+  for (const detail of ['rest', 'drag']) { // at rest on the borders of its facets, and while dragging for their light
+    const { around, along, positions, normals, places } = buildPicture(sparkling, detail, library);
+    const [grid, all] = [around * along, places.length / 2];
+    assert.ok(all - along > grid, `${detail}: ${all} points on a grid of ${grid}`);
+    for (const [name, list] of Object.entries({ positions, normals })) same(list.slice(3 * (all - along)), list.slice(0, 3 * along), `${detail}, the last column's ${name}`);
+    const round = places[2 * (all - along)] - places[0];
+    near(round, Math.max(1, Math.round(round)), 1e-5, `${detail}: once round is a whole number of pictures,`);
+    for (let v = 0; v < along; v += 1) {
+      near(places[2 * (all - along + v)], places[2 * v] + round, 1e-5, `${detail}, point ${v}, round the ring:`);
+      near(places[2 * (all - along + v) + 1], places[2 * v + 1], 0, `${detail}, point ${v}, across the band:`);
+    }
   }
 });
 
@@ -441,8 +507,11 @@ test('beads leave the grain where it was: on the whole ring, which then starts a
         near(pictures, share === 1 ? Math.round(pictures) : 0, 1e-5, `${direction}, ${share} from the top:`);
       });
     }
+    // The second half of the columns, and the first one once more: that comes behind all other points.
     const cut = buildPicture(beaded, 'rest', library, HALF);
-    same(cut.places, after.places.slice(-cut.places.length), `${direction}, cut open: from the bottom on`);
+    const [half, column] = [after.around * after.along, 2 * after.along];
+    same(cut.places.slice(0, half), after.places.slice(half, 2 * half), `${direction}, cut open: from the bottom on`);
+    same(cut.places.slice(half, half + column), after.places.slice(-column), `${direction}, cut open: at the top`);
   }
 });
 

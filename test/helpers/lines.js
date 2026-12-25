@@ -16,8 +16,21 @@ export const ringWith = (library, type, width, thickness, { edges = NONE, middle
   profile: { ...standardProfile(library, type), ...tuning }, width, thickness, metal: 'gold-yellow-14k', edges, middle, surface,
 }, diameter, library);
 
-/** What a ring has, in words, for a message. */
-export const named = ({ profile, width, thickness, diameter, edges, middle, surface }) => `${JSON.stringify(profile)} ${width} × ${thickness} at ${diameter}, ${JSON.stringify([edges, middle, surface])}`;
+const names = new WeakMap();
+/** What a ring has, in words, for a message. Some tests ask it for every point, so it is made once. */
+export function named(ring) {
+  if (!names.has(ring)) {
+    const { profile, width, thickness, diameter, edges, middle, surface } = ring;
+    names.set(ring, `${JSON.stringify(profile)} ${width} × ${thickness} at ${diameter}, ${JSON.stringify([edges, middle, surface])}`);
+  }
+  return names.get(ring);
+}
+
+/** The rows of beads of a ring: how far from the middle of the band each lies, "0.17 mm + s/2 from the side, or in the middle", and how wide its beads are. */
+export const rowsOf = ({ width, edges, middle }) => [
+  ...(edges.type === 'beads' ? [1, -1].map((side) => ({ x: side * (width / 2 - 0.17 - edges.size / 2), size: edges.size })) : []),
+  ...(middle.type === 'beads' ? [{ x: 0, size: middle.size }] : []),
+];
 
 export const shapesOf = (library) => library.profiles.map(({ id }) => id);
 

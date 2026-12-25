@@ -48,7 +48,7 @@ function onArc(width, height, x) {
 
 test('a plain ring: nothing is built, nothing is left off, and the outside is one bright strip', () => {
   assert.deepEqual(fit('court', 4, 1.7), {
-    edges: NONE, middle: NONE, surface: POLISHED, strips: [{ from: -2, to: 2, bright: true }], leftOff: [],
+    edges: NONE, middle: NONE, surface: POLISHED, strips: [{ from: -2, to: 2, bright: true }], stops: false, leftOff: [],
   });
 });
 
@@ -296,7 +296,7 @@ test('section 28: the edges come first, then the middle, then the surface', () =
   // Everything at once that a small thin band has no place for.
   const none = fit('flat', 2, 1, { edges: beads(), middle: grooves(), surface: hammered() });
   assert.deepEqual(none, {
-    edges: NONE, middle: NONE, surface: POLISHED, strips: [{ from: -1, to: 1, bright: true }],
+    edges: NONE, middle: NONE, surface: POLISHED, strips: [{ from: -1, to: 1, bright: true }], stops: false,
     leftOff: [{ place: 'edges', reason: 'narrow' }, { place: 'middle', reason: 'narrow' }, { place: 'surface', reason: 'thin' }],
   });
 });
@@ -367,6 +367,24 @@ test('section 27, "All of the outside": a fine surface covers all but the beads,
     assert.equal(bands({ surface, edges: step(), middle: grooves() }),
       '-2.5 bright -1.7 surface -1.202 bright -0.702 surface 0.702 bright 1.202 surface 1.7 bright 2.5');
   }
+});
+
+test('a surface stops at something where "between" and "all" give another ring: neither at beads, nor a pattern at what it leaves as it is (D156)', () => {
+  const stops = (details, width = 5) => ['between', 'all'].map((where) => fit('flat', width, 1.8, { ...details, surface: { ...details.surface, where } }).stops);
+  const [yes, no] = [[true, true], [false, false]];
+  for (const type of SURFACES) {
+    const surface = standardDetail(library, 'surface', type);
+    const isFine = !['hammered', 'sparkle'].includes(type);
+    // What only a fine surface covers: a bevel, a step, a groove in the middle.
+    for (const details of [{ edges: bevel() }, { edges: step() }, { middle: groove() }, { edges: bevel(), middle: beads() }]) assert.deepEqual(stops({ surface, ...details }), isFine ? yes : no, type);
+    // What every surface covers: the strips outside two grooves, and the narrower one beside a groove off the middle.
+    for (const details of [{ middle: grooves() }, { middle: groove(0.5, 0.33) }, { edges: beads(), middle: grooves() }]) assert.deepEqual(stops({ surface, ...details }), yes, type);
+    // What none covers, and a band with nothing to stop at.
+    for (const details of [{}, { edges: beads() }, { middle: beads() }, { edges: beads(), middle: beads() }]) assert.deepEqual(stops({ surface, ...details }), no, type);
+    // Nor at what is left off: a bevel needs 2.5 mm, and beads 3.0.
+    assert.deepEqual(stops({ surface, edges: bevel() }, 2.4), no, type);
+  }
+  assert.deepEqual(stops({ surface: POLISHED, edges: bevel(), middle: grooves() }), no);
 });
 
 test('a detail that is left off has no strip of its own, and without a surface everything is bright', () => {

@@ -1,17 +1,19 @@
 // Rows of beads (design document, section 33, "Beads, hammering and sparkle are heights" and "The
 // grid"; section 34 for the light). What is expected is worked out here from the table of section 33,
-// and held against the points of the mesh. The solid is in test/beads-solid.test.js.
+// and held against the points of the grid: the mesh of a drag, and what the mesh at rest is made from. There the
+// points beside the foot of a bead move onto it (D155): test/bead-feet.test.js. The solid is in test/beads-solid.test.js.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { HALF, copyOf, loadLibrary } from './helpers/library.js';
+import { HALF, copyOf, loadLibrary, withoutBorders } from './helpers/library.js';
 import { BEAD_KINDS, beadSpots, beads, bevel, named, ringWith, shapesOf, step } from './helpers/lines.js';
 import { plainBand } from './helpers/plain.js';
-import { measuresOf, readMesh } from './helpers/solid.js';
+import { checkDiagonals, measuresOf, readMesh } from './helpers/solid.js';
 import { buildBand, buildCutBand } from '../core/band.js';
 import { buildOutline, linedOutline } from '../core/profile.js';
 
 const library = loadLibrary();
+const gridOnly = withoutBorders(library); // the grid at rest, before any point moves
 const DETAILS = ['rest', 'drag'];
 const APART = { rest: 0.06, drag: 0.12 }; // "at most 0.06 mm apart for beads …, at rest and in the file; twice that while dragging"
 const ring = (...band) => ringWith(library, ...band);
@@ -30,7 +32,7 @@ function heightOf(s, along, across, end = 0.95 * s) {
   return (-s / 2) * (1 - t * t * (3 - 2 * t));
 }
 
-const read = (subject, detail, numbers = library) => readMesh(buildBand(subject, detail, numbers), subject);
+const read = (subject, detail, numbers = gridOnly) => readMesh(buildBand(subject, detail, numbers), subject);
 
 /** The rows of a ring, by hand: "The row lies 0.17 mm + s/2 from the side, or in the middle." */
 const rowsOf = ({ width, edges, middle }) => [
@@ -271,29 +273,12 @@ test('a rounded edge keeps its points under a channel: at least 8, and 4 while d
 });
 
 test('under the beads a cell is cut along its shorter diagonal, so that the foot of a bead is round; elsewhere as section 16 says', () => {
-  // How far the ends of a diagonal lie apart, with 0.1 mm for two directions that are at right angles or so.
-  const apart = (mesh, [u, v], [w, z]) => {
-    const [p, q, m, n] = [mesh.position(u, v), mesh.position(w, z), mesh.direction(u, v), mesh.direction(w, z)];
-    return [0, 1, 2].reduce((sum, k) => sum + (p[k] - q[k]) ** 2 + 0.01 * (m[k] - n[k]) ** 2, 0);
-  };
   for (const detail of DETAILS) {
     const subject = ring('flat', 5, 1.8, { middle: beads(0.5) });
-    const mesh = read(subject, detail);
-    const { indices, along } = buildBand(subject, detail, library);
     const { points } = linedOutline(subject, detail, library);
-    let other = 0;
-    for (let u = 0; u < 40; u += 1) {
-      for (let v = 0; v < along; v += 1) {
-        const up = (v + 1) % along;
-        const isUsual = indices[6 * (u * along + v) + 1] === (u + 1) * along + up;
-        const [usual, second] = [apart(mesh, [u, v], [u + 1, up]), apart(mesh, [u, up], [u + 1, v])];
-        // A ball reaches 0.25 from the middle line, and its light half a cell further.
-        const isUnder = Math.min(Math.abs(points[2 * v]), Math.abs(points[2 * up])) < 0.25 + APART[detail] / 2 && points[2 * v + 1] > 1;
-        if (!isUnder) assert.ok(isUsual, `${detail}: column ${u}, point ${v}`);
-        else assert.ok(isUsual ? usual < second + 1.1e-5 : second < usual, `${detail}: column ${u}, point ${v}: ${usual} and ${second}`);
-        if (!isUsual) other += 1;
-      }
-    }
+    // A ball reaches 0.25 from the middle line, and its light half a cell further.
+    const isUnder = (v) => Math.min(Math.abs(points[2 * v]), Math.abs(points[(2 * v + 2) % points.length])) < 0.25 + APART[detail] / 2 && points[2 * v + 1] > 1;
+    const { other } = checkDiagonals(buildBand(subject, detail, gridOnly), isUnder, `${detail}:`, 40);
     assert.ok(other > 40, `${detail}: ${other} cells`);
   }
 });
@@ -414,8 +399,8 @@ test('on a flat band a row takes away what the figures of section 33 say, to abo
       // Flat steps round the ring hold this share of the round one.
       return measuresOf(positions, indices).volume / (Math.sin((2 * Math.PI) / around) / ((2 * Math.PI) / around));
     };
-    const plain = volume(ring('flat', 5, 1.8), library);
-    const found = plain - volume(ring('flat', 5, 1.8, { middle: beads(s) }), library);
+    const plain = volume(ring('flat', 5, 1.8), gridOnly);
+    const found = plain - volume(ring('flat', 5, 1.8, { middle: beads(s) }), gridOnly);
 
     // The mesh has flat triangles between its points, and these lie inside the ball: most of all at its foot, where it stands upright.
     // What they hold of it follows from the points alone: `columns` to a bead and `rows` to half of one, each cell cut along the foot.
@@ -435,7 +420,7 @@ test('on a flat band a row takes away what the figures of section 33 say, to abo
     near(found / taken, 1, 0.022, `${s}:`);
 
     // On a finer grid the difference goes away.
-    const fine = copyOf(library);
+    const fine = copyOf(gridOnly);
     fine.rules.relief.apart.beads.rest = 0.02;
     near((plain - volume(ring('flat', 5, 1.8, { middle: beads(s) }), fine)) / taken, 1, 0.006, `${s}, finer:`);
   }
@@ -555,7 +540,7 @@ test('the light of a bead is the same on both sides, and between two beads it le
 test('along the foot of a bead the cells of the grid are cut the way the foot runs', () => {
   const subject = ring('flat', 5, 1.8, { middle: beads(0.5) });
   for (const [detail, columns] of [['rest', 10], ['drag', 6]]) {
-    const { along, indices, around } = buildBand(subject, detail, library);
+    const { along, indices, around } = buildBand(subject, detail, gridOnly);
     const outside = outsideOf(subject, detail);
     let count = 0;
     for (let u = 0; u < 3 * columns; u += 1) {
@@ -605,7 +590,7 @@ test('cut open, every column and every triangle is that of the whole ring, and t
     const subject = ring('flat', 5, 1.8, { edges: beads(0.5), diameter });
     assert.equal(Math.round((2 * Math.PI * (diameter / 2 + 1.8)) / 0.5), number);
     for (const detail of DETAILS) {
-      const [whole, cut] = [buildBand(subject, detail, library), buildCutBand(subject, detail, library, HALF)];
+      const [whole, cut] = [buildBand(subject, detail, gridOnly), buildCutBand(subject, detail, gridOnly, HALF)];
       assert.equal(cut.rows, whole.around / 2 + 1);
       // The whole ring starts at the top, the half that is kept at the bottom: half a round further.
       const { around, along } = whole;

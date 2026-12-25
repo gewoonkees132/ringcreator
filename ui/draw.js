@@ -80,7 +80,7 @@ export function measured(ring, using, library, words) {
   const low = isEdge ? inside : spanAt(outline, x)[0];
   const high = isEdge ? top : low + under;
   const text = formatDiameter(isPlace ? half + middle : long, words);
-  const rest = isEdge && isBeads ? formatParts({ thickness, dome, inside }, words).side : formatDiameter(high - low, words);
+  const rest = isEdge ? formatParts({ thickness, dome, inside, depth: isBeads ? 0 : depth }, words).side : formatDiameter(high - low, words);
   const across = isEdge || isBeads || isPlace ? mm(text) : say(words, 'line.size', { width: text, thickness: formatDiameter(depth, words) });
   return [
     size(isPlace ? 'drawing.place' : `${place}.${type}.inline`, across, true, surface(isPlace ? -half : left), surface(isPlace ? middle : right)),

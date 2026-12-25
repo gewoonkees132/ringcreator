@@ -16,8 +16,9 @@ import { findDetail, findProfile } from './library.js';
 import { datan2, dcos, dsin } from './math.js';
 
 /**
- * What the geometry needs of one ring.
- * @typedef {{profile: {type: string, dome: number, inside: number, edge: number}, width: number, thickness: number, diameter: number}} Ring
+ * What the geometry needs of one ring. The one for wax has `extra`: how much further out its outside and its
+ * two sides lie, to be polished away (section 33, "The three files").
+ * @typedef {{profile: {type: string, dome: number, inside: number, edge: number}, width: number, thickness: number, diameter: number, extra?: number}} Ring
  */
 
 /**
@@ -89,6 +90,27 @@ function arc(half, base, rise, sign) {
 const curved = (half, base, rise, sign) => (rise > 0 ? arc(half, base, rise, sign) : line(sign * half, base, -sign * half, base));
 const straight = (p, q) => line(p.x, p.y, q.x, q.y);
 
+// ── For wax ─────────────────────────────────────────────────────────────────
+// Everything is laid out as designed. What moves for wax has points with a `lift`: how much further out
+// they come to lie, square to the outline.
+
+/** A part whose points move. */
+const lifted = (part, lift) => (lift ? { ...part, at: (s) => ({ ...part.at(s), lift }) } : part);
+
+/** A point in its place. */
+function placed(p) {
+  if (!p.lift) return p;
+  const length = Math.sqrt(p.tx * p.tx + p.ty * p.ty);
+  return { ...p, x: p.x + (p.lift * p.ty) / length, y: p.y - (p.lift * p.tx) / length, lift: 0 };
+}
+
+/** What a part as designed is of the same part in its place, which is longer by the angle it turns times its lift. */
+function shareOf(part) {
+  const [p, q] = [part.at(0), part.at(part.length)];
+  const turn = Math.abs(datan2(p.tx * q.ty - p.ty * q.tx, p.tx * q.tx + p.ty * q.ty));
+  return part.length / (part.length + (p.lift ?? 0) * turn);
+}
+
 // ── Curves ──────────────────────────────────────────────────────────────────
 
 /** Where the line through p with p's direction meets the line through q with q's direction. */
@@ -98,7 +120,7 @@ function meet(p, q) {
   return { x: p.x + reach * p.tx, y: p.y + reach * p.ty };
 }
 
-/** The point at the parameter t of the quadratic Bézier curve from p0 over the control point p1 to p2. */
+/** The point at the parameter t of the quadratic Bézier curve from p0 over the control point p1 to p2. Its ends both move, and then it moves too, or neither does. */
 function onCurve(p0, p1, p2, t) {
   const u = 1 - t;
   return {
@@ -106,6 +128,7 @@ function onCurve(p0, p1, p2, t) {
     y: u * u * p0.y + 2 * u * t * p1.y + t * t * p2.y,
     tx: u * (p1.x - p0.x) + t * (p2.x - p1.x),
     ty: u * (p1.y - p0.y) + t * (p2.y - p1.y),
+    lift: p0.lift,
   };
 }
 
@@ -113,26 +136,53 @@ function onCurve(p0, p1, p2, t) {
  * The curve from p to q, in the direction of either, as a part. Equal distances along it are equal
  * steps of its parameter, and at least as long as they really are.
  */
-function bend(p, q) {
-  const control = meet(p, q);
+function bend(p, q, control = meet(p, q)) {
   const length = 2 * Math.max(straight(p, control).length, straight(control, q).length);
   return { length, at: (s) => onCurve(p, control, q, s / length) };
 }
 
-/** A sink for points: each with the direction square to the outline, pointing away from the metal, and its `across`, if it has one. */
+/**
+ * The curve between a side and a line that meets it, the inside or the floor of a step, from p to q: its first point, its
+ * control point and its last. For wax the side moves and the line stays. The curve then leaves the line where it does as
+ * designed, goes on the way the line goes there, and ends on the new side as high as it did. Where the line comes too high for
+ * that the end goes along: the line goes up no more than the side goes out, and takes at most `share` of what is `free` of the side.
+ */
+function sideCorner(p, q, free, { least, share }) {
+  if (!p.lift === !q.lift) return [p, meet(p, q), q];
+  const [line, end] = p.lift ? [q, p] : [p, q];
+  const { y: level } = meet(line, end);
+  const way = Math.sign(end.y - level); // up from the inside, down from the floor of a step
+  const reach = Math.abs(end.y - level);
+  const most = reach + share * free;
+  const leg = Math.min(least, most / 2);
+  const rise = Math.min(end.lift * Math.abs(line.ty / line.tx), Math.max(reach - leg, Math.min(end.lift, most - leg)));
+  const { x, ...rest } = placed(end);
+  const moved = { ...rest, x, y: end.y + way * Math.max(rise + leg - reach, 0) };
+  const control = { x, y: level + way * rise };
+  return p.lift ? [moved, control, q] : [p, control, moved];
+}
+
+/**
+ * A sink for points: each in its place, with the direction square to the outline, pointing away from the metal, its `across`,
+ * if it has one, and in `bed` its place as designed.
+ */
 function collector() {
   const points = [];
   const normals = [];
   const across = [];
+  const bed = [];
   return {
     points,
     normals,
     across,
+    bed,
     get index() { return points.length / 2; },
     /** A point with its direction of travel (tx, ty), which need not have length 1. */
-    add({ x, y, tx, ty, across: from = NaN }) {
+    add(p) {
+      const { x, y, tx, ty, across: from = NaN } = placed(p);
       const length = Math.sqrt(tx * tx + ty * ty);
       points.push(x, y);
+      bed.push(p.x, p.y);
       across.push(from);
       // Anticlockwise, so the outside is to the right of the direction of travel.
       normals.push(ty / length + 0, -tx / length + 0);
@@ -162,7 +212,7 @@ function addSteps(out, part, step) {
 
 // ── The outline ─────────────────────────────────────────────────────────────
 
-/** The sharp outline: its four parts, each from corner to corner, and the rounding r of the corners C1 to C4. */
+/** The sharp outline: its four parts, each from corner to corner, and the rounding r of the corners C1 to C4. For wax all but the inside moves. */
 function sharpOutline(ring, library) {
   const shape = resolveProfile(ring, library);
   const { least, share } = library.rules.edge;
@@ -174,11 +224,12 @@ function sharpOutline(ring, library) {
   const isRidge = shape.outside === 'ridge';
 
   // On a knife-edge the outside is two slopes, each measured up to V, and the ridge between them.
-  const right = line(half, bottom, half, top);
-  const left = line(-half, top, -half, bottom);
+  const moving = (part) => lifted(part, ring.extra);
+  const right = moving(line(half, bottom, half, top));
+  const left = moving(line(-half, top, -half, bottom));
   const inside = curved(half, bottom, shape.inside, -1);
-  const up = isRidge ? line(half, top, 0, T + rise) : curved(half, top, shape.dome, 1);
-  const down = isRidge ? line(0, T + rise, -half, top) : up;
+  const up = moving(isRidge ? line(half, top, 0, T + rise) : curved(half, top, shape.dome, 1));
+  const down = isRidge ? moving(line(0, T + rise, -half, top)) : up;
   // Each slope stops where it reaches the height T − rise.
   const slope = isRidge ? up.length * ((shape.dome - rise) / (shape.dome + rise)) : null;
 
@@ -195,13 +246,14 @@ function sharpOutline(ring, library) {
  * The outline of a ring's plain band.
  * @param {Ring} ring
  * @param {'rest'|'drag'} detail 'rest' is the 96-point outline of the file and of the picture at rest
+ * @param {number} [free] for wax: how much of the side stays straight, where a bevel or a step takes some of it
  * @returns {{count: number, points: Float64Array, normals: Float64Array, curves: [number, number][], rounding: number[], shape: object}}
  *   `points` holds x, y per point, in millimetres, anticlockwise from the curve at C1;
  *   `normals` the direction square to the outline at each point, of length 1, away from the metal;
  *   `curves` the first and the last point of every curve between the two sides, from the right;
  *   `rounding` the r of the corners C1 to C4; `shape` is resolveProfile's answer
  */
-export function buildOutline(ring, detail, library) {
+export function buildOutline(ring, detail, library, free) {
   const counts = library.rules.outline[detail];
   if (!counts) throw new RangeError(`Unknown level of detail: ${detail}`);
   const { shape, right, left, inside, up, down, slope, rounding } = sharpOutline(ring, library);
@@ -212,13 +264,13 @@ export function buildOutline(ring, detail, library) {
   // A corner: the curve starts on the part before it, r before the corner, and ends on the
   // part after it, r after the corner. Its control point is where the two tangents meet.
   const addCorner = (before, after, r) => {
-    const p0 = before.at(before.length - r);
-    const p2 = after.at(r);
-    return addCurve(out, p0, meet(p0, p2), p2, counts.corner);
+    const curve = sideCorner(before.at(before.length - r), after.at(r), free ?? right.length - r1 - r2, library.rules.edge);
+    return addCurve(out, ...curve, counts.corner);
   };
 
   addCorner(inside, right, r1);
-  addBetween(out, right, r1, right.length - r2, counts.side);
+  const raised = out.points.at(-1) - right.at(r1).y; // for wax a side may begin a little higher
+  addBetween(out, right, r1 + raised, right.length - r2, counts.side);
   const curves = [addCorner(right, up, r2)];
 
   const middleOutside = out.index + (counts.face - 1) / 2;
@@ -232,7 +284,7 @@ export function buildOutline(ring, detail, library) {
   }
 
   curves.push(addCorner(down, left, r3));
-  addBetween(out, left, r3, left.length - r4, counts.side);
+  addBetween(out, left, r3, left.length - r4 - raised, counts.side);
   addCorner(left, inside, r4);
 
   const middleInside = out.index + (counts.face - 1) / 2;
@@ -240,7 +292,7 @@ export function buildOutline(ring, detail, library) {
 
   // The middle of the outside and of the inside: written down as such, not computed, so the
   // solid measures its size and its thickness exactly.
-  setPoint(out, middleOutside, 0, T, 0, 1);
+  setPoint(out, middleOutside, 0, T + (ring.extra ?? 0), 0, 1);
   setPoint(out, middleInside, 0, 0, 0, -1);
   // The straight sides need no such help: a point of a line from (W/2, ·) to (W/2, ·) has
   // x = W/2 exactly, and a curve gives its end point exactly at the ends of its parameter.
@@ -281,7 +333,7 @@ function cut(row, from, to, down = 0) {
     start += part.length;
     const at = (s) => {
       const p = part.at(a + s);
-      return { ...p, y: p.y - down };
+      return down ? { ...p, y: p.y - down, lift: 0 } : p; // a floor stays where it is
     };
     return b - a > SHRED ? { ...part, length: b - a, at, apart: down ? undefined : part.apart } : [];
   });
@@ -295,12 +347,12 @@ function split(row, stops, apart, most) {
     start += part.length;
     const ends = [from, ...stops.filter((s) => s > from + SHRED && s < start - SHRED), start];
     // A piece of a curve keeps its spacing, but no surface stops on it.
-    const own = part.apart ?? Math.min(part.length / part.least, most);
+    const own = part.apart ?? Math.min(part.length / part.least, shareOf(part) * most);
     return ends.slice(1).flatMap((end, k) => {
       const middle = (ends[k] + end) / 2;
       const isFine = middle > stops[0] && middle < stops.at(-1);
       if (!isFine && !ends[2]) return part;
-      return cut([part], ends[k] - from, end - from).map((piece) => ({ ...piece, least: undefined, apart: isFine ? Math.min(own, apart) : own }));
+      return cut([part], ends[k] - from, end - from).map((piece) => ({ ...piece, least: undefined, apart: isFine ? Math.min(own, shareOf(piece) * apart) : own }));
     });
   });
 }
@@ -309,8 +361,8 @@ function split(row, stops, apart, most) {
 const mirrored = (row) => row.map((part) => ({
   ...part,
   at: (s) => {
-    const { x, y, tx, ty } = part.at(part.length - s);
-    return { x: 0 - x, y, tx, ty: -ty };
+    const { x, y, tx, ty, lift } = part.at(part.length - s);
+    return { x: 0 - x, y, tx, ty: -ty, lift };
   },
 })).reverse();
 
@@ -328,19 +380,23 @@ function where(row, holds) {
 /** The strips of a ring that carry hammering or sparkle: a surface with a shape of its own. */
 export const shapedStrips = ({ surface, strips = [] }, library) => (findDetail(library, 'surface', surface?.type)?.shaped ? strips.filter(({ bright }) => !bright) : []);
 
+/** Whether a ring has beads, hammering or sparkle: what core/relief.js cuts into it. Its mesh at rest takes a while. */
+export const hasRelief = (ring, library) => [ring.edges, ring.middle].some((choice) => choice?.type === 'beads') || shapedStrips(ring, library).length > 0;
+
 /**
  * The outline of a ring with its bevel, step or grooves, as fitDetails (core/details.js) gives
  * them, with their depth and their places. A ring without these has the plain one. Beads, hammering
  * and sparkle are cut into it by core/relief.js: here they get their points.
  * @param {Ring & {edges?: object, middle?: object, surface?: object, strips?: object[]}} ring
- * @returns {ReturnType<typeof buildOutline> & {beads?: {at: number, size: number, floor: number, rim: number}[], across?: Float64Array, corner?: number}}
+ * @returns {ReturnType<typeof buildOutline> & {beads?: {at: number, size: number, floor: number, rim: number}[], across?: Float64Array, corner?: number, bed?: Float64Array}}
  *   `beads` has the point on the middle line of every row, and how far from it the floor and the channel reach.
  *   `across` is how far each point of the outside lies from the middle of the band, measured along the plain
- *   outline and positive on the right, and `corner` how long the curve at either side is, measured that way
+ *   outline and positive on the right, and `corner` how long the curve at either side is, measured that way.
+ *   `bed` is where each point lies as designed, which for wax is not where it is; a new corner between something that
+ *   moves and something that stays has its own place there
  */
 export function linedOutline(ring, detail, library) {
-  const plain = buildOutline(ring, detail, library);
-  const { edges, middle, surface } = ring;
+  const { edges, middle, surface, extra } = ring;
   const shaped = shapedStrips(ring, library);
   const isStep = edges?.type === 'step';
   const isCut = isStep || edges?.type === 'bevel';
@@ -349,17 +405,21 @@ export function linedOutline(ring, detail, library) {
     const { inset, channel } = findDetail(library, place, 'beads');
     return { x: place === 'edges' ? ring.width / 2 - inset - size / 2 : 0, size, floor: channel.floor * size, rim: channel.rim * size };
   });
+  const { lines, relief, edge: rounded, edge: { share } } = library.rules;
+  const { shape, right, up, slope, rounding: [r1, r2] } = sharpOutline(ring, library);
+  // How much of the side the rounding of its upper corner takes: that of a step as far as there is room for it, and a bevel has none.
+  const under = isStep ? Math.min(r2, 2 * share * (right.length - edges.depth - r1)) : isCut ? 0 : r2;
+  const free = right.length - (isCut ? edges.depth : 0) - under - r1;
+  const plain = buildOutline(ring, detail, library, free);
   if (!isCut && !grooves.length && !channels.length && !shaped.length) return plain;
 
-  const { lines, relief, edge: { share } } = library.rules;
   const { corner, side, face, ridge } = library.rules.outline[detail];
-  const { shape, right, up, slope, rounding: [r1, r2] } = sharpOutline(ring, library);
   const half = shape.width / 2;
 
   // The plain outline from the curve at C1 to the middle of the outside, and on to the curve at C4.
   const upright = (from, to) => cut([{ ...right, steps: side + 1 }], from, to);
   const round = (from, to) => ({ ...bend(from, to), least: corner - 1 });
-  const top = { x: 0, y: shape.thickness, tx: -1, ty: 0 };
+  const top = { x: 0, y: shape.thickness, tx: -1, ty: 0, lift: extra };
   const reach = slope ?? up.length / 2;
   let climb = [
     ...upright(r1, right.length - r2),
@@ -387,6 +447,9 @@ export function linedOutline(ring, detail, library) {
     return { ...part, at: (s) => ({ ...part.at(s), across: start - s }) };
   });
   const across = (x) => where(way, (p) => p.x <= x);
+  // Where a wall ends the outside. A wall stays where it is, so for wax that is where the moved outside stands above it.
+  const meets = extra ? (x) => where(way, (p) => placed(p).x <= x) : across;
+  const heightAt = (s) => placed(pointOn(way, s)).y;
 
   // The right edge: what comes before the free outside, which begins at `start`.
   const edge = [];
@@ -396,18 +459,23 @@ export function linedOutline(ring, detail, library) {
     start = across(x);
     const { y } = pointOn(way, start);
     if (isStep) {
-      // The outer corner keeps its rounding, along the side as far as there is room for it.
-      const under = Math.min(r2, 2 * share * (right.length - edges.depth - r1));
+      // The outer corner keeps its rounding.
       const turned = Math.min(lengthOf(climb.slice(0, 2)), start);
-      const tread = [
+      const tread = cut([
         ...upright(r1 + edges.depth, right.length - under),
         round(right.at(right.length - under), pointOn(way, turned)),
         ...cut(way, turned, start),
-      ];
-      edge.push(cut(tread, 0, Infinity, edges.depth), [line(x, y - edges.depth, x, y)]);
+      ], 0, Infinity, edges.depth);
+      if (extra) {
+        // The floor stays, and goes on to the side that has moved.
+        const [p, control, q] = sideCorner(right.at(right.length - under - edges.depth), tread[1].at(tread[1].length), free, rounded);
+        tread.splice(0, 2, ...upright(r1, p.y - shape.inside), { ...bend(p, q, control), least: corner - 1 });
+      }
+      start = meets(x);
+      edge.push(tread, [line(x, y - edges.depth, x, heightAt(start))]);
     } else {
       const foot = where(cut(way, 0, start), (p) => p.y >= shape.inside + shape.side - edges.depth);
-      edge.push(cut(way, 0, foot), [straight(pointOn(way, foot), { x, y })]);
+      edge.push(cut(way, 0, foot), [lifted(straight(pointOn(way, foot), { x, y }), extra)]);
     }
   }
 
@@ -417,33 +485,37 @@ export function linedOutline(ring, detail, library) {
     const [a, b] = [at + middle.width / 2, at - middle.width / 2];
     const [p, q] = [across(a), across(b)];
     const [above, beyond] = [pointOn(way, p).y, pointOn(way, q).y];
+    const end = meets(a);
+    const next = meets(b);
     rows.push(
-      cut(way, from, p), [line(a, above, a, above - middle.depth)],
-      cut(way, p, q, middle.depth), [line(b, beyond - middle.depth, b, beyond)],
+      cut(way, from, end), [line(a, heightAt(end), a, above - middle.depth)],
+      cut(way, p, q, middle.depth), [line(b, beyond - middle.depth, b, heightAt(next))],
     );
-    from = q;
+    from = next;
   }
   rows.push(cut(way, from, lengthOf(way) - start), ...edge.map(mirrored).reverse());
 
   const out = collector();
   const take = (a, b) => {
     for (const key of ['points', 'normals']) out[key].push(...plain[key].subarray(2 * a, 2 * b));
+    out.bed.push(...plain.points.subarray(2 * a, 2 * b));
     out.across.push(...new Array(b - a).fill(NaN));
   };
   // At most 45 % of a row, and twice that of the first and the last: they have one new corner.
   const room = (k) => share * (k === 0 || k === rows.length - 1 ? 2 : 1) * lengthOf(rows[k]);
   const curves = [];
-  let before = 0;
+  const raised = plain.points[2 * corner - 1] - right.at(r1).y; // for wax both sides may begin a little higher
+  let before = raised;
   take(0, corner);
   rows.forEach((row, k) => {
     const next = rows[k + 1];
-    const reach = next ? Math.min(lines.reach, room(k), room(k + 1)) : 0;
+    const reach = next ? Math.min(lines.reach, room(k), room(k + 1)) : raised;
     const end = lengthOf(row) - reach;
     cut(row, before, end).forEach((part, n, { length }) => {
       const first = out.index - 1;
       const { x } = part.at(part.length / 2);
       const isShaped = shaped.some((strip) => x > strip.from && x < strip.to);
-      const apart = isShaped ? relief.apart[surface.type][detail] : part.apart ?? lines.apart[detail];
+      const apart = isShaped ? relief.apart[surface.type][detail] : part.apart ?? shareOf(part) * lines.apart[detail];
       // Under a pattern the points keep their places while a width or a line is dragged.
       if (isShaped && !part.least) addSteps(out, part, apart);
       else addBetween(out, part, 0, part.length, (part.steps ?? Math.max(part.least ?? 1, Math.ceil(part.length / apart - 1e-9))) - 1);
@@ -451,22 +523,24 @@ export function linedOutline(ring, detail, library) {
       if (n < length - 1) out.add(part.at(part.length));
     });
     if (!next) return;
+    // Where only one of the two moves, the curve lies between the two as they come to lie.
     const ends = [pointOn(row, end), pointOn(next, reach)];
-    const [p, q] = ends;
+    const [p, q] = !ends[0].lift === !ends[1].lift ? ends : ends.map(placed);
     curves.push(addCurve(out, p, meet(p, q), q, corner));
     curves.at(-1).forEach((v, side) => { out.across[v] = ends[side].across ?? NaN; });
     before = reach;
   });
   const nearest = (x) => {
     let best = corner;
-    for (let v = corner; v < out.index; v++) if (Math.abs(out.points[2 * v] - x) < Math.abs(out.points[2 * best] - x)) best = v;
+    for (let v = corner; v < out.index; v++) if (Math.abs(out.bed[2 * v] - x) < Math.abs(out.bed[2 * best] - x)) best = v;
     return best;
   };
   const beads = channels.flatMap(({ x, ...row }) => (x ? [x, -x] : [x]).map((place) => ({ at: nearest(place), ...row })));
   // Where a channel ends there is no corner: the surface begins at that very point.
   for (const { x, rim } of channels) for (const side of [1, -1]) curves.push([0, 0].fill(nearest(side * Math.abs(x - rim))));
   take(plain.count - corner - face, plain.count);
-  return { ...plain, ...taken(out), curves: curves.sort((a, b) => a[0] - b[0]), beads, across: Float64Array.from(out.across), corner: curve };
+  const [measured, bed] = [out.across, out.bed].map((numbers) => Float64Array.from(numbers));
+  return { ...plain, ...taken(out), curves: curves.sort((a, b) => a[0] - b[0]), beads, across: measured, corner: curve, bed };
 }
 
 const NEAR = 0.001; // mm: how far beside the end of a strip its curve may begin

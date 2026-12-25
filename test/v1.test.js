@@ -13,11 +13,10 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { loadLibrary } from './helpers/library.js';
 import { isCorrected, readDesign, writeDesign } from '../core/design.js';
 import { redoLine, undoLine } from '../core/describe.js';
+import { fileNames, fileRing } from '../core/files.js';
 import { ringSizes, ringVolume } from '../core/measure.js';
 import { applyOperation } from '../core/ops.js';
 import { roundWeight, weightOf } from '../core/price.js';
-import { ringOf } from '../core/profile.js';
-import { fileNames } from '../core/sheet.js';
 import { ringStl } from '../core/stl.js';
 import { readLink } from '../store/link.js';
 import { DESIGN_KEY, UI_KEY, createPersist } from '../store/persist.js';
@@ -58,6 +57,9 @@ const CHANGED = {
  */
 const lineToday = (line) => line.replace(/^(Undone|Redone): finish /, '$1: surface ')
   .replace(/^(Ongedaan gemaakt|Opnieuw gedaan): afwerking /, '$1: oppervlak ');
+
+/** The file version 1 gave is the plain one of the three of today, and its name says so (section 30). */
+const nameToday = (name) => name.replace(/\.stl$/, '-plain.stl');
 
 /** Whether two sizes in millimetres, volumes or weights are the same: but for the last digits of a number, or `within` a figure. */
 const near = (found, expected, what, within = 1e-9 * Math.max(1, Math.abs(expected))) => assert.ok(Math.abs(found - expected) <= within, `${what}: ${found} and not ${expected}`);
@@ -173,12 +175,12 @@ for (const example of examples) {
 
   test(`${name}: ${CHANGED[name] ? 'the rings are those of today' : 'the rings are the same rings'}, to the last byte of their files`, () => {
     const opened = design(example);
-    const names = fileNames(opened);
+    const names = fileNames(opened, 'plain');
     assert.equal(opened.rings.length, example.rings.length);
     example.rings.forEach((made, index) => {
       const { sha256 = made.file.sha256, within, ...changed } = CHANGED[name]?.[index] ?? {};
-      const expected = { ...made, ...changed, file: { ...made.file, sha256 } };
-      const ring = ringOf(opened, index);
+      const expected = { ...made, ...changed, file: { ...made.file, name: nameToday(made.file.name), sha256 } };
+      const ring = fileRing(opened, index, 'plain', library);
       const which = `ring ${'AB'[index]}`;
       assert.equal(ring.diameter, expected.diameter, which);
       const sizes = ringSizes(ring, library);

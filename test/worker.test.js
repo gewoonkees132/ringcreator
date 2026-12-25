@@ -13,7 +13,7 @@ import { applyOperation } from '../core/ops.js';
 import { ringOf } from '../core/profile.js';
 import { buildBand, buildCutBand, buildPicture } from '../core/band.js';
 import { drawGrain } from '../core/grain.js';
-import { ringStl } from '../core/stl.js';
+import { STL_TYPE, ringStl } from '../core/stl.js';
 import { testRingsStl } from '../core/testrings.js';
 import { createEngine } from '../worker/engine.js';
 import { createMeshClient } from '../worker/client.js';
@@ -46,6 +46,13 @@ function engine({ init = true } = {}) {
 
 /** The same bytes. A set of test rings or a grain is large: the difference is not worth writing out. */
 const sameBytes = (found, expected) => assert.ok(found instanceof Uint8Array && Buffer.compare(found, expected) === 0, 'other bytes than expected');
+
+/** A 3D file as the browser saves it: a Blob, ready to be handed on, with these very bytes in it (section 12: saving never holds the page). */
+async function sameFile(found, expected) {
+  assert.ok(found instanceof Blob, 'the worker hands over a Blob');
+  assert.equal(found.type, STL_TYPE);
+  sameBytes(new Uint8Array(await found.arrayBuffer()), expected);
+}
 
 /** What deepStrictEqual asks, of answers with a mesh or a file: node takes minutes to write out how two of those differ. */
 const sameAnswer = (found, expected) => assert.ok(isDeepStrictEqual(found, expected), 'another mesh or file than expected');
@@ -162,23 +169,23 @@ test('requests for two slots in one burst are both computed', async () => {
   ]);
 });
 
-test('a file is the bytes of ringStl, passed without copying', async () => {
+test('a file is a Blob with the bytes of ringStl, made here so that the page need not copy 50 MB', async () => {
   const { receive, answered } = engine();
   receive({ type: 'stl', id: 4, ring: ridge });
   const [{ message, transfer }] = await answered(1);
-  sameAnswer(message, { id: 4, result: ringStl(ridge, library) });
-  assert.equal(transfer.length, 1);
-  assert.equal(transfer[0], message.result.buffer);
+  assert.deepEqual(Object.keys(message), ['id', 'result']);
+  assert.equal(message.id, 4);
+  await sameFile(message.result, ringStl(ridge, library));
+  assert.deepEqual(transfer, [], 'a Blob cannot be transferred: the browser refuses the whole message');
 });
 
-test('a set of test rings is the bytes of testRingsStl, passed without copying', async () => {
+test('a set of test rings is a Blob with the bytes of testRingsStl', async () => {
   const { receive, answered } = engine();
   receive({ type: 'testrings', id: 6, ring: ridge, sizes: [17, 17.25] });
   const [{ message, transfer }] = await answered(1);
   assert.equal(message.id, 6);
-  sameBytes(message.result, testRingsStl(ridge, [17, 17.25], library));
-  assert.equal(transfer.length, 1);
-  assert.equal(transfer[0], message.result.buffer);
+  await sameFile(message.result, testRingsStl(ridge, [17, 17.25], library));
+  assert.deepEqual(transfer, []);
 });
 
 test('a grain is the height picture of drawGrain, passed without copying', async () => {
@@ -200,8 +207,8 @@ test('a file asked for between meshes is neither superseded nor supersedes', asy
   await answered(4);
   const byId = new Map(answers.map((a) => [a.message.id, a.message]));
   assert.deepStrictEqual(byId.get(1), { id: 1, superseded: true });
-  sameAnswer(byId.get(2).result, ringStl(ringB, library));
-  sameAnswer(byId.get(3).result, ringStl(ridge, library));
+  await sameFile(byId.get(2).result, ringStl(ringB, library));
+  await sameFile(byId.get(3).result, ringStl(ridge, library));
   sameAnswer(byId.get(4).result, buildBand(ridge, 'drag', library));
 });
 
@@ -238,53 +245,91 @@ test('an error thrown by core is answered with its message and name', async () =
 
 // ── The client ──────────────────────────────────────────────────────────────
 
-test('the client posts the library first', () => {
-  const worker = silent();
-  createMeshClient({ library, worker });
-  assert.deepStrictEqual(worker.posted, [{ type: 'init', library }]);
+test('the client posts the library first, to both workers', () => {
+  const workers = [silent(), silent()];
+  createMeshClient({ library, workers });
+  for (const { posted } of workers) assert.deepStrictEqual(posted, [{ type: 'init', library }]);
 });
 
-test('without a stand-in the client starts engine.js as a module worker', (t) => {
+test('without stand-ins the client starts engine.js twice, as a module worker: first the one for what takes longer', (t) => {
   const started = [];
   const before = globalThis.Worker;
   t.after(() => { globalThis.Worker = before; });
   globalThis.Worker = class {
-    constructor(url, options) { started.push([String(url), options]); }
-    postMessage() {}
+    posted = [];
+    constructor(url, options) { this.made = [String(url), options]; started.push(this); }
+    postMessage(message) { this.posted.push(message); }
   };
-  createMeshClient({ library });
-  assert.deepStrictEqual(started, [[new URL('../worker/engine.js', import.meta.url).href, { type: 'module' }]]);
+  const client = createMeshClient({ library });
+  const one = [new URL('../worker/engine.js', import.meta.url).href, { type: 'module' }];
+  assert.deepStrictEqual(started.map(({ made }) => made), [one, one]);
+  // The first picture of a pair without a pattern is a mesh at rest. The worker that starts first is ready first.
+  client.mesh('a', ringA, 'rest');
+  client.mesh('a', ringA, 'drag');
+  assert.deepStrictEqual(started.map(({ posted }) => posted.at(-1).detail), ['rest', 'drag']);
+});
+
+test('a light mesh has a worker of its own: it never waits for a mesh at rest, a file or a grain', () => {
+  const [quick, slow] = [silent(), silent()];
+  const client = createMeshClient({ library, workers: [quick, slow] });
+  client.mesh('a', ringA, 'rest');
+  client.stl(ringA);
+  client.mesh('a', ringB, 'drag');
+  client.testRings(ringA, [17.5]);
+  client.grain('brushed');
+  client.mesh('a-cut', ringB, 'drag', { from: 0.25, to: 0.75 });
+  client.mesh('a-cut', ringB, 'rest', { from: 0.25, to: 0.75 });
+  const typesOf = ({ posted }) => posted.slice(1).map(({ type, detail }) => (detail ? `${type} ${detail}` : type));
+  assert.deepStrictEqual(typesOf(quick), ['mesh drag', 'mesh drag']);
+  assert.deepStrictEqual(typesOf(slow), ['mesh rest', 'stl', 'testrings', 'grain', 'mesh rest']);
+});
+
+test('of two meshes for one slot the newest stays, whichever worker made it', async () => {
+  const [quick, slow] = [silent(), silent()];
+  const client = createMeshClient({ library, workers: [quick, slow] });
+  // The hand lifts: a light mesh and then the one at rest. Both are shown.
+  const light = client.mesh('a', ringA, 'drag');
+  const full = client.mesh('a', ringA, 'rest');
+  quick.answer({ id: quick.posted[1].id, result: 'light' });
+  slow.answer({ id: slow.posted[1].id, result: 'full' });
+  assert.deepStrictEqual(await Promise.all([light, full]), ['light', 'full']);
+  // It takes the ring again while the one at rest is being made: that one comes in too late.
+  const late = client.mesh('a', ringA, 'rest');
+  const next = client.mesh('a', ringB, 'drag');
+  quick.answer({ id: quick.posted[2].id, result: 'next' });
+  slow.answer({ id: slow.posted[2].id, result: 'late' });
+  assert.deepStrictEqual(await Promise.all([late, next]), [null, 'next']);
 });
 
 test('mesh and stl resolve with what the engine made', async () => {
-  const client = createMeshClient({ library, worker: standIn() });
+  const client = createMeshClient({ library, workers: [standIn()] });
   sameAnswer(await client.mesh('a', ringA, 'rest'), buildBand(ringA, 'rest', library));
-  sameAnswer(await client.stl(ringB), ringStl(ringB, library));
+  await sameFile(await client.stl(ringB), ringStl(ringB, library));
 });
 
 test('a set of test rings resolves with its file, for the ring and the sizes asked for', async () => {
-  const client = createMeshClient({ library, worker: standIn() });
+  const client = createMeshClient({ library, workers: [standIn()] });
   const [a, b] = await Promise.all([client.testRings(ringA, [17.5]), client.testRings(ridge, [20, 20.25])]);
-  sameBytes(a, testRingsStl(ringA, [17.5], library));
-  sameBytes(b, testRingsStl(ridge, [20, 20.25], library));
+  await sameFile(a, testRingsStl(ringA, [17.5], library));
+  await sameFile(b, testRingsStl(ridge, [20, 20.25], library));
 });
 
 test('a grain resolves with its height picture, for the surface asked for', async () => {
-  const client = createMeshClient({ library, worker: standIn() });
+  const client = createMeshClient({ library, workers: [standIn()] });
   const [a, b] = await Promise.all([client.grain('sandblasted'), client.grain('brushed')]);
   sameBytes(a, drawGrain('sandblasted', library));
   sameBytes(b, drawGrain('brushed', library));
 });
 
 test('a mesh asked for cut open resolves with the cut mesh', async () => {
-  const client = createMeshClient({ library, worker: standIn() });
+  const client = createMeshClient({ library, workers: [standIn()] });
   const cut = { from: 0.25, to: 0.75 };
   sameAnswer(await client.mesh('a', ringB, 'rest', cut), buildCutBand(ringB, 'rest', library, cut));
   sameAnswer(await client.mesh('a', ringB, 'rest'), buildBand(ringB, 'rest', library));
 });
 
 test('an overtaken mesh resolves null and the newest its mesh; another slot resolves too', async () => {
-  const client = createMeshClient({ library, worker: standIn() });
+  const client = createMeshClient({ library, workers: [standIn()] });
   const [first, other, newest] = await Promise.all([
     client.mesh('a', ringA, 'drag'),
     client.mesh('b', ringB, 'drag'),
@@ -297,7 +342,7 @@ test('an overtaken mesh resolves null and the newest its mesh; another slot reso
 
 test('a finished mesh is delivered though a newer one waits; one older than that delivered is dropped', async () => {
   const worker = silent();
-  const client = createMeshClient({ library, worker });
+  const client = createMeshClient({ library, workers: [worker] });
   const one = client.mesh('a', ringA, 'drag');
   const two = client.mesh('a', ringB, 'drag');
   const three = client.mesh('a', ridge, 'drag');
@@ -312,7 +357,7 @@ test('a finished mesh is delivered though a newer one waits; one older than that
 
 test('an error answer rejects with its message and name, unless the mesh is no longer wanted', async () => {
   const worker = silent();
-  const client = createMeshClient({ library, worker });
+  const client = createMeshClient({ library, workers: [worker] });
   const stale = client.mesh('a', ringA, 'drag');
   const newest = client.mesh('a', ringB, 'drag');
   const file = client.stl(ringA);
@@ -324,43 +369,45 @@ test('an error answer rejects with its message and name, unless the mesh is no l
 });
 
 test('an error from the engine reaches the caller', async () => {
-  const client = createMeshClient({ library, worker: standIn() });
+  const client = createMeshClient({ library, workers: [standIn()] });
   await assert.rejects(client.mesh('a', ringA, 'fine'), { name: 'RangeError', message: 'Unknown level of detail: fine' });
 });
 
 test('a ring that cannot be posted rejects and overtakes nothing', async () => {
-  const client = createMeshClient({ library, worker: standIn() });
+  const client = createMeshClient({ library, workers: [standIn()] });
   const good = client.mesh('a', ringA, 'drag');
   await assert.rejects(client.mesh('a', { profile: () => {} }, 'drag'), { name: 'DataCloneError' });
   sameAnswer(await good, buildBand(ringA, 'drag', library));
 });
 
-test('a failed worker rejects what waits and what comes after', async () => {
-  const worker = silent();
-  const client = createMeshClient({ library, worker });
-  const mesh = client.mesh('a', ringA, 'drag');
-  const file = client.stl(ringA);
-  const grain = client.grain('brushed');
-  let prevented = false;
-  worker.onerror({ message: 'the worker did not load', preventDefault: () => { prevented = true; } });
-  assert.ok(prevented);
-  await assert.rejects(mesh, { message: 'the worker did not load' });
-  await assert.rejects(file, { message: 'the worker did not load' });
-  await assert.rejects(grain, { message: 'the worker did not load' });
-  const posted = worker.posted.length;
-  await assert.rejects(client.mesh('a', ringA, 'drag'), { message: 'the worker did not load' });
-  await assert.rejects(client.stl(ringA), { message: 'the worker did not load' });
-  await assert.rejects(client.grain('brushed'), { message: 'the worker did not load' });
-  assert.equal(worker.posted.length, posted);
+test('a failed worker, whichever of the two, rejects what waits and what comes after', async () => {
+  for (const which of [0, 1]) {
+    const workers = [silent(), silent()];
+    const client = createMeshClient({ library, workers });
+    const mesh = client.mesh('a', ringA, 'drag');
+    const file = client.stl(ringA);
+    const grain = client.grain('brushed');
+    let prevented = false;
+    workers[which].onerror({ message: 'the worker did not load', preventDefault: () => { prevented = true; } });
+    assert.ok(prevented);
+    await assert.rejects(mesh, { message: 'the worker did not load' });
+    await assert.rejects(file, { message: 'the worker did not load' });
+    await assert.rejects(grain, { message: 'the worker did not load' });
+    const posted = workers.map((worker) => worker.posted.length);
+    await assert.rejects(client.mesh('a', ringA, 'drag'), { message: 'the worker did not load' });
+    await assert.rejects(client.stl(ringA), { message: 'the worker did not load' });
+    await assert.rejects(client.grain('brushed'), { message: 'the worker did not load' });
+    assert.deepStrictEqual(workers.map((worker) => worker.posted.length), posted);
+  }
 });
 
-test('dispose ends the worker: waiting meshes resolve null, files and later calls reject', async () => {
-  const worker = standIn();
-  const client = createMeshClient({ library, worker });
+test('dispose ends both workers: waiting meshes resolve null, files and later calls reject', async () => {
+  const workers = [standIn(), standIn()];
+  const client = createMeshClient({ library, workers });
   const mesh = client.mesh('a', ringA, 'drag');
   const file = client.stl(ringA);
   client.dispose();
-  assert.ok(worker.terminated);
+  assert.ok(workers.every((worker) => worker.terminated));
   assert.equal(await mesh, null);
   await assert.rejects(file, /closed/);
   await assert.rejects(client.mesh('a', ringA, 'drag'), /closed/);

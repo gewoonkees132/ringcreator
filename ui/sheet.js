@@ -1,5 +1,6 @@
-// The sheet for the jeweller (design document, section 3.6): one upright A4 page with a column
-// per ring. It is on the page all the time, but shows on paper only. Every drawing is in
+// The sheet for the jeweller (design document, sections 3.6 and 30): one upright A4 page with a column
+// per ring, and behind it a second one where the couple likes something that page 1 does not show
+// (ui/optionsheet.js). It is on the page all the time, but shows on paper only. Every drawing is in
 // millimetres: a unit of its viewBox is a millimetre, and print.css prints it as one.
 //
 // While Done is on show the sheet is kept ready, pictures and all, because the browser's own
@@ -8,61 +9,54 @@
 
 import { writeDesign } from '../core/design.js';
 import { formatDate, formatDiameter, formatMm, formatParts, formatRounding, ringName } from '../core/describe.js';
+import { fileNames } from '../core/files.js';
 import { buildOutline, ringOf } from '../core/profile.js';
+import { hasOptions } from '../core/options.js';
 import { encodeQr } from '../core/qr.js';
-import { fileNames, scaleText, sheetNotes, sheetRows, sheetScales, sheetTitle } from '../core/sheet.js';
+import { scaleText, sheetNotes, sheetRows, sheetScales, sheetTitle } from '../core/sheet.js';
 import { el, icon, setAttribute, setText, svg } from './dom.js';
 import { sizesOnCut, spread } from './draw.js';
+import { createOptionSheet } from './optionsheet.js';
+import { COLUMN, FONT, arrow, drawing, hatched, lettersFor, line, pathOf, whole, widthOf, withNodes, write } from './paper.js';
 
-const COLUMN = 86; // the width of a ring's column
 const DOTS = 24; // pixels in a millimetre of ring: at 2 : 1 about 300 to the inch
 const HEAD = { width: 380, height: 200, ratio: 2 }; // the picture of the pair
+const OPTIONS = { width: 430, height: 230, ratio: 2.8 }; // the two on page 2: 14 pixels in a millimetre of paper
 const PATIENCE = 8000; // milliseconds the button waits for pictures; after that it prints without
-const TITLE = { size: 6, room: 230 }; // the letters of the title, and the length of two lines of it
-const FONT = { value: 2.9, word: 2.5 }; // the sizes of the letters in the drawings
+const TITLE = { size: 6, room: 230, column: 141.6, lines: 2 }; // the letters of the title, the length of two lines of it, and how wide a line may be
 
-const line = (x1, y1, x2, y2, kind = 'size') => svg('line', { class: kind, x1, y1, x2, y2 });
-/** An arrowhead with its point at (x, y), pointing along (dx, dy). */
-const arrow = (x, y, dx, dy) => svg('path', {
-  class: 'arrow', d: `M${x} ${y}L${x - 2 * dx + 0.7 * dy} ${y - 2 * dy + 0.7 * dx}L${x - 2 * dx - 0.7 * dy} ${y - 2 * dy - 0.7 * dx}Z`,
-});
-const write = (text, x, y, kind, anchor = 'start') => {
-  const node = svg('text', { class: kind, x, y }, text);
-  node.style.textAnchor = anchor; // as a style: print.css centres the texts of the sizing sheet
-  return node;
-};
-const page = (name, width, height, ...parts) => {
-  const drawing = svg('svg', { class: name, viewBox: `0 0 ${width} ${height}` }, ...parts);
-  drawing.style.width = `${width}mm`;
-  drawing.style.height = `${height}mm`;
-  return drawing;
-};
-
-/** Puts `node` in the place of the texts `part` within `text`. */
-function withNodes(text, parts, make) {
-  const nodes = [];
-  let rest = text;
-  for (const part of parts) {
-    const at = rest.indexOf(part);
-    if (at < 0) continue;
-    nodes.push(rest.slice(0, at), make(part));
-    rest = rest.slice(at + part.length);
+/**
+ * Keeps something ready that takes time to make, while what it has to fit can change at any moment. It is made in
+ * rounds, one at a time, for as long as it does not fit.
+ * @param {{wanted: () => string, isMade: () => boolean, make: () => Promise<void>}} of `wanted` is what it has to fit
+ *   now, `isMade` whether it does, and `make` is one round
+ * @returns {{isReady: () => boolean, ready: () => Promise<void>}} `ready` resolves once it fits and no round is under
+ *   way. It rejects when a round fails, but not when that was for something that is no longer wanted
+ */
+export function keepReady({ wanted, isMade, make }) {
+  let round = null;
+  const isReady = () => round === null && isMade();
+  async function begin() {
+    const goal = wanted();
+    try {
+      await make();
+    } catch (error) {
+      if (wanted() === goal) throw error;
+    }
   }
-  return [...nodes, rest];
+  return {
+    isReady,
+    // It looks again after every round: one that was under way may have been for something older.
+    async ready() {
+      while (!isReady()) await (round ??= begin().finally(() => { round = null; }));
+    },
+  };
 }
-
-/** "21 %", "€ 39,88" and "≈ €840" stay on one line. */
-const whole = (text) => text.replace(/(?<=\d) (?=%|g\/cm)|(?<=[€≈]) /g, '\u00a0');
 
 /** @param {{model: object, share: object}} options ui/model.js and ui/share.js */
 export function createSheet({ model, share }) {
   const { library, words } = model;
   const { line: LINE, code: CODE } = library.rules.sheet;
-  const ruler = el('canvas').getContext('2d');
-  const widthOf = (text, weight, size) => {
-    ruler.font = `${weight} 100px Inter, system-ui, sans-serif`;
-    return (ruler.measureText(text).width * size) / 100;
-  };
 
   // ── The page ──────────────────────────────────────────────────────────────
 
@@ -89,10 +83,12 @@ export function createSheet({ model, share }) {
   const [notesHead, notes] = [el('h2'), el('ol')];
   const [sizeHead, circles, sizeText] = [el('h2'), el('div'), el('p')];
   const [codeHead, code, codeText] = [el('h2'), el('div.sheet-code'), el('p')];
+  const pageNumber = el('p.sheet-page');
+  const options = createOptionSheet({ model });
   const element = el('section.paper.jeweller', {},
     el('header', {}, el('div', {}, el('p.sheet-logo', {}, icon('logo'), 'Ringcreator'), title, about), head),
     rings, dot,
-    el('footer', {}, el('div.sheet-notes', {}, notesHead, notes), el('div.sheet-true', {}, sizeHead, circles, sizeText), el('div.sheet-open', {}, codeHead, code, codeText)));
+    el('footer', {}, el('div.sheet-notes', {}, notesHead, notes), el('div.sheet-true', {}, sizeHead, circles, sizeText), el('div.sheet-open', {}, codeHead, code, codeText, pageNumber)));
 
   // ── The drawings ──────────────────────────────────────────────────────────
 
@@ -110,7 +106,7 @@ export function createSheet({ model, share }) {
     const reach = (diameter * scale) / 2;
     const [top, bottom] = [middle - (outer * scale) / 2, middle + (outer * scale) / 2];
     const x = side + (width * scale) / 2 + 4;
-    const drawing = page('sheet-drawing', COLUMN, tall,
+    const sizes = drawing(COLUMN, tall,
       line(front - reach, middle, front + reach, middle), arrow(front - reach, middle, -1, 0), arrow(front + reach, middle, 1, 0),
       write(text(diameter), front, middle - 1.6, 'value', 'middle'), write(words.t('sheet.inside'), front, middle + 3.6, 'quiet', 'middle'),
       line(side, top, x + 1, top, 'help'), line(side, bottom, x + 1, bottom, 'help'),
@@ -125,7 +121,7 @@ export function createSheet({ model, share }) {
       return canvas;
     }) : [];
     views.style.height = `${tall}mm`;
-    views.replaceChildren(...laid, drawing);
+    views.replaceChildren(...laid, sizes);
   }
 
   /** What the drawing of the cross-section needs to know before the two are given one height. */
@@ -159,14 +155,8 @@ export function createSheet({ model, share }) {
     const { ring, sizes, half, high, middle, labels, pitch, top } = plan;
     const [left, right, bottom] = [middle - half, middle + half, top + high];
     const y = (up) => bottom - up * scale;
-    const { count, points } = buildOutline(ring, 'rest', library);
-    const face = `M${Array.from({ length: count }, (_, k) => `${(middle + points[2 * k] * scale).toFixed(3)} ${y(points[2 * k + 1]).toFixed(3)}`).join('L')}Z`;
-    const hatch = Array.from({ length: Math.ceil((2 * half + high) / 1.7) }, (_, k) => `M${left - high + 1.7 * (k + 0.5)} ${bottom}l${high} ${-high}`).join('');
-    const id = `sheet-face-${index}`;
-    const parts = [
-      svg('clipPath', { id }, svg('path', { d: face })),
-      svg('path', { class: 'hatch', d: hatch, 'clip-path': `url(#${id})` }), svg('path', { class: 'face', d: face }),
-    ];
+    const face = pathOf(buildOutline(ring, 'rest', library), (x, up) => [middle + x * scale, y(up)]);
+    const parts = hatched(`sheet-face-${index}`, face, left, right, bottom, high);
 
     // The width, above.
     const edge = y((sizes.rows.find((row) => row.key === 'side').from + sizes.rows.find((row) => row.key === 'side').to) / 2);
@@ -212,7 +202,7 @@ export function createSheet({ model, share }) {
     const narrow = inner && widthOf(finger, 400, FONT.word) / 2 > half - 1;
     parts.push(write(finger, narrow ? right - 0.5 : middle, bottom + 4, 'quiet', narrow ? 'end' : 'middle'));
 
-    section.replaceChildren(page('sheet-drawing', COLUMN, tall, ...parts));
+    section.replaceChildren(drawing(COLUMN, tall, ...parts));
   }
 
   /** The inside of each ring at true size, and the line that checks the print. */
@@ -232,7 +222,7 @@ export function createSheet({ model, share }) {
     });
     const [from, under] = [(width - LINE) / 2, tall + 4];
     parts.push(svg('path', { class: 'size true-line', d: `M${from} ${under - 1.2}v2.4M${from} ${under}h${LINE}m0 -1.2v2.4` }));
-    circles.replaceChildren(page('sheet-drawing', width, tall + 5.4, ...parts));
+    circles.replaceChildren(drawing(width, tall + 5.4, ...parts));
   }
 
   /** The code: 26 mm of modules with four modules clear round it. */
@@ -250,9 +240,9 @@ export function createSheet({ model, share }) {
       }
     }
     const wide = `${(CODE.size * (size + 2 * CODE.margin)) / size}mm`;
-    const drawing = svg('svg', { viewBox: `${-CODE.margin} ${-CODE.margin} ${size + 2 * CODE.margin} ${size + 2 * CODE.margin}` }, svg('path', { d }));
-    Object.assign(drawing.style, { width: wide, height: wide });
-    return drawing;
+    const image = svg('svg', { viewBox: `${-CODE.margin} ${-CODE.margin} ${size + 2 * CODE.margin} ${size + 2 * CODE.margin}` }, svg('path', { d }));
+    Object.assign(image.style, { width: wide, height: wide });
+    return image;
   }
 
   // ── The words ─────────────────────────────────────────────────────────────
@@ -275,9 +265,12 @@ export function createSheet({ model, share }) {
 
     setAttribute(element, 'lang', words.language);
     setText(title, sheetTitle(design, words.all));
-    // Two lines at the most: the widest names get smaller letters.
-    title.style.fontSize = `${Math.min(TITLE.size, TITLE.size * TITLE.room / widthOf(title.textContent, 600, TITLE.size)).toFixed(2)}mm`;
-    setText(about, [words.t('sheet.subtitle'), formatDate({ year: now.getFullYear(), month: now.getMonth() + 1, day: now.getDate() }, words.all), words.t('sheet.units')].join(words.t('format.separator')));
+    // Two lines at the most: the widest names get smaller letters. Its letters stand 0.02 closer together (print.css).
+    const wide = (text) => widthOf(text, 600, 1) - 0.02 * text.length;
+    const size = Math.min(TITLE.size, TITLE.size * TITLE.room / widthOf(title.textContent, 600, TITLE.size));
+    title.style.fontSize = `${lettersFor(title.textContent, { ...TITLE, size }, wide).toFixed(2)}mm`;
+    const facts = [formatDate({ year: now.getFullYear(), month: now.getMonth() + 1, day: now.getDate() }, words.all), words.t('sheet.units')];
+    setText(about, [words.t('sheet.subtitle'), ...facts].join(words.t('format.separator')));
     head.replaceChildren(...(made.pictures ? [made.pictures.pair] : []));
 
     const scales = sheetScales(design, library);
@@ -290,6 +283,7 @@ export function createSheet({ model, share }) {
     const tall = Math.max(...plans.map((plan) => plan.tall));
     // Both sections stand on one line.
     const top = Math.max(...plans.map((plan) => plan.top));
+    const rowsOf = design.rings.map((_, index) => sheetRows(design, index, price, library, words.all));
     for (const column of columns) {
       const { index } = column;
       column.element.hidden = index >= design.rings.length;
@@ -303,15 +297,15 @@ export function createSheet({ model, share }) {
       drawSection(column, { ...plans[index], top }, scales.section, tall + top - Math.min(...plans.map((plan) => plan.top)));
       setText(column.sectionText, `${words.t('sheet.section')}${words.t('format.separator')}${scaleText(scales.section, words.all)}`);
       setText(column.rounding, words.t('sheet.drawing.r'));
-      column.rows.replaceChildren(...sheetRows(design, index, price, library, words.all).map(drawRow));
+      column.rows.replaceChildren(...rowsOf[index].map(drawRow));
     }
 
-    const differs = design.rings[1]?.own !== undefined;
+    const differs = rowsOf.at(-1).some((row) => row.differs);
     // The sentence starts with the sign it explains, which is drawn as in the table.
     dot.replaceChildren(...(!pair ? [] : differs ? withNodes(words.t('sheet.dot'), ['●'], () => el('i.dot')) : [words.t('sheet.dot.none')]));
 
     setText(notesHead, words.t('sheet.foot.title'));
-    const names = fileNames(design);
+    const names = fileNames(design, 'plain');
     notes.replaceChildren(...sheetNotes(design, price, model.prices.current(), library, words.all)
       .map((text) => el('li', {}, ...withNodes(whole(text), names, (name) => el('b', {}, name)))));
     setText(sizeHead, words.t('sheet.true-size'));
@@ -320,8 +314,12 @@ export function createSheet({ model, share }) {
     setText(codeHead, words.t('sheet.open'));
     code.replaceChildren(...(made.code ? [made.code] : []));
     setText(codeText, words.t('sheet.open.text'));
+    pageNumber.hidden = !hasOptions(design, library);
+    setText(pageNumber, words.t('sheet.page', { page: 1, pages: 2 }));
+    options.update(design, [title.textContent, ...facts], made.pictures?.options ?? null);
     // Browsers do not wait for a font on paper, so the letters are fetched now.
-    for (const [font, text] of [['italic 400 12px Inter', element.textContent], ['400 12px Inter', element.textContent]]) document.fonts.load(font, text).catch(() => {});
+    const text = element.textContent + options.element.textContent;
+    for (const font of ['italic 400 12px Inter', '400 12px Inter']) document.fonts.load(font, text).catch(() => {});
   }
 
   // ── Keeping it ready ──────────────────────────────────────────────────────
@@ -332,31 +330,33 @@ export function createSheet({ model, share }) {
   function lookOf(design) {
     return JSON.stringify([design.base, design.rings.map(({ size, own }) => [size.diameter, own])]);
   }
-  const isReady = () => made.pictures !== null && made.of === lookOf(model.design()) && made.code !== null && made.link === writeDesign(model.design());
+  const wanted = () => writeDesign(model.design());
 
-  let working = null;
-
-  /** Makes what is missing, until the sheet fits the design. */
-  async function prepare() {
-    while (!isReady()) {
-      const design = model.design();
-      const [look, text] = [lookOf(design), writeDesign(design)];
-      // The code first: a browser without 3D has no pictures, and its sheet still gets the code.
-      if (made.link !== text || !made.code) {
-        const link = await share.link();
-        // The design may have moved on while the link was made.
-        if (writeDesign(model.design()) === text) Object.assign(made, { code: drawCode(link), link: text });
-        update();
-      }
-      if (made.of !== look || !made.pictures) {
-        const pictures = await model.stage.printPictures(design, { pixelsPerMm: DOTS, pair: HEAD });
-        Object.assign(made, { pictures, of: look });
-      }
+  /** One round: makes what is missing for the design as it is now. */
+  async function make() {
+    const design = model.design();
+    const [look, text] = [lookOf(design), wanted()];
+    // The code first: a browser without 3D has no pictures, and its sheet still gets the code.
+    if (made.link !== text || !made.code) {
+      const link = await share.link();
+      // The design may have moved on while the link was made.
+      if (wanted() === text) Object.assign(made, { code: drawCode(link), link: text });
       update();
     }
+    if (made.of !== look || !made.pictures) {
+      const pictures = await model.stage.printPictures(design, { pixelsPerMm: DOTS, pair: HEAD, options: OPTIONS });
+      Object.assign(made, { pictures, of: look });
+    }
+    update();
+    // It may also move on while the letters are fetched: the next look comes after them.
     await document.fonts.ready;
   }
-  const ready = () => (working ??= prepare().finally(() => { working = null; }));
+
+  const { isReady, ready } = keepReady({
+    wanted,
+    isMade: () => made.pictures !== null && made.of === lookOf(model.design()) && made.code !== null && made.link === wanted(),
+    make,
+  });
 
   const onShow = () => model.step() === 'done';
   model.on((kind) => {
@@ -372,10 +372,11 @@ export function createSheet({ model, share }) {
   }
 
   return {
-    element,
+    /** Its two pages. The second is hidden where there is nothing for it. */
+    elements: [element, options.element],
     /** Resolves when the sheet is complete. */
     ready,
-    /** The button: opens the browser's print dialog, with the pictures in the sheet. */
+    /** The button: opens the browser's print dialog, with the pictures and the letters in the sheet. */
     async print() {
       if (!isReady()) await Promise.race([ready().catch(() => {}), new Promise((done) => { setTimeout(done, PATIENCE); })]);
       window.print();

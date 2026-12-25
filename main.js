@@ -83,7 +83,7 @@ async function start() {
 
   const speed = asked.has('speed') ? (await import('./ui/speed.js')).createSpeed({ words }) : null;
   const box = createStageBox();
-  // One worker for the meshes and the files. It starts now, so that it loads beside the 3D library.
+  // Its two workers make the meshes and the files. They start now, so that they load beside the 3D library.
   const client = createMeshClient({ library });
   const engine = speed ? speed.watch(client) : client;
   const canvas = document.createElement('canvas');

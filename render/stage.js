@@ -12,6 +12,7 @@ import {
 } from '../vendor/three-r188/three.module.js';
 import { ringDesign } from '../core/design.js';
 import { pictureRing } from '../core/details.js';
+import { hasRelief } from '../core/profile.js';
 import { SHIFTS, createBlender, createFader } from './blend.js';
 import { createCutFaces } from './cutface.js';
 import { listenToGestures } from './gestures.js';
@@ -127,11 +128,15 @@ export function createStage({ canvas, library, scene, meshes }) {
 
   // ── Meshes ────────────────────────────────────────────────────────────────
 
-  /** Asks the worker for a mesh of a slot, whole or cut, unless that very mesh was asked last. */
-  function ask(slot, ring, kind) {
-    const level = detail();
-    const wanted = `${level} ${JSON.stringify(ring)}`;
+  /**
+   * Asks the worker for a mesh of a slot, whole or cut, unless that very mesh was asked last. With beads, hammering or sparkle the
+   * one at rest takes a while, so a new ring shows the light mesh of a drag until it is there.
+   */
+  function ask(slot, ring, kind, level = detail()) {
+    const text = JSON.stringify(ring);
+    const wanted = `${level} ${text}`;
     if (slot.asked[kind] === wanted) return;
+    if (level === 'rest' && slot.asked[kind] !== `drag ${text}` && hasRelief(ring, library)) ask(slot, ring, kind, 'drag');
     slot.asked[kind] = wanted;
     waiting++;
     asked++;
@@ -144,8 +149,10 @@ export function createStage({ canvas, library, scene, meshes }) {
       // And one that had to wait for a grain may come in after a newer one.
       if (made && slot.asked[kind] !== null && number > slot.number[kind] && !disposed) {
         slot.number[kind] = number;
+        // With the band cut open a finer mesh of a whole ring changes nothing in view: the finished picture stays as it is.
+        const isUnseen = kind === 'whole' && !rig.showsWhole(slot) && JSON.stringify(slot.ring) === text;
         rig.put(slot, made, ring, level);
-        invalidate();
+        if (!isUnseen) invalidate();
       }
       settle();
     }, (error) => {
@@ -156,14 +163,17 @@ export function createStage({ canvas, library, scene, meshes }) {
     });
   }
 
-  /** Asks for every mesh the design and the view need. */
+  /**
+   * Asks for every mesh the design and the view need. The ring cut open comes first: only that one is in view, and with
+   * beads, hammering or sparkle each mesh at rest takes a while.
+   */
   function refresh() {
-    rig.slots.forEach((slot, index) => {
-      if (index >= count()) return;
-      const ring = pictureRing(ringDesign(design, index), design.rings[index].size.diameter, library);
+    const open = view === 'cut' ? chosen() : -1;
+    const rings = active().map((slot, index) => [slot, pictureRing(ringDesign(design, index), design.rings[index].size.diameter, library)]);
+    if (open >= 0) ask(...rings[open], 'cut');
+    rings.forEach(([slot, ring], index) => {
       ask(slot, ring, 'whole');
-      if (view === 'cut' && index === chosen()) ask(slot, ring, 'cut');
-      else if (slot.cut) rig.dropCut(slot);
+      if (index !== open && slot.cut) rig.dropCut(slot);
     });
   }
 
@@ -687,11 +697,11 @@ export function createStage({ canvas, library, scene, meshes }) {
     picture: (request) => thumbs.picture(request).then((made) => made.canvas),
 
     /**
-     * Makes the pictures for the sheet: every ring from the front and from the side, and the pair.
+     * Makes the pictures for the sheet: every ring from the front and from the side, the pair, and the two for page 2.
      * @param {object} of the design
-     * @param {{pixelsPerMm: number, pair?: {width: number, height: number, ratio: number}}} options
+     * @param {{pixelsPerMm: number, pair?: object, options?: object}} sizes as render/print.js takes them
      */
-    printPictures: (of, options) => printPictures(thumbs, of, options, scene, library),
+    printPictures: (of, sizes) => printPictures(thumbs, of, sizes, scene, library),
 
     /**
      * Gives a still of the design on show: the view as it is set, in the pose the app
@@ -717,6 +727,7 @@ export function createStage({ canvas, library, scene, meshes }) {
      */
     project(points) {
       if (!shown) return points.map(() => null);
+      camera.clearViewOffset(); // between two frames of a blend it stands a part of a pixel aside, and each frame sets its own shift
       world.updateMatrixWorld();
       return points.map(({ ring = 0, x = 0, y = 0, at = 0.25 }) => {
         const slot = rig.slots[ring];

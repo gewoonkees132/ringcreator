@@ -9,18 +9,19 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { loadLibrary } from './helpers/library.js';
+import { copyOf, loadLibrary } from './helpers/library.js';
 import { randomSource } from './helpers/random.js';
 import { firstDesign } from '../core/design.js';
 import { builtRing, leftOffs } from '../core/details.js';
 import { ROW_ORDER, changeOf, compareDesigns } from '../core/diff.js';
+import { FILE_KINDS } from '../core/files.js';
 import { applyOperation } from '../core/ops.js';
 import { PLACES, settingsOf, standardDetail, standardProfile } from '../core/library.js';
 import { resolveProfile } from '../core/profile.js';
 import {
   fill, formatNumber, formatMm, formatShort, formatDiameter, formatRounding, formatParts, formatGrams, formatEuro, formatDate,
   ringName, metalName, detailsName, detailsText, detailsRow, railLines, designCardLine, designCardLines, doneLines, otherRingLine, readerSentence,
-  linkCardLines, alsoLine, undoLine, redoLine, feelSentence, onlyLine, roomLine, worthSentence, perGramLine, factAbout, metalFact,
+  linkCardLines, alsoLine, undoLine, redoLine, feelSentence, onlyLine, roomLine, worthSentence, perGramLine, factAbout, metalFact, fileText,
 } from '../core/describe.js';
 
 const words = (language) => JSON.parse(readFileSync(new URL(`../i18n/${language}.json`, import.meta.url), 'utf8'));
@@ -346,6 +347,91 @@ test('Done with a name for ring B: as section 13 writes the same line with a nam
   assert.equal(doneLines(named(classic, 1, 'Robin'), library, nl)[1], 'De ring van Robin: hetzelfde ontwerp');
   assert.equal(readerSentence(robin, library, en),
     "Two rings, rounded all round, 4 mm wide, yellow gold. Robin's ring: 5 mm wide.");
+});
+
+// ── Done: what a file holds (sections 30 and 35) ────────────────────────────
+
+const HOLDS = {
+  'as-designed': ['The finished ring, with every edge, groove, bead and facet.', 'De ring zoals hij wordt, met elke rand, elke groef, elk bolletje en elk vlakje.'],
+  plain: ['The same band without details. The weight and the value belong to this one.', 'Dezelfde ring zonder details. Het gewicht en de waarde horen bij deze.'],
+  'for-wax': [
+    'For printing in wax and casting: 0.1 mm extra on the outside and the sides, for polishing. No shrinkage allowance, no sprues.',
+    'Om in was te printen en te gieten: 0,1 mm extra aan de buitenkant en de zijkanten, voor het polijsten. Zonder krimptoeslag, zonder gietkanalen.',
+  ],
+};
+/** Under Plain where no ring has a detail with a shape: the plain file is the ring itself (D152). */
+const PLAIN_IS_ALL = ['The ring as designed.', 'De ring zoals ontworpen.'];
+const NO_SPARKLE = ['Sparkle is cut into the finished ring, so it is not in this file.', 'Fonkeling wordt in de afgewerkte ring geslepen en zit dus niet in dit bestand.'];
+const NO_DENTS = ['The dents are hammered into the finished ring, so they are not in this file.', 'De deukjes worden in de afgewerkte ring gehamerd en zitten dus niet in dit bestand.'];
+const NO_MATTE = ['Matte is a finish, not a shape: it is on the sheet and not in the file.', 'Mat is een afwerking, geen vorm: het staat op het blad en zit niet in het bestand.'];
+/** What stands under the switch for a kind of file, and the same in Dutch. */
+const holds = (design, kind) => [en, nl].map((language) => fileText(design, kind, library, language));
+const together = (...parts) => [0, 1].map((language) => parts.map((part) => part[language]).join(' '));
+
+test('one sentence says what the chosen file is', () => {
+  const edges = { type: 'beads', size: 0.5 };
+  for (const design of [apply(classic, 'setEdges', { edges }), own(classic, 'edges', edges), apply(single, 'setMiddle', { middle: { type: 'groove', width: 0.5, place: 0.5 } })]) {
+    for (const kind of FILE_KINDS) assert.deepEqual(holds(design, kind), HOLDS[kind]);
+  }
+  assert.throws(() => fileText(classic, 'wax', library, en), RangeError);
+});
+
+test('without a detail that has a shape the plain file is the ring as designed, and its sentence says no more than that (D152)', () => {
+  // Beads need a band of 3.0 mm (section 28): on a narrower one they are left off, and there is nothing to leave out of a file.
+  const leftOff = apply(apply(classic, 'setEdges', { edges: { type: 'beads', size: 0.5 } }), 'setWidth', { width: 2.9 });
+  assert.equal(builtRing(leftOff, 0, library).edges.type, 'none');
+  for (const design of [classic, single, leftOff]) {
+    assert.deepEqual(holds(design, 'plain'), PLAIN_IS_ALL);
+    assert.deepEqual(holds(design, 'for-wax'), HOLDS['for-wax']);
+  }
+});
+
+test('the figure in it is the one the file has', () => {
+  const more = copyOf(library);
+  more.rules.wax.extra = 0.15;
+  assert.match(fileText(classic, 'for-wax', more, en), /: 0\.15 mm extra /);
+  assert.match(fileText(classic, 'for-wax', more, nl), /: 0,15 mm extra /);
+});
+
+test('a fine surface is in no file, and the sentence says so when a ring has one', () => {
+  for (const design of [matte, own(classic, 'surface', MATTE), apply(single, 'setSurface', { surface: MATTE })]) {
+    assert.deepEqual(holds(design, 'plain'), together(PLAIN_IS_ALL, NO_MATTE));
+    assert.deepEqual(holds(design, 'for-wax'), together(HOLDS['for-wax'], NO_MATTE));
+  }
+  // The other three in the same words.
+  const said = (design) => holds(design, 'plain').map((text, language) => text.slice(PLAIN_IS_ALL[language].length + 1));
+  const brushed = { type: 'brushed', direction: 'along', where: 'between' };
+  assert.deepEqual(said(apply(classic, 'setSurface', { surface: brushed })), [
+    'Brushed is a finish, not a shape: it is on the sheet and not in the file.', 'Geborsteld is een afwerking, geen vorm: het staat op het blad en zit niet in het bestand.',
+  ]);
+  assert.deepEqual(said(apply(classic, 'setSurface', { surface: { type: 'ice-matte', where: 'all' } })), [
+    'Ice matte is a finish, not a shape: it is on the sheet and not in the file.', 'IJsmat is een afwerking, geen vorm: het staat op het blad en zit niet in het bestand.',
+  ]);
+  // Two rings with one each.
+  assert.deepEqual(said(own(matte, 'surface', brushed)), [
+    'Matte and brushed are finishes, not shapes: they are on the sheet and not in the file.', 'Mat en geborsteld zijn afwerkingen, geen vormen: ze staan op het blad en zitten niet in het bestand.',
+  ]);
+  // Both brushed, each in its own direction: one finish.
+  assert.equal(said(own(apply(classic, 'setSurface', { surface: brushed }), 'surface', { ...brushed, direction: 'across' }))[0], 'Brushed is a finish, not a shape: it is on the sheet and not in the file.');
+});
+
+test('dents and facets are in the ring as designed and not in the one for wax, and the sentences there say so (D153)', () => {
+  const [hammered, sparkle] = [{ type: 'hammered', size: 1.25, where: 'between' }, { type: 'sparkle', where: 'between' }];
+  for (const [surface, text] of [[hammered, NO_DENTS], [sparkle, NO_SPARKLE]]) {
+    for (const design of [apply(classic, 'setSurface', { surface }), apply(single, 'setSurface', { surface }), own(classic, 'surface', surface)]) {
+      assert.deepEqual(holds(design, 'as-designed'), HOLDS['as-designed']);
+      assert.deepEqual(holds(design, 'plain'), HOLDS.plain);
+      assert.deepEqual(holds(design, 'for-wax'), together(HOLDS['for-wax'], text));
+    }
+    assert.deepEqual(holds(own(matte, 'surface', surface), 'for-wax'), together(HOLDS['for-wax'], text, NO_MATTE));
+    // Both need 1.5 mm (section 28): what is left off is not missing from a file.
+    assert.deepEqual(holds(apply(apply(classic, 'setSurface', { surface }), 'setThickness', { thickness: 1.4 }), 'for-wax'), HOLDS['for-wax']);
+  }
+  // One of each: both sentences, in the order of the rings.
+  assert.deepEqual(holds(own(apply(classic, 'setSurface', { surface: hammered }), 'surface', sparkle), 'for-wax'), together(HOLDS['for-wax'], NO_DENTS, NO_SPARKLE));
+  assert.deepEqual(holds(own(apply(classic, 'setSurface', { surface: sparkle }), 'surface', hammered), 'for-wax'), together(HOLDS['for-wax'], NO_SPARKLE, NO_DENTS));
+  // Two sizes of dents are dents.
+  assert.deepEqual(holds(own(apply(classic, 'setSurface', { surface: hammered }), 'surface', { ...hammered, size: 1.6 }), 'for-wax'), together(HOLDS['for-wax'], NO_DENTS));
 });
 
 // ── Each ring: the other ring's value (sections 3.5 and 13) ─────────────────
@@ -706,6 +792,14 @@ test('the side is written as what the other two, as they are written, leave of t
   assert.deepEqual(formatParts({ thickness: 1.7, dome: 0.36 * 1.7, inside: 0.22 * 1.7 }, en), { dome: '0.61', side: '0.72', inside: '0.37' });
 });
 
+test('under a bevel or a step the side is what that leaves of it, as the two are written (D145)', () => {
+  // The same Classic with a step of 0.35 mm: 0.72 − 0.35 = 0.37. The side itself is 0.714 − 0.35 = 0.364.
+  assert.equal(formatParts({ thickness: 1.7, dome: 0.36 * 1.7, inside: 0.22 * 1.7, depth: 0.35 }, en).side, '0.37');
+  // A D-shape: 0.55 × 1.7 = 0.935 is written 0.94, and a bevel 0.515 deep as 0.52: 1.70 − 0.94 − 0.52 = 0.24.
+  assert.equal(formatDiameter(0.515, en), '0.52');
+  assert.equal(formatParts({ thickness: 1.7, dome: 0.55 * 1.7, inside: 0, depth: 0.515 }, en).side, '0.24');
+});
+
 test('half a hundredth is rounded up, also where a computer comes out a hair under it', () => {
   // 0.35 × 1.5 = 0.525. And 0.22 × 1.5 = 0.33, which leaves 1.50 − 0.53 − 0.33 = 0.64.
   assert.ok(0.35 * 1.5 < 0.525);
@@ -826,6 +920,7 @@ test('every sentence can be made for every choice of section 27, in both languag
         ...PLACES.map((place) => onlyLine(next, place, 'choice', library, words).text), detailsRow(next, library, words).text,
         ...[undefined, next].map((from) => undoLine(change, design, library, words, from)), ...[undefined, design].map((from) => redoLine(change, next, library, words, from)),
         ...off.flatMap(([advice, about]) => Object.values(roomLine(advice, about, next, library, words))).filter((line) => line !== null),
+        ...FILE_KINDS.map((kind) => fileText(next, kind, library, words)),
         ...(also.length ? [alsoLine(also, words)] : []),
       ];
       for (const text of lines) {

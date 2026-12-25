@@ -2,6 +2,7 @@
 // section 16). The grid is addressed with wrap-around in both directions, so there is no seam and
 // the solid is closed by construction. The picture and the file come from this one builder.
 
+import { ANY } from './borders.js';
 import { clipEars } from './earclip.js';
 import { TAU, dcos, dsin } from './math.js';
 import { curvesBeside, linedOutline } from './profile.js';
@@ -15,31 +16,27 @@ function gridOf(ring, detail, library, around = library.rules.mesh[detail]) {
 }
 
 /**
- * Writes one row of the grid. Step u of U turns the outline point (x, y) to
- * (ρ cos θ, ρ sin θ, x + W/2), with ρ = D/2 + y and θ = 2π u / U.
+ * What turns a point of an outline round the axis and writes it into a mesh: (x, y) goes to (ρ cos θ, ρ sin θ, x + W/2),
+ * with ρ = D/2 + y. The sides of a ring for wax lie further out.
  */
-function fillRow(positions, normals, row, step, { around, sliceAt }, inner, half) {
-  const u = step % around;
-  const outline = sliceAt(u / around);
-  const { count: along, leans } = outline;
-  const theta = (TAU * u) / around;
-  const cos = dcos(theta);
-  const sin = dsin(theta);
-  for (let v = 0; v < along; v++) {
-    const rho = inner + outline.points[2 * v + 1];
-    const p = 3 * (row * along + v);
+function turning(positions, normals, { diameter, width, extra = 0 }) {
+  const inner = diameter / 2;
+  const half = width / 2 + extra;
+  return (at, { points, normals: directions, leans }, v, cos, sin) => {
+    const rho = inner + points[2 * v + 1];
+    const p = 3 * at;
     positions[p] = rho * cos;
     positions[p + 1] = rho * sin;
-    positions[p + 2] = outline.points[2 * v] + half;
-    const away = outline.normals[2 * v + 1];
+    positions[p + 2] = points[2 * v] + half;
+    const away = directions[2 * v + 1];
     normals[p] = away * cos;
     normals[p + 1] = away * sin;
-    normals[p + 2] = outline.normals[2 * v];
+    normals[p + 2] = directions[2 * v];
     if (leans) {
       normals[p] -= leans[v] * sin;
       normals[p + 1] += leans[v] * cos;
     }
-  }
+  };
 }
 
 /** The square of how far two points of a list lie apart. */
@@ -50,21 +47,99 @@ function square(list, p, q) {
   return x * x + y * y + z * z;
 }
 
+/** Which of three corners lies on another face than the two others: 0, 1 or 2, or −1 if none does. */
+const oddOf = (one, two, three) => (one === two ? (two === three ? -1 : 2) : two === three ? 0 : one === three ? 1 : -1);
+
 /**
- * Writes the two triangles of every cell between the row `row` and the row `nextRow`:
- * (u, v), (u + 1, v + 1), (u + 1, v) and (u, v), (u, v + 1), (u + 1, v + 1), v from 0.
- * In this order every normal points outward. Under `bumps` a cell is cut along its shorter diagonal, so
- * that the foot of a bead is round. What two directions differ then counts as a tenth of a millimetre.
- * @returns {number} where the next triangle goes
+ * In a light mesh no point moves onto a border, so the light would run from one facet into the next over a whole cell and sparkle would look soft.
+ * So a triangle with two corners on one facet has the light of that one all over: its third corner comes once more for it, behind all other
+ * points and in the same place. With its corners on three facets it stays as it is, and beside a point without a face too.
+ * @param {{positions: Float32Array, normals: Float32Array, indices: Uint32Array, end: number}} mesh of which `indices` are changed
+ * @param {Int32Array} faces the face of every point
+ * @returns {{positions: Float32Array, normals: Float32Array}} with the points that come once more
  */
-function fillCells(indices, at, row, nextRow, along, { bumps }, points, normals) {
-  const long = (p, q) => square(points, p, q) + 0.01 * square(normals, p, q);
-  for (let v = 0; v < along; v++) {
-    const up = (v + 1) % along;
-    const a = row * along + v;
-    const b = row * along + up;
-    const c = nextRow * along + v;
-    const d = nextRow * along + up;
+function lightFacets({ positions, normals, indices, end }, faces) {
+  const twins = new Int32Array((2 * end) / 3); // per point that comes once more, whose place it has and whose light
+  let count = 0;
+  for (let k = 0; k < end; k += 3) {
+    const one = faces[indices[k]];
+    const two = faces[indices[k + 1]];
+    const three = faces[indices[k + 2]];
+    const odd = oddOf(one, two, three);
+    if (odd < 0 || one === ANY || two === ANY || three === ANY) continue;
+    twins[2 * count] = indices[k + odd];
+    twins[2 * count + 1] = indices[k + ((odd + 1) % 3)];
+    indices[k + odd] = faces.length + count++;
+  }
+  const withTwins = (list, from) => {
+    const all = new Float32Array(list.length + 3 * count);
+    all.set(list);
+    for (let n = 0, at = list.length; n < count; n++) for (let p = 3 * twins[2 * n + from], k = 0; k < 3; k++) all[at++] = list[p + k];
+    return all;
+  };
+  return { positions: withTwins(positions, 0), normals: withTwins(normals, 1) };
+}
+
+/**
+ * The points of `rows` rows of the grid, from the step `first`, and the triangles of the cells between them, row after row:
+ * (u, v), (u + 1, v + 1), (u + 1, v) and (u, v), (u, v + 1), (u + 1, v + 1), v from 0. In this order every normal points outward.
+ * Under `bumps` a cell is cut along its shorter diagonal, so that a bead is round. What two directions differ then counts as a tenth
+ * of a millimetre. Beads and a pattern at rest also move points onto their feet and borders, say which way a cell there is cut,
+ * and add points, after those of the grid: two triangles for each (core/borders.js).
+ * @param {object} part
+ * @param {number} part.first
+ * @param {number} part.rows
+ * @param {boolean} part.isClosed whether the first row comes after the last
+ * @param {number} [part.more] room for how many corners of other triangles, at the end of `indices`
+ * @param {boolean} [part.isPicture] whether it is for the picture: there a point comes once for each face whose light it has
+ * @returns {{positions: Float32Array, normals: Float32Array, indices: Uint32Array, end: number, starts?: Uint32Array}} the triangles of the
+ *   cells end at `end`; `starts` is where those of each cell begin, if not all have two
+ */
+function buildGrid(grid, ring, { first, rows, isClosed, more = 0, isPicture = false }) {
+  const { bumps, follow, spare, isFaceted, outline: { count: along } } = grid;
+  const size = rows * along;
+  const faces = isPicture && isFaceted && !follow ? new Int32Array(size) : null;
+  const most = follow ? Math.floor(spare * rows) : 0;
+  const room = (follow && isPicture ? 3 : 1) * (size + most); // where three faces meet a point comes three times
+  const all = follow && { points: new Float64Array(2 * room), normals: new Float64Array(2 * room), leans: new Float64Array(room), faces: new Int32Array(room) };
+  let positions = new Float32Array(3 * room);
+  let normals = new Float32Array(3 * room);
+  const turn = turning(positions, normals, ring);
+  for (let row = 0; row < rows; row++) {
+    const u = (first + row) % grid.around;
+    const slice = grid.sliceAt(u / grid.around);
+    const theta = (TAU * u) / grid.around;
+    const [cos, sin] = [dcos(theta), dsin(theta)];
+    for (let v = 0; v < along; v++) turn(row * along + v, slice, v, cos, sin);
+    if (all) for (const key of ['points', 'normals', 'leans', 'faces']) all[key].set(slice[key], (all[key].length / room) * row * along);
+    faces?.set(slice.faces, row * along);
+  }
+  const borders = follow?.(all, { size, first, isClosed, most, isPicture });
+  if (borders) {
+    for (let p = 0; p < borders.count; p++) {
+      if (!borders.isMoved(p)) continue;
+      const theta = TAU * borders.shareOf(p);
+      turn(p, all, p, dcos(theta), dsin(theta));
+    }
+    [positions, normals] = [positions.slice(0, 3 * borders.count), normals.slice(0, 3 * borders.count)];
+  }
+
+  const long = (p, q) => square(positions, p, q) + 0.01 * square(normals, p, q);
+  const cells = (isClosed ? rows : rows - 1) * along;
+  const end = 6 * (cells + (borders ? borders.added : 0));
+  const indices = new Uint32Array(end + more);
+  const starts = borders && new Uint32Array(cells + 1).fill(end);
+  let next = 0; // in the corners of the cells that a border runs through or along
+  for (let a = 0, at = 0; a < cells; a++) {
+    if (starts) starts[a] = at;
+    if (borders?.counts[a]) {
+      for (let k = borders.counts[a]; k > 0; k--) indices[at++] = borders.corners[next++];
+      continue;
+    }
+    const v = a % along;
+    const b = v + 1 < along ? a + 1 : a - v;
+    const c = (a + along) % size;
+    const d = c + b - a;
     const other = bumps?.[v] && long(a, d) - long(b, c) > 1e-5;
     indices[at++] = a;
     indices[at++] = other ? b : d;
@@ -73,7 +148,8 @@ function fillCells(indices, at, row, nextRow, along, { bumps }, points, normals)
     indices[at++] = b;
     indices[at++] = d;
   }
-  return at;
+  const mesh = { positions, normals, indices, end, ...(starts && { starts }) };
+  return faces ? { ...mesh, ...lightFacets(mesh, faces) } : mesh;
 }
 
 /**
@@ -82,22 +158,18 @@ function fillCells(indices, at, row, nextRow, along, { bumps }, points, normals)
  * @param {import('./profile.js').Ring} ring
  * @param {'rest'|'drag'} detail 'rest' is the mesh of the file and of the picture at rest
  * @param {number} [steps] the number of steps round, if not that of the level of detail; a relief has its own
- * @returns {{around: number, along: number, positions: Float32Array, normals: Float32Array, indices: Uint32Array, start?: number}}
- *   `positions` in millimetres; `normals` are for the picture; with beads `start` is the step of
- *   the circle of the first points, which is otherwise 0
+ * @param {boolean} [isPicture] whether a point comes once for each face whose light it has: buildPicture asks that
+ * @returns {{around: number, along: number, positions: Float32Array, normals: Float32Array, indices: Uint32Array, start?: number, bumps?: Uint8Array,
+ *   starts?: Uint32Array}} `positions` in millimetres; `normals` are for the picture; with beads `start` is the step of
+ *   the circle of the first points, which is otherwise 0; with a relief `bumps` says per step of the outline
+ *   whether its cells are cut along their shorter diagonal: which one that is changes with the design. With a relief at rest
+ *   the points that its borders add come after those of the grid, and `starts` says where in `indices` the triangles of each cell begin
  */
-export function buildBand(ring, detail, library, steps) {
+export function buildBand(ring, detail, library, steps, isPicture) {
   const grid = gridOf(ring, detail, library, steps);
-  const { around, start, outline: { count: along } } = grid;
-
-  const positions = new Float32Array(3 * around * along);
-  const normals = new Float32Array(3 * around * along);
-  for (let u = 0; u < around; u++) fillRow(positions, normals, u, start + u, grid, ring.diameter / 2, ring.width / 2);
-
-  const indices = new Uint32Array(6 * around * along);
-  let at = 0;
-  for (let u = 0; u < around; u++) at = fillCells(indices, at, u, (u + 1) % around, along, grid, positions, normals);
-  return { around, along, positions, normals, indices, ...(start && { start }) };
+  const { around, start, bumps, outline: { count: along } } = grid;
+  const { end, ...mesh } = buildGrid(grid, ring, { first: start, rows: around, isClosed: true, isPicture });
+  return { around, along, ...mesh, ...(start && { start }), ...(bumps && { bumps }) };
 }
 
 /**
@@ -105,13 +177,14 @@ export function buildBand(ring, detail, library, steps) {
  * flat caps on the points of the first and the last row.
  * @param {{from: number, to: number}} arc the part that is kept, as shares of the circle, past 1 in
  *   its next round; a share falls on a step of the mesh. 0.25 is the top of a standing ring
+ * @param {boolean} [isPicture] as in buildBand
  * @returns {{rows: number, along: number, positions: Float32Array, normals: Float32Array,
  *   indices: Uint32Array, capStart: number, outline: Float32Array}} point (r, v) has the index
  *   r × along + v; the caps' triangles start at `indices[capStart]`, the cap at `from` first;
  *   `outline` holds the x, y of the points of either cap; with a relief it is that of the cap at
- *   `from`, and `far` that of the other; with beads also `start`
+ *   `from`, and `far` that of the other; `start`, `bumps` and `starts` are those of buildBand
  */
-export function buildCutBand(ring, detail, library, arc) {
+export function buildCutBand(ring, detail, library, arc, isPicture) {
   const grid = gridOf(ring, detail, library);
   const { around, start, bumps, sliceAt, outline: { count: along } } = grid;
   const first = arc.from * around;
@@ -119,20 +192,15 @@ export function buildCutBand(ring, detail, library, arc) {
   if (!Number.isInteger(first - start) || !Number.isInteger(last - start) || first < 0 || last <= first || last - first >= around) {
     throw new RangeError(`A cut from ${arc.from} to ${arc.to} does not fall on the ${around} steps of the mesh`);
   }
-  const rows = last - first + 1;
-
-  const positions = new Float32Array(3 * rows * along);
-  const normals = new Float32Array(3 * rows * along);
-  for (let row = 0; row < rows; row++) fillRow(positions, normals, row, first + row, grid, ring.diameter / 2, ring.width / 2);
 
   // With a relief the two ends differ: one goes through a bead, say, and the other through a gap.
   const [near, far] = [first, last].map((step) => sliceAt(step / around).points.slice());
   const ears = clipEars(near, along);
   const farEars = bumps ? clipEars(far, along) : ears;
-  const capStart = 6 * (rows - 1) * along;
-  const indices = new Uint32Array(capStart + 2 * ears.length);
-  let at = 0;
-  for (let row = 0; row < rows - 1; row++) at = fillCells(indices, at, row, row + 1, along, grid, positions, normals);
+  const rows = last - first + 1;
+  const { end: capStart, ...mesh } = buildGrid(grid, ring, { first, rows, isClosed: false, more: 2 * ears.length, isPicture });
+  const { indices } = mesh;
+  let at = capStart;
   // An outline that runs anticlockwise looks the way the ring turns. The cap at the start
   // looks the other way, so its triangles are turned over; the cap at the end is as it is.
   for (let t = 0; t < ears.length; t += 3) {
@@ -143,7 +211,7 @@ export function buildCutBand(ring, detail, library, arc) {
   const end = (rows - 1) * along;
   for (let t = 0; t < farEars.length; t++) indices[at++] = end + farEars[t];
 
-  return { rows, along, positions, normals, indices, capStart, outline: Float32Array.from(near), ...(bumps && { far: Float32Array.from(far) }), ...(start && { start }) };
+  return { rows, along, ...mesh, capStart, outline: Float32Array.from(near), ...(bumps && { far: Float32Array.from(far), bumps }), ...(start && { start }) };
 }
 
 /**
@@ -167,7 +235,7 @@ function carried(outline, strips, library) {
  * band it is measured along the outline, from the middle, or with lines from the right edge, so
  * that it stays put on both sides of a groove that moves.
  */
-function placeGrain({ count, points, curves }, rows, first, around, ring, detail, library) {
+function placeGrain({ count, points, curves }, rows, size, first, around, ring, detail, library) {
   const { tile } = library.rules.grain;
   const last = count - library.rules.outline[detail].face - 1; // of the curve at C4
   const start = curves.length > 2 ? curves[0][0] : last / 2;
@@ -182,12 +250,13 @@ function placeGrain({ count, points, curves }, rows, first, around, ring, detail
   const { direction } = ring.surface;
   const slant = direction === 'slanted' ? Math.sqrt(2) : 1;
   const pictures = Math.max(1, Math.round(length / (tile * slant)));
-  const places = new Float32Array(2 * rows * count);
+  // In a whole ring the last row comes after all other points; those that a relief adds have no grain.
+  const places = new Float32Array(2 * Math.max(size, rows * count, size + (rows > around ? count : 0)));
   for (let row = 0; row < rows; row++) {
     const u = (pictures * (first + row)) / around;
     for (let v = 0; v < count; v++) {
       const w = across[v] / (tile * slant);
-      const at = 2 * (row * count + v);
+      const at = 2 * ((row === around ? size : row * count) + v);
       places[at] = direction === 'across' ? w : direction === 'slanted' ? u + w : u;
       places[at + 1] = direction === 'across' ? u : direction === 'slanted' ? w - u : w;
     }
@@ -204,27 +273,29 @@ function placeGrain({ count, points, curves }, rows, first, around, ring, detail
  *   that do, as text, and `places`, two numbers per point, in pictures of the grain
  */
 export function buildPicture(ring, detail, library, arc) {
-  const mesh = arc ? buildCutBand(ring, detail, library, arc) : buildBand(ring, detail, library);
+  const { starts, ...mesh } = arc ? buildCutBand(ring, detail, library, arc, true) : buildBand(ring, detail, library, undefined, true);
   if (!ring.strips?.some((strip) => !strip.bright)) return mesh;
   const { along } = mesh;
+  const points = mesh.positions.length / 3;
+  const startOf = (cell) => (starts ? starts[cell] : 6 * cell);
   const { outline, around, start } = gridOf(ring, detail, library);
   const carries = carried(outline, ring.strips, library).map(Number).join('');
-  const cells = (mesh.capStart ?? mesh.indices.length) / 6;
-  const rows = cells / along + 1; // with the last one, which in a whole ring is the first again
+  const rows = mesh.rows ?? around + 1; // with the last one, which in a whole ring is the first again
   // In the last column the points of the first row are those of the last.
-  for (let k = 6 * (cells - along); !arc && k < 6 * cells; k++) if (mesh.indices[k] < along) mesh.indices[k] += (rows - 1) * along;
+  if (!arc) for (let k = startOf((around - 1) * along); k < mesh.indices.length; k++) if (mesh.indices[k] < along) mesh.indices[k] += points;
 
   const indices = mesh.indices.slice(); // with the caps where they are
   let at = 0;
   let split = 0;
-  for (const part of [/0+/g, /1+/g]) {
-    const runs = [...carries.matchAll(part)];
+  for (const one of [/0+/g, /1+/g]) {
+    const runs = [...carries.matchAll(one)];
     split = at;
     for (let row = 0; row < rows - 1; row++) {
       for (const { index, 0: run } of runs) {
-        const from = 6 * (row * along + index);
-        indices.set(mesh.indices.subarray(from, from + 6 * run.length), at);
-        at += 6 * run.length;
+        const cell = row * along + index;
+        const part = mesh.indices.subarray(startOf(cell), startOf(cell + run.length));
+        indices.set(part, at);
+        at += part.length;
       }
     }
   }
@@ -240,6 +311,6 @@ export function buildPicture(ring, detail, library, arc) {
     indices,
     split,
     carries,
-    places: placeGrain(outline, rows, arc ? arc.from * around : start, around, ring, detail, library),
+    places: placeGrain(outline, rows, points, arc ? arc.from * around : start, around, ring, detail, library),
   };
 }

@@ -7,7 +7,7 @@ Plain JavaScript ES modules: no build step, no framework. Each imports only what
 - `core/`: the design document, operations, rules, suggestions, shape, mesh, grain, STL, weight, price, sizes; pure. Itself.
 - `render/`: the three.js stage and every small picture. `core`, three.js.
 - `store/`: undo, autosave, share link, price fetch. `core`.
-- `worker/`: builds meshes, grain and STL files in a Web Worker. `core`.
+- `worker/`: builds meshes, grain and STL files in Web Workers. `core`.
 - `ui/`: steps, controls, sheets, drawings, words. `core`, `store`.
 - `main.js`: wires the app. All of the above.
 - `server/`: the Cloudflare Worker for `/api/prices`. `core`, `library/prices.json`.
@@ -26,5 +26,5 @@ Plain JavaScript ES modules: no build step, no framework. Each imports only what
 ## Decisions
 - One JSON design document. Old versions are upgraded step by step; an upgrade step is never removed.
 - A pair is ring A's design as the base, plus ring B's own values.
-- A ring is one closed grid, so its STL is watertight by construction. A set of test rings is many closed solids in one file.
+- A ring is one closed grid, added points shared by its cells: watertight by construction. A set of test rings is many of them.
 - Prices: the newest of the Worker's answer, the last one kept and the bundled file.

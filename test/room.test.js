@@ -10,7 +10,7 @@ import { loadLibrary } from './helpers/library.js';
 import { randomSource } from './helpers/random.js';
 import { firstDesign, ringDesign, writeDesign } from '../core/design.js';
 import { adviceOn, builtRing, leftOffs, makeRoom } from '../core/details.js';
-import { detailsRow, doneLines, otherRingLine, railLines, readerSentence, roomLine, undoLine } from '../core/describe.js';
+import { detailsRow, doneLines, onlyLine, otherRingLine, railLines, readerSentence, roomLine, undoLine } from '../core/describe.js';
 import { PLACES, PLAIN, standardDetail, standardProfile } from '../core/library.js';
 import { applyOperation } from '../core/ops.js';
 import { createStore } from '../store/store.js';
@@ -278,10 +278,59 @@ test('the same choice with another setting: what differs is named', () => {
   assert.deepEqual(lines(own(cover, 1, 'surface', matte('all'))), ['Ring A: bevel, matte, between the edges', 'Ring B: bevel, matte, all of the outside']);
   const beside = pairOf('flat', 5, undefined, { middle: groove(0.5, 0.33), surface: matte('between') });
   assert.deepEqual(lines(own(beside, 1, 'surface', matte('all')), nl), ['Ring A: groef, mat, één kant van de lijn', 'Ring B: groef, mat, de hele buitenkant']);
+  // "Where a groove in the middle is the only detail, its first position reads "Both sides of the line"" (section 23, D156).
+  const middle = own(pairOf('flat', 5, undefined, { middle: groove(), surface: matte('between') }), 1, 'surface', matte('all'));
+  assert.deepEqual(lines(middle), ['Ring A: groove, matte, both sides of the line', 'Ring B: groove, matte, all of the outside']);
+  assert.deepEqual(lines(middle, nl), ['Ring A: groef, mat, beide kanten van de lijn', 'Ring B: groef, mat, de hele buitenkant']);
+  assert.deepEqual(detailsRow(middle, library, en), { text: 'Groove, matte', other: 'B differs', action: 'Change' });
+  assert.equal(railLines(middle, library, nl).details, 'Groef, mat · B wijkt af');
+  assert.equal(doneLines(middle, library, en)[1], 'Ring B: groove, matte, all of the outside');
+  assert.equal(readerSentence(middle, library, en), 'Two rings, flat, 5 mm wide, yellow gold, groove, matte. Ring B: groove, matte, all of the outside.');
   // The same choice, made smaller on ring B because it has less room there: that differs as well.
   const less = own(pairOf('flat', 5, undefined, { edges: bevel(0.8), middle: groove(0.8) }), 1, 'width', 2.5);
   assert.equal(built(less, 1).middle.width, 0.3);
   assert.equal(doneLines(less, library, en)[1], 'Ring B: 2.5 mm wide · bevel, groove, 0.3 mm');
+});
+
+test('where the switch does not show, nothing is said about what the surface covers: its two positions give the same ring (D156)', () => {
+  const surface = (type, where) => ({ ...standardDetail(library, 'surface', type), where });
+  // Beads are always bright, and a pattern leaves bevels, steps and a groove in the middle as they are.
+  const same = [
+    ['matte', {}, 'matte'], ['matte', { edges: beads() }, 'beads, matte'], ['brushed', { middle: beads() }, 'bead line, brushed'], ['ice-matte', { edges: beads(), middle: beads() }, 'beads, bead line, ice matte'],
+    ['hammered', { edges: bevel() }, 'bevel, hammered'], ['sparkle', { edges: step(), middle: groove() }, 'step, groove, sparkle'], ['hammered', { middle: groove() }, 'groove, hammered'],
+  ];
+  for (const [type, details, names] of same) {
+    const design = own(pairOf('flat', 5, undefined, { ...details, surface: surface(type, 'between') }), 1, 'surface', surface(type, 'all'));
+    assert.deepEqual([0, 1].map((ring) => otherRingLine(design, ring, 'details', library, en)), [`Ring A: ${names}`, `Ring B: ${names}`]);
+    // The rings are the same, and so is all that is said of them.
+    assert.equal(detailsRow(design, library, en).other, null, names);
+    assert.equal(railLines(design, library, nl).details.includes('B wijkt af'), false, names);
+    assert.equal(doneLines(design, library, en)[1], 'Ring B: the same design', names);
+    assert.equal(readerSentence(design, library, en), `Two rings, flat, 5 mm wide, yellow gold, ${names}.`);
+    // Ring B still has a surface of its own: a control on Metal changes ring A only.
+    assert.equal(onlyLine(design, 'surface', 'choice', library, en).text, `Ring B has its own surface: ${names.split(', ').at(-1)}. This changes ring A.`);
+    const back = (from, to) => undoLine({ property: 'surface', ring: null }, pairOf('flat', 5, undefined, { ...details, surface: surface(type, to) }), library, en, pairOf('flat', 5, undefined, { ...details, surface: surface(type, from) }));
+    assert.equal(back('all', 'between'), `Undone: surface back to ${names.split(', ').at(-1)}`);
+  }
+});
+
+test('the line about ring B and the undo line go by the ring as it is built when they say what a surface covers (section 28, D156)', () => {
+  const matte = (where) => ({ type: 'matte', where });
+  const ofB = (design, words = en) => onlyLine(design, 'surface', 'choice', library, words).text;
+  const back = (from, to, ring = null, words = en) => undoLine({ property: 'surface', ring }, to, library, words, from);
+  const pair = (width, details, where) => pairOf('flat', width, undefined, { ...details, surface: matte(where) });
+  const line = pair(5, { middle: groove() }, 'between');
+  assert.equal(ofB(own(line, 1, 'surface', matte('all'))), 'Ring B has its own surface: matte, all of the outside. This changes ring A.');
+  assert.equal(ofB(own(pair(5, { middle: groove() }, 'all'), 1, 'surface', matte('between')), nl), 'Ring B heeft een eigen oppervlak: mat, beide kanten van de lijn. Dit verandert ring A.');
+  assert.equal(back(pair(5, { middle: groove() }, 'all'), line), 'Undone: surface back to matte, both sides of the line');
+  assert.equal(back(own(line, 1, 'surface', matte('all')), line, 1, nl), 'Ongedaan gemaakt: oppervlak van ring B terug naar mat, beide kanten van de lijn');
+  // A bevel needs a band of 2.5 mm. At 2.0 it is left off, and the matte covers all there is in both positions.
+  const lost = own(own(pair(5, { edges: bevel() }, 'between'), 1, 'width', 2), 1, 'surface', matte('all'));
+  assert.equal(built(lost, 1).edges.type, 'none');
+  assert.equal(ofB(lost), 'Ring B has its own surface: matte. This changes ring A.');
+  assert.equal(back(pair(2, { edges: bevel() }, 'all'), pair(2, { edges: bevel() }, 'between')), 'Undone: surface back to matte');
+  // Without the beads that have no room at 2.5 mm, the groove is the only detail.
+  assert.equal(back(pair(2.5, { edges: beads(), middle: groove() }, 'all'), pair(2.5, { edges: beads(), middle: groove() }, 'between')), 'Undone: surface back to matte, both sides of the line');
 });
 
 // ── Every shape, a row of widths and thicknesses, every choice (section 28) ─

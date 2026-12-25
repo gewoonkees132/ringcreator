@@ -13,6 +13,9 @@ const SMALL = {
   tight: { width: 900, height: 640, deviceScaleFactor: 1, mobile: false },
 };
 
+/** The sheet for the jeweller as it is printed: an A4 page is 794 × 1122 CSS pixels, and page 2 stands under page 1. */
+const PAPER = (pages) => ({ media: 'print', layouts: { paper: { width: 794, height: 1122 * pages, deviceScaleFactor: 1.5, mobile: false } } });
+
 // Runs in the page: commits named operations, one after the other, as the interface does.
 const change = (...operations) => `
   for (const [name, args] of ${JSON.stringify(operations)}) app.store.commit(name, args);
@@ -95,6 +98,18 @@ const FLAT_B = change(
 const MEASURED = change(['setSize', { ring: 0, diameter: 17.5, method: 'screen' }], ['setSize', { ring: 1, diameter: 20, method: 'known' }]);
 const DOWN = "for (const part of document.querySelectorAll('.step-panel.done, .step-panel.done .panel-body, .panel')) part.scrollTop = 9999;";
 
+// Done, with the pictures and the code in the sheet.
+const SHEET = `${GO(5)}
+  const pages = [...document.querySelectorAll('.jeweller:not([hidden])')];
+  while (!pages.every((page) => page.querySelector('canvas')) || !document.querySelector('.sheet-code svg')) await new Promise((done) => { setTimeout(done, 20); });
+`;
+
+// Done with its block of 3D files in sight, and one of the three kinds chosen by a press.
+const FILES = (kind) => `${GO(5)}
+  document.querySelectorAll('.for-files .segment')[${['as-designed', 'plain', 'for-wax'].indexOf(kind)}].click();
+  document.querySelector('.for-files').scrollIntoView({ block: 'end' });
+`;
+
 // The price details, by a press on the figure; and prices of a week ago, with today's not to be had.
 const DETAILS = "document.querySelector('.price').click();";
 const STALE = `{
@@ -135,6 +150,8 @@ const LINES = {
   'beads-and-line': [{ type: 'beads', size: 0.6 }, { type: 'beads', size: 0.4 }],
 };
 const LINED = ([edges, middle]) => change(['setEdges', { edges }], ['setMiddle', { middle }]);
+// A groove in the middle and nothing else: the first position of "Where" reads "Both sides of the line" (D156).
+const IN_THE_MIDDLE = LINED([NONE, { type: 'groove', width: 0.5, place: 0.5 }]);
 // Hammered on ring A and sparkle on ring B.
 const PATTERNS = change(['setSurface', { surface: HAMMERED }], ['overrideRing', { ring: 1, property: 'surface', value: SPARKLE }]);
 // A flat pair of this width; what it had room for before is left off or built smaller.
@@ -238,6 +255,11 @@ export const SHOTS = [
   { name: 'panel-middle-groove-nl', language: 'nl', prepare: `${FLAT(5)} ${PLACE('middle', 'groove')}` },
   { name: 'panel-middle-line', prepare: `${FLAT(5)} ${PLACE('middle', 'beads')}` },
   { name: 'panel-where-nl', language: 'nl', prepare: `${FLAT(5)} ${LINED(LINES.bevel)} ${PANEL('brushed')}` },
+  { name: 'panel-sides', prepare: `${FLAT(5)} ${IN_THE_MIDDLE} ${PANEL('matte')}` },
+  { name: 'panel-sides-nl', language: 'nl', prepare: `${FLAT(5)} ${IN_THE_MIDDLE} ${PANEL('brushed')}` },
+  { name: 'each-sides-nl', language: 'nl', prepare: `${NAMES} ${FLAT(5)} ${IN_THE_MIDDLE} ${change(['setSurface', { surface: MATTE }], ['overrideRing', { ring: 1, property: 'surface', value: { ...MATTE, where: 'all' } }])} ${ROW(1)}` },
+  { name: 'small-sides', layouts: SMALL, prepare: `${FLAT(5)} ${IN_THE_MIDDLE} ${PANEL('brushed')}` },
+  { name: 'small-sides-nl', language: 'nl', layouts: SMALL, prepare: `${FLAT(5)} ${IN_THE_MIDDLE} ${PANEL('brushed')}` },
   { name: 'fit-card', prepare: `${FLAT(2.5)} ${PLACE('edges', 'beads')}` },
   { name: 'fit-card-nl', language: 'nl', prepare: `${FLAT(2.5)} ${PLACE('edges', 'beads')}` },
   { name: 'fit-ridge-nl', language: 'nl', prepare: `${change(['startFrom', { design: 'ridge' }])} ${PLACE('middle', 'groove')}` },
@@ -371,6 +393,31 @@ export const SHOTS = [
   { name: 'done-one-nl', language: 'nl', prepare: `${change(['setRingCount', { count: 1 }], ['setName', { ring: 0, name: 'Sam' }])} ${GO(5)} ${DOWN}` },
   { name: 'small-done-nl', language: 'nl', layouts: SMALL, prepare: `${NAMES} ${GO(5)}` },
   { name: 'small-done-end-nl', language: 'nl', layouts: SMALL, prepare: `${NAMES} ${FLAT_B} ${GO(5)} ${DOWN}` },
+  // The three files of each ring: every kind, with what is not in it; two kinds where no detail has a shape (M2, phase 7a).
+  { name: 'files-designed', prepare: `${FLAT(5)} ${LINED(LINES.beads)} ${FILES('as-designed')}` },
+  { name: 'files-designed-matte-nl', language: 'nl', prepare: `${NAMES} ${FLAT(5)} ${LINED(LINES.bevel)} ${change(['setSurface', { surface: MATTE }])} ${FILES('as-designed')}` },
+  { name: 'files-plain', prepare: `${FLAT(5)} ${LINED(LINES.beads)} ${FILES('plain')}` },
+  { name: 'files-wax', prepare: `${FLAT(5)} ${LINED(LINES.beads)} ${FILES('for-wax')}` },
+  { name: 'files-wax-sparkle-nl', language: 'nl', prepare: `${LINED(LINES.beads)} ${change(['setSurface', { surface: MATTE }], ['overrideRing', { ring: 1, property: 'surface', value: SPARKLE }])} ${FILES('for-wax')}` },
+  { name: 'files-wax-patterns', prepare: `${PATTERNS} ${FILES('for-wax')}` },
+  { name: 'files-two', prepare: FILES('plain') },
+  { name: 'files-two-matte-nl', language: 'nl', prepare: `${change(['setSurface', { surface: MATTE }], ['overrideRing', { ring: 1, property: 'surface', value: OTHERS[0] }])} ${FILES('for-wax')}` },
+  { name: 'files-one-nl', language: 'nl', prepare: `${change(['setRingCount', { count: 1 }], ['setName', { ring: 0, name: 'Sam' }], ['setSurface', { surface: HAMMERED }])} ${FILES('for-wax')}` },
+  { name: 'small-files-nl', language: 'nl', layouts: SMALL, prepare: `${NAMES} ${LINED(LINES.beads)} ${change(['setSurface', { surface: MATTE }], ['overrideRing', { ring: 1, property: 'surface', value: SPARKLE }])} ${FILES('for-wax')}` },
+  { name: 'small-files-two-nl', language: 'nl', layouts: SMALL, prepare: FILES('plain') },
+  // The sheet for the jeweller on paper: one page for plain and for matte rings, and a second one with the options to discuss (M2, phase 7b).
+  { name: 'sheet-plain', ...PAPER(1), prepare: `${NAMES} ${MEASURED} ${SHEET}` },
+  { name: 'sheet-matte-nl', language: 'nl', ...PAPER(1), prepare: `${NAMES} ${change(['setSurface', { surface: MATTE }])} ${SHEET}` },
+  { name: 'sheet-options', ...PAPER(2), prepare: `${NAMES} ${MEASURED} ${LINED(LINES.bevel)} ${change(['setSurface', { surface: MATTE }])} ${SHEET}` },
+  { name: 'sheet-options-differ-nl', language: 'nl', ...PAPER(2), prepare: `${NAMES} ${FLAT(6)} ${LINED([LINES.beads[0], LINES.groove[1]])} ${PATTERNS} ${change(
+    ['overrideRing', { ring: 1, property: 'edges', value: LINES.bevel[0] }], ['overrideRing', { ring: 1, property: 'middle', value: LINES.grooves[1] }])} ${SHEET}` },
+  // Only ring B has a name: the two cross-sections stand level all the same.
+  { name: 'sheet-options-one-name-nl', language: 'nl', ...PAPER(2), prepare: `${FLAT(6)} ${LINED([LINES.beads[0], LINES.groove[1]])} ${change(['overrideRing', { ring: 1, property: 'width', value: 5 }], ['setName', { ring: 1, name: 'Bo' }])} ${SHEET}` },
+  { name: 'sheet-options-surface-nl', language: 'nl', ...PAPER(2), prepare: `${change(['setSurface', { surface: OTHERS[0] }])} ${SHEET}` },
+  { name: 'sheet-options-one', ...PAPER(2), prepare: `${change(['setRingCount', { count: 1 }], ['setWidth', { width: 5 }], ['setName', { ring: 0, name: 'Sam' }])} ${LINED(LINES['bead-line'])} ${SHEET}` },
+  // Page 1 at its fullest: the longest names, high drawings and long rows. Its white gives way.
+  { name: 'sheet-full-nl', language: 'nl', ...PAPER(2), prepare: `${change(['setProfile', { profile: 'half-round' }], ['setWidth', { width: 2 }], ['setThickness', { thickness: 3 }], ['setMetal', { metal: 'gold-white-14k' }],
+    ['setSurface', { surface: OTHERS[0] }], ...['Wilhelmina-Alexandrine W', 'Annemarie-Constantijntje'].flatMap((name, ring) => [['setSize', { ring, diameter: 21, method: 'ruler' }], ['setName', { ring, name }]]))} ${SHEET}` },
   // The failure states and the readout (build step 8a).
   { name: 'fail-no3d', still: false, prepare: 'app.setNo3d(true);' },
   { name: 'fail-no3d-again-nl', language: 'nl', still: false, prepare: "app.setNo3d(true, () => {}); app.model.notice(app.model.words.t('message.copied'));" },

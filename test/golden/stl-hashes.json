@@ -1,5 +1,5 @@
 {
-  "about": "SHA-256 of the 3D file of each ring of the six starting pairs: ring A at 17.5 mm, ring B at 20.0 mm. Pinned on 21 December 2026, after the solid tests and the reference volumes of section 20 passed. On 22 December 2026, after those of section 33 passed, the two of Bold were pinned again for its 0.25 mm of side (D112), and two sets of test rings for the Classic pair were added: the fine one of ring A and the wide one of ring B. Change a hash only when the owner asked for a change to the shape or the file.",
+  "about": "SHA-256 of the 3D file of each ring of the six starting pairs: ring A at 17.5 mm, ring B at 20.0 mm. Pinned on 21 December 2026, after the solid tests and the reference volumes of section 20 passed. On 22 December 2026, after those of section 33 passed, the two of Bold were pinned again for its 0.25 mm of side (D112), and two sets of test rings for the Classic pair were added: the fine one of ring A and the wide one of ring B. On 23 December 2026, after the solids for wax and the rest of section 33 passed, the three files of both rings of Edge, Heirloom, Hammered and Sparkle (section 31) were added, and the one for wax of both rings of Classic. Later that day the owner asked for two changes, and six were pinned again after the same tests: both rings of Hammered and of Sparkle as designed, for cleaner borders of the dents and the facets (D150), and both rings of Hammered for wax, which has no dents any more (D153). On 24 December 2026, after the same tests, both rings of Hammered and of Sparkle as designed were pinned once more: their triangles follow the borders of the dents and the facets, as the owner asked (D154). Later that day, after the same tests, both rings of Heirloom as designed and for wax were pinned again: their triangles follow the foot of every bead, as the owner asked too (D155). Change a hash only when the owner asked for a change to the shape or the file.",
   "hashes": {
     "classic-a": "ea2ca081fdfbb1d09bb537d510ff826c6aebc2cd92975b2e2b8e66354f589861",
     "classic-b": "373f99aa224a0906f75c9555aa9619cf246aedfb609cd06b27e224978e8a34b0",
@@ -14,6 +14,32 @@
     "ridge-a": "10054dfa414aa8e63e0c663fed49eecb573d872be18bee48cb5d9fcdd6585ac2",
     "ridge-b": "447cfd9a4ec99343e64a7aa5f4028ef02d016ca36524b9e253e39fce656053bf",
     "test-rings-a-17.0-to-18.0": "e47136082f10a4113b0d37673dd4f9ee0029881c5c54ed3dc5f2c4a7862f787e",
-    "test-rings-b-18.0-to-22.0": "a6962cd1c6d3fa9df099417528a8dbcecf4bfb14aab6bf4c34193f06616c3faf"
+    "test-rings-b-18.0-to-22.0": "a6962cd1c6d3fa9df099417528a8dbcecf4bfb14aab6bf4c34193f06616c3faf",
+    "edge-a-as-designed": "860a7188f71d7521c0042c0c40d4b6f9d8c588a4f152bda265a9a998877e6957",
+    "edge-a-plain": "9a1b653da62e078a77fdec55f3ae7c8bd7acba795a69cfc15fa21fdeea42a926",
+    "edge-a-for-wax": "ab152bcf23bd3f07fa621b33d43ed853971ab993054f3bc372697e81d0c4aea0",
+    "edge-b-as-designed": "65097ab19566fb9ee775c47655d9e2b0d45eb2ab1937c03960ed4d5e95836f3b",
+    "edge-b-plain": "efc427ec836e7dff306812e417d9a4eb6b5efe4675e8d3c224f3b0aa40e05526",
+    "edge-b-for-wax": "dc7eb669dff64253a09314a30d33b102410b6b839c3d57ec8f2d7e5b3ed595ed",
+    "heirloom-a-as-designed": "7138d80a41ae8f3987562dd317e4bf6ef717b9162b72a6ab3d20162ec182f80e",
+    "heirloom-a-plain": "0e63ee59023628acc2a82ffb22eacac94dff2a7589e5e73bf64f893247d21ffb",
+    "heirloom-a-for-wax": "93a515664e485bb1f367f0bcefecd8d5c2112d5e26be35c0be5c6a4660272808",
+    "heirloom-b-as-designed": "cd0203a1e6e73d73cb24f1aff44f1d7be9a50707732a749db6edfbe4d7bc2191",
+    "heirloom-b-plain": "2bfb0be152a79fbb550536ca3fb6c54c234e3b3c8fa5046ee33e5d15f358b75b",
+    "heirloom-b-for-wax": "f829f8f9069406103cad7df194fd598732882b03c20dbd858eff4387dae0de06",
+    "hammered-a-as-designed": "65f8baf1554fb58e9a6c53eb3f6945965870921740d7436e5946fa10f1a74b83",
+    "hammered-a-plain": "d3ca51299a6eba033e20ead31d52114391bee5f9e8290a0b20ab519c1d14766d",
+    "hammered-a-for-wax": "673977f31cd2bc6042b9420b64b9078d089584f21b57102fa014012f5044e9ec",
+    "hammered-b-as-designed": "895d250edf1ebecdf4454abfc6bda2f7ac1943c204c8c13ddf9c6940a9ab42b8",
+    "hammered-b-plain": "43c058ab23cbdb21b8a480bd568b27b316c7d7f37cab97274ddd248848839940",
+    "hammered-b-for-wax": "7a1ad3795e4743012e4dea0bb6650adac09a2c788faf4dc2a5cbb4394110c1d9",
+    "sparkle-a-as-designed": "29e340a156f65359a1fa54e95f022b5f69202309f76bbb80ee4de1daa3e49497",
+    "sparkle-a-plain": "5cfabf62ac19c6ad54f4cd6661848e8baca586198549e91b37ebf6ce0647b7a0",
+    "sparkle-a-for-wax": "d06f555535f9e028e82ac357a0918035faa656bf880c3707562fd6da4cf7a32c",
+    "sparkle-b-as-designed": "0fa1c1453704d82b6c0f0a2609c9c6e69dd9030111bfecf6306cbb264f8a1788",
+    "sparkle-b-plain": "46609870becbce0b117b3fc5afd37d979d146a35d08a3c6390aef76dc64092fe",
+    "sparkle-b-for-wax": "d62257b057f584db5eefeb5983f9a16bc3107252ca9165543f8bbad756acab37",
+    "classic-a-for-wax": "583f3f78b9b9de54e3141644ee980c78dbc309c826ed5a9690dfab479a82c05a",
+    "classic-b-for-wax": "e7415564a499c4873059dc7f6c9ae94bb2090f43e5ebdc8131f8e86c68e22034"
   }
 }

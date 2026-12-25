@@ -706,8 +706,8 @@ A point at the share t between two points A and B is A + (B − A) × t; on an a
 - **Cut-open view.** The same builder over part of the circle, closed with two flat caps (triangulated by ear clipping, so M2's grooves need no change). It is for the picture only.
 - **Weight.** The exact volume of the 96-point outline turned round the axis: the area of the polygon × 2π × the distance of its area centroid from the axis (the centroid of the polygon, not the mean of its points), in mm³. Divided by 1,000 and multiplied by the density in g/cm³, that is the weight in grams. The 96-point outline is used even while dragging, so the weight and the price never depend on how fine the picture's mesh is. The mesh volume is checked against it in the tests.
 - **Own maths.** Sine, cosine and arctangent come from `core/math.js`, because the language standard lets `Math.sin` and its family differ between engines; `Math.sqrt` is exact and allowed. A test bans the others in `core/`. This document fixes the shape, and the reference volumes of section 20 check it; the exact bytes follow from the code of `core/` and are pinned by the stored hashes.
-- **Web Worker: yes, from M1.** The worker builds every mesh and every file. Its client keeps only the latest request per ring and passes the arrays without copying. A plain band would manage on the main thread; M2's details (up to a million triangles) would not, and adding the worker later would change every caller.
-- **Details in M2 and M3** use the same grid: bevels, steps and grooves in the outline; beads, hammering, facets and image relief as a height pushed along the surface normal; U a multiple of the pattern count; grid rows dense where details sit. The connections between points never change, so the solid stays closed. M1 builds the plain grid only; section 33 describes what M2 adds.
+- **Web Worker: yes, from M1.** One worker builds the light meshes that follow a hand, a second one the meshes at rest and every file (D154). Their client keeps only the latest request per ring and passes the arrays without copying. A plain band would manage on the main thread; M2's details (up to a million triangles) would not, and adding the worker later would change every caller.
+- **Details in M2 and M3** use the same grid: bevels, steps and grooves in the outline; beads, hammering, facets and image relief as a height pushed along the surface normal; U a multiple of the pattern count; grid rows dense where details sit. Two cells share every point of the side between them, also where section 33 adds one, so the solid stays closed. M1 builds the plain grid only; section 33 describes what M2 adds.
 - **Test rings** (M2, D73–D75) are written by the same file writer.
 
 ### 17. Rendering (D16, D49–D52, D92)
@@ -1026,6 +1026,13 @@ Decisions D40–D83, D96 and D97 are the owner's answers in the interview (the q
 | D147 [Q104] | Under beads, a cell of the grid is cut along the shorter of its two diagonals, so that a bead is round from close by too. Every other cell keeps the cut of section 16. | section 16 |
 | D148 [Q103] | The info button beside Bevel says something nice about how a ring is made. What a maker lists among its options is not needed there. | the facts of section 35 |
 | D149 | On a ring with hammered or sparkle the picture follows a touch within 75 ms instead of 50, and a ring with one of these may miss its speed targets for now. The owner, on 23 December 2026: "its fine if it misses the target for now." and "widen the target a bit". The 75 is how "a bit" was read. | sections 12 and 34 |
+| D150 [Q106] | Under hammered and sparkle a cell is cut along the shorter of its two diagonals too, on the screen and in the files, so that the borders of dents and facets are clean. The owner, on 23 December 2026: "make them clean. Especially on files that need exporting and printing, ect later". | section 16, D147 |
+| D151 [Q107] | The fact about hammered stays: each dent is made with a hammer. The file as designed holds the dents exactly, so that a ring can be tried on in another material; casting them is possible, but not what they are for. The owner, on 23 December 2026: "the way these rings are made is by hamering, to print test rings out of other material we still want the accurate model, you can cast it but its not intended". | keeps the fact of section 35 |
+| D152 [Q108] | Where neither ring has a shaped detail, the sentence under Plain is "The ring as designed.", without the one about the weight and the value. | section 35 |
+| D153 [Q109] | The file for wax leaves the dents of hammered out, as it does with sparkle: the goldsmith casts a smooth ring and hammers it afterwards. | D117, sections 30 and 33 |
+| D154 [Q110] | At rest and in the file, the triangles of hammered and sparkle follow the borders of the dents and facets: points of the grid move onto them, and at most about 3 % more triangles come in. While a hand drags, D150 stays. What takes long is made in a second worker, so that the hand never waits for it. The owner, on 23 December 2026: "can you launch a seperate agent to research the best methods to build it. So it cleanly follows the borders, with a small triangle increase". | D90, D150, sections 16 and 33 |
+| D155 [Q111] | At rest and in every file, the triangles follow the foot of each bead in the way of D154, so that it is round and no longer an octagon. While a hand drags, D147 stays. | D147, D154, section 33 |
+| D156 [Q112] | The switch for what stays bright shows exactly where its two positions give another ring: under a fine surface with a bevel, a step or a groove, and under hammered and sparkle with two grooves or a groove off the middle. Where a groove in the middle is the only detail, its first position reads "Both sides of the line". | D116, sections 27 and 35 |
 
 ### 24. Changes to the brief
 
@@ -1143,7 +1150,7 @@ The *free outside* is the part of the outside between the edge details, or betwe
 | Hammered | size of the marks 1.00–1.60 mm: small 1.0 · medium 1.25 · large 1.6; starts on medium | yes, 0.12 mm deep |
 | Sparkle (*diamond-cut*) | – | yes, facets 0.62 mm apart and about 0.17 mm high |
 
-**What stays bright** (D116). A surface stops at the lines by itself. Beads, bevels, steps and grooves stay polished, and so do the strips outside two grooves and the narrower side beside a groove that is off the middle. A switch [Between the edges | All of the outside] changes that. It shows only where something could stay bright: with an edge detail, two grooves, or a groove off the middle. Where such a groove is the only detail, the first position reads "One side of the line". On "All of the outside" a fine surface also covers bevels, steps, grooves and every strip; hammered and sparkle also cover every strip, but leave bevels, steps and grooves as they are, because a pattern would wipe out their lines. Beads are always bright. A single groove in the middle and a bead line have the surface on both sides.
+**What stays bright** (D116). A surface stops at the lines by itself. Beads, bevels, steps and grooves stay polished, and so do the strips outside two grooves and the narrower side beside a groove that is off the middle. A switch [Between the edges | All of the outside] changes that. It shows exactly where its two positions give another ring (D156): under a fine surface with a bevel, a step or a groove, and under hammered and sparkle with two grooves or a groove off the middle. Where one groove is the only detail, the first position reads "One side of the line", or "Both sides of the line" when it is in the middle. On "All of the outside" a fine surface also covers bevels, steps, grooves and every strip; hammered and sparkle also cover every strip, but leave bevels, steps and grooves as they are, because a pattern would wipe out their lines. Beads are always bright. A single groove in the middle and a bead line have the surface on both sides.
 
 **The three places combine freely.** Edges and middle come first; the surface fills what they leave free.
 
@@ -1217,10 +1224,10 @@ Page 2, from top to bottom:
 |---|---|---|
 | As designed | every shaped detail: edges, grooves, beads, hammering and sparkle | `ring-a-size-17.5-as-designed.stl` |
 | Plain | the band of page 1 | `ring-a-size-17.5-plain.stl` |
-| For wax | edges, grooves, beads and hammering, and no sparkle, which is cut into the finished ring; 0.1 mm extra on the outside and on the two sides for polishing, the inside as it is; no allowance for shrinkage and no sprues | `ring-a-size-17.5-for-wax.stl` |
+| For wax | edges, grooves and beads, and no hammering and no sparkle, which are made in the finished ring (D153); 0.1 mm extra on the outside and on the two sides for polishing, the inside as it is; no allowance for shrinkage and no sprues | `ring-a-size-17.5-for-wax.stl` |
 
 - Names, sizes and letters follow section 3.6, with the kind of file at the end.
-- Where neither ring has a shaped detail, As designed would equal Plain, so the switch has two positions: Plain and For wax.
+- Where neither ring has a shaped detail, As designed would equal Plain, so the switch has two positions: Plain and For wax. The sentence under Plain is then "The ring as designed." (D152).
 - A fine surface is in no file. The sentence under the switch says so when a ring has one, and page 2 carries it.
 - The notes on the sheet name the files that go with it.
 
@@ -1312,13 +1319,20 @@ Page 2, from top to bottom:
 - *Where a pattern stops.* Hammering and sparkle run out to zero over 0.15 mm beside a bright strip. At the sides, they and the channel of the beads run out along the corner curve. The rows of sparkle are measured along the outline, so they lie evenly on a dome.
 - All these figures are *starting values* and live in the library. This table fixes how the shapes are made; the exact bytes follow from the code and are pinned by hashes.
 
-**The grid** stays one closed grid (section 16). Its columns and, under a pattern, its rows lie at most 0.06 mm apart for beads and sparkle and 0.10 mm for hammering, at rest and in the file; twice that while dragging. The number of columns is at least that of section 16, and a multiple of the number of beads in the edge rows (or in the bead line, where there are no edge beads). Rows lie exactly on the border between a bright part and a surface. Under beads a cell is cut along the shorter of its two diagonals, so that a bead is round from close by too; where the directions at the two ends of a diagonal differ, that counts as extra length (D147). Every other cell is cut as in section 16. Every ring the app can make stays under 1,000,000 triangles and 50 MB; a test builds the largest.
+**The grid** stays one closed grid (section 16). Its columns and, under a pattern, its rows lie at most 0.06 mm apart for beads and sparkle and 0.10 mm for hammering, at rest and in the file; twice that while dragging. The number of columns is at least that of section 16, and a multiple of the number of beads in the edge rows (or in the bead line, where there are no edge beads). Rows lie exactly on the border between a bright part and a surface. Every ring the app can make stays under 1,000,000 triangles and 50 MB; a test builds the largest.
+
+How a cell is cut:
+
+- *Under hammering and sparkle, at rest and in the file,* the triangles follow the borders of dents and facets (D154). A point of the grid moves onto the border that runs through its own part of the sheet, which ends just short of halfway to its neighbours, or onto the corner where three dents or flat sides meet. Where a side of a cell still crosses a border, the cells on both sides share a point there, and a corner inside a cell gets a point too. The cell is then cut along lines that each lie on one dent or one flat side.
+- *Under beads, at rest and in every file,* they follow the foot of each bead in the same way, so that it is round (D155). Those borders and these feet together add at most about 3 % to the triangles of a ring.
+- *Every other cell under beads, and every cell under beads, hammering and sparkle while dragging,* is cut along the shorter of its two diagonals, so that a bead is round from close by; where the directions at the two ends of a diagonal differ, that counts as extra length (D147, D150).
+- *A cell without beads or a pattern* is cut as in section 16.
 
 **The three files.** *Plain* is the file of M1, byte for byte, unless the new cap on the dome changes the shape. *As designed* is the outline and the heights above. *For wax* starts from the same parts:
 
 - the outside line and the two sides are moved outward by 0.1 mm, square to themselves, and the inside line is continued to the new sides, so the size stays what it is;
-- bevels and hammering move with the outside; the floors of grooves, steps and channels and the walls of grooves and steps stay where they are; beads keep their floor and stand 0.1 mm higher;
-- sparkle is left out, so that part is smooth.
+- bevels move with the outside; the floors of grooves, steps and channels and the walls of grooves and steps stay where they are; beads keep their floor and stand 0.1 mm higher;
+- hammering and sparkle are left out, so that part is smooth (D153).
 
 All three have the header and the writer of section 16, and pass the same tests for a closed solid.
 
@@ -1405,7 +1419,7 @@ As section 13: English and Dutch, figures are examples, and what is not listed h
 | Width: fine · medium · wide | Breedte: fijn · middel · breed |
 | Place: one third · middle · two thirds | Plek: een derde · midden · twee derde |
 | Direction: Along · Across · Slanted | Richting: In de lengte · Overdwars · Schuin |
-| Where: Between the edges · One side of the line · All of the outside | Waar: Tussen de randen · Eén kant van de lijn · De hele buitenkant |
+| Where: Between the edges · One side of the line · Both sides of the line · All of the outside | Waar: Tussen de randen · Eén kant van de lijn · Beide kanten van de lijn · De hele buitenkant |
 | *On the drawing:* groove 0.5 × 0.5 · 1.3 left underneath · bevel 0.8 · side 1.2 | *Op de tekening:* groef 0,5 × 0,5 · 1,3 blijft eronder · schuine rand 0,8 · zijkant 1,2 |
 | Ring B has its own edges: beads. This changes ring A. Make them the same | Ring B heeft eigen randen: bolletjes. Dit verandert ring A. Maak ze gelijk |
 
@@ -1430,8 +1444,10 @@ As section 13: English and Dutch, figures are examples, and what is not listed h
 | As designed · Plain · For wax | Zoals ontworpen · Glad · Voor was |
 | The finished ring, with every edge, groove, bead and facet. | De ring zoals hij wordt, met elke rand, elke groef, elk bolletje en elk vlakje. |
 | The same band without details. The weight and the value belong to this one. | Dezelfde ring zonder details. Het gewicht en de waarde horen bij deze. |
+| *Where neither ring has a shaped detail:* The ring as designed. | *Als geen van beide ringen een detail met een eigen vorm heeft:* De ring zoals ontworpen. |
 | For printing in wax and casting: 0.1 mm extra on the outside and the sides, for polishing. No shrinkage allowance, no sprues. | Om in was te printen en te gieten: 0,1 mm extra aan de buitenkant en de zijkanten, voor het polijsten. Zonder krimptoeslag, zonder gietkanalen. |
 | Sparkle is cut into the finished ring, so it is not in this file. | Fonkeling wordt in de afgewerkte ring geslepen en zit dus niet in dit bestand. |
+| The dents are hammered into the finished ring, so they are not in this file. | De deukjes worden in de afgewerkte ring gehamerd en zitten dus niet in dit bestand. |
 | Matte is a finish, not a shape: it is on the sheet and not in the file. | Mat is een afwerking, geen vorm: het staat op het blad en zit niet in het bestand. |
 | Options to discuss · page 2 of 2 | Opties om te bespreken · pagina 2 van 2 |
 | Page 1 is complete: two plain bands. The couple also likes the details below. They are a wish. Please say what you can make, how you would do it, and what it adds. | Pagina 1 is compleet: twee gladde ringen. Het stel vindt ook de details hieronder mooi. Ze zijn een wens. Zeg gerust wat je kunt maken, hoe je het zou doen en wat het extra kost. |

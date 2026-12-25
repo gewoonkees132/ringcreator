@@ -4,9 +4,9 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { HALF, loadLibrary } from './helpers/library.js';
-import { BEAD_KINDS, NONE, beadSpots, beads, bevel, groove, grooves, named, ringWith, shapesOf, smallestBand, step, tunings } from './helpers/lines.js';
-import { facesOf, isGrid, surveyOf, topologyOf } from './helpers/solid.js';
+import { HALF, loadLibrary, withoutBorders } from './helpers/library.js';
+import { BEAD_KINDS, NONE, beadSpots, beads, bevel, groove, grooves, named, ringWith, rowsOf, shapesOf, smallestBand, step, tunings } from './helpers/lines.js';
+import { checkFollowed, facesOf, floorsOf, isGrid, reachOf, surveyOf, topologyOf, waysOut } from './helpers/solid.js';
 import { buildBand, buildCutBand } from '../core/band.js';
 import { outlineVolume } from '../core/measure.js';
 import { buildOutline, linedOutline } from '../core/profile.js';
@@ -18,26 +18,26 @@ const ring = (...band) => ringWith(library, ...band);
 const near = (value, expected, within, message) => assert.ok(Math.abs(value - expected) <= within, `${message ?? ''} ${value}, not ${expected} ± ${within}`);
 const hasBeads = ({ edges, middle }) => edges.type === 'beads' || middle.type === 'beads';
 
-/** Which way is out at every point of a grid: the direction square to the band before the beads are cut into it. */
-function outward(subject, detail, around, along) {
-  const { normals } = linedOutline(subject, detail, library);
-  const away = new Float32Array(3 * around * along);
-  for (let u = 0; u < around; u += 1) {
-    const theta = 2 * Math.PI * (0.25 + u / around); // the first column stands at the top
-    const [cos, sin] = [Math.cos(theta), Math.sin(theta)];
-    for (let v = 0; v < along; v += 1) away.set([normals[2 * v + 1] * cos, normals[2 * v + 1] * sin, normals[2 * v]], 3 * (u * along + v));
-  }
-  return away;
-}
-
+/** Holds the mesh of a ring with beads: the grid that section 33 describes, and at rest, where the triangles follow the feet of the beads, that mesh too. */
 function checkSolid(subject, detail) {
   const name = `${named(subject)}, ${detail}:`;
-  const { around, along, positions, indices } = buildBand(subject, detail, library);
-  assert.equal(along, linedOutline(subject, detail, library).count, name);
-  assert.ok(isGrid(indices, around, along, true), `${name} the grid`);
-  assert.ok(indices.length / 3 < 1_000_000, `${name} ${indices.length / 3} triangles`);
+  const outline = linedOutline(subject, detail, library);
+  const grid = buildBand(subject, detail, withoutBorders(library));
+  assert.equal(grid.along, outline.count, name);
+  assert.ok(isGrid(grid.indices, grid.around, grid.along, reachOf(grid, outline, subject)), `${name} the grid`);
+  assert.ok(grid.indices.length / 3 < 1_000_000, `${name} ${grid.indices.length / 3} triangles`);
+  checkSize(grid, outline, subject, name);
+  if (detail === 'drag') return grid;
+  const mesh = buildBand(subject, detail, library);
+  const floors = floorsOf(outline, rowsOf(subject));
+  checkFollowed(mesh, grid, (v) => floors[v], name);
+  checkSize(mesh, outline, subject, name);
+  return mesh;
+}
 
-  const { volume, leastArea, turned, box, leastRadius, mostRadius } = surveyOf(positions, indices, outward(subject, detail, around, along), along);
+/** That a mesh has no triangle that is empty or inside out, and measures what the design says. */
+function checkSize(mesh, outline, subject, name) {
+  const { volume, leastArea, turned, box, leastRadius, mostRadius } = surveyOf(mesh.positions, mesh.indices, waysOut(mesh, outline), mesh.along, mesh.starts);
   assert.ok(leastArea > 1e-7, `${name} an empty triangle (${leastArea} mm²)`);
   assert.equal(turned, 0, `${name} triangles that are inside out`);
   // The size, the width and the thickness are what the design says: nothing stands above the plain band (D125), and the sides stay.
@@ -55,7 +55,6 @@ function checkSolid(subject, detail) {
   const most = 2 * Math.PI * outer * channels;
   assert.ok(volume < plain && volume > plain - most, `${name} ${volume} mm³, against ${plain} without beads and ${most} of channels`);
   assert.ok(volume < outlineVolume(buildOutline(subject, 'rest', library), subject.diameter), `${name} more metal than the plain band`);
-  return { around, along, indices };
 }
 
 test('beads with every kind of edge and middle, on every shape at the ends of width, thickness and size', () => {
@@ -133,8 +132,10 @@ test('the largest ring with beads stays under 1,000,000 triangles and 50 MB', ()
     }
   }
   const mesh = buildBand(largest.subject, 'rest', library);
-  assert.equal(mesh.indices.length / 3, largest.triangles, named(largest.subject));
-  assert.ok(largest.triangles > 800_000 && largest.triangles < 1_000_000, `${largest.triangles} triangles: ${named(largest.subject)}`);
+  assert.equal(2 * mesh.around * mesh.along, largest.triangles, named(largest.subject));
+  // And what the feet of its beads add.
+  const triangles = mesh.indices.length / 3;
+  assert.ok(triangles > largest.triangles && largest.triangles > 800_000 && triangles < 1_000_000, `${triangles} triangles: ${named(largest.subject)}`);
   assert.ok(writeStl(mesh).length < 50e6);
 });
 
