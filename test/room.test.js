@@ -119,6 +119,74 @@ test('no button where none helps, and the shape is what is said where it is the 
   assert.equal(says(pairOf('half-round', 2.5, 2), null, 'edges', beads()), 'This shape has too little straight side for beads. [Choose another shape]');
 });
 
+test('the sentence speaks of the measure the button changes, and has no figure where none is true (sections 28 and 35)', () => {
+  // Classic, 4.0 × 1.4 mm by hand, with large beads along the edges. Its side is 0.42 of the thickness: 0.588 mm, so the beads are left off.
+  // Two grooves lie 1.12 mm from the middle, where both curves have taken too much of the metal. At 1.5 mm the beads are back and leave
+  // 4.0 - 2 × 1.04 = 1.92 mm, and a groove of 0.3 has 0.272 beside it: too little. So only a wider band helps.
+  const [wider, neither] = [1.4, 1.2].map((thickness) => pairOf('court', 4, thickness, { edges: beads(0.6) }));
+  assert.equal(says(wider, null, 'middle', grooves()), 'Two grooves need a band of at least 6.0 mm. [Make it 6.0 mm wide]');
+  assert.equal(says(wider, null, 'middle', grooves(), nl), 'Voor twee groeven moet de ring minstens 6,0 mm breed zijn. [Maak de ring 6,0 mm breed]');
+  // At 1.2 mm no width helps either, and 3.0 mm, the end of the slider, is no figure for it.
+  assert.equal(says(neither, null, 'middle', grooves()), 'This band is too thin for two grooves. [Choose another shape]');
+  assert.equal(says(neither, null, 'middle', grooves(), nl), 'Deze ring is te dun voor twee groeven. [Kies een andere vorm]');
+  // The same two bands with the grooves asked for already.
+  const [lost, gone] = [wider, neither].map((design) => apply(design, ['setMiddle', { middle: grooves() }]));
+  assert.equal(notes(lost)[1], 'The two grooves are left off: this band is too narrow for them. They come back from 6.0 mm. [Make it 6.0 mm wide]');
+  assert.equal(notes(lost, nl)[1], 'De twee groeven zijn weggelaten: deze ring is er te smal voor. Vanaf 6,0 mm komen ze terug. [Maak de ring 6,0 mm breed]');
+  assert.equal(notes(gone)[1], 'The two grooves are left off: this band is too thin for them. [Choose another shape]');
+  // Hammered has a thickness of its own in the table of section 28, so that figure stands also where no button gives it.
+  assert.equal(says(pairOf('court', 3, 1.4, { edges: bevel(1.1), middle: groove() }), null, 'surface', hammered), 'Hammered needs a band of at least 1.5 mm thick. [Choose another shape]');
+});
+
+test('every figure in a sentence is true: on every shape, width and thickness (section 28)', () => {
+  // The limits of section 28: the width or the thickness a choice needs, whatever else is on the band.
+  const OWN = { groove: ['wide', 2.5], grooves: ['wide', 4], hammered: ['thick', 1.5] };
+  const NAMES = { groove: 'A groove needs', grooves: 'Two grooves need', hammered: 'Hammered needs' };
+  // What can stand in the way of a line or a pattern once the band has another size.
+  const asked = [[{ edges: beads(0.6) }, 'middle', grooves()], [{ edges: bevel(1.1) }, 'middle', groove()], [{ edges: bevel(1.1) }, 'middle', grooves()], [{ edges: bevel(1.1), middle: groove() }, 'surface', hammered]];
+  const range = (from, many, by) => Array.from({ length: many }, (_, k) => (from * 10 + k * by * 10) / 10);
+  const [widths, thicknesses] = [range(1.5, 18, 0.5), range(0.8, 23, 0.1).map((value) => Math.round(value * 10) / 10)];
+  const seen = { wide: 0, thick: 0, own: 0, none: 0 };
+  const known = new Map();
+  for (const shape of SHAPES) for (const [details, place, value] of asked) {
+    const start = pairOf(shape, 4, 1.5, details, 1);
+    const band = (width, thickness) => ({ ...start, base: { ...start.base, width, thickness } });
+    for (const width of widths) for (const thickness of thicknesses) {
+      const design = band(width, thickness);
+      const line = says(design, null, place, value);
+      const name = `${shape} ${width} × ${thickness} ${JSON.stringify(details)}, ${value.type}: ${line}`;
+      const [, limit, thick] = line?.match(/^[^.]* a band of at least ([\d.]+) mm( thick)?\./) ?? [];
+      if (limit === undefined) {
+        // Without that sentence there is no figure before the button.
+        assert.ok(line === null || !/\d/.test(line.split(' [')[0]), name);
+        seen.none += line === null ? 0 : 1;
+        continue;
+      }
+      const measure = thick ? 'thick' : 'wide';
+      assert.ok(line.startsWith(`${NAMES[value.type]} a band`), name);
+      if (!/\[Make/.test(line)) {
+        assert.deepEqual([measure, Number(limit)], OWN[value.type], name);
+        seen.own += 1;
+        continue;
+      }
+      // The button has the same figure and the same measure.
+      assert.ok(line.endsWith(` [Make it ${limit} mm ${measure}]`), name);
+      // "At least": with less of it, and the rest as it is, there is none on the band. With as much there is.
+      const chosen = { ...value, ...(place === 'middle' ? {} : { where: 'between' }) };
+      const isThere = (size) => {
+        const at = measure === 'thick' ? [width, size] : [size, thickness];
+        const key = [shape, JSON.stringify(details), value.type, ...at].join();
+        if (!known.has(key)) known.set(key, builtRing({ ...band(...at), base: { ...band(...at).base, [place]: chosen } }, 0, library)[place].type === value.type);
+        return known.get(key);
+      };
+      assert.ok(isThere(Number(limit)), name);
+      for (const size of measure === 'thick' ? thicknesses : widths) if (size < Number(limit)) assert.ok(!isThere(size), `${name}, and at ${size} it is there`);
+      seen[measure] += 1;
+    }
+  }
+  assert.ok(Object.values(seen).every((count) => count > 40), JSON.stringify(seen));
+});
+
 test('the button names the ring where only one of the two changes', () => {
   // Ring B has a width of its own, so the base is ring A's alone.
   const design = own(pairOf('court', 2.5), 1, 'width', 5);

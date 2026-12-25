@@ -287,6 +287,7 @@
   "fit.it": "de ring",
   "fit.narrow": "Voor {choice} moet de ring minstens {limit} mm breed zijn.",
   "fit.thin": "Voor {choice} moet de ring minstens {limit} mm dik zijn.",
+  "fit.thin.short": "Deze ring is te dun voor {choice}.",
   "fit.side": "Deze vorm heeft te weinig rechte zijkant voor {choice}.",
   "fit.ridge": "De rug laat in het midden geen plaats voor een lijn.",
   "fit.room": "Tussen de randen is geen plaats meer.",
