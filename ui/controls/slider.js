@@ -6,7 +6,7 @@ import { beyond, onScale, snap, valueForKey } from './marks.js';
 import { createNumberField } from './number.js';
 
 /** One use of a control: until the release the design is only shown (`onInput`), then it is one undo step (`onCommit`). */
-export function createHold({ onHold, onInput, onCommit }) {
+export function createHold({ onHold, onInput, onCommit, atOnce = (work) => work() }) {
   let held = false;
   let value = null;
   return {
@@ -31,6 +31,13 @@ export function createHold({ onHold, onInput, onCommit }) {
       // Nothing was moved: there is nothing to keep, and nothing to take back.
       if (last !== null) onCommit(keep ? last : null);
       onHold(false);
+    },
+    /** A use that is over at once: a tap on a name. */
+    tap(next) {
+      atOnce(() => {
+        this.input(next);
+        this.end();
+      });
     },
   };
 }
@@ -63,11 +70,12 @@ function drawBands(box, { bands = [], names = [], ...scale }) {
 /**
  * @param {{
  *   onHold: (on: boolean) => void, onInput: (value: number) => void,
- *   onCommit: (value: number | null) => void, typed?: boolean,
- * }} listeners `onCommit` gets the last value, or null when what was shown must be taken back
+ *   onCommit: (value: number | null) => void, atOnce?: (work: () => void) => void, typed?: boolean,
+ * }} listeners `onCommit` gets the last value, or null when what was shown must be taken back;
+ *   `atOnce` holds what a tap does
  */
-export function createSlider({ onHold, onInput, onCommit, typed = true }) {
-  const hold = createHold({ onHold, onInput, onCommit });
+export function createSlider({ typed = true, ...listeners }) {
+  const hold = createHold(listeners);
   const label = el('b.field-name');
   const tag = el('span.tag');
   const field = typed ? createNumberField({
@@ -122,12 +130,6 @@ export function createSlider({ onHold, onInput, onCommit, typed = true }) {
   range.addEventListener('keyup', () => hold.end());
   range.addEventListener('blur', () => hold.end());
 
-  /** Goes to a name, or as near as the band has room for. */
-  function tap(at) {
-    hold.input(snap(at, state));
-    hold.end();
-  }
-
   return {
     element,
     /** @param {ScaleState} next */
@@ -155,7 +157,8 @@ export function createSlider({ onHold, onInput, onCommit, typed = true }) {
         ticks.dataset.key = key;
         ticks.className = next.ends ? 'ticks ends' : next.names ? 'ticks named' : 'ticks';
         ticks.replaceChildren(...marks.map(({ at, text }) => {
-          const mark = el('span', next.names ? { on: { click: () => tap(at) } } : {}, text);
+          // To a name, or as near as the band has room for.
+          const mark = el('span', next.names ? { on: { click: () => hold.tap(snap(at, state)) } } : {}, text);
           if (!next.ends) mark.style.left = `${100 * onScale(at, next)}%`;
           return mark;
         }));

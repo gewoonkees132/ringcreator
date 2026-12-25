@@ -30,7 +30,7 @@ export function createMetals({ model, info = false }) {
     const requests = families.map((family) => ({
       view: 'metalRow', design: ringAlone(model.designWith('metal', metalOf(family)), model.ringInHand()), ...slot,
     }));
-    const wanted = JSON.stringify([requests, window.devicePixelRatio]);
+    const wanted = JSON.stringify([requests, window.devicePixelRatio, stage.returns()]);
     if (wanted === drawn) return;
     drawn = wanted;
     requests.forEach((request, index) => {

@@ -21,10 +21,11 @@ const SMALL = ['designCard', 'pairCard', 'metalRow'];
  *   rig: object,
  *   ready: (surface: string) => Promise<void>,
  *   draw: (job: () => HTMLCanvasElement) => Promise<HTMLCanvasElement>,
- *   paint: (aim: object, size: number[], region: number[], ratio: number, lines?: number) => HTMLCanvasElement,
+ *   paint: (aim: object, size: number[], region: number[], ratio: number, lines?: number) => HTMLCanvasElement | null,
  *   ratio: () => number,
  * }} options `rig` is the rig the pictures are made with; `ready` resolves once a surface has
- *   its grain; `draw` runs a job in a frame of its own; `paint` draws what the rig shows; `ratio` is the pixel ratio of the screen
+ *   its grain; `draw` runs a job in a frame of its own; `paint` draws what the rig shows, and gives null while the 3D is lost;
+ *   `ratio` is the pixel ratio of the screen
  */
 export function createThumbs({ library, scene, meshes, rig, ready, draw, paint, ratio }) {
   const kept = new Map(); // what was asked, as text → the picture
@@ -93,7 +94,9 @@ export function createThumbs({ library, scene, meshes, rig, ready, draw, paint, 
       made.push({ slot, ring, detail, metal: metals[figure.ring], whole, cut });
     }
 
-    const canvas = await draw(() => {
+    let canvas = null;
+    // Lost: the next frame there is comes once the 3D is back.
+    while (!canvas) canvas = await draw(() => {
       rig.slots.forEach((slot) => rig.clear(slot));
       for (const { slot, ring, detail, metal, whole, cut } of made) {
         rig.setMetal(slot, metal);
@@ -142,5 +145,8 @@ export function createThumbs({ library, scene, meshes, rig, ready, draw, paint, 
       if (kept.size > scene.slots.kept) kept.delete(kept.keys().next().value);
       return copyOf(result);
     },
+
+    /** The 3D was lost and is back: a canvas of before can be empty, so nothing that was kept is given again. */
+    forget: () => kept.clear(),
   };
 }

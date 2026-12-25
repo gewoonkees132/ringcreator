@@ -58,6 +58,11 @@ export function createPictures({ model, persist, stamp, layout }) {
   }
   model.on((kind) => { if (kind !== 'change') settle(); });
   stage.on('ready', settle);
+  // The 3D was lost and is back: what was made just before can be empty.
+  stage.on('back', () => {
+    Object.assign(kept, { still: null, designs: {} });
+    settle();
+  });
 
   /** A starting design as its card shows it: each ring at its average size, so the picture stays. */
   const cardDesign = (id, ringCount) => applyOperation(firstDesign(library, ringCount), 'startFrom', { design: id }, library).design;

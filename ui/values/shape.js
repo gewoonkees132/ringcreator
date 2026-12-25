@@ -47,7 +47,7 @@ export function createShapeCards({ model, tags = () => [], onChoose = () => {}, 
     const slot = cards.slot();
     if (!slot) return;
     const { metal, surface } = model.ring();
-    const wanted = JSON.stringify([metal, surface, slot, window.devicePixelRatio]);
+    const wanted = JSON.stringify([metal, surface, slot, window.devicePixelRatio, stage.returns()]);
     if (wanted === drawn) return;
     drawn = wanted;
     const design = ringAlone(model.design(), model.ringInHand());
@@ -104,6 +104,7 @@ export function createTuning({ model }) {
       if (value === null) model.revert();
       else model.set('tuning', { [partNow()]: kept(partNow(), value) });
     },
+    atOnce: model.atOnce,
     typed: false,
   });
   const sliders = Object.fromEntries(PARTS.map((part) => {

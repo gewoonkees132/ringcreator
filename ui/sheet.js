@@ -326,9 +326,9 @@ export function createSheet({ model, share }) {
 
   const made = { pictures: null, of: null, code: null, link: null };
 
-  /** What the pictures show: the design without its names, and without how its sizes were found. */
+  /** What the pictures show: the design without its names, and without how its sizes were found. After a lost 3D they are drawn again. */
   function lookOf(design) {
-    return JSON.stringify([design.base, design.rings.map(({ size, own }) => [size.diameter, own])]);
+    return JSON.stringify([design.base, design.rings.map(({ size, own }) => [size.diameter, own]), model.stage.returns()]);
   }
   const wanted = () => writeDesign(model.design());
 
@@ -359,17 +359,16 @@ export function createSheet({ model, share }) {
   });
 
   const onShow = () => model.step() === 'done';
-  model.on((kind) => {
-    // A name that is being typed counts too: the browser's own print command may come before its end.
-    if (!onShow() || kind === 'view') return;
-    update();
-    ready().catch(() => {});
-  });
-  window.addEventListener('beforeprint', () => { if (onShow()) update(); });
-  if (onShow()) {
+  function keepUp() {
+    if (!onShow()) return;
     update();
     ready().catch(() => {});
   }
+  // A name that is being typed counts too: the browser's own print command may come before its end.
+  model.on((kind) => { if (kind !== 'view') keepUp(); });
+  model.stage.on('back', keepUp);
+  window.addEventListener('beforeprint', () => { if (onShow()) update(); });
+  keepUp();
 
   return {
     /** Its two pages. The second is hidden where there is nothing for it. */

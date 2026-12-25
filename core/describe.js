@@ -211,6 +211,11 @@ const builtRings = (design, library) => design.rings.map((_, index) => builtRing
 const detailsDiffer = ([a, b], library, words) => b !== undefined
   && detailsName(a, library, words, false, b) !== detailsName(b, library, words, false, a);
 
+/** In what ring B differs, in the order of the rows of Each ring: the details where what is built differs (section 28). */
+const differing = (design, rings, library, words) => [
+  ...ownProperties(design).filter((property) => property !== 'details'), ...(detailsDiffer(rings, library, words) ? ['details'] : []),
+];
+
 /** The words of one property of one ring, as the open row and the undo line name it. */
 function valueText(property, ring, library, words, beside) {
   if (property === 'width' || property === 'thickness') return mm(formatMm(ring[property], words), words);
@@ -234,7 +239,7 @@ export function railLines(design, library, words) {
   const pair = design.rings.length > 1;
   const rings = builtRings(design, library);
   const [a] = rings;
-  const owned = ownProperties(design);
+  const owned = differing(design, rings, library, words);
   const withB = (text, differs) => (differs ? joinWith([text, bDiffers(design, words)], words) : text);
 
   const startParts = [word(words, pair ? 'frame.rail.pair' : 'frame.rail.one')];
@@ -306,9 +311,7 @@ function ownItems(design, library, words, short) {
   const rings = builtRings(design, library);
   const [a, b] = rings;
   const number = short ? formatShort : formatMm;
-  const owned = ownProperties(design).filter((property) => property !== 'details');
-  if (detailsDiffer(rings, library, words)) owned.push('details');
-  return owned.map((property) => {
+  return differing(design, rings, library, words).map((property) => {
     if (property === 'width') return say(words, short ? 'line.reader.width' : 'line.width', { width: number(b.width, words) });
     if (property === 'thickness') return say(words, short ? 'line.reader.thickness' : 'line.thickness', { thickness: number(b.thickness, words) });
     if (property === 'profile') {
@@ -430,10 +433,13 @@ export function roomLine({ reason, change, shape }, { place, type, off = false, 
   let choice = place === 'surface' || (many && !off) ? inline : say(words, off ? 'fit.the' : 'fit.a', { choice: inline });
   if (ring !== null) choice = say(words, 'fit.of', { choice, ring: ringName(design, ring, words, 'inline') });
 
-  // The figure of the button, or without one that of the rule.
+  // The sentence speaks of the measure that the button changes, with its figure. Without a button the figure is that of the rule, and
+  // where the rule has none there is no figure either: how much metal a line needs under it depends on where it lies.
   const property = change?.property ?? (reason === 'thin' ? 'thickness' : 'width');
-  const limit = formatMm(change?.value ?? library.rules.fits[place][type][property] ?? library.rules[property].max, words);
-  const lines = [pattern(`fit.${off ? 'off.' : ''}${reason}`, { choice, limit })];
+  const lacks = ['narrow', 'thin'].includes(reason) ? { width: 'narrow', thickness: 'thin' }[property] : reason;
+  const value = change?.value ?? library.rules.fits[place][type][property];
+  const limit = value === undefined ? '' : formatMm(value, words);
+  const lines = [pattern(`fit.${off ? 'off.' : ''}${lacks}${!off && lacks === 'thin' && !limit ? '.short' : ''}`, { choice, limit })];
   if (off && change?.more) lines.push(pattern(`fit.back.${property}`, { limit }));
 
   let action = null;

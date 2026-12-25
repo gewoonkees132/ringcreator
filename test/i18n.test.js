@@ -101,6 +101,7 @@ test('every id of the library has its words', () => {
   }
   for (const part of ['between', 'line', 'sides', 'all']) keys.push(`where.${part}`, `where.${part}.inline`);
   for (const reason of ['ridge', 'side', 'narrow', 'room', 'thin']) keys.push(`fit.${reason}`, `fit.off.${reason}`);
+  keys.push('fit.thin.short');
   for (const size of ['width', 'thickness']) keys.push(`fit.back.${size}`, `fit.make.${size}`);
   for (const { id } of library.facts) keys.push(`${id}.fact`);
   for (const kind of FILE_KINDS) keys.push(`done.files.${kind}`, `done.files.${kind}.text`);

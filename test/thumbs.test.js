@@ -23,8 +23,11 @@ function sheet(shows = null) {
   return canvas;
 }
 
-/** The maker of small pictures, with a worker and a stage that only write down what they are asked for. Each picture it makes has a number. */
-function studio(ready = async () => {}) {
+/**
+ * The maker of small pictures, with a worker and a stage that only write down what they are asked for. Each picture it makes has a
+ * number. What it draws while `isAway` says so comes to nothing.
+ */
+function studio(ready = async () => {}, isAway = () => false) {
   const asked = [];
   const made = [];
   const slot = (key) => ({ key });
@@ -35,7 +38,7 @@ function studio(ready = async () => {}) {
     rig: { slots: [slot('a'), slot('b')], clear() {}, setMetal() {}, put() {}, place() {} },
     ready,
     draw: async (job) => job(),
-    paint: () => { made.push(made.length + 1); return sheet(made.length); },
+    paint: () => { if (isAway()) return null; made.push(made.length + 1); return sheet(made.length); },
     ratio: () => 2,
   });
   return { asked, made, thumbs };
@@ -127,6 +130,25 @@ test('a picture that failed is made again for who asks next, and one that is mad
   isBroken = false;
   assert.deepEqual([await ask(), await ask({ keep: false }), await ask()], [1, 2, 1]);
   assert.equal(made.length, 2);
+});
+
+test('once the 3D is back nothing that was kept is given again: a picture is made anew, once', async () => {
+  // Section 17, "Lost context": "the picture is redrawn". A canvas of before can be empty by then: it lived on the graphics card too.
+  const { made, thumbs } = studio();
+  const ask = async () => (await thumbs.picture({ view: 'metalRow', design: firstDesign(library), width: 84, height: 56 })).canvas.shows;
+  assert.deepEqual([await ask(), await ask()], [1, 1]);
+  thumbs.forget();
+  assert.deepEqual([await ask(), await ask()], [2, 2]);
+  assert.equal(made.length, 2);
+});
+
+test('nobody gets a picture that was drawn while the 3D was away: it is drawn again, and the ones after it wait', async () => {
+  // The page hears a moment later that the 3D is gone. What it draws in that moment is empty.
+  let away = 3;
+  const { made, thumbs } = studio(undefined, () => { away -= 1; return away >= 0; });
+  const ask = async (width, more) => (await thumbs.picture({ view: 'metalRow', design: firstDesign(library), width, height: 56, ...more })).canvas.shows;
+  assert.deepEqual(await Promise.all([ask(84), ask(84), ask(85), ask(84, { keep: false })]), [1, 1, 2, 3]);
+  assert.equal(made.length, 3);
 });
 
 test('the cards of the shapes show the plain band, without a pattern but with a fine surface', async () => {

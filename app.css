@@ -92,6 +92,7 @@ button {
 button:disabled, button[aria-disabled='true'] { cursor: default; }
 :focus { outline: none; }
 :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.panel :focus-visible { scroll-margin: 4px; } /* room for that ring at the edge of a list */
 
 .icon { display: block; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; width: 20px; height: 20px; }
 .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -421,7 +422,8 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
 .add-names .icon { width: 17px; height: 17px; }
 .names { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .names.one { grid-template-columns: 1fr; }
-.name-field { display: grid; gap: 3px; min-width: 0; font-size: 12px; color: var(--ink-2); }
+/* Its label is out of sight on Done: placed here, it does not make the page longer than its window. */
+.name-field { position: relative; display: grid; gap: 3px; min-width: 0; font-size: 12px; color: var(--ink-2); }
 .name { width: 100%; min-width: 0; height: 36px; padding: 0 10px; border: 1px solid var(--ink-3); border-radius: 10px; background: var(--tent); color: var(--ink); font-size: 13px; }
 .name:focus { border-color: var(--blue); outline: 1px solid var(--blue); }
 .size-block { display: grid; gap: 6px; justify-items: start; }
@@ -892,7 +894,7 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .prop-head .mark span:not(.mark-sign) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .chips { margin: 8px 0; }
   .sheet-sign { display: none; }
-  .chips-group { flex-wrap: nowrap; overflow: auto hidden; scrollbar-width: none; }
+  .chips-group { flex-wrap: nowrap; overflow: auto hidden; scrollbar-width: none; margin: -4px; padding: 4px; } /* room for a focus ring */
   .start .card-picture { height: 52px; }
   .panel-body > .promise { max-width: none; margin-top: 12px; }
   .details-row { position: static; }
@@ -905,6 +907,7 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .choices .card-words { padding: 5px 5px 6px; text-align: center; }
   .choices .card-title { font-size: 11.5px; }
   .details .sentence { margin-top: 9px; }
+  .details .sentence .info-button::after { top: -25px; }
   .setting { margin-top: 6px; }
   .setting .segment { padding: 0 8px; } /* room for "Beide kanten van de lijn" */
   .setting-name { display: none; }
@@ -1146,6 +1149,8 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
     height: max(100%, 44px);
     transform: translate(-50%, -50%);
   }
+  /* What stands under its sentence lies over a part of it, so the info button reaches further up. */
+  .sentence .info-button::after { top: -21px; height: 55px; transform: translateX(-50%); }
   .stepper .range { top: -8px; height: 44px; }
   .way > .button, .finer { min-height: 44px; }
   a.link { position: relative; }

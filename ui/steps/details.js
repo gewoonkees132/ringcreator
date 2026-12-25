@@ -52,7 +52,7 @@ export function createDetails({ model, say }) {
     const { clientWidth: width, clientHeight: height } = picture;
     if (!width || !height) return;
     const request = { view: 'detailCard', design: ringAlone(model.design(), 0), width, height };
-    const wanted = JSON.stringify([request, window.devicePixelRatio]);
+    const wanted = JSON.stringify([request, window.devicePixelRatio, stage.returns()]);
     if (wanted === drawn) return;
     drawn = wanted;
     stage.picture(request).then((canvas) => { if (drawn === wanted) picture.replaceChildren(canvas); }, () => {});

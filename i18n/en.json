@@ -287,6 +287,7 @@
   "fit.it": "it",
   "fit.narrow": "{choice} {need|needs} a band of at least {limit} mm.",
   "fit.thin": "{choice} {need|needs} a band of at least {limit} mm thick.",
+  "fit.thin.short": "This band is too thin for {choice}.",
   "fit.side": "This shape has too little straight side for {choice}.",
   "fit.ridge": "The ridge leaves no room for a line in the middle.",
   "fit.room": "There is no room left between the edges.",

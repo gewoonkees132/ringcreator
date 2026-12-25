@@ -47,8 +47,9 @@ export function createPlaces({ model, info, onShape }) {
         if (isNew) asked = { place, id, ring: model.ringInHand(), design: model.design() };
         model.refresh();
       }
-      // In a low window what the card brings up would stand below the edge of the panel.
-      for (const part of [leftOff.element, asked && !phone ? why.element : settings]) part.scrollIntoView({ block: 'nearest' });
+      // In a low window what the card brings up would stand below the edge of the panel. The card that has the focus of the keyboard stays in sight.
+      const focused = [document.activeElement].filter((card) => card.matches('.card:focus-visible'));
+      for (const part of [leftOff.element, asked && !phone ? why.element : settings, ...focused]) part.scrollIntoView({ block: 'nearest' });
     }
 
     /** Finds what has no room, which a slider of this place does not change. */
@@ -70,7 +71,7 @@ export function createPlaces({ model, info, onShape }) {
       const slot = cards.slot();
       if (!slot) return;
       const own = ringAlone(model.design(), model.ringInHand());
-      const wanted = JSON.stringify([{ ...own.base, ...plain }, own.rings, slot, window.devicePixelRatio]);
+      const wanted = JSON.stringify([{ ...own.base, ...plain }, own.rings, slot, window.devicePixelRatio, stage.returns()]);
       if (wanted === drawn) return;
       drawn = wanted;
       const { shape, width, thickness } = library.rules.interface.cardBand;
@@ -137,6 +138,7 @@ export function createPlaces({ model, info, onShape }) {
         if (value === null) model.revert();
         else model.set(model.place(), kept(value));
       },
+      atOnce: model.atOnce,
       typed: false,
     };
     const [slider, ruler] = [createSlider(listeners), createRuler(listeners)];

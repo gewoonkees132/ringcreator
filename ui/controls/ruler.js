@@ -13,11 +13,11 @@ const TAP = { reach: 27, move: 8, ms: 350 }; // half the way between two names; 
 /**
  * @param {{
  *   onHold: (on: boolean) => void, onInput: (value: number) => void,
- *   onCommit: (value: number | null) => void, typed?: boolean,
+ *   onCommit: (value: number | null) => void, atOnce?: (work: () => void) => void, typed?: boolean,
  * }} listeners as those of the slider
  */
-export function createRuler({ onHold, onInput, onCommit, typed = true }) {
-  const hold = createHold({ onHold, onInput, onCommit });
+export function createRuler({ typed = true, ...listeners }) {
+  const hold = createHold(listeners);
   const less = el('button.round', { on: { click: () => press(-1) } }, icon('minus'));
   const more = el('button.round', { on: { click: () => press(1) } }, icon('plus'));
   const field = typed ? createNumberField({
@@ -36,10 +36,7 @@ export function createRuler({ onHold, onInput, onCommit, typed = true }) {
   let state = null;
   let pull = null; // a finger on the scale: { x, from, since, far }
 
-  function press(direction) {
-    hold.input(nextMark(state.value, direction, { ...state, mark: state.step }));
-    hold.end();
-  }
+  const press = (direction) => hold.tap(nextMark(state.value, direction, { ...state, mark: state.step }));
 
   function slide(value) {
     const by = `${(state.min - value) * state.pixels}px`;
@@ -80,7 +77,7 @@ export function createRuler({ onHold, onInput, onCommit, typed = true }) {
       const at = name === 'pointerup' ? tapped(event) : undefined;
       pull = null;
       window_.classList.remove('pulled');
-      if (at !== undefined) hold.input(snap(at, state));
+      if (at !== undefined) hold.tap(snap(at, state));
       hold.end(name === 'pointerup');
       slide(state.value);
     });
