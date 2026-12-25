@@ -73,13 +73,8 @@ export function createLinkDialog({ model }) {
   function draw(picture, design, now) {
     picture.replaceChildren();
     const { width, height } = picture.getBoundingClientRect();
-    model.stage.picture({ view: 'pairCard', design, width: Math.round(width), height: Math.round(height) }).then((shared) => {
-      if (asked !== now) return;
-      // The same picture may be wanted twice, and a canvas stands in the page once: a copy.
-      const canvas = el('canvas', { width: shared.width, height: shared.height });
-      canvas.getContext('2d').drawImage(shared, 0, 0);
-      picture.replaceChildren(canvas);
-    }, () => {});
+    model.stage.picture({ view: 'pairCard', design, width: Math.round(width), height: Math.round(height) })
+      .then((canvas) => { if (asked === now) picture.replaceChildren(canvas); }, () => {});
   }
 
   return {

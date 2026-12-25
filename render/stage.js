@@ -690,10 +690,10 @@ export function createStage({ canvas, library, scene, meshes }) {
      * turned so that its outside shows), `pairCard` (the pair as it stands), `metalRow` (ring A
      * alone), `shapeCard` (the shape named by `shape`, cut open, in the metal of ring A),
      * `detailCard` (ring A close by, lying down), or any view of the stage. The same request
-     * gives the same picture, made once.
+     * gives the same picture, made once, on a canvas of its own each time.
      * @param {{view: string, design: object, shape?: string, width: number, height: number}} request
      *   `width` and `height` are the slot's, in CSS pixels
-     * @returns {Promise<HTMLCanvasElement>} shared with everyone who asked for it: show it, do not draw on it
+     * @returns {Promise<HTMLCanvasElement>} for one place in the page: ask again for another place
      */
     picture: (request) => thumbs.picture(request).then((made) => made.canvas),
 
