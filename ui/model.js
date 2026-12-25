@@ -214,15 +214,17 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
     },
     revert: () => store.revert(),
 
-    /** Opens a step that has been reached. Metal always opens with the metals. */
+    /** Opens a step that has been reached. Metal always opens with the metals: from Details its place on the rail leads back to them. */
     goTo(step) {
-      if (!reached.has(step) || (step === ui.step && (place === null || step === 'each'))) return;
+      const isHere = step === ui.step;
+      if (!reached.has(step) || (isHere && (place === null || step === 'each'))) return;
       clearTimeout(timer);
       inUse = false;
       tuning = null;
       place = null;
       setInterface({ step });
-      lookAgain();
+      // Details is a panel within Metal: closing it does not leave the step (sections 3.5 and 26).
+      if (!isHere) lookAgain();
       look();
       emit('step');
     },
