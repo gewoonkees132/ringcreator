@@ -5,9 +5,10 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { STARTING, STARTING_M1 } from './helpers/designs.js';
 import { HALF, loadLibrary, loadScene } from './helpers/library.js';
-import { firstDesign } from '../core/design.js';
-import { applyOperation } from '../core/ops.js';
+import { pictureRing } from '../core/details.js';
+import { ringDesign } from '../core/design.js';
 import { ringOf } from '../core/profile.js';
 import { buildBand } from '../core/band.js';
 import {
@@ -22,10 +23,8 @@ const near = (actual, expected, tolerance, message) => assert.ok(
   Math.abs(actual - expected) <= tolerance, `${message ?? ''} ${actual} is not ${expected} within ${tolerance}`,
 );
 
-const pairOf = (id) => {
-  const { design } = applyOperation(firstDesign(library), 'startFrom', { design: id }, library);
-  return [ringOf(design, 0), ringOf(design, 1)];
-};
+/** The rings of a starting design of M1: a court, two D-shapes of different widths, a wide half-round and a knife-edge. */
+const pairOf = (id) => [0, 1].map((index) => ringOf(STARTING_M1[id], index));
 
 /**
  * The box round the mesh of a ring as the stage shows it: the core's mesh has its axis
@@ -365,12 +364,13 @@ test('the shape card: cut open, 20° wide, 74° round and 14° up, twice the ban
   near(Math.abs(right[0] - left[0]) / 2, 0.5, 0.01);
 });
 
-test('the card of a starting design is the pair with a margin of 1.22; a metal row ring A alone, turned 32°, margin 1.25', () => {
-  const card = composeView('designCard', { rings: softPair, layout: 'phone', aspect: 173 / 72 }, scene, library);
+test('the small pair, in the dialog of a link and at the head of the sheet, is the pair with a margin of 1.22; a metal row ring A alone, turned 32°, margin 1.25', () => {
+  const card = composeView('pairCard', { rings: softPair, layout: 'phone', aspect: 173 / 72 }, scene, library);
   const placed = pairLayout(softPair, 'laptop', scene, library);
   const fitted = fitCamera(placed.box, { fieldOfView: 20, elevation: 13, margin: 1.22, aspect: 173 / 72 });
   near(card.aim.reach, fitted.reach, 1e-9);
   assert.equal(card.figures.length, 2);
+  near(card.figures[0].turn, 34 * RAD, 1e-12);
 
   const row = composeView('metalRow', { rings: softPair, layout: 'laptop', aspect: 78 / 70 }, scene, library);
   assert.equal(row.figures.length, 1);
@@ -388,24 +388,45 @@ test('the card of a starting design is the pair with a margin of 1.22; a metal r
 
 // ── Details (section 34, "Views") ───────────────────────────────────────────
 
+/** The pair in a view that turns the rings further than the pair does: `turn` and −`turn`, `gap` apart, both on the floor, seen from `up` above the horizon. Gives the boxes of the rings too. */
+function standsTurned(name, rings, layout, aspect, { turn, up, gap }) {
+  const shot = composeView(name, { rings, layout, aspect }, scene, library);
+  assert.deepEqual(shot.figures.map((figure) => [figure.ring, figure.twin, figure.cut]), [[0, false, false], [1, false, false]]);
+  near(shot.figures[0].turn, turn * RAD, 1e-12);
+  near(shot.figures[1].turn, -turn * RAD, 1e-12);
+  const [a, b] = shot.figures.map((figure) => boxOfPlaced(rings[figure.ring], figure));
+  near(b.min[0] - a.max[0], gap, 0.002, `${name}, ${layout}, between the rings:`);
+  near(a.min[1], 0, 1e-5, 'ring A on the floor');
+  near(b.min[1], 0, 1e-5, 'ring B on the floor');
+
+  const camera = cameraOf(shot.aim);
+  const away = camera.position.map((value, k) => value - camera.target[k]);
+  near(away[0], 0, 1e-9, 'straight in front');
+  near(Math.atan2(away[1], away[2]) / RAD, up, 1e-9, 'above the horizon');
+  assert.equal(camera.fieldOfView, 20, 'as the pair');
+  return { shot, boxes: [a, b] };
+}
+
+/**
+ * Where standing rings land in a picture, from −1 to 1 both ways. `band` is every ring as two circles, the outside of the band at
+ * its two sides. `shade` is the wide shadow at 0.7 of the way to its end, where it is as good as white: 0.2 × e^(−4.2 × 0.49) × (1 − 0.24) = 0.019 of black.
+ */
+function landing({ figures, aim }, rings, aspect) {
+  /** x and z along the floor and y up, before the figure is turned and placed. */
+  const land = ({ position, turn }, points) => points.map(([x, y, z]) => seen(
+    [x * Math.cos(turn) + z * Math.sin(turn) + position[0], y + position[1], -x * Math.sin(turn) + z * Math.cos(turn) + position[2]], aim, aspect));
+  const round = (point) => Array.from({ length: 90 }, (_, k) => point(Math.cos(4 * k * RAD), Math.sin(4 * k * RAD)));
+  return {
+    band: figures.flatMap((figure, index) => [-1, 1].flatMap((side) => land(figure, round((cos, sin) => [figure.outer * cos, figure.outer * sin, (side * rings[index].width) / 2])))),
+    shade: figures.flatMap((figure) => land({ ...figure, position: [figure.position[0], 0, figure.position[2]] },
+      round((cos, sin) => [0.35 * figure.patches[0].along * cos, 0, 0.35 * figure.patches[0].across * sin]))),
+  };
+}
+
 test('details: the pair turned 62° and −62°, as far apart as the pair, seen from 16° above the horizon, margin 1.12 (1.08 on a phone)', () => {
   const [cos, sin] = [Math.cos(62 * RAD), Math.sin(62 * RAD)];
   for (const [layout, gap, margin, aspect] of [['laptop', 2.4, 1.12, 1.1], ['laptop', 2.4, 1.12, 2], ['phone', 1.6, 1.08, 0.7]]) {
-    const shot = composeView('details', { rings: softPair, layout, aspect }, scene, library);
-    assert.deepEqual(shot.figures.map((figure) => [figure.ring, figure.twin, figure.cut]), [[0, false, false], [1, false, false]]);
-    near(shot.figures[0].turn, 62 * RAD, 1e-12);
-    near(shot.figures[1].turn, -62 * RAD, 1e-12);
-    const [a, b] = shot.figures.map((figure) => boxOfPlaced(softPair[figure.ring], figure));
-    near(b.min[0] - a.max[0], gap, 0.002, `${layout}, between the rings:`);
-    near(a.min[1], 0, 1e-5, 'ring A on the floor');
-    near(b.min[1], 0, 1e-5, 'ring B on the floor');
-
-    const camera = cameraOf(shot.aim);
-    const away = camera.position.map((value, k) => value - camera.target[k]);
-    near(away[0], 0, 1e-9, 'straight in front');
-    near(Math.atan2(away[1], away[2]) / RAD, 16, 1e-9, 'above the horizon');
-    assert.equal(camera.fieldOfView, 20, 'as the pair');
-
+    const { shot, boxes: [a, b] } = standsTurned('details', softPair, layout, aspect, { turn: 62, up: 16, gap });
     // The box round both rings and their shadows, times the margin, just fits. The wide shadow is
     // an ellipse of 2.3 × the outside radius by 3.2 × the width, turned with its ring.
     const box = { min: [Infinity, 0, Infinity], max: [-Infinity, Math.max(a.max[1], b.max[1]), -Infinity] };
@@ -421,6 +442,35 @@ test('details: the pair turned 62° and −62°, as far apart as the pair, seen 
     });
     const reach = cornersOf(box, margin).map((corner) => seen(corner, shot.aim, aspect));
     near(Math.max(...reach.flatMap((p) => [Math.abs(p[0]), Math.abs(p[1])])), 1, 2e-4, `${layout} at ${aspect}: the box touches the edge`);
+  }
+});
+
+test('the card of a starting design: the pair turned 58° and −58°, seen from 16° above the horizon, whole and as large as it can be in every slot of the app', () => {
+  // The picture of a card in CSS pixels, by app.css: in the panel of the laptop (in a tall window, in most, and in those where a row would
+  // end just above the foot), on a phone on its side, and in the strip of a narrow phone, of most phones and of a wide window.
+  const slots = [[193, 80], [193, 70], [193, 60], [139, 52], [126, 70], [102, 70], [110, 70]];
+  for (const [id, design] of Object.entries(STARTING)) {
+    const rings = [0, 1].map((index) => ringOf(design, index));
+    const detailed = [0, 1].map((index) => pictureRing(ringDesign(design, index), design.rings[index].size.diameter, library));
+    for (const [width, height] of slots) {
+      const [layout, aspect] = [width < 130 ? 'phone' : 'laptop', width / height];
+      const { shot } = standsTurned('designCard', rings, layout, aspect, { turn: 58, up: 16, gap: 2.4 });
+      // What is cut into a band moves neither the rings nor the camera: a card stands as the plain pair would.
+      assert.deepEqual(composeView('designCard', { rings: detailed, layout, aspect }, scene, library), shot);
+      const alone = composeView('designCard', { rings: [rings[0]], layout, aspect }, scene, library);
+      for (const [one, on, said] of [[shot, rings, `${id}, a pair`], [alone, [rings[0]], `${id}, one ring`]]) {
+        const { band, shade } = landing(one, on, aspect);
+        const [across, up] = [0, 1].map((k) => band.map((point) => point[k]));
+        const room = Math.min((1 - Math.max(...across.map(Math.abs))) * width, (1 - Math.max(...up.map(Math.abs))) * height) / 2;
+        assert.ok(room > 2, `${said} at ${width} × ${height}: ${room} px round the rings`);
+        assert.ok((Math.max(...up) - Math.min(...up)) / 2 > 0.8, `${said} at ${width} × ${height}: more than 80 % of the height`);
+        assert.ok(shade.every((point) => Math.abs(point[0]) < 1 && Math.abs(point[1]) < 1), `${said} at ${width} × ${height}: with their shadows`);
+      }
+      // With one ring it is ring A by itself, turned the same.
+      assert.equal(alone.figures.length, 1);
+      near(alone.figures[0].turn, 58 * RAD, 1e-12);
+      assert.deepEqual(alone.figures[0].position, [0, outerOf(rings[0]), 0]);
+    }
   }
 });
 
@@ -445,16 +495,8 @@ test('page 2 of the sheet: the pair as on Details, so close by that the rings fi
     assert.deepEqual([shot.aim.up, shot.aim.round, shot.aim.fieldOfView], [onDetails.aim.up, onDetails.aim.round, onDetails.aim.fieldOfView]);
 
     const said = rings.map(({ width, thickness, diameter }) => `${width} × ${thickness}, ø ${diameter}`).join(' and ');
-    /** Where the points of a figure land: x and z along the floor and y up, before the figure is turned and placed. */
-    const land = ({ position, turn }, points) => points.map(([x, y, z]) => seen(
-      [x * Math.cos(turn) + z * Math.sin(turn) + position[0], y + position[1], -x * Math.sin(turn) + z * Math.cos(turn) + position[2]], shot.aim, aspect));
-    const round = (point) => Array.from({ length: 90 }, (_, k) => point(Math.cos(4 * k * RAD), Math.sin(4 * k * RAD)));
-    // Every ring as two circles: the outside of the band at its two sides.
-    const band = shot.figures.flatMap((figure, index) => [-1, 1].flatMap((side) => land(figure, round((cos, sin) => [figure.outer * cos, figure.outer * sin, (side * rings[index].width) / 2]))));
+    const { band, shade } = landing(shot, rings, aspect);
     assert.ok(band.every(([across, up]) => Math.abs(across) < 0.99 && Math.abs(up) < 0.97), `${said}: whole`);
-    // A shadow is as good as white at 0.7 of the way to its end: 0.2 × e^(−4.2 × 0.49) × (1 − 0.24) = 0.019 of black. That much is on the picture.
-    const shade = shot.figures.flatMap((figure) => land({ ...figure, position: [figure.position[0], 0, figure.position[2]] },
-      round((cos, sin) => [0.35 * figure.patches[0].along * cos, 0, 0.35 * figure.patches[0].across * sin])));
     assert.ok(shade.every(([across, up]) => Math.abs(across) < 1 && Math.abs(up) < 1), `${said}: with their shadows`);
     if (rings === classicPair) assert.ok(Math.max(...band.map(([, up]) => up)) - Math.min(...band.map(([, up]) => up)) > 1.65, 'the rings take more than 82 % of the height');
   }

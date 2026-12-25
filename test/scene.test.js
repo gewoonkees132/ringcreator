@@ -64,7 +64,7 @@ test('the views give a number for both layouts wherever the layouts differ', () 
     for (const value of Object.values(values)) assert.ok(isNumber(value) && value > 0);
   }
   for (const view of [pair, cut, scene.views.shapeCard, scene.views.detailCard]) assert.ok(view.fieldOfView > 0 && view.fieldOfView < 90);
-  for (const margin of [...Object.values(pair.margin), ...Object.values(details.margin), scene.views.designCard.margin, scene.views.metalRow.margin]) {
+  for (const margin of [...Object.values(pair.margin), ...Object.values(details.margin), scene.views.pairCard.margin, scene.views.metalRow.margin]) {
     assert.ok(margin >= 1, 'a margin under 1 would cut the rings off');
   }
 });
@@ -140,8 +140,9 @@ test('section 17: camera and views', () => {
   assert.deepEqual(views.cut, { keep: [0.75, 1.25], fieldOfView: 2, round: 78, up: 8, bandShare: { laptop: 0.36, phone: 0.44 } });
   // Shape card: the standard shape at 5 mm wide; 20°, 74° round and 14° up; twice the band's width across.
   assert.deepEqual(views.shapeCard, { width: 5, fieldOfView: 20, round: 74, up: 14, bandWidthsAcross: 2, lines: views.shapeCard.lines });
-  // Starting-design card: as the pair, margin 1.22. Metal row: ring A, turned 32°, margin 1.25.
-  assert.deepEqual(views.designCard, { margin: 1.22 });
+  // The starting-design card of M1, as the pair, margin 1.22: still the picture in the dialog of a link and at the head of the sheet.
+  // Metal row: ring A, turned 32°, margin 1.25.
+  assert.deepEqual(views.pairCard, { margin: 1.22 });
   assert.deepEqual(views.metalRow, { turn: 32, margin: 1.25 });
 });
 
@@ -149,6 +150,9 @@ test('section 34: the views of Details', () => {
   const { views } = scene;
   // "Details; Done with a detail: the pair, turned 62° and −62°; as the pair, 16° above the horizon, margin 1.12 (1.08 on a phone)"
   assert.deepEqual(views.details, { turn: 62, elevation: 16, margin: { laptop: 1.12, phone: 1.08 } });
+  // "Starting-design card: the pair, turned 58° and −58°; as the pair, 16° above the horizon, margin 1.0". The margin is another
+  // since phase 8a: closer by the rings are an eighth larger on the same card, and the camera looks a little lower, so that their shadows show.
+  assert.deepEqual(views.designCard, { turn: 58, elevation: 16, margin: 0.88, lower: 0.04 });
   // "Card of a choice: one ring lying down, seen from outside; 20° up and 14° to the side, 12.5 mm of the band
   // in view". The angle of view is not given: it is that of the pair. Nor is where the camera looks:
   // halfway the band, but on one wider than 5 mm no higher than that, or no edge would be in view.

@@ -34,7 +34,7 @@ export async function printPictures(thumbs, design, { pixelsPerMm, pair, options
     }
     rings.push(views);
   }
-  const head = pair ? await take({ view: 'designCard', ...pair, bare }) : null;
+  const head = pair ? await take({ view: 'pairCard', ...pair, bare }) : null;
   const both = isTwo && options ? [await take({ view: 'optionPair', ...options, bare }), await take({ view: 'optionPair', ...options })] : null;
   return { rings, pair: head, options: both };
 }

@@ -15,7 +15,7 @@ import { isCorrected, readDesign, writeDesign } from '../core/design.js';
 import { redoLine, undoLine } from '../core/describe.js';
 import { fileNames, fileRing } from '../core/files.js';
 import { ringSizes, ringVolume } from '../core/measure.js';
-import { applyOperation } from '../core/ops.js';
+import { applyOperation, startingDesignOf } from '../core/ops.js';
 import { roundWeight, weightOf } from '../core/price.js';
 import { ringStl } from '../core/stl.js';
 import { readLink } from '../store/link.js';
@@ -57,6 +57,9 @@ const CHANGED = {
  */
 const lineToday = (line) => line.replace(/^(Undone|Redone): finish /, '$1: surface ')
   .replace(/^(Ongedaan gemaakt|Opnieuw gedaan): afwerking /, '$1: oppervlak ');
+
+/** The card on Start that shows as chosen (sections 3.1 and 31): sizes and names are no part of a design, a metal or a surface of its own is. Every other example shows none. */
+const CARD = { 'first-visit': 'classic', soft: 'soft' };
 
 /** The file version 1 gave is the plain one of the three of today, and its name says so (section 30). */
 const nameToday = (name) => name.replace(/\.stl$/, '-plain.stl');
@@ -139,6 +142,7 @@ for (const example of examples) {
     assert.equal(result.status, 'ok');
     assert.equal(isCorrected(result), false, JSON.stringify(result.notes));
     assert.equal(writeDesign(result.design), today(example.document));
+    assert.equal(startingDesignOf(result.design, library), CARD[name] ?? null, 'the card on Start');
   });
 
   test(`${name}: the link opens the same design`, async () => {

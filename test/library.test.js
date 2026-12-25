@@ -385,19 +385,25 @@ test('section 3.3: the thickness formulas', () => {
   assert.deepEqual(formula('knife-edge'), [1.2, 0.2]);
 });
 
-test('section 3.1: the six starting designs', () => {
-  // Every one of them is polished, without lines: nothing is written down for the three places (section 32).
-  for (const design of designs.designs) for (const place of [...PLACES, 'finish']) assert.equal(design[place], undefined, `${design.id}: ${place}`);
-  const row = ({ profile, width, thickness, metal, tags: t, own }) => [profile, width, thickness, metal, t, own];
-  const table = Object.fromEntries(designs.designs.map((design) => [design.id, row(design)]));
-  assert.deepEqual(Object.keys(table), ['classic', 'slim', 'flat', 'soft', 'bold', 'ridge']);
+test('section 31: the eight starting designs, in the order of the table and with nothing more', () => {
+  // Shape, width × thickness, metal, details and tags, as they stand there. What differs on ring B is its width. "Hammered, medium" is
+  // the mark at 1.25 mm of section 27, and "Where" starts on "between the edges" there. A place that stays plain is not named.
+  const between = (type, settings) => ({ type, ...settings, where: 'between' });
+  const table = [
+    ['classic', 'court', [4], 1.7, 'gold-yellow-14k', {}, ['classic', 'comfortable']],
+    ['slim', 'court', [2.5], 1.5, 'gold-rose-14k', {}, ['minimal', 'classic', 'slim']],
+    ['soft', 'd-shape', [3, 5], 1.7, 'gold-yellow-14k', {}, ['classic', 'vintage', 'comfortable']],
+    ['edge', 'flat', [5], 1.8, 'platinum-950', { edges: { type: 'bevel', width: 0.8 }, surface: between('matte') }, ['modern', 'substantial']],
+    ['sand', 'flat', [4], 1.6, 'gold-yellow-14k', { surface: between('sandblasted') }, ['modern', 'minimal', 'comfortable']],
+    ['heirloom', 'd-shape', [4], 1.8, 'gold-yellow-14k', { edges: { type: 'beads', size: 0.5 } }, ['vintage', 'classic', 'comfortable']],
+    ['hammered', 'court', [4, 6], 2, 'gold-white-14k', { surface: between('hammered', { size: 1.25 }) }, ['vintage', 'modern', 'substantial']],
+    ['sparkle', 'half-round', [3], 2, 'gold-yellow-14k', { surface: between('sparkle') }, ['modern', 'vintage', 'slim']],
+  ];
   assert.equal(designs.default, 'classic');
-  assert.deepEqual(table.classic, ['court', 4, 1.7, 'gold-yellow-14k', ['classic', 'comfortable'], undefined]);
-  assert.deepEqual(table.slim, ['court', 2.5, 1.5, 'gold-rose-14k', ['minimal', 'classic', 'slim'], undefined]);
-  assert.deepEqual(table.flat, ['flat', 5, 1.6, 'platinum-950', ['modern', 'minimal', 'comfortable'], undefined]);
-  assert.deepEqual(table.soft, ['d-shape', 3, 1.7, 'gold-yellow-14k', ['classic', 'vintage', 'comfortable'], { width: 5 }]);
-  assert.deepEqual(table.bold, ['half-round', 6, 2.3, 'gold-yellow-14k', ['vintage', 'substantial'], undefined]);
-  assert.deepEqual(table.ridge, ['knife-edge', 4, 2, 'gold-white-14k', ['modern', 'substantial'], undefined]);
+  assert.deepEqual(designs.designs.map(({ id }) => id), table.map(([id]) => id));
+  for (const [index, [id, profile, [width, other], thickness, metal, places, tagged]] of table.entries()) {
+    assert.deepEqual(designs.designs[index], { id, tags: tagged, profile, width, thickness, metal, ...places, ...(other && { own: { width: other } }) }, id);
+  }
 });
 
 test('section 13: the chips, in order', () => {

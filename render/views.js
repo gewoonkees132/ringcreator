@@ -258,18 +258,15 @@ function pairShot(placed, margin, aspect, scene, view = scene.views.pair) {
   return { figures: placed.rings.map((ring, index) => figureOf(ring, index)), aim: aimOf(fitted, view), frame: fitted.frame };
 }
 
-/** The pair turned further, so that the outside of both rings shows (section 34). */
-function detailsShot(rings, layout, aspect, scene, library, margin = scene.views.details.margin[layout]) {
-  const view = { ...scene.views.pair, ...scene.views.details };
-  return pairShot(pairLayout(rings, layout, scene, library, view), margin, aspect, scene, view);
-}
-
-/** The same for page 2 of the sheet, closer by: the rings fill the picture. The camera looks lower, so that their shadows show too. */
-function optionPairShot(rings, layout, aspect, scene, library) {
-  const { margin, lower } = scene.views.optionPair;
-  const { aim, ...shot } = detailsShot(rings, layout, aspect, scene, library, margin);
+/**
+ * The pair turned further, so that the outside of both rings shows (section 34): `own` is what such a view has instead of
+ * the pair's. With a margin under 1 the rings fill the picture; the camera then looks `lower`, so that their shadows show too.
+ */
+function turnedShot(own, margin, rings, layout, aspect, scene, library) {
+  const view = { ...scene.views.pair, ...own };
+  const { aim, ...shot } = pairShot(pairLayout(rings, layout, scene, library, view), margin, aspect, scene, view);
   const [x, y, z] = aim.target;
-  return { ...shot, aim: { ...aim, target: [x, y - lower * aim.reach, z] } };
+  return { ...shot, aim: { ...aim, target: [x, y - (view.lower ?? 0) * aim.reach, z] } };
 }
 
 /** The chosen ring in front, turned this far, the other behind it and to the left, both whole in the picture. */
@@ -413,11 +410,13 @@ export function composeView(name, { rings, front = 0, layout, aspect, pixelsPerM
     case 'pair':
       return pairShot(pairLayout(rings, layout, scene, library), views.pair.margin[layout], aspect, scene);
     case 'details':
-      return detailsShot(rings, layout, aspect, scene, library);
-    case 'optionPair':
-      return optionPairShot(rings, layout, aspect, scene, library);
+      return turnedShot(views.details, views.details.margin[layout], rings, layout, aspect, scene, library);
+    case 'optionPair': // the pair as on Details, closer by, for page 2 of the sheet
+      return turnedShot({ ...views.details, ...views.optionPair }, views.optionPair.margin, rings, layout, aspect, scene, library);
     case 'designCard':
-      return pairShot(pairLayout(rings, 'laptop', scene, library), views.designCard.margin, aspect, scene);
+      return turnedShot(views.designCard, views.designCard.margin, rings, 'laptop', aspect, scene, library);
+    case 'pairCard':
+      return pairShot(pairLayout(rings, 'laptop', scene, library), views.pairCard.margin, aspect, scene);
     case 'metalRow': {
       const turn = views.metalRow.turn * RAD;
       const reach = reachOf(rings[0], turn, library);

@@ -548,22 +548,26 @@ test('the timers default to the global ones, looked up at the time of use', () =
 const WEBP = 'data:image/webp;base64,AAAA';
 const PNG = 'data:image/png;base64,AAAA';
 
-test('loadPictures: valid entries come back, bad ones are left out', () => {
+test('loadPictures: valid entries come back; bad ones are left out, and so are those of designs that left Start', () => {
   const stored = {
     still: { key: 'k1', data: WEBP, frame: [0.5, 1] },
     designs: {
       classic: { key: 'a', data: PNG },
       slim: { key: 'b', data: 'data:image/jpeg;base64,AAAA' },
-      flat: { key: 5, data: PNG },
+      edge: { key: 5, data: PNG },
       soft: { key: 'c' },
       nosuch: { key: 'd', data: PNG },
-      bold: { key: 'e', data: WEBP },
+      sparkle: { key: 'e', data: WEBP },
+      // On Start until M2: their pictures are not asked for any more, and go with the next save.
+      flat: { key: 'f', data: WEBP },
+      bold: { key: 'g', data: WEBP },
+      ridge: { key: 'h', data: WEBP },
     },
   };
   const { persist } = makePersist(fakeStorage({ data: { [PICTURES_KEY]: JSON.stringify(stored) } }));
   assert.deepEqual(persist.loadPictures(), {
     still: { key: 'k1', data: WEBP, frame: [0.5, 1] },
-    designs: { classic: { key: 'a', data: PNG }, bold: { key: 'e', data: WEBP } },
+    designs: { classic: { key: 'a', data: PNG }, sparkle: { key: 'e', data: WEBP } },
   });
 });
 

@@ -724,6 +724,9 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .chips { margin: 12px 0; display: grid; gap: 7px; }
   .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .card-picture { height: 76px; }
+  /* Four rows on Start: a little lower, so that a part of the last one shows in a window of 800 px. */
+  .start .card-picture { height: 70px; }
+  .start .card-words { padding: 5px 10px 7px; line-height: 1.35; }
   .box { margin: 0 -12px; }
   .all { padding: 0; line-height: 18px; margin-bottom: 4px; }
   .standard { margin-top: 10px; }
@@ -823,6 +826,14 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .tools { left: 22px; top: 12px; }
   .caption { left: 22px; top: 58px; }
 }
+/* Between these heights a row of Start would end just above the foot, as if it were the last: its pictures are a little smaller or larger there. From 943 px all
+   four rows fit with the larger ones. */
+@media (min-width: 900px) and (min-height: 618px) and (max-height: 637.98px), (min-width: 900px) and (min-height: 766px) and (max-height: 780.98px) {
+  .start .card-picture { height: 60px; }
+}
+@media (min-width: 900px) and (min-height: 601px) and (max-height: 617.98px), (min-width: 900px) and (min-height: 744px) and (max-height: 765.98px), (min-width: 900px) and (min-height: 887px) and (max-height: 897.98px), (min-width: 900px) and (min-height: 943px) {
+  .start .card-picture { height: 80px; }
+}
 /* What can be set on a choice stays in sight under the cards. */
 @media (min-width: 900px) and (max-height: 689.98px) {
   .choices .card-picture, .choices.surface .card-picture { height: 48px; }
@@ -882,6 +893,7 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .chips { margin: 8px 0; }
   .sheet-sign { display: none; }
   .chips-group { flex-wrap: nowrap; overflow: auto hidden; scrollbar-width: none; }
+  .start .card-picture { height: 52px; }
   .panel-body > .promise { max-width: none; margin-top: 12px; }
   .details-row { position: static; }
   .details > .lede { display: none; }
@@ -947,6 +959,9 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .cards::-webkit-scrollbar, .chips::-webkit-scrollbar { display: none; }
   .cards .card { flex: 0 0 128px; }
   .card-picture { height: 70px; }
+  /* On Start the rings fill the picture, and a sentence of two lines keeps the dock as high as it is. */
+  .start .card-check { top: auto; bottom: 7px; }
+  .start .sentence { padding-bottom: 0; text-wrap: balance; }
   .card-words { padding: 6px 8px 7px; }
   .card-title { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .card-text, .cards-divider, .cards-none { display: none; }
@@ -1090,6 +1105,14 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .scale-bar { left: 14px; bottom: 48px; }
   .notice { left: 14px; bottom: 10px; transform: none; max-width: calc(100% - 130px); }
 }
+/* The strip of Start ends in a part of a card, whatever the width: one sees that it goes on. */
+@media (min-width: 380px) and (max-width: 444.98px), (min-width: 837px) {
+  .start .cards .card { flex-basis: 104px; }
+}
+@media (min-width: 541px) and (max-width: 573.98px), (min-width: 677px) and (max-width: 709.98px), (min-width: 800px) and (max-width: 836.98px) {
+  .start .cards .card { flex-basis: 112px; }
+}
+
 @media (max-width: 379.98px) {
   .step-panel .segment { padding: 0 9px; }
   .button.primary { padding: 0 12px; gap: 6px; }
