@@ -329,6 +329,26 @@ test('ring B differs where what is built differs', () => {
   assert.equal(doneLines(theirs, library, en)[1], 'Ring B: 2.0 mm wide');
 });
 
+test('under Each ring the rail names the details where what is built differs, and only there (section 28)', () => {
+  const each = (design) => [en, nl].map((words) => railLines(design, library, words).each);
+  const wide = own(pairOf('court', 4), 1, 'width', 2.5);
+  // Beads need 3.0 mm. Those of ring B's own are left off at 2.5, so both rings are plain and differ in their width alone.
+  const theirs = own(wide, 1, 'edges', beads());
+  assert.deepEqual([built(theirs, 0).edges.type, built(theirs, 1).edges.type], ['none', 'none']);
+  assert.deepEqual(each(theirs), ['17.5 and 20.0 mm · width differs', '17,5 en 20,0 mm · breedte verschilt']);
+  // Beads for both, which ring B has no room for: ring A has them and ring B does not. The line under Metal says so too.
+  const both = own(pairOf('court', 4, undefined, { edges: beads() }), 1, 'width', 2.5);
+  assert.deepEqual([built(both, 0).edges.type, built(both, 1).edges.type], ['beads', 'none']);
+  assert.deepEqual(each(both), ['17.5 and 20.0 mm · width and details differ', '17,5 en 20,0 mm · breedte en details verschillen']);
+  assert.equal(railLines(both, library, en).details, 'Beads · B differs');
+  // Two positions of "Where" that give the same ring are no difference (D156).
+  const matte = (where) => ({ type: 'matte', where });
+  assert.deepEqual(each(own(pairOf('court', 4, undefined, { surface: matte('between') }), 1, 'surface', matte('all'))), ['17.5 and 20.0 mm', '17,5 en 20,0 mm']);
+  // What is built counts among the things that differ: three with the beads at 3.0 mm, two with those left off at 2.5.
+  const three = (width) => each(own(own(own(pairOf('court', 4), 1, 'width', width), 1, 'metal', 'platinum-950'), 1, 'edges', beads()))[0];
+  assert.deepEqual([three(3), three(2.5)], ['17.5 and 20.0 mm · 3 things differ', '17.5 and 20.0 mm · width and metal differ']);
+});
+
 test('the same choice with another setting: what differs is named', () => {
   const lines = (design, words = en) => [0, 1].map((ring) => otherRingLine(design, ring, 'details', library, words));
   const both = pairOf('flat', 5, undefined, { edges: bevel(0.5) });
