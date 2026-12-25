@@ -104,6 +104,7 @@ export function createTuning({ model }) {
       if (value === null) model.revert();
       else model.set('tuning', { [partNow()]: kept(partNow(), value) });
     },
+    atOnce: model.atOnce,
     typed: false,
   });
   const sliders = Object.fromEntries(PARTS.map((part) => {

@@ -75,16 +75,17 @@ export function createMeasure({ model, part }) {
         model.refresh();
       }
     },
+    atOnce: model.atOnce,
   };
   const slider = createSlider(listeners);
   const ruler = createRuler(listeners);
   const note = createNote();
 
   /** Sets the size with one tap, and shows it on the cut for a moment. */
-  function tap(action, value) {
+  const tap = (action, value) => model.atOnce(() => {
     model.set(action, value);
     model.flashCut(part);
-  }
+  });
   const stops = part === 'thickness' ? createStops({ model, onSet: (value) => tap(part, value), onSuggestion: () => tap('suggestion') }) : null;
 
   /** What there is to say about the value: a kind of note, or null. */

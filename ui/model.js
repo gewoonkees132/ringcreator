@@ -28,7 +28,11 @@ const IDLE_STEPS = ['start', 'done'];
 export function createModel({ library, words, store, persist, stage, prices, ui: saved, returning, cutReturn, system, device, zoomed }) {
   const listeners = new Set();
   const noticeListeners = new Set();
-  const emit = (kind) => { for (const listener of listeners) listener(kind); };
+  let untold = null; // the kinds of change of a press that is not done yet
+  const emit = (kind) => {
+    if (untold) untold.push(kind);
+    else for (const listener of listeners) listener(kind);
+  };
   const notice = (text, options) => { for (const listener of noticeListeners) listener(text, options); };
 
   let ui = screenFor(saved, device());
@@ -213,6 +217,12 @@ export function createModel({ library, words, store, persist, stage, prices, ui:
       else emit('view');
     },
     revert: () => store.revert(),
+    /** A press that does several things at once is told once, when it is done: a tap on a name takes hold, moves and lets go. */
+    atOnce(work) {
+      const kinds = untold = [];
+      try { work(); } finally { untold = null; }
+      if (kinds.length > 0) emit(kinds.includes('commit') ? 'commit' : kinds.at(-1));
+    },
 
     /** Opens a step that has been reached. Metal always opens with the metals: from Details its place on the rail leads back to them. */
     goTo(step) {

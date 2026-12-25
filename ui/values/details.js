@@ -137,6 +137,7 @@ export function createPlaces({ model, info, onShape }) {
         if (value === null) model.revert();
         else model.set(model.place(), kept(value));
       },
+      atOnce: model.atOnce,
       typed: false,
     };
     const [slider, ruler] = [createSlider(listeners), createRuler(listeners)];
