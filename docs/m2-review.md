@@ -7,7 +7,7 @@ What was already checked, and how, is in the lists of [`build-plan-m2.md`](build
 | Part | What | Needs | Status |
 |---|---|---|---|
 | 1 | The phone: is it fast enough with details? | Pixel 6 | open |
-| 2 | The look | the computer, and the phone beside it | open |
+| 2 | The look | the computer first, then the phone | open |
 | 3 | Paper | printer, ruler, pen, Pixel 6 | open |
 | 4 | Plastic | 3D printer, a 10 cent coin | open |
 | 5 | A goldsmith | somebody who makes rings | open |
@@ -17,7 +17,7 @@ What was already checked, and how, is in the lists of [`build-plan-m2.md`](build
 
 ## Part 1 · The phone
 
-Open the app on the Pixel 6 with `?speed` behind its address. A small table on the page then shows how fast it is; a photo of it is enough. On this computer everything stays within its limit. What a phone does with a heavy ring we can only guess.
+Open the app on the Pixel 6 with `?speed` behind its address. A small table on the page then shows how fast it is; a photo of it is enough. On this computer it is fast enough, also with the heaviest rings. What a phone does with them we can only guess.
 
 | # | Do | Good when | Answer |
 |---|---|---|---|
@@ -29,10 +29,9 @@ Open the app on the Pixel 6 with `?speed` behind its address. A small table on t
 | 1.6 | Download the 3D file of ring A, As designed. Read 3D file | about 1 s or less | |
 | 1.7 | Go to Metal, Details, Surface. Choose Ice matte, and turn the pair with your finger | the seven cards have their pictures within about two seconds, and the pair turns smoothly | |
 | 1.8 | Go back to Start and choose **Heirloom**, with beads along its edges. Under Details, Middle, choose Groove and drag its Place. Read the figures of 1.3 | 60 frames a second or more, and within 50 ms | |
+| 1.9 | Leave the page open, and lock the phone or use other apps for ten minutes. Come back | the pair and every small picture are there again within a few seconds. A phone may take the 3D away from a page in the background, and until this last round the small pictures then stayed empty | |
 
 ## Part 2 · The look
-
-On the computer first, then on the phone.
 
 | # | Do | Look at | Answer |
 |---|---|---|---|
