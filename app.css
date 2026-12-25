@@ -905,6 +905,7 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .choices .card-words { padding: 5px 5px 6px; text-align: center; }
   .choices .card-title { font-size: 11.5px; }
   .details .sentence { margin-top: 9px; }
+  .details .sentence .info-button::after { top: -25px; }
   .setting { margin-top: 6px; }
   .setting .segment { padding: 0 8px; } /* room for "Beide kanten van de lijn" */
   .setting-name { display: none; }
@@ -1146,6 +1147,8 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
     height: max(100%, 44px);
     transform: translate(-50%, -50%);
   }
+  /* What stands under its sentence lies over a part of it, so the info button reaches further up. */
+  .sentence .info-button::after { top: -21px; height: 55px; transform: translateX(-50%); }
   .stepper .range { top: -8px; height: 44px; }
   .way > .button, .finer { min-height: 44px; }
   a.link { position: relative; }
