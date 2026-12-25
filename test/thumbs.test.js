@@ -73,6 +73,14 @@ test('page 2 has the pair twice, as on Details: plain and polished, and with eve
   }
 });
 
+test('at the head of page 1 the pair stands as on the stage, not turned as on a card of Start; page 2 has it as on Details', async () => {
+  // Section 34 turns the pair 58° for a starting-design card and nowhere else.
+  for (const [design, views] of [[firstDesign(library), ['pairCard']], [withDetails(MATTE), ['pairCard', 'optionPair', 'optionPair']]]) {
+    const { requests } = await printed(design);
+    assert.deepEqual(requests.map(({ view }) => view).filter((view) => view.toLowerCase().includes('pair') || view === 'designCard'), views);
+  }
+});
+
 test('the pictures of the sheet are its own: it gives them a place and a size, so none of them is kept for a card', async () => {
   for (const design of [firstDesign(library), withDetails(MATTE)]) {
     const { requests } = await printed(design);

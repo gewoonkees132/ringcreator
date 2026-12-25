@@ -371,6 +371,9 @@ test('the small pair, in the dialog of a link and at the head of the sheet, is t
   near(card.aim.reach, fitted.reach, 1e-9);
   assert.equal(card.figures.length, 2);
   near(card.figures[0].turn, 34 * RAD, 1e-12);
+  // One picture for both layouts: the rings lie 2.4 mm apart, as in the view of the pair on a laptop, on a phone too.
+  const reaches = softPair.map((ring) => reachOf(ring, 34 * RAD, library).side);
+  near(card.figures[1].position[0] - card.figures[0].position[0], reaches[0] + 2.4 + reaches[1], 1e-9);
 
   const row = composeView('metalRow', { rings: softPair, layout: 'laptop', aspect: 78 / 70 }, scene, library);
   assert.equal(row.figures.length, 1);
