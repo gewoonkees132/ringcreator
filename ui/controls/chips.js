@@ -16,8 +16,11 @@ export function createChips({ library, onToggle }) {
     });
     return { id: group.id, label, element: el('div.chips-group', { role: 'group' }, label, ...buttons) };
   });
+  const element = el('div.chips', {}, ...groups.map((group) => group.element));
+  // Chrome leaves a chip that stands half past the side of its row where it is.
+  element.addEventListener('focusin', ({ target }) => { if (target.matches(':focus-visible')) target.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
   return {
-    element: el('div.chips', {}, ...groups.map((group) => group.element)),
+    element,
     /** @param {{words: object, chosen: string[]}} state `chosen` holds the ids of the chips that are on */
     update({ words, chosen }) {
       for (const { id, label, element } of groups) {

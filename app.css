@@ -92,6 +92,7 @@ button {
 button:disabled, button[aria-disabled='true'] { cursor: default; }
 :focus { outline: none; }
 :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.panel :focus-visible { scroll-margin: 4px; } /* room for that ring at the edge of a list */
 
 .icon { display: block; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; width: 20px; height: 20px; }
 .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -893,7 +894,7 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .prop-head .mark span:not(.mark-sign) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .chips { margin: 8px 0; }
   .sheet-sign { display: none; }
-  .chips-group { flex-wrap: nowrap; overflow: auto hidden; scrollbar-width: none; }
+  .chips-group { flex-wrap: nowrap; overflow: auto hidden; scrollbar-width: none; margin: -4px; padding: 4px; } /* room for a focus ring */
   .start .card-picture { height: 52px; }
   .panel-body > .promise { max-width: none; margin-top: 12px; }
   .details-row { position: static; }
