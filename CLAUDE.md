@@ -6,6 +6,7 @@ A web app in which a couple designs a pair of wedding bands in 3D. Plain JavaScr
 
 ## Where things are decided
 - `docs/design/ux-and-architecture.md` is the design (decisions D40 and up); `docs/brief.md` holds D1–D31. The owner settled them. When one does not work, stop and ask; do not build around it.
+- `docs/design/ring-guide.md` is the design of the Ring guide, the articles beside the app, and of the loop in which agents make them (decisions D158 to D199). Nothing of it is built yet.
 - Only the `update-brief` agent edits `docs/brief.md`, once a decision is numbered in the design document; the owner confirms each edit.
 - `docs/build-plan-m2.md` says where the M2 build stands. Read its Handover before you start, and rewrite it when a phase ends. The Handover of `docs/build-plan.md` says how M1 is put together.
 - An orchestrator with one agent per phase builds M2. `docs/orchestrator-m2.md` says how they work.
