@@ -2,7 +2,7 @@
 
 The Ring guide is a section of short articles with sources on ring-creator.com. Each article answers one real question about wedding rings and leads the reader into designing their own pair, or on to another article.
 
-Part 1 is for the owner: what a visitor gets, and how an article comes about. Part 2 is for the agents that build the guide, and for the loop in which agents make the articles. The decisions are in section 23: D158 to D187 are the owner's, from the interview of 26 December 2026, D188 to D199 came out of this design, and D200 to D202 are the owner's answers to its questions. Nothing is built yet. A number marked *starting value* is a sensible first choice, tuned after the first article.
+Part 1 is for the owner: what a visitor gets, and how an article comes about. Part 2 is for the agents that build the guide, and for the loop in which agents make the articles. The decisions are in section 23: D158 to D187 are the owner's, from the interview of 26 December 2026, D188 to D199 came out of this design, and D200 to D202 are the owner's answers to its questions. The owner approved the whole on 27 December 2026. Section 25 says how far the build is. A number marked *starting value* is a sensible first choice, tuned after the first article.
 
 ## Part 1 · For the owner
 
@@ -596,7 +596,7 @@ D158 to D187 are the owner's, of 26 December 2026. They have no question number.
 | D186 | The route per article: research into the knowledge base; an agent writes English from the knowledge base only, and when a fact is missing it goes back to research instead of filling the gap; a fresh agent checks every claim against its source; repeat until nothing is left; translate to Dutch and check that both say the same; build the scene; pass the gates; merge. | |
 | D187 | No person signs off an unattended merge, although the best-practice guide advises it. The owner decided this knowingly. | D182 |
 
-D188 to D199 came out of the design. They count once the owner has approved this document (Q119).
+D188 to D199 came out of the design. The owner approved them with this document on 27 December 2026 (Q119).
 
 | No. | Decision | Section |
 |---|---|---|
@@ -637,7 +637,7 @@ The design document itself changes with step 10: sections 2, 18 and 26, and the 
 
 ### 25. Build order
 
-The build starts when the owner has approved this document (Q119).
+The owner approved this document on 27 December 2026 and asked for the build to start (Q119). No step has passed yet.
 
 One T3 thread, the build thread, leads the build with the owner within reach. It runs in `full-access`, because T3 gives a thread that it starts no more than it has itself. It writes the date behind each step that has passed, so that a fresh session can go on from this table. It builds the tool, the template, the small stage and the gate, and brings them to `main` by ordinary pull requests: without an article the tool makes no page, so a visitor sees nothing. It leads no article: `karat` has its own thread too, because no article's thread may change what judges it.
 
@@ -656,7 +656,4 @@ One T3 thread, the build thread, leads the build with the owner within reach. It
 
 ### 26. Questions for the owner
 
-Q116 to Q118 were answered on 27 December 2026: D200 to D202.
-
-❓ **Q119** - **Approval**: Do you approve this document as it stands? Then D188 to D199 count too, the document goes to `main`, and the build starts with step 1.
-➡️ Yes, once you have read part 1 and the table with D188 to D199.
+None is open. Q116 to Q118 were answered on 27 December 2026 (D200 to D202), and Q119 was the approval of this document. The next question is Q120.
