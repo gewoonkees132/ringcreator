@@ -615,6 +615,8 @@ These came out of the design. They count once the owner has approved this docume
 
 ### 24. Changes to the brief
 
+The brief was brought in line with this table on 27 December 2026; the owner confirmed each edit.
+
 | In the brief | What changes | By |
 |---|---|---|
 | What it is | the site also has the Ring guide, with a design document of its own | D158, D159 |
