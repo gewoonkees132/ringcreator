@@ -16,7 +16,7 @@ import { encodeQr } from '../core/qr.js';
 import { scaleText, sheetNotes, sheetRows, sheetScales, sheetTitle } from '../core/sheet.js';
 import { el, icon, setAttribute, setText, svg } from './dom.js';
 import { sizesOnCut, spread } from './draw.js';
-import { createOptionSheet } from './optionsheet.js';
+import { createOptionSheet, levelNames } from './optionsheet.js';
 import { COLUMN, FONT, arrow, drawing, hatched, lettersFor, line, pathOf, whole, widthOf, withNodes, write } from './paper.js';
 
 const DOTS = 24; // pixels in a millimetre of ring: at 2 : 1 about 300 to the inch
@@ -283,6 +283,7 @@ export function createSheet({ model, share }) {
     const tall = Math.max(...plans.map((plan) => plan.tall));
     // Both sections stand on one line.
     const top = Math.max(...plans.map((plan) => plan.top));
+    const heads = levelNames(design.rings.map(({ name }) => name ?? ''));
     const rowsOf = design.rings.map((_, index) => sheetRows(design, index, price, library, words.all));
     for (const column of columns) {
       const { index } = column;
@@ -290,7 +291,7 @@ export function createSheet({ model, share }) {
       if (column.element.hidden) continue;
       const { type } = ringOf(design, index).profile;
       setText(column.letter, words.t(`ring.${'ab'[index]}`));
-      setText(column.name, design.rings[index].name ?? '');
+      setText(column.name, heads[index]);
       column.shape.replaceChildren(`${words.t(`shape.${type}.name`)}${words.t('format.separator')}`, el('i', {}, words.t(`shape.${type}.term`)));
       drawViews(column, design, scales.views, tallest);
       setText(column.viewsText, `${words.t('sheet.views')}${words.t('format.separator')}${scaleText(scales.views, words.all)}`);

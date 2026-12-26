@@ -15,7 +15,7 @@ import { optionRows, optionSections } from '../core/options.js';
 import { formatParts } from '../core/describe.js';
 import { buildOutline, ringOf } from '../core/profile.js';
 import { sizesOnCut } from '../ui/draw.js';
-import { sectionHeads, sectionOutline, sectionSizes, surfaceStretches } from '../ui/optionsheet.js';
+import { levelNames, sectionHeads, sectionOutline, sectionSizes, surfaceStretches } from '../ui/optionsheet.js';
 
 const library = loadLibrary();
 const [en, nl] = ['en', 'nl'].map((language) => JSON.parse(readFileSync(new URL(`../i18n/${language}.json`, import.meta.url), 'utf8')));
@@ -202,4 +202,13 @@ test('over two cross-sections stand two heads of one height, so that the drawing
   assert.deepEqual(heads(onlyB), [['Ring B', '']]);
   const single = change(firstDesign(library, 1), 'setMiddle', { middle: groove() });
   assert.deepEqual([heads(single), heads(named(single, 'Sam'))], [[['Ring A', '']], [['Ring A', 'Sam']]]);
+});
+
+test('beside a ring with a name, one without keeps the line of it, on both pages', () => {
+  const line = '\u00a0';
+  assert.deepEqual(levelNames(['Sam', 'Robin']), ['Sam', 'Robin']);
+  assert.deepEqual(levelNames(['Sam', '']), ['Sam', line]);
+  assert.deepEqual(levelNames(['', 'Bo']), [line, 'Bo']);
+  // Without a name on the page there is no line to keep.
+  assert.deepEqual([levelNames(['', '']), levelNames([''])], [['', ''], ['']]);
 });
