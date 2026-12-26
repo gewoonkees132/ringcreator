@@ -1,6 +1,6 @@
 # Ringcreator: experience and architecture
 
-This document turns the brief (`docs/brief.md`, decisions D1–D31) and the research (`docs/research/foundation.md`) into a design that the build can be planned from. Part 1 is what a couple sees and does. Part 2 is how the app is built. Part 3 is the plan. Parts 1 and 2 describe M1, the plain band. Part 4 describes what M2 changes: details such as grooves, beaded edges and surfaces. New decisions are numbered from D40 and listed in section 23, with the brief decision each one changes or adds to. Section 24 lists what that changed in the brief.
+This document turns the brief (`docs/brief.md`, decisions D1–D31) and the research (`docs/research/foundation.md`) into a design that the build can be planned from. Part 1 is what a couple sees and does. Part 2 is how the app is built. Part 3 holds the decisions. Parts 1 and 2 describe M1, the plain band. Part 4 describes what M2 changes: details such as grooves, beaded edges and surfaces. New decisions are numbered from D40 and listed in section 23, with the brief decision each one changes or adds to.
 
 A number marked *starting value* is a sensible first choice without a tested source. It lives in a data file and is tuned at the review of its milestone.
 
@@ -52,7 +52,7 @@ Start, Shape and Done open with a sentence under the headline; on Width, Metal a
 
 #### 3.1 Start
 
-*Panel:* headline "Design your wedding rings"; one line "Pick a starting point. You can change everything later."; a switch [A pair | One ring]; Look chips; Feel chips; six starting designs as cards in two columns; one trust line; Next: Shape.
+*Panel:* headline "Design your wedding rings"; one line "Pick a starting point. You can change everything later."; a switch [A pair | One ring]; Look chips; Feel chips; eight starting designs as cards in two columns; one trust line; Next: Shape.
 
 - **Chips** (D7, D103) are optional. Inside a group they widen the choice (Classic or Vintage); across groups they narrow it (Classic and Slim). They sort and dim, and never hide: the designs that match come first, and the others follow under a divider "Other designs", dimmed. Within each of the two groups the cards keep the order of the table below. A dimmed card can be chosen like any other, and the chosen card is never dimmed. Cards change places only when a chip changes. Where a Look and a Feel together match no card, one line takes the divider's place, "No design matches both choices. Here are all six.", and no card is dimmed. With M1's tags every chip matches at least one card, so a Look together with a Feel is the only way to match nothing. The same chips stand above the Shape cards (3.2): a choice made on one step shows on the other.
 - **Starting designs** (D45). A card shows the pair rendered by the app, the name, and two short lines; with one ring chosen it shows one ring. Choosing a design sets shape, width, thickness, metal and finish for both rings and removes everything that differed between them; Soft then makes ring B wider. Every design has its shape's standard fine-tuning, and all six are polished. Sizes, names and the choice between a pair and one ring stay. It is one undo step. A card shows as chosen for as long as the design still has that card's shape with its standard fine-tuning, its widths, thickness, metal and finish; with one ring, ring A alone is compared. A starting design is a designer's pick: its thickness need not be the suggestion of 3.3 (Slim, Flat and Bold sit 0.1 mm under it, and Soft has one thickness for two widths). That does not count as set by hand: choosing a design switches following on (3.3), also where it was off. The one exception is Soft as a pair, whose rings differ in width (D81).
@@ -314,7 +314,7 @@ English and Dutch. A middle dot separates items in one row. Numbers use a decima
 | **Bold.** High dome, 6 mm, yellow gold | **Stoer.** Hoog gebold, 6 mm, geelgoud |
 | **Ridge.** Two slopes and a ridge, 4 mm, white gold | **Scherp.** Twee schuine vlakken met een rug, 4 mm, witgoud |
 | Other designs | Andere ontwerpen |
-| No design matches both choices. Here are all six. | Geen ontwerp past bij beide keuzes. Hier zijn ze alle zes. |
+| No design matches both choices. Here are all eight. | Geen ontwerp past bij beide keuzes. Hier zijn ze alle acht. |
 | Free, no account. You leave with a sheet for your jeweller and a 3D file of each ring. | Gratis, zonder account. Jullie krijgen een blad voor jullie juwelier en een 3D-bestand van elke ring. |
 | *On the rail:* A pair · Classic · One ring · 17.5 and 20.0 mm · width differs · width and metal differ · 3 things differ · B differs | *Op de rail:* Een paar · Klassiek · Eén ring · 17,5 en 20,0 mm · breedte verschilt · breedte en metaal verschillen · 3 dingen verschillen · B wijkt af |
 
@@ -716,7 +716,7 @@ A point at the share t between two points A and B is A + (B − A) × t; on an a
 - **Light.** A tent built in code (a bright dome, four soft-box cards, three narrow dark cards) is turned into an environment map once at start. Two tents: warm for yellow and rose gold, neutral for white gold, platinum and silver. An experiment in M1 with one neutral tent for every metal, and reflections darkened where the ring faces itself, turned gold paler and greyer; the owner kept the two tents (D133).
 - **Shadows.** Two soft blobs under each ring. No shadow maps.
 - **The cut face** is drawn unlit: the cut colour of section 10, blue hatching, a blue outline. The sizes on it are an SVG layer, drawn by the interface (`ui/draw`) from the places on screen that the stage reports, and shown only in the pose the app sets.
-- **One 3D context** for everything. Small pictures (starting designs, shape cards, metal rows) are drawn by the same scene at the size of their slot times the pixel ratio (at most 2), copied to 2D canvases and kept by content, one per frame. The six starting-design pictures and the last stage still are kept in the browser for the next visit.
+- **One 3D context** for everything. Small pictures (starting designs, shape cards, metal rows) are drawn by the same scene at the size of their slot times the pixel ratio (at most 2), copied to 2D canvases and kept by content, one per frame. The eight starting-design pictures and the last stage still are kept in the browser for the next visit.
 - **Quality ramp** *(starting values)*. A frame only when something changes. The pixel ratio is the device's, at most 2. While moving it is at most 1.5, with multisampling; when the last ten frames took more than 20 ms each on average, it drops by a quarter, to 1 at the least. It is back at rest. At rest: the full mesh, then 8 slightly shifted frames blended, in own code (r188 removed the ready-made pass).
 - **Print.** Front and side views are rendered large and placed as images sized in millimetres.
 - **Lost context.** Environment maps and code-made textures are rebuilt and the picture is redrawn.
@@ -760,7 +760,7 @@ In the warm tent the dome below the horizon and the three dark parts are tinted 
 ### 18. Store, link and interface code (D22, D87–D89)
 
 - **Store.** Three verbs. `change(operation, arguments)` is for dragging: it applies the operation to the design as it was when the drag began, and writes no history. `commit(operation, arguments)` is one undo step with a label; choosing a starting design and Start again are commits of `startFrom`. `open(design, label)` replaces the whole design with one that has passed the cleaner; only an opened link uses it. Undo and redo walk snapshots of the document text, 50 deep. A commit that leaves the text as it was writes no step; one that changes `thicknessFollows` and nothing else is saved without a step.
-- **Saved in the browser** (localStorage): the design with its history; the interface state; the last answer of the price Worker; the stage still and the six starting-design pictures (WebP where the browser can write it, PNG otherwise; the still at most 800 px wide). Written 300 ms after the last commit *(starting value)*, and at once when the page is hidden. With two tabs open, the last write wins.
+- **Saved in the browser** (localStorage): the design with its history; the interface state; the last answer of the price Worker; the stage still and the eight starting-design pictures (WebP where the browser can write it, PNG otherwise; the still at most 800 px wide). Written 300 ms after the last commit *(starting value)*, and at once when the page is hidden. With two tabs open, the last write wins.
 - **No routing by address.** The step is interface state, not part of the address. The address holds a design only while a share link is being opened. The one switch in the address is `?speed` (section 12).
 - **Storage names:** `ringcreator.design` (the document and its history), `ringcreator.ui`, `ringcreator.prices`, `ringcreator.pictures`, and `ringcreator.design.unread` for a saved design that could not be read (section 8).
 - **Share link.** `#z.` followed by base64url(deflate-raw(document text)). Measured on 21 December 2026: about 270 characters for the Classic pair, about 300 for the example of section 14, and about 410 for a pair in which everything differs and both rings carry a name of 24 characters. With the site's address in front that is about 320 to 460 characters. Limits: 4,096 characters in, 65,536 bytes out. Opening a link replaces the design through `open`, so it is one undo step; without an own design the history starts empty.
@@ -794,7 +794,7 @@ In the warm tent the dome below the horizon and the three dark parts are tinted 
 | `profiles.json` | the six shapes: standard proportions, which sliders with their ranges, tags, thickness formula |
 | `metals.json` | per metal: family, fineness, density, precious shares, colour, tent, notes |
 | `finishes.json` | per finish: roughness (later anisotropy); M1 holds polished and matte only |
-| `designs.json` | the six starting pairs with their tags |
+| `designs.json` | the eight starting pairs with their tags |
 | `tags.json` | the Look and Feel chips, in order |
 | `rules.json` | limits, recommended bands, thresholds, rounding |
 | `sizes.json` | size systems with their constants, the range, the ways of measuring in order, the system per browser language |
@@ -830,10 +830,10 @@ Keep this under 2,000 characters and true. The full design is in `docs/design/ux
 
 ## Modules
 Plain JavaScript ES modules: no build step, no framework. Each imports only what its line names.
-- `core/`: the design document, operations, rules, suggestions, shape, mesh, STL, weight, price, sizes; pure. Itself.
+- `core/`: the design document, operations, rules, suggestions, shape, mesh, grain, STL, weight, price, sizes; pure. Itself.
 - `render/`: the three.js stage and every small picture. `core`, three.js.
 - `store/`: undo, autosave, share link, price fetch. `core`.
-- `worker/`: builds meshes and STL files in a Web Worker. `core`.
+- `worker/`: builds meshes, grain and STL files in Web Workers. `core`.
 - `ui/`: steps, controls, sheets, drawings, words. `core`, `store`.
 - `main.js`: wires the app. All of the above.
 - `server/`: the Cloudflare Worker for `/api/prices`. `core`, `library/prices.json`.
@@ -852,7 +852,7 @@ Plain JavaScript ES modules: no build step, no framework. Each imports only what
 ## Decisions
 - One JSON design document. Old versions are upgraded step by step; an upgrade step is never removed.
 - A pair is ring A's design as the base, plus ring B's own values.
-- Every mesh is one closed grid, so an STL is watertight by construction.
+- A ring is one closed grid, added points shared by its cells: watertight by construction. A set of test rings is many of them.
 - Prices: the newest of the Worker's answer, the last one kept and the bundled file.
 ```
 
@@ -861,8 +861,8 @@ Plain JavaScript ES modules: no build step, no framework. Each imports only what
 | Area | What is tested |
 |---|---|
 | Solid | every edge occurs once in each direction; points − edges + triangles = 0; one piece; no empty triangle after rounding to 32 bits; every normal points outward; the box around the ring equals size, width and thickness within 0.001 mm, for every shape at the ends of its ranges; the volume of each mesh equals the exact volume of its own outline × sin(2π/U) ÷ (2π/U), within one part in a million (the file mesh is 0.005 % under the exact volume) |
-| File | length is 84 + 50 × triangles; the header text; the bytes read back give the same solid; the SHA-256 of the file equals the stored one, for each ring of the six starting pairs (same design, same bytes) |
-| Numbers | the exact volumes (section 16, Weight; not the mesh volumes) of the six starting pairs, ring A at 17.5 mm and ring B at 20.0 mm, within 0.02 mm³: Classic 330.44 and 373.60 · Slim 181.42 and 205.35 · Flat 478.97 and 541.66 · Soft 255.63 and 472.33 · Bold 633.21 and 714.76 · Ridge 310.05 and 350.68 (the Classic pair weighs 9.65 g in yellow gold of 14 karat, before rounding); and of two rings the pairs do not cover, at the standard fine-tuning and at the same two sizes: a flat court of 4.0 × 1.7 mm, 376.46 and 425.15, and a half-round of 2.0 × 1.5 mm, where the dome is held at half the width, 151.43 and 171.54; a flat band with the crispest edges against π × ((r + T)² − r²) × W, within 0.1 %; the price formula and its rounding with fixed prices; size conversions both ways; suggestions and ranges |
+| File | length is 84 + 50 × triangles; the header text; the bytes read back give the same solid; the SHA-256 of the file equals the stored one, for each ring of the six starting pairs of M1 (same design, same bytes) |
+| Numbers | the exact volumes (section 16, Weight; not the mesh volumes) of the six starting pairs of M1, ring A at 17.5 mm and ring B at 20.0 mm, within 0.02 mm³: Classic 330.44 and 373.60 · Slim 181.42 and 205.35 · Flat 478.97 and 541.66 · Soft 255.63 and 472.33 · Bold 633.21 and 714.76 · Ridge 310.05 and 350.68 (the Classic pair weighs 9.65 g in yellow gold of 14 karat, before rounding); and of two rings the pairs do not cover, at the standard fine-tuning and at the same two sizes: a flat court of 4.0 × 1.7 mm, 376.46 and 425.15, and a half-round of 2.0 × 1.5 mm, where the dome is held at half the width, 151.43 and 171.54; a flat band with the crispest edges against π × ((r + T)² − r²) × W, within 0.1 %; the price formula and its rounding with fixed prices; size conversions both ways; suggestions and ranges |
 | Document | every operation and its normal form; the text of the Classic pair (section 14), byte for byte; the rules; every old version upgrades; random input never breaks the cleaner |
 | Link | round trip; the limits; damaged and newer links |
 | Housekeeping | both languages have the same keys; every library file is valid; import rules; the maths ban; schema and preload list are up to date; the files that would be published are exactly the expected ones |
@@ -881,34 +881,19 @@ Nothing is built for it in M1. Three things keep the door open:
 
 A later server would hold nothing: a design or a link comes in with an operation, and the new design, its link, the findings and the price go out. No rooms, no stored designs.
 
-## Part 3 · The plan
+## Part 3 · The decisions
 
 ### 22. Milestones (D28, D46, D75, D76)
 
-**M1 · the plain band.** Everything in Part 1 and Part 2, except: the Details step (hidden), finishes other than polished and matte, test rings, the drawing mode. The QR code on the sheet is the last M1 item (D68). It fits if it is built, tested and read from paper by the Pixel 6 without holding up the review; the build session decides, and says so in its report. Otherwise it moves to M2.
+- **M1 · the plain band.** Parts 1 and 2. Built and approved on 22 December 2026.
+- **M2 · details.** Part 4. Built on 25 December 2026; the owner's review is open.
+- **M3 · image relief** (D28, D71). Faceting has moved to M2, as the surface Sparkle (D115).
 
-Build order:
+How each was built is in `docs/build-plan.md` and `docs/build-plan-m2.md`.
 
-1. Skeleton: layout, `ARCHITECTURE.md`, import and maths tests, CI.
-2. Core: document, cleaner, operations, rules, suggestions, sizes, price.
-3. Core: outline, mesh, 3D file, with the solid and file tests.
-4. Render: stage, light tents, materials, the four views, the cut face, quality ramp.
-5. Frame, and the steps Start, Shape, Width and Metal, on both layouts.
-6. Each ring and ring size: the ways of measuring, the screen set-up, Real size, the sizing sheet.
-7. The price Worker and its client; Done: the sheet, the link, the files.
-8. Failure states, accessibility, speed on the phone, screenshots of every step, the review.
-
-**Delivery** (D83, D97, D31). This design session builds nothing. M1 is built by a separate session that the owner starts from `docs/build-prompt.md`. That prompt is written with the owner's best-practice guide: a session in the owner's best-practices repository writes it, from a request that this design session hands over. The build session orchestrates and implements: it writes the plan, hands parts of the build order to sub-agents, checks what comes back against this document and the tests, and commits. It works in small commits on main, each with the tests green, a plain message and no AI attribution. From the first public release on, work goes through branches. It stops for the owner's review at the end of M1 (D29), and earlier whenever a decision in this document turns out not to work.
+**Review between milestones** (D29): screenshots of every step on laptop and phone, the speed table of section 12 measured on the Pixel 6, and the starting values.
 
 **Reference mockups** (D96). The mockups the owner approved are in `docs/design/mockups/`: the pages as HTML, a picture of every screen, and an index that says what each page shows and where it has been overtaken. They show layout, spacing and tone. Where a mockup and this document differ, this document wins.
-
-**M2 · details.** Part 4 describes it: test rings to print in plastic, a row Details on Metal with edges, grooves and seven surfaces, a second page of the sheet, three files per ring, and eight starting designs. Its build order is in section 36.
-
-**M3 · image relief** (D28, D71). Faceting has moved to M2, as the surface Sparkle (D115).
-
-**Review between milestones** (D29): screenshots of every step on laptop and phone, the speed table of section 12 measured on the Pixel 6, and the list of starting values below.
-
-**Starting values to tune at the M1 review:** the standard proportions of the six shapes and their fine-tuning ranges; the rounding of the edges (the 45 % and the 0.02 mm) and of the ridge of the knife-edge; the thickness formulas; the ends of the width, thickness and size ranges (except the 0.8 mm of D56); the width band per ring size; the 6 mm wide-ring hint; the scales on the sheet; the metal colours and the two roughness values; the tents, the camera angles and margins, the shadows and the cut face; the zoom limits, the turning limits and the idle sway; the quality ramp and the saving delay; the size system per browser language; the look of white metals in the neutral tent; the Look and Feel tags of the designs and the shapes; the coverage floor.
 
 ### 23. Decisions
 
@@ -1036,40 +1021,7 @@ Decisions D40–D83, D96 and D97 are the owner's answers in the interview (the q
 
 ### 24. Changes to the brief
 
-`docs/brief.md` changes only where a decision above changes what it says, or settles one of its open items. Each change carries the new number. Decisions that only add to the brief, such as D41 or D67, and new ones, such as D43 or D47, stay in this document.
-
-| In the brief | What changes | By |
-|---|---|---|
-| Opening paragraph | points to this document and explains the marks | |
-| D6 | step 1 offers the starting designs, all plain bands in M1; steps 2 and 3 are named Shape and Width; the finish is chosen under Metal; Details is hidden in M1 | D45, D42, D76, D46 |
-| D7 | the chips sort the cards and dim those that do not match; they never hide one | D103 |
-| D8 | shape and width suggest a thickness, which follows until it is set by hand; one thickness rule for every metal; the ring size suggests a width without filling it in; a suggestion fills in the thickness only | D77, D81, D56, D79 |
-| D9 | the mark says "same" or "different" and follows the values; where the rings differ in a property, steps 2 to 5 change ring A | D84, D102 |
-| D10 | a known size can be typed in; the two average sizes; the printed sheet with its own check; test rings in M2; sizes by formula | D85, D65, D63, D86, D64, D75, D62 |
-| D11 | called "metal value"; one figure for the pair, and the chosen ring's figure on Each ring; details behind a tap; which metals count | D57, D94, D58 |
-| D12 | gold-api.com, without a key; refreshed twice a day | D59, D60 |
-| D13 | where and when each finish arrives | D76 |
-| D16 | a light tent built in code, and Khronos PBR Neutral | D50, D49 |
-| D20 | "indicative price" becomes "metal value" | D57 |
-| D26 | size systems by formula instead of size tables | D62 |
-| D27 | one Worker, live on every push, the workers.dev address for now | D60, D82, D61 |
-| D28 | matte in M1; six starting pairs; every way of measuring except the test rings, which come first in M2 | D76, D45, D75 |
-| Still open | gold purity, price provider and size tables are settled; domain and image relief get a note; the margin stays open | D53, D59, D62, D61, D71 |
-
-M2 changes these entries once more:
-
-| In the brief | What changes | By |
-|---|---|---|
-| What it is, D2 | one STL file per ring in M1, three from M2 | D117 |
-| D6 | Details is no step of its own but a row under Metal, and the finish is chosen there; five of the eight starting designs carry a detail | D107, D119, D120 |
-| D9 | details can differ per ring, as one property | D119 |
-| D10 | the test rings come with a check ring | D121 |
-| D13 | the catalogue: three edges, three middles, seven surfaces; no relief motifs, no diagonal or wavy grooves | D113, D115 |
-| D14 | what is shaped in the file; every surface covers the outside only | D116, D117 |
-| D20 | a second page with options to discuss | D118 |
-| D21 | three files per ring | D117 |
-| D25 | the names of the operations for details | D126 |
-| D28 | eight starting designs; what M2 and M3 hold | D113, D115, D120 |
+`docs/brief.md` changes only where a decision above changes what it says, or settles one of its open items. Each change carries the new number. The last column of section 23 names the decision of the brief that is changed. Decisions that only add to the brief, such as D41 or D67, and new ones, such as D43 or D47, stay in this document.
 
 ## Part 4 · Details (M2)
 
@@ -1354,7 +1306,7 @@ All three have the header and the writer of section 16, and pass the same tests 
 | Sandblasted | 0.46 | a value per dot, strength 1.6 |
 | Ice matte | 0.20 | short scratches in every direction, strength 2.4 |
 
-- *The grain* is a height picture of 1,024 × 1,024 dots that covers 8 × 8 mm of metal and repeats. It is made in code, the first time a surface is shown, in the worker, and kept for the visit. No picture files are added.
+- *The grain* is a height picture of 1,024 × 1,024 dots that covers 8 × 8 mm of metal and repeats. It is made in code, the first time a surface is shown, in a worker, and kept for the visit. No picture files are added.
 - *To tune first, in build step 3:* the test of 22 December showed that sandblasted is hard to see when the whole pair is in view, and that flat bands show little difference between matte and polished.
 
 **Views** *(starting values)*, added to the table of section 17:
@@ -1503,7 +1455,7 @@ As section 13: English and Dutch, figures are examples, and what is not listed h
 
 | Step | What | Afterwards the app |
 |---|---|---|
-| 1 | test rings: the solids, the file, the screen | shows nothing new yet: it goes live together with step 2, because `testring` exists from version 2 on |
+| 1 | test rings: the solids, the file, the screen | shows nothing new yet: `testring` exists from version 2 on, which is step 2 |
 | 2 | version 2 of the document with its upgrade step, the operations, what fits, and the 0.25 mm of side | has test rings; High dome is a hair fuller |
 | 3 | the seven surfaces: two materials per ring, the grain, the pictures tuned | shows matte on the outside only; the other surfaces cannot be chosen yet |
 | 4 | the row on Metal, the panel, the info button, Each ring, the views | offers Surface with the five that have no shape |
@@ -1515,7 +1467,7 @@ As section 13: English and Dutch, figures are examples, and what is not listed h
 M1 is a finished app, so nothing half-built goes live. A step is built on a branch and merged into `main` when it is whole, with the tests green and the `verify` skill run. It is fine when a part goes live before the rest (D142). Two things follow from the order:
 
 - After step 4 the sheet has no second page yet, so until step 7 the row Finish names the surface.
-- After step 5 the sheet and the files would not carry the edges and grooves a couple chose. Steps 5, 6 and 7 therefore go live together.
+- After step 5 the sheet and the files do not carry the edges and grooves a couple chose, until step 7. Steps 5 and 6 may go live before it all the same (D142).
 
 **Reviews.** The owner reviews at the end of M2 as after M1 (D29): screenshots of every step on laptop and phone in both languages, the speed table measured on the Pixel 6, the starting values that changed, and every new string.
 
