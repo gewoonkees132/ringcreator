@@ -70,11 +70,16 @@ export function surfaceStretches(outline, strips, library) {
   });
 }
 
-/** Which ring each cross-section is of, as it stands over it. Beside a ring with a name, one without keeps that line empty: the two drawings stand level. */
-export function sectionHeads(design, sections, words) {
-  const names = sections.map(({ ring, both }) => (both ? '' : design.rings[ring].name ?? ''));
+/** The names over things that stand side by side: beside a ring with a name, one without keeps that line empty, so what is under them stands level. */
+export function levelNames(names) {
   const empty = names.some(Boolean) ? '\u00a0' : '';
-  return sections.map(({ ring, both }, k) => ({ letter: say(words, both ? 'sheet.options.both' : `ring.${'ab'[ring]}`), name: names[k] || empty }));
+  return names.map((name) => name || empty);
+}
+
+/** Which ring each cross-section is of, as it stands over it. */
+export function sectionHeads(design, sections, words) {
+  const names = levelNames(sections.map(({ ring, both }) => (both ? '' : design.rings[ring].name ?? '')));
+  return sections.map(({ ring, both }, k) => ({ letter: say(words, both ? 'sheet.options.both' : `ring.${'ab'[ring]}`), name: names[k] }));
 }
 
 // ── The page ────────────────────────────────────────────────────────────────

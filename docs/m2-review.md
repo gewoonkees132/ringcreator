@@ -12,7 +12,7 @@ What was already checked, and how, is in the lists of [`build-plan-m2.md`](build
 | 4 | Plastic | 3D printer, a 10 cent coin | open |
 | 5 | A goldsmith | somebody who makes rings | open |
 | 6 | The words | nothing | open |
-| 7 | To decide | nothing | open |
+| 7 | To decide | nothing | 7.2 open |
 | 8 | Your verdict | nothing | open |
 
 ## Part 1 · The phone
@@ -83,9 +83,9 @@ Print from the live app on the computer. The code on a sheet that was made elsew
 
 | # | Question | Recommended | Answer |
 |---|---|---|---|
-| 7.1 | **Q113.** Whoever opens the app in the minute a new version goes live can get old and new files side by side. The first picture then stays, without the steps, and nothing says why. Loading the page again helps. Should the app do that by itself? (a) yes, once (b) leave it, as at M1 | (a). It is a few lines, and it only happens when a file did not come | |
-| 7.2 | **Q114.** Some older sentences of the design document say what later decisions changed: that the last steps go live together (D142), that one worker makes everything (there are two since D154), and in seven places that there are six starting designs (there are eight). May they be brought in line? | yes: the words only, no decision changes | |
-| 7.3 | **Q115.** Four old branches of M1, with their folders on this computer (`t3/add-qr-code-encoder`, `t3/build-design-store-undo-persist`, `t3/chrome-screenshot-tools`, `t3/mesh-worker-engine-and-client`), hold nothing that is not in the app. May they go? | yes. The folder M2 was built in has to stay: its check scripts are nowhere else | |
+| 7.1 | **Q113.** Whoever opens the app in the minute a new version goes live can get old and new files side by side. The first picture then stays, without the steps, and nothing says why. Loading the page again helps. Should the app do that by itself? (a) yes, once (b) leave it, as at M1 | (a). It is a few lines, and it only happens when a file did not come | (b): leave it, as at M1. 26 December 2026 |
+| 7.2 | **Q114.** Some older sentences of the design document say what later decisions changed: that the last steps go live together (D142), that one worker makes everything (there are two since D154), and in seven places that there are six starting designs (there are eight). May they be brought in line? | yes: the words only, no decision changes | Not answered yet. The owner asks whether the design document still has value at all. 26 December 2026 |
+| 7.3 | **Q115.** Four old branches of M1, with their folders on this computer (`t3/add-qr-code-encoder`, `t3/build-design-store-undo-persist`, `t3/chrome-screenshot-tools`, `t3/mesh-worker-engine-and-client`), hold nothing that is not in the app. May they go? | yes. The folder M2 was built in has to stay: its check scripts are nowhere else | Yes, and the merged branches of M2 too. Done on 26 December 2026; the scratch files of their folders were kept |
 
 ## Part 8 · Your verdict
 
