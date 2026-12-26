@@ -175,7 +175,8 @@ For whoever starts M3 or repairs something: what is there and how it is put toge
 - **Going live.** `main` goes live with every push. A pull request gets no preview from Cloudflare, and that has to stay so (D142). The address of the live app stays out of this public repository: ask the owner for it.
 - **State.** `npm test` gives 1231 tests, all pass, in about 45 s. 99.70 % of the lines of `core/` are covered, and CI keeps a floor under that. `tools/shots.mjs` gives 720 pictures. The download is 260.9 KB of code (270 at most) and 38.6 KB of data and styles (40 at most), with Brotli (D144, D146). The plain route takes six taps, as in M1.
 - **The files.** 40 of them are pinned in `test/golden/`, which is guarded. Of the twelve of M1 two changed, both rings of Bold (D112). The file itself says of every other hash why it is as it is. A hash changes only when the owner asks for another shape or another file.
-- **Numbers.** The next free decision is D157, the next question Q116 (Q113 to Q115 stand in the review).
+- **After the build,** on 26 December 2026, the owner answered part 7 of the review and had three small flaws repaired: the rows of Metal keep their height, the two heads on page 1 stand level (`levelNames` in `ui/optionsheet.js`), and a narrow phone shows the names on the row Details. The branches of M1 and those of M2 that were merged are gone, here and on GitHub.
+- **Numbers.** The next free decision is D157, the next question Q116 (Q113 to Q115 stand in the review; Q114 is still open).
 - **The check scripts are not in git.** They lie in `.scratch/` of the checkout this was built in, with a README that says how each is called and what it gives. Copy that folder before the checkout goes.
 
 ### The document
@@ -352,7 +353,7 @@ What was held against something other than our own code at the end of M2, on 25 
   - *Cura's own engine* (`proof/slice.py`) lays every wall within 0.01 mm of where the document puts it, in every layer of 0.2 mm, and has no remark about any file.
   - *33 of the 68 are pinned,* and what Chrome saved has the pinned bytes.
 - **For a printer:** a ring with a steep shape and a wide bevel keeps a quarter of a millimetre at its sides (section 33). A nozzle of 0.4 mm cannot lay that, so the slicer begins one layer further in. With a line of 0.2 mm every layer is there.
-- **The screens.** Every group of check scripts ran (`all-checks.sh`), and the whole route with the keyboard alone, up to the sheet and a file. Two of them report something that is known and stands under "Not done": `4b/walk.mjs line nl narrow`, three names that end in dots at 320 pixels, and `8a/room.mjs sideways`, the cards of Start on a phone on its side. `7b/same.mjs` finds 2 of 20 sheets different, and as many when it holds the app against itself.
+- **The screens.** Every group of check scripts ran (`all-checks.sh`), and the whole route with the keyboard alone, up to the sheet and a file. Two of them reported something that was known: `4b/walk.mjs line nl narrow`, three names that ended in dots at 320 pixels (repaired on 26 December 2026), and `8a/room.mjs sideways`, the cards of Start on a phone on its side. `7b/same.mjs` finds 2 of 20 sheets different, and as many when it holds the app against itself.
 - **The pictures.** Of the 720, 635 were the same as before phase 8b. The other 85 were sorted one by one: 9 show a repair, 15 the port of the test server in an address or a code, 2 the figures of `?speed`, and the rest the known noise, hairlines that are at most 8 % lighter or darker.
 - **The tests.** Some 1,300 faults were put in the app one at a time, in copies of it: in the core, the screens, the numbers and the words. The tests noticed all but three, all of them known: a slanted line that slants the other way, another name for the info button, and another view of the pair in the message over a link, which only a picture shows.
 
@@ -537,6 +538,7 @@ Every other text is that of sections 30 and 35, word for word, with D148, D152 a
   - *"Both lines add · B differs"* are the row and the line on the rail: "Polished, no extras · B differs" and "Polished · B differs". The line of the metal says it of the metal alone. Without a detail in either ring the rail has no second line.
   - *The cards* on a laptop stand four in a row for Edges and Middle and three for Surface, as in the pictures.
   - *On a phone* the line "Plain is a fine choice" is left out (D131), and there is no way back in the foot: the three places stand there, and the icon Metal in the bar leads back (section 26).
+  - *Under 380 pixels wide the chip Details has its names over two lines,* in letters of 11.5 pixels, and stays 44 pixels high. On a low phone the two buttons on the stage stand 6 pixels further into their corner, 4 apart.
   - *The row Details stays in sight* at the bottom of the list where the window is too low for the five metals. Otherwise nobody who does not scroll would find it on a small laptop.
   - *The picture on the row* is ring A from close by, as it is now. Section 26 does not name one; the picture has it.
   - *"ijsmat"* stands in italics behind "Ice matte. Coarse and sparkling." Section 27 gives that term, the table of section 35 leaves it out. In Dutch it is the name itself, so it is not said twice.
@@ -727,7 +729,7 @@ Every other text is that of sections 30 and 35, word for word, with D148, D152 a
 - No goldsmith has seen a detail, a file or page 2 of the sheet. The limits come from the research and wait for one.
 - Known, and left as it is:
   - With sparkle on both rings the shape may stay behind the hand on a phone. You let it be for now (D149).
-  - Opened in the minute a build goes live, the app can stay on its first picture. Loading it again helps. Whether it should do so by itself is a question of the review.
+  - Opened in the minute a build goes live, the app can stay on its first picture. Loading it again helps. You left it so (Q113).
   - On a phone on its side Start shows little of its cards at once. The list scrolls.
 - The app was tried in Chrome only: not in Firefox or Safari, not on an iPhone, and not with a screen reader itself.
 
@@ -743,7 +745,7 @@ Every other text is that of sections 30 and 35, word for word, with D148, D152 a
 
 **Known, and left**
 
-- **Just after a build the live app can be a mix.** On 23 December 2026 Cloudflare still handed out some old files beside the new ones, up to 45 s after a build was done. A page that is opened just then can fail to load a module, and it says nothing: the first still stays, without the steps. Loading it again helps. M1 has the same. A few lines that load the page once more by themselves would close it.
+- **Just after a build the live app can be a mix.** On 23 December 2026 Cloudflare still handed out some old files beside the new ones, up to 45 s after a build was done. A page that is opened just then can fail to load a module, and it says nothing: the first still stays, without the steps. Loading it again helps. M1 has the same. A few lines that load the page once more by themselves would close it; the owner left it as at M1 (Q113, 26 December 2026).
 - **On a phone on its side Start shows part of one row of cards.** Nothing of the second row shows in a window of up to 408 pixels high in Dutch and 428 in English, and the first row is cut up to 396 and 416: at 360 pixels two thirds of it show in Dutch, half in English. The list scrolls.
 - **A press takes more work than the 4 ms of section 12 on a slow processor:** 1 to 3 ms here, 5 to 25 with the page held four times slower, most of it on the ruler of a phone. The picture still answers within 40 ms: see "Speed". A tap on a name does its work once since the review, and twice on a phone, where it was four times.
 - **With sparkle on both rings the picture may follow the hand too slowly on a phone.** Here it stays within the 75 ms, also with the page held four times slower, but Chrome cannot hold a worker back.
@@ -752,9 +754,9 @@ Every other text is that of sections 30 and 35, word for word, with D148, D152 a
 - **On the cards of a bevel and a step** the upper edge is bright and the lower one hardly shows, where the mockup has both bright. That is the light, not the shape: you kept one light for every view (D137). A sandblasted bevel on a flat band in yellow gold is hard to see with the whole pair in view.
 - **Where a pattern runs out, its borders are not followed all the way.** Beside a line and at the edge of the band the dents and facets fade away. The points there that have no pattern, or are held back, stay on the grid, so the last cell or two of a border still go in steps, a few thousandths of a millimetre high. Nothing of it shows on the stage.
 - **Shown flat, a few triangles low on each bead** are a little darker or brighter than their neighbours: a half ball is steep at its foot, and 0.06 mm is coarse there. It is no fault in the file.
-- **On page 1 the two heads do not stand level where only one ring has a name.** "Ring A" and its shape then stand 1.06 mm higher or lower than "Ring B" with its own; the pictures, the drawings and the rows under them are level. M1 prints it like that. What keeps page 2 level would do it here too (`sectionHeads`), but it changes the sheet of a pair without details, and that was to stay as it is.
-- **The rows of Metal grow by 2 pixels** when their pictures come in, the first time in a visit: their least height counts the borders and the picture does not. It has been so since M1. One line of `app.css` repairs it (`min-height: 72px` for `.row` side by side), but it also draws the small rings of those rows a little sharper and moves a few other things by some pixels, so it waits for a moment when pictures may change.
-- **On a phone of 320 px wide** ring B just touches the button "Cut open" while the pair stands turned, an open info note covers a part of the rings, and three names on the row Details end in dots: "Schuine rand, groef, …".
+- **On the smallest phones,** 320 by 568 pixels, a wide or large ring B still lies up to 12 pixels behind the button "Cut open": the picture is 194 pixels high there. From 320 by 640 on it is clear of it.
+- **The row Details on a phone** still ends in dots where a ring has much and ring B differs too: "Schuine rand, twee groeven, mat · B wijkt af" at 320 pixels wide, and from 380 pixels on, where the words have one line, "Verlaagde rand, groef, gezandstraald". The panel behind it says all of it.
+- **On a phone of 320 px wide** an open info note covers a part of the rings.
 
 **Without a lasting test**
 
