@@ -116,7 +116,7 @@ It is a sister project of [Vasecreator](https://github.com/gewoonkees132/Vasecre
   - Every change goes through a named operation in `core/`, such as `setProfile`, `setWidth`, `setSurface`, `overrideRing` or `linkRing` (D126).
   - The UI calls these operations, and a future MCP server for AI co-design will call the same ones. That makes the app ready for co-design, but co-design itself is not built.
 - **D26 Library data.** Profiles, tags, starting designs, metals (density, purity, colour) and size systems (formulas, not tables: D62) are JSON files in `library/`.
-- **D27 Hosting.** One Cloudflare Worker serves the static assets and `/api/prices` (D60). Every push to main updates the site (D82). It runs on the workers.dev address for now (D61).
+- **D27 Hosting.** One Cloudflare Worker serves the static assets and `/api/prices` (D60). Every push to main updates the site (D82). It runs on ring-creator.com (D157).
 
 ## Milestones
 
@@ -144,7 +144,6 @@ Stones, two-tone rings, engraving, free profile editing, a hand model, building 
 ## Still open
 
 - **Margin %** for D11: the owner fills it in. Until then the config holds 0%.
-- **Domain:** the workers.dev address for now (D61). A domain of its own is still to be chosen.
 - **Image relief** (D13): what images are accepted, and how they map onto the band. Parked until M3 (D71).
 
 Settled in the design session:

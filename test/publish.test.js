@@ -13,7 +13,7 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
 // The app: these folders, and these files at the root.
 const APP_FOLDERS = ['core/', 'render/', 'store/', 'worker/', 'ui/', 'library/', 'i18n/', 'vendor/'];
-const APP_FILES = ['index.html', 'boot.js', 'app.css', 'print.css', 'main.js', 'icon.svg', 'LICENSE'];
+const APP_FILES = ['index.html', 'boot.js', 'app.css', 'print.css', 'main.js', 'icon.svg', 'LICENSE', 'robots.txt', 'sitemap.xml'];
 // Read by Cloudflare itself and never served.
 const READ_BY_CLOUDFLARE = ['_headers', '.assetsignore'];
 

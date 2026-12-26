@@ -45,6 +45,12 @@ test('the files it serves are the repository root, and /api/ reaches the Worker 
   assert.deepEqual(settings.assets.run_worker_first, ['/api/*']);
 });
 
+test('it answers on its own domain, and the workers.dev address keeps working', () => {
+  // D157. With routes in the file, workers.dev goes off unless the file says otherwise.
+  assert.deepEqual(settings.routes, [{ pattern: 'ring-creator.com', custom_domain: true }]);
+  assert.equal(settings.workers_dev, true);
+});
+
 test('Cloudflare keeps no logs and no traces of requests', () => {
   // Section 19: "request logs off". D78: no statistics.
   assert.equal(settings.observability.enabled, false);

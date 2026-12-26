@@ -1,0 +1,5 @@
+/* The page tools/share-picture.mjs takes its picture of: 1200 × 630. */
+.share-picture { width: 1200px; height: 630px; margin: 0; overflow: hidden; display: flex; flex-direction: column; align-items: center; background: #F8F6F3; }
+.share-picture p { margin: 44px 0 0; display: flex; align-items: center; gap: 16px; font-size: 46px; font-weight: 600; letter-spacing: -.01em; }
+.share-picture p img { width: 62px; height: 62px; }
+.share-picture > img { width: 800px; height: 469px; margin-top: 8px; }

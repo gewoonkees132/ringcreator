@@ -73,6 +73,44 @@ test('nothing in index.html is what the content security policy refuses', () => 
   assert.doesNotMatch(html, /\sstyle=|<style|\son[a-z]+=/);
 });
 
+// ── What a search engine and a shared link show (D157) ──────────────────────
+
+const SITE = 'https://ring-creator.com/';
+const content = (attribute, name) => html.match(new RegExp(`<meta ${attribute}="${name}" content="([^"]*)">`))?.[1];
+
+test('the title and the description stand in index.html, in the words of the English file', () => {
+  const words = JSON.parse(read('i18n/en.json'));
+  assert.equal(html.match(/<title>([^<]*)<\/title>/)[1], words['page.title']);
+  assert.equal(content('property', 'og:title'), words['page.title']);
+  assert.equal(content('name', 'description'), words['page.description']);
+  assert.equal(content('property', 'og:description'), words['page.description']);
+});
+
+test('the page names its own domain as its one address, whatever address it is opened at', () => {
+  assert.equal(html.match(/<link rel="canonical" href="([^"]*)">/)[1], SITE);
+  assert.equal(content('property', 'og:url'), SITE);
+});
+
+test('a shared link has a picture: a JPEG of 1200 × 630, by its full address', () => {
+  const address = content('property', 'og:image');
+  assert.ok(address.startsWith(SITE), address);
+  const bytes = readFileSync(url(address.slice(SITE.length)));
+  assert.equal(bytes.toString('hex', 0, 3), 'ffd8ff');
+  // The frame header (FF C0 or FF C2) holds the height and the width.
+  let at = 2;
+  while (bytes[at + 1] !== 0xC0 && bytes[at + 1] !== 0xC2) at += 2 + bytes.readUInt16BE(at + 2);
+  assert.deepEqual([bytes.readUInt16BE(at + 7), bytes.readUInt16BE(at + 5)], [1200, 630]);
+  assert.deepEqual([content('property', 'og:image:width'), content('property', 'og:image:height')], ['1200', '630']);
+});
+
+test('robots.txt keeps no one out and names the sitemap, which lists the page', () => {
+  const robots = read('robots.txt');
+  assert.match(robots, /^User-agent: \*\nAllow: \/$/m);
+  assert.doesNotMatch(robots, /^Disallow: \S/m);
+  assert.ok(robots.includes(`Sitemap: ${SITE}sitemap.xml\n`));
+  assert.deepEqual([...read('sitemap.xml').matchAll(/<loc>([^<]*)<\/loc>/g)].map((match) => match[1]), [SITE]);
+});
+
 // ── The first still ─────────────────────────────────────────────────────────
 
 test('the first still is for a first visit only', () => {
