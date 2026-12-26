@@ -285,10 +285,10 @@ One run makes one article, on the branch `guide/<id>`, in a worktree of its own.
 | Step | Who | Done when the script finds that |
 |---|---|---|
 | 1 Plan | lead | `article.json` is whole and its addresses are free. If another run has its theme (section 18), the run stops |
-| 2 Research | researcher | every question has a fact with `Read`, a "Not proven" or a "Not found", and none of them failed its check. What was read more than 90 days ago, `next` first confirms itself |
-| 3 English | writer | `check` passes on `en.md`, and every FAIL in it has been answered: changed, taken out or `keep` |
+| 2 Research | researcher | every question has a fact with `Read`, a "Not proven" or a "Not found". What was read more than 90 days ago, `next` first confirms itself |
+| 3 English | writer | `check` passes on `en.md` |
 | 4 Check | checker | every line of `en.md` and every fact with it (section 15) has a PASS |
-| 5 Dutch | writer | the same for `nl.md` |
+| 5 Dutch | writer | `check` passes on `nl.md` |
 | 6 Check | checker | every line of `nl.md` and every fact with it has a PASS |
 | 7 Scene | scene builder | the stills belong to this scene, and `shots` finds nothing wrong in the scene |
 | 8 Look | checker | `shots` finds nothing at all, and the pictures have their PASS for these texts, this scene, these stills and this template |
@@ -298,7 +298,7 @@ One run makes one article, on the branch `guide/<id>`, in a worktree of its own.
 
 **Waiting.** `waits` in `article.json` names the steps before which a run stands still, and for whom. Only the reference article has it: `{ "7": "the small stage", "9": "the owner" }` (D182). There `next` says so, the lead deletes its wake-up and ends with what it waits for, and no limit counts. When the build thread says that it is there, the lead takes that entry out, makes a new wake-up and goes on. `land` and the gate refuse an article that still waits.
 
-**Going back is no special case.** A line that changes loses its PASS, so `next` names step 4 again. A question that comes up on the way opens step 2 again.
+**Going back.** A line that changes loses its PASS, so `next` names step 4 again. A question that comes up on the way opens step 2 again. And when a round or a look is over, each FAIL or UNREACHABLE opens the step of whoever repairs it (sections 15 and 16) until it has an answer: it was changed or taken out, the writer stands by it (`keep`), the source opens again (`confirm`), or, in an article's run, the fact got a `Doubt`.
 
 **The files of a run.** `check.json` keeps every PASS under a checksum of what was read: for a fact its statement, words, addresses, `Holds for` and `Strength`; for a line its text with the checksums of its facts, and for a Dutch line those of the English one beside it; for the look the texts, the scene, the pictures and the template (`guide.css`, `page.js`, `scene.js`, `guide.json` and the page part of the tool). A new template does not take the look of a live article away, but an article that a run changes needs a look with the template of that day. How a checksum is made never changes, or every PASS would be gone at once; a new way comes beside the old.
 
