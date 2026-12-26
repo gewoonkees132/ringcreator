@@ -172,11 +172,11 @@ For whoever starts M3 or repairs something: what is there and how it is put toge
 
 - **All of Part 4 is built.** The owner goes through `docs/m2-review.md` and judges it. The lists for that are below, under "For the M2 review". M3 waits for the answer.
 - **What a couple has:** eight designs to start from; edges, a line in the middle and seven surfaces, on both rings or on one; a reason and a button wherever something has no room; three files for each ring; a second page of the sheet, for the jeweller; test rings to print; and saved designs and links of version 1 that open with the same rings.
-- **Going live.** `main` goes live with every push. A pull request gets no preview from Cloudflare, and that has to stay so (D142). The address of the live app stays out of this public repository: ask the owner for it.
-- **State.** `npm test` gives 1231 tests, all pass, in about 45 s. 99.70 % of the lines of `core/` are covered, and CI keeps a floor under that. `tools/shots.mjs` gives 720 pictures. The download is 260.9 KB of code (270 at most) and 38.6 KB of data and styles (40 at most), with Brotli (D144, D146). The plain route takes six taps, as in M1.
+- **Going live.** `main` goes live with every push. A pull request gets no preview from Cloudflare, and that has to stay so (D142). The app runs on https://ring-creator.com since 26 December 2026 (D157). Its first address, on workers.dev, still works and stays out of this public repository: ask the owner for it.
+- **State.** `npm test` gives 1237 tests, all pass, in about 45 s. 99.70 % of the lines of `core/` are covered, and CI keeps a floor under that. `tools/shots.mjs` gives 720 pictures. The download is 260.9 KB of code (270 at most) and 38.6 KB of data and styles (40 at most), with Brotli (D144, D146). The plain route takes six taps, as in M1.
 - **The files.** 40 of them are pinned in `test/golden/`, which is guarded. Of the twelve of M1 two changed, both rings of Bold (D112). The file itself says of every other hash why it is as it is. A hash changes only when the owner asks for another shape or another file.
 - **After the build,** on 26 December 2026, the owner answered part 7 of the review and had three small flaws repaired: the rows of Metal keep their height, the two heads on page 1 stand level (`levelNames` in `ui/optionsheet.js`), and a narrow phone shows the names on the row Details. The branches of M1 and those of M2 that were merged are gone, here and on GitHub.
-- **Numbers.** The next free decision is D157, the next question Q116 (Q113 to Q115 stand in the review; Q114 is still open).
+- **Numbers.** The next free decision is D158, the next question Q116 (Q113 to Q115 stand in the review; Q114 is still open).
 - **The check scripts are not in git.** They lie in `.scratch/` of the checkout this was built in, with a README that says how each is called and what it gives. Copy that folder before the checkout goes.
 
 ### The document

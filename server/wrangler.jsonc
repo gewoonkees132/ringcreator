@@ -6,6 +6,11 @@
   // The same name as the Worker in Cloudflare's dashboard, or the deploy fails.
   "name": "ringcreator",
   "main": "worker.js",
+  // The app's own domain (D157). Cloudflare makes its DNS record and its certificate.
+  "routes": [{ "pattern": "ring-creator.com", "custom_domain": true }],
+  // The first address keeps working, for the designs saved and the links shared there. With
+  // routes and without this line it would go off.
+  "workers_dev": true,
   "compatibility_date": "2026-12-01",
   "assets": {
     // The app is the repository root, less what .assetsignore there leaves out. Cloudflare

@@ -781,7 +781,7 @@ In the warm tent the dome below the horizon and the three dark parts are tinted 
 - **Alloys**: density in g/cm³ (research, section 7.3) and the share of each counted metal by mass. Yellow gold 14 k 13.7, Au 58.5 % · 18 k 15.5, Au 75 % · white gold 14 k 14.4, Au 58.5 % + Pd 14 % · 18 k 16.0, Au 75 % + Pd 13 % · rose gold 14 k 13.3, Au 58.5 % · 18 k 15.2, Au 75 % · platinum 950 20.7, Pt 95 % · silver 925 10.4, Ag 92.5 %. The palladium shares are those of two suppliers' alloys; the research found 13 to 19 %. The little silver in yellow and rose gold is not counted: the research found that it adds about €0.21 per gram of alloy and does not matter (section 7.6), and its share differs from one supplier to the next.
 - **Settings.** `server/wrangler.jsonc`: the Worker's name (`ringcreator`), the assets folder, the KV binding `PRICES` without an id, the cron times, request logs off. `.assetsignore` keeps everything that is not the app off the site: `server/`, `test/`, `tools/`, `docs/`, `.scratch/`, `.git/`, `.github/`, `node_modules/`, `package.json` and every `*.md`. `_headers` sets caching and a strict content security policy: everything comes from the own site (`default-src 'self'`), pictures may also be `data:` and `blob:`, and the page cannot be framed.
 - **Licences.** three.js (MIT) and Inter (SIL Open Font Licence) keep their licence files beside them in `vendor/`. The About panel names both and the price source.
-- **Address:** the workers.dev address for now (D61). No statistics, no cookies (D78).
+- **Address:** https://ring-creator.com (D157), set in `server/wrangler.jsonc`. The page names it as its one address (`canonical`), so that a search engine does not list the workers.dev address beside it. `robots.txt` lets everyone in and names `sitemap.xml`. No statistics, no cookies (D78); Cloudflare's own error reports from browsers (`NEL`) are switched off for the domain.
 - **Going live** (D82): every push to main updates the site, through Cloudflare's connection to the GitHub repository (Workers Builds). It only sees committed files and runs `npx wrangler@4 deploy` in `server/`.
 - **What the owner does once**, in a browser, with no command line: create a free Cloudflare account; under Workers & Pages import the GitHub repository; name the Worker `ringcreator` (the name in `server/wrangler.jsonc`; the two must match); set the root directory to `server`; leave the build command empty; set the deploy command to `npx wrangler@4 deploy`; save and deploy. The first deploy creates the price store by itself, because the KV binding carries no id (checked in Cloudflare's documentation on 21 December 2026). If that fails, `npx wrangler kv namespace create PRICES` creates it by hand and prints the id to put in `wrangler.jsonc`.
 
@@ -1033,6 +1033,7 @@ Decisions D40–D83, D96 and D97 are the owner's answers in the interview (the q
 | D154 [Q110] | At rest and in the file, the triangles of hammered and sparkle follow the borders of the dents and facets: points of the grid move onto them, and at most about 3 % more triangles come in. While a hand drags, D150 stays. What takes long is made in a second worker, so that the hand never waits for it. The owner, on 23 December 2026: "can you launch a seperate agent to research the best methods to build it. So it cleanly follows the borders, with a small triangle increase". | D90, D150, sections 16 and 33 |
 | D155 [Q111] | At rest and in every file, the triangles follow the foot of each bead in the way of D154, so that it is round and no longer an octagon. While a hand drags, D147 stays. | D147, D154, section 33 |
 | D156 [Q112] | The switch for what stays bright shows exactly where its two positions give another ring: under a fine surface with a bevel, a step or a groove, and under hammered and sparkle with two grooves or a groove off the middle. Where a groove in the middle is the only detail, its first position reads "Both sides of the line". | D116, sections 27 and 35 |
+| D157 | The app has a domain of its own: ring-creator.com. The owner chose it on 26 December 2026. It takes the place of the workers.dev address, which keeps working for the designs saved and the links shared there. | D61; D27; Still open: domain |
 
 ### 24. Changes to the brief
 
@@ -1070,6 +1071,7 @@ M2 changes these entries once more:
 | D21 | three files per ring | D117 |
 | D25 | the names of the operations for details | D126 |
 | D28 | eight starting designs; what M2 and M3 hold | D113, D115, D120 |
+| D27, Still open | the app runs on ring-creator.com; the domain is no longer open | D157 |
 
 ## Part 4 · Details (M2)
 
