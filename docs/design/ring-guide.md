@@ -197,7 +197,7 @@ Beside these there are paragraphs, lists, tables, *italics* for a jeweller's ter
 - more than 1,200 words between the title and the sources, an answer of other than two or three sentences, more than five sections, more than one link to the app in the text;
 - HTML; an address that is written out; a museum picture outside history and customs, or without the fact of its licence;
 - Dutch and English that differ in their blocks, marks or figures (a decimal comma is a point), outside `local`;
-- on the branch of the article itself also: fewer than 700 words or three sections, no link to the app in the text, a fact that was read more than 90 days ago, a fact with a `Doubt` (the newer one goes in its place), and a question with a fact, or a story "Not proven", that no line uses. So a new question always comes back to the writer.
+- on the branch of the article itself also: fewer than 700 words or three sections, no link to the app in the text, a fact that was read more than 90 days ago, a fact with a `Doubt` (the newer one goes in its place), and a question with a fact, or a story "Not proven", that no line uses (what holds for the Netherlands alone may wait for the Dutch text). So a new question always comes back to the writer.
 
 ### 8. Pages
 
@@ -276,22 +276,22 @@ All of this is step 10 of the build order, after the owner has approved M2 (D175
 
 ### 12. The loop: the route
 
-One run makes one article, on the branch `guide/<id>`, in a worktree of its own. The lead calls `next`, does what it says, and calls it again. No agent has to remember anything: a run that stops anywhere goes on from the files (D193). Each time, `next`
+One run makes one article, on the branch `guide/<id>`, in a worktree of its own. No agent has to remember anything: a run that stops anywhere goes on from the files (D193). Each time, `next`
 
-1. takes in the report of the last agent (section 14), commits what changed on the list of this branch (section 17), and puts every other change aside in `.scratch/guide/`, so that nobody checks something that will not go along. Its own notes alone are no reason for a commit: the commit that GitHub has checked must be the one that goes live;
+1. takes in the report of the last agent (section 14), commits what changed on the list of this branch (section 17), and puts every other change aside in `.scratch/guide/`, so that nobody checks something that will not go along. Its own notes are no reason for a commit, because the commit that GitHub has checked must be the one that goes live. Only a stop, a `--resume` and a `--give-up` it commits at once, so that other threads see them;
 2. merges the newest `main`, as `land` does (section 18), and starts itself anew when the tool has changed;
 3. finds the first step that is not done, holds the run against the limits (section 19), and prints what to do: a command with the time it may take, or an agent with its brief.
 
 | Step | Who | Done when the script finds that |
 |---|---|---|
 | 1 Plan | lead | `article.json` is whole and its addresses are free. If another run has its theme (section 18), the run stops |
-| 2 Research | researcher | every question has a fact with `Read`, a "Not proven" or a "Not found". What was read more than 90 days ago, `next` first confirms itself |
-| 3 English | writer | `check` passes on `en.md` |
+| 2 Research | researcher | every question has a fact with `Read`, a "Not proven" or a "Not found", and none of them failed its check. What was read more than 90 days ago, `next` first confirms itself |
+| 3 English | writer | `check` passes on `en.md`, and every FAIL in it has been answered: changed, taken out or `keep` |
 | 4 Check | checker | every line of `en.md` and every fact with it (section 15) has a PASS |
-| 5 Dutch | writer | `check` passes on `nl.md` |
+| 5 Dutch | writer | the same for `nl.md` |
 | 6 Check | checker | every line of `nl.md` and every fact with it has a PASS |
-| 7 Scene | scene builder | the stills belong to this scene, and `shots` reports nothing |
-| 8 Look | checker | the pictures have their PASS for these texts, this scene, these stills and this template |
+| 7 Scene | scene builder | the stills belong to this scene, and `shots` finds nothing wrong in the scene |
+| 8 Look | checker | `shots` finds nothing at all, and the pictures have their PASS for these texts, this scene, these stills and this template |
 | 9 Gate | `land` | `tests` and `guide gate` are green for this commit, and the newest `main` is in it |
 | 10 Merge | `land` | the commit is on `main` |
 | 11 Live | `live` | the live pages are those of `main`, and open without a problem |
@@ -302,7 +302,7 @@ One run makes one article, on the branch `guide/<id>`, in a worktree of its own.
 
 **The files of a run.** `check.json` keeps every PASS under a checksum of what was read: for a fact its statement, words, addresses, `Holds for` and `Strength`; for a line its text with the checksums of its facts, and for a Dutch line those of the English one beside it; for the look the texts, the scene, the pictures and the template (`guide.css`, `page.js`, `scene.js`, `guide.json` and the page part of the tool). A new template does not take the look of a live article away, but an article that a run changes needs a look with the template of that day. How a checksum is made never changes, or every PASS would be gone at once; a new way comes beside the old.
 
-`runs/<run>.json` keeps each step, reading and wake-up, the hours worked, what the agents left, the owner's words, and whether the run is open, stopped or given up, and why. Only the tool writes these two files. A run has merged when its run file stands on `main`. From then on nothing more is written: whether the article is live is looked at anew each time.
+`runs/<run>.json` keeps each step, each reading with its verdicts, each wake-up, the hours worked, what the agents left, the owner's words, and whether the run is open, stopped or given up, and why. Only the tool writes these two files. A run has merged when its run file stands on `main`. From then on nothing more is written: whether the article is live is looked at anew each time.
 
 A later run on a live article, for instance after a reader's report, is `guide/<id>-2`: the same route, from the question that the lead adds.
 
@@ -366,7 +366,7 @@ The turns are *starting values*. Each of the four has a file in `.claude/agents/
 | Checker | its verdicts in `.scratch/guide/` | `open` |
 | Scene builder | `guide/scenes/<id>.js`, `guide/pictures/<id>/` | `stills`, `shots`; other commands too |
 
-On a branch `guide/…` it refuses every other edit; for the researcher, the writer and the checker every other command, and anything chained to one; and for everyone a command that names `check.json` or a run file. The refusal comes before Claude Code would ask the owner about a guarded file, so that no run waits all night for an answer. It is an early warning: `next` puts aside what slips past it, and the gate decides.
+On a branch `guide/…` it refuses every other edit; for the researcher, the writer and the checker every other command, and anything chained to one; and for everyone a command outside the tool that names `check.json` or a run file. The refusal comes before Claude Code would ask the owner about a guarded file, so that no run waits all night for an answer. It is an early warning: `next` puts aside what slips past it, and the gate decides.
 
 **What each returns** goes into a file in `.scratch/guide/` that the brief names: these lines and nothing else, at most 40. The last message says `done` or `partial`.
 
@@ -407,18 +407,18 @@ You check work that you did not write, and what you pass is published. You chang
 
 #### Scene builder (sections 7 and 9)
 
-You get the final text. Build the scene of its `scene` block, make the stills, and go on until `shots` reports nothing and you have looked at every picture yourself. Objects that the small stage does not have go in your own module. What cannot be built that way is `left:`; the small stage is not yours to change.
+You get the final text. Build the scene of its `scene` block, make the stills, and go on until `shots` finds nothing wrong in the scene and you have looked at every picture yourself. Objects that the small stage does not have go in your own module. What cannot be built that way is `left:`; the small stage is not yours to change.
 
 ### 15. The check of the claims
 
 **What a claim is:** every line that can be true or false about the world. A sentence, a heading, the title, the description, a table row, a caption, an alt text, a label or figure of the scene, the line on what a source shows. "Most people choose" is a claim, and so is advice. A question or an invitation is not. A line without a mark says that it holds no claim, and the checker judges that too.
 
-**The list.** `next` writes a numbered list of everything that has no PASS for what it says now, in parts of at most 80 numbers *(starting value)*. Each part is one reading, by a fresh checker. It shows the whole text and asks for a verdict on:
+**The list.** `next` writes a numbered list of everything that has no PASS for what it says now, dealt at random over parts of at most 80 numbers *(starting value)*, two parts at least when no line has a PASS yet. Each part is one reading, by a fresh checker. It shows the whole text and asks for a verdict on:
 
 - line 0, in the first part: the whole, apart from the lines that fail. Does the opening answer the question in the title, do the parts agree, and is nothing left out that would change the answer?
-- facts: those under the lines, and every "Not found" of this article. Does the source say this, is it what the fact calls it, is the strength right? For "Not proven" and "Not found": do the opened sources really not have it? With a `Doubt` both facts are on the list: which of them stands?
+- facts: those under the lines, and every "Not found" of this article. Does the source say this, is it what the fact calls it, is the strength right? For "Not proven" and "Not found": do the opened sources really not have it? With a `Doubt` both facts are on the list. When they cannot both be true, the one with the weaker source fails, or else the older one;
 - lines, each with its facts in full, and in a later round with the earlier verdict and the writer's answer;
-- two lines that are wrong on purpose. The tool takes two lines of the text and changes a figure in them, or gives a line without one the facts of another; in Dutch, the words of another. Which two, only the tool knows.
+- two lines that are wrong on purpose. The tool takes two that this part would not ask about, because another part does or because they have their PASS, and shows them wrong: with another figure, or, for a line without one, with the facts of another line, in Dutch with its words. Which two, only the tool knows.
 
 **The verdicts,** one for each number, in the file that the brief names: `PASS 12`, `FAIL 13 | <what the source says instead>`, `UNREACHABLE 14 | <what happened>`.
 
@@ -449,7 +449,7 @@ A fresh checker then opens every picture and answers six questions with PASS or 
 5. Does every label point at the right thing, and can it be read on the phone?
 6. Does the still show the same as the scene where it starts?
 
-A FAIL names who repairs it: `scene`, `text`, or `template`. The template does not belong to the run, so that one stops it.
+Every fault, of the script or of the checker, names who repairs it: `scene`, `text` (the writer, from step 3) or `template`. The template does not belong to the run, so that one stops it.
 
 ### 17. The gate
 
@@ -460,8 +460,8 @@ The name of the branch says which list of files counts:
 | Branch | May change |
 |---|---|
 | `guide/<id>`, `guide/<id>-2` and so on | `docs/guide/<id>/`, its fact file, `guide/scenes/<id>.js`, `guide/pictures/<id>/` |
-| `guide/recheck-<theme>-<date>` | that fact file; in the articles on it `check.json`, the pictures, the status, and in the texts only the lines on a changed fact and a heading that is left empty |
-| `guide/withdraw-<id>` | the status in that `article.json` |
+| `guide/recheck-<theme>-<date>` | that fact file; in the articles on it `check.json`, the pictures, and in the texts only the lines on a changed fact and a heading that is left empty |
+| `guide/withdraw-<id>-<date>` | the status in that `article.json` |
 
 Each may also change its run file and what `npm run guide` makes. The gate then looks whether
 
@@ -489,19 +489,19 @@ What no script sees is a PASS typed by hand: only the role guard stands in its w
 3. While the checks run: say so. When one is red, start it once more, because GitHub itself can fail. Red again stops the run, with the reason.
 4. Both green, and `main` still in the commit: `git push origin <commit>:main`, without force. If another article was first, git refuses, and it starts at 1 again. Afterwards it removes the branch on GitHub.
 
-**`live`** waits at most nine minutes for the check "Workers Builds: ringcreator" on that commit. It compares both pages, the overviews and the sitemap byte for byte with `main` (the site serves files unchanged, checked on 26 December 2026), and opens both pages in Chrome on laptop and phone.
+**`live`** waits at most nine minutes for the check "Workers Builds: ringcreator" on the newest commit of `main`, because another article may have followed. It compares both pages, the overviews and the sitemap byte for byte with that commit (the site serves files unchanged, checked on 26 December 2026), and opens both pages in Chrome on laptop and phone.
 
 - The deploy failed or is late: the old site still stands and nothing is broken. The next wake-up looks again, and after twelve hours the run ends with a message to the owner.
 - A page is wrong or reports a problem in three looks, some minutes apart: the lead takes it back at once and tells the owner.
 - Only the scene does not start: the picture stands in its place, and the last message says so.
 
-**Taking back** (D195). Any thread can call `withdraw`, whatever it is working on: it makes a worktree and the branch `guide/withdraw-<id>` from the newest `main`, sets the status to `withdrawn`, and goes on with `land` and `live`. The page keeps its address and says "We took this article back, because something in it may not be right.", with a link to the overview and `noindex`. It leaves the overviews, the sitemap, "read next" and the info notes. The texts stay in the repository, and a new run can bring it back. A run takes back its own article; the yearly check may do it in its own change; otherwise it happens at the owner's word.
+**Taking back** (D195). Any thread can call `withdraw`, whatever it is working on: it makes a worktree and the branch `guide/withdraw-<id>-<date>` from the newest `main`, sets the status to `withdrawn`, and goes on with `land` and `live`. The page keeps its address and says "We took this article back, because something in it may not be right.", with a link to the overview and `noindex`. It leaves the overviews, the sitemap, "read next" and the info notes. The texts stay in the repository, and a new run can bring it back. A run takes back its own article, and the yearly check may do it; otherwise it happens at the owner's word.
 
 ### 19. Limits
 
 | What | At most | Then |
 |---|---|---|
-| Rounds in a row with something left, per language | 3 (D184) | stop |
+| Rounds in a row with something left, per language | 3 (D184) | stop; in a yearly check the article is taken back (section 20) |
 | Readings in a row that do not count | 2 | wait for the wake-up |
 | Looks with something left | 3 | stop |
 | Starts of the researcher in one run | 6 | stop |
@@ -520,7 +520,7 @@ All are *starting values* but the first. `next` counts them from the run file, n
 
 **What starts it.** A T3 thread "Ring guide · yearly check" with its own worktree and a scheduled task: every Monday at nine, `bindToCurrentThread` with `freshSession`, so that each run begins without a memory. Its prompt: "Run `node tools/guide.mjs due`. If nothing is due, pass on what it says and end. Otherwise read sections 5, 7, 12, 13, 18, 19 and 20 of docs/design/ring-guide.md and go on." The model and effort are those of the lead.
 
-**`due`** starts itself from the newest `main`. A recheck that is still open goes on first. Otherwise it takes one theme, on the branch `guide/recheck-<theme>-<date>`: one with a `Doubt`, or else the one with the oldest fact, once that was read more than 270 days ago. It passes over a theme that another run has (section 18), and names every run that is stopped or stands still, so that the owner hears of it again. So every source is opened again within the year, even when each theme needs a second Monday. If the task is ever lost, `npm run guide` names every fact older than 400 days, and the date on the page shows it to everyone.
+**`due`** starts itself from the newest `main`. A recheck that is still open goes on first. Otherwise it takes one theme, on the branch `guide/recheck-<theme>-<date>`: one with a `Doubt` or a `Failed`, or else the one with the oldest fact, once that was read more than 270 days ago. It passes over a theme that another run has (section 18), and names every run that is stopped or stands still, so that the owner hears of it again. So every source is opened again within the year, even when each theme needs a second Monday. If the task is ever lost, `npm run guide` names every fact older than 400 days, and the date on the page shows it to everyone.
 
 It first opens every source of the theme that was not read in the last 30 days. What it still finds word for word gets a new date, without an agent. The rest goes the route of section 12 from step 2, article by article:
 
@@ -532,7 +532,7 @@ It first opens every source of the theme that was not read in the last 30 days. 
 | the source says something else now | correct the fact, and the lines that rest on it |
 | the source does not open | the tool notes `Failed: <date>`, and the theme comes up again next Monday. A second time it counts as gone |
 | the source is gone | another source for the same fact; if there is none, the line goes, and a heading with nothing left under it |
-| a line in the answer of an article falls, more than a quarter of the article would change, or three rounds leave something | take the article back, go on with the others, and tell the owner |
+| a line in the answer of an article falls, more than a quarter of the article would change, or three rounds leave something | take the article back at once with `withdraw`, go on with the others, and tell the owner |
 
 It adds no article, no section, no scene and no new question, and touches neither the template nor the tool. An article may fall below 700 words this way.
 
@@ -608,7 +608,7 @@ These came out of the design. They count once the owner has approved this docume
 | D193 | A script says what comes next and counts the limits. A run goes on from the files after any stop, is woken every two hours, and works for 48 hours at the most. | 12, 13, 19 |
 | D194 | One run per theme at a time, and a stopped run keeps its theme. What the articles share is made anew by the tool, never merged by hand. | 18 |
 | D195 | An article that is taken back keeps its address, with a short message, and leaves the overviews and the sitemap. | 18 |
-| D196 | The yearly check starts by itself on Mondays, one theme at a time. It may repair what rests on a changed fact and take an article back. It adds nothing. | 20 |
+| D196 | The yearly check starts by itself on Mondays, one theme at a time. It may repair what rests on a changed fact and take an article back. It adds nothing, so an article may fall below the 700 words of D166. | 20 |
 | D197 | The language in the link to the app counts as the visitor's choice. The menu item opens the guide in a new tab. | 10 |
 | D198 | The texts and pictures of the guide fall under the licence of the project (D3). A museum picture keeps its own. | 7 |
 | D199 | The loop reads no GitHub issues, comments or mail. The owner points a thread at a report. | 21 |
