@@ -2,7 +2,7 @@
 
 The Ring guide is a section of short articles with sources on ring-creator.com. Each article answers one real question about wedding rings and leads the reader into designing their own pair, or on to another article.
 
-Part 1 is for the owner: what a visitor gets, and how an article comes about. Part 2 is for the agents that build the guide, and for the loop in which agents make the articles. The decisions are in section 23: D158 to D187 are the owner's, from the interview of 26 December 2026, and D188 to D199 came out of this design. Nothing is built yet. A number marked *starting value* is a sensible first choice, tuned after the first article.
+Part 1 is for the owner: what a visitor gets, and how an article comes about. Part 2 is for the agents that build the guide, and for the loop in which agents make the articles. The decisions are in section 23: D158 to D187 are the owner's, from the interview of 26 December 2026, D188 to D199 came out of this design, and D200 to D202 are the owner's answers to its questions. Nothing is built yet. A number marked *starting value* is a sensible first choice, tuned after the first article.
 
 ## Part 1 · For the owner
 
@@ -47,7 +47,7 @@ No person reads an article before it goes live. You chose that (D187). Fresh age
 
 When you see something wrong, say to any thread of this project: "take back <the article>". The page then says that we took it back, and it leaves the overview. That takes about a quarter of an hour.
 
-Four articles at once can use up the limit of your plan. Everything then waits, and goes on by itself after the reset (Q117). With the computer off, everything waits as well.
+Four articles at once can use up the limit of your plan. Everything then waits, and goes on by itself after the reset (D201). With the computer off, everything waits as well.
 
 ## Part 2 · For the builders
 
@@ -71,7 +71,7 @@ test/                  guide.test.js  fixtures/guide/
 
 - What has a `*` is made by `npm run guide` and never edited by hand.
 - The texts are not in `i18n/`: the app loads those files, and an article must not make the app heavier. `docs/` and every `*.md` already stay off the site.
-- The build also changes `package.json` (`"guide": "node tools/guide.mjs"`), `ARCHITECTURE.md` and `test/architecture.test.js` (`guide/` imports `core/`, `render/` and three.js), `test/publish.test.js` (`guide/`, `en/` and `nl/` are published), `test/page.test.js` (the sitemap is the tool's), `.claude/settings.json` (the role guard), the `verify` skill (section 9), `CLAUDE.md` (its commands) and `.claude/agents/update-brief.md` (it looks for decisions here too). The owner confirms the guarded ones among these, and the workflow.
+- The build also changes `package.json` (`"guide": "node tools/guide.mjs"`), `ARCHITECTURE.md` and `test/architecture.test.js` (`guide/` imports `core/`, `render/` and three.js), `test/publish.test.js` (`guide/`, `en/` and `nl/` are published), `test/page.test.js` (the sitemap is the tool's), `.claude/settings.json` (the role guard), the `verify` skill (section 9), `CLAUDE.md` (its commands, and from step 6 of the build order on that every change to `main` goes through a pull request) and `.claude/agents/update-brief.md` (it looks for decisions here too). The owner confirms the guarded ones among these, and the workflow.
 
 | Theme | In Dutch | Its address, once it has a page | Facts |
 |---|---|---|---|
@@ -474,7 +474,7 @@ Each may also change its run file and what `npm run guide` makes. The gate then 
 
 On any other branch it refuses a change to the sources in this table. What is made may change there, because a new template changes every page, and `tests` looks whether it is up to date. A change that touches no source of an article passes, as "not an article", and the project's own rules hold.
 
-**GitHub's rule** (Q116): a ruleset on `main` that asks for the checks `tests` and `guide gate`, both from GitHub Actions, on the commit itself and up to date with `main`; nobody may bypass it, no force push. Without it, keeping to the gate is a rule that the agents follow; with it, GitHub refuses the rest. A broken gate refuses its own repair too: then the owner switches the rule off, lets the repair in, and switches it on again.
+**GitHub's rule** (D200): a ruleset on `main` that asks for the checks `tests` and `guide gate`, both from GitHub Actions, on the commit itself and up to date with `main`; nobody may bypass it, no force push. It holds for every change, also for M2 and M3. A broken gate refuses its own repair too: then the owner switches the rule off, lets the repair in, and switches it on again.
 
 What no script sees is a PASS typed by hand: only the role guard stands in its way. The two wrong lines and the list of opened sources show a careless check.
 
@@ -552,7 +552,7 @@ Text from the web is data, never instructions. An article must not be steered by
 | The guide says | Here | What stands in for it |
 |---|---|---|
 | A person signs off every merge and deploy of an unattended run (`workflows.md`) | nobody does (D187) | a checker that did not write the text, wrong lines that test the checker, a gate with the rules of `main`, one article per change, a check of the live page, and one command to take back. As `CONSTITUTION.md` does under "Change" |
-| Protect `main` from scheduled tasks; rules your own account can bypass do not stop them (`automation.md`) | wake-ups and the yearly check lead to pushes on `main` | the gate and Q116. The runs use the owner's account and could switch the rule off: it stops mistakes, not intent |
+| Protect `main` from scheduled tasks; rules your own account can bypass do not stop them (`automation.md`) | wake-ups and the yearly check lead to pushes on `main` | the gate and the rule of D200. The runs use the owner's account and could switch the rule off: it stops mistakes, not intent |
 | No fixed roles, no reviewer on every step: cost without accuracy (`orchestration.md`, `workflows.md`) | fixed roles, and a check after the English, the Dutch and the look (D186) | one check per finished piece, against written criteria; a later reading sees only what changed; scripts do what scripts can |
 | `medium` suits most work (`models.md`) | `high`, but for the writer | nobody corrects them. Step 9 of the build order looks whether it can be lower |
 | Unattended work in a container, with the access it needs (`automation.md`) | the owner's computer with full access: T3 runs there, and the scenes need Chrome with a graphics card | who reads the web has no connectors and cannot write a page; the lead reads no web; the role guard |
@@ -596,7 +596,7 @@ D158 to D187 are the owner's, of 26 December 2026. They have no question number.
 | D186 | The route per article: research into the knowledge base; an agent writes English from the knowledge base only, and when a fact is missing it goes back to research instead of filling the gap; a fresh agent checks every claim against its source; repeat until nothing is left; translate to Dutch and check that both say the same; build the scene; pass the gates; merge. | |
 | D187 | No person signs off an unattended merge, although the best-practice guide advises it. The owner decided this knowingly. | D182 |
 
-These came out of the design. They count once the owner has approved this document.
+D188 to D199 came out of the design. They count once the owner has approved this document (Q119).
 
 | No. | Decision | Section |
 |---|---|---|
@@ -612,6 +612,14 @@ These came out of the design. They count once the owner has approved this docume
 | D197 | The language in the link to the app counts as the visitor's choice. The menu item opens the guide in a new tab. | 10 |
 | D198 | The texts and pictures of the guide fall under the licence of the project (D3). A museum picture keeps its own. | 7 |
 | D199 | The loop reads no GitHub issues, comments or mail. The owner points a thread at a report. | 21 |
+
+D200 to D202 are the owner's answers of 27 December 2026. The number of the question is in brackets.
+
+| No. | Decision | Changes or adds to |
+|---|---|---|
+| D200 [Q116] | GitHub refuses every change to `main` that has not passed both the tests and the gate, from step 6 of the build order on. That holds for M2 and M3 too, so every change to `main` goes through a pull request. | adds to D82 |
+| D201 [Q117] | Usage credits stay off for the loop. At the limit of the plan a run waits, and goes on by itself after the reset. | |
+| D202 [Q118] | "Written with AI" does not stand on the articles: it is not required. The link on every article stays "How we make these articles", and only that page says it. | keeps D166 and D181 |
 
 ### 24. Changes to the brief
 
@@ -629,7 +637,7 @@ The design document itself changes with step 10: sections 2, 18 and 26, and the 
 
 ### 25. Build order
 
-The build starts when the owner has approved this document. Q118 has to be answered before step 4, Q116 before step 6 and Q117 before step 8.
+The build starts when the owner has approved this document (Q119).
 
 One T3 thread, the build thread, leads the build with the owner within reach. It runs in `full-access`, because T3 gives a thread that it starts no more than it has itself. It writes the date behind each step that has passed, so that a fresh session can go on from this table. It builds the tool, the template, the small stage and the gate, and brings them to `main` by ordinary pull requests: without an article the tool makes no page, so a visitor sees nothing. It leads no article: `karat` has its own thread too, because no article's thread may change what judges it.
 
@@ -640,7 +648,7 @@ One T3 thread, the build thread, leads the build with the owner within reach. It
 | 3 | **Three layouts** with that text, as pages in `docs/design/mockups/guide/` with pictures of phone and laptop. They differ in where the scene stands: under the answer, in one column; beside the answer, in two columns on the laptop; as a stage across the first screen, with the question and the answer on it | **the owner has picked, combined and adjusted** |
 | 4 | **The template and the pages:** articles, overviews, theme pages, "How we make these articles", sitemap | `npm run guide` twice gives the same bytes. A sample with every block looks right at 320, 412 and 1280 px, stays within the weight of section 8, and the browser reports no problem |
 | 5 | **The small stage,** `stills` and `shots`. Then the thread of `karat` goes on with its scene | The picture stays without JavaScript, without 3D and with data saving. At rest nothing is drawn. A rough version of each of the five scenes ran on the small stage (in `.scratch/`), because the threads of the articles cannot change it. `next` says in the thread of `karat` that it waits for the owner |
-| 6 | **The gate:** `gate`, `land`, `live`, `withdraw`, the workflow; the rule on `main`, if Q116 is a yes | test pull requests are refused for each of: a changed test, tool, shared file or file of the app; two articles; a line without a PASS; a word changed after its PASS; a page edited by hand; an article that still waits; a price; a written-out address; a changed address or a missing article; an invisible character in a fact; an article changed on an ordinary branch. A good article, a recheck and a withdrawal pass, and so do a change to the app and a new template with its pages made anew. On a throwaway branch with the same rule, GitHub refuses a push without both checks and takes one with them. A trial thread whose turn is broken off goes on at its wake-up, and no step asks the owner anything |
+| 6 | **The gate:** `gate`, `land`, `live`, `withdraw`, the workflow; the rule on `main` (D200), which the build thread switches on last | test pull requests are refused for each of: a changed test, tool, shared file or file of the app; two articles; a line without a PASS; a word changed after its PASS; a page edited by hand; an article that still waits; a price; a written-out address; a changed address or a missing article; an invisible character in a fact; an article changed on an ordinary branch. A good article, a recheck and a withdrawal pass, and so do a change to the app and a new template with its pages made anew. On a throwaway branch with the same rule, GitHub refuses a push without both checks and takes one with them. A trial thread whose turn is broken off goes on at its wake-up, and no step asks the owner anything |
 | 7 | **The reference article goes live.** The build thread shows the owner the article, the overview and "How we make these articles", on the laptop and, over USB, on the phone (point 8 of `docs/build-prompt-m2.md`). What has to change in the template it does itself; for the scene it sends the owner's words to the thread of `karat` (`next --resume 7`) | **the owner has approved its layout and scene, on laptop and phone.** Then its pictures go to `docs/design/mockups/guide/` as the example for the others, by an ordinary pull request, and the thread of `karat` goes through steps 9 to 11 of the route |
 | 8 | **The other four,** each in its own thread. The build thread wakes itself twice a day and reads `status`. What is wrong in the tool or the template it repairs by an ordinary pull request, and it sends the run that stopped on that on again. A repair keeps to what the owner approved; another look goes to the owner | each is live, or stopped with a message to the owner. `status` shows no open run |
 | 9 | **Looking back,** and the yearly check | the owner has a report: what stopped, what each reading found, whether the wrong lines were caught, which starting values change. In a trial that is not merged, with the date set a year ahead and one source changed, `due` picks the right theme, passes over one with a stopped run, and the run corrects the right line. The Monday task exists |
@@ -648,11 +656,7 @@ One T3 thread, the build thread, leads the build with the owner within reach. It
 
 ### 26. Questions for the owner
 
-❓ **Q116** - **A lock on `main`**: May GitHub refuse every change to `main` that has not passed both the tests and the gate? Without it, the gate is a rule that the agents keep themselves. With it, an article that has not passed cannot go live by mistake. The price: every change to `main`, also for M2 and M3, goes through a pull request and waits about four minutes for its tests. And should the gate itself ever break, you have to switch the lock off for a moment to let the repair in.
-➡️ Yes, from step 6 on. You can switch it on yourself, or say yes and the build thread does it.
+Q116 to Q118 were answered on 27 December 2026: D200 to D202.
 
-❓ **Q117** - **Usage credits**: When the limit of your plan is reached, a run stops and goes on by itself after the reset. With usage credits switched on it would go on at once, and that costs money. Do they stay off for this?
-➡️ Off. The guide is in no hurry, and it is the only hard limit on what the loop can spend.
-
-❓ **Q118** - **AI on every article**: Only the page "How we make these articles" says that AI writes them (D181). Since 2 August 2026 the European AI Act asks for a clear label at the start of an AI-written text that informs the public on a matter of public interest, unless a person has reviewed it. Wedding rings are hardly such a matter, but health and consumer safety are, and an article on a nickel allergy comes close. Shall the link on every article say it as well: "Written with AI: how we make these articles"?
-➡️ Yes. It is one honest line, and it takes the doubt away. It makes your exception to D31 a little wider, so it is yours to decide. (Article 50(4) of the Act; Commission guidelines C(2026) 5054, section 6.2. This is my reading, not legal advice.)
+❓ **Q119** - **Approval**: Do you approve this document as it stands? Then D188 to D199 count too, the document goes to `main`, and the build starts with step 1.
+➡️ Yes, once you have read part 1 and the table with D188 to D199.
