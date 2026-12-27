@@ -9,9 +9,11 @@ import { spawnSync } from 'node:child_process';
 import { lookup } from 'node:dns/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { openCamera } from './guide/camera.mjs';
 import { checkCommand, confirmCommand, keepCommand, openCommand } from './guide/commands.mjs';
 import { makeCommand } from './guide/make.mjs';
 import { next } from './guide/next.mjs';
+import { shotsCommand, stillsCommand } from './guide/photos.mjs';
 import { pictureCommand } from './guide/picture.mjs';
 import { gitRepo } from './guide/repo.mjs';
 import { statusCommand } from './guide/status.mjs';
@@ -33,10 +35,12 @@ const USE = {
   keep: { how: 'keep <line> "<why>"', words: 2, many: true },
   next: { how: 'next [--wake] [--stop "<why>"] [--resume <step> "<the owner\'s words>"] [--give-up "<the owner\'s words>"]', words: 0, options: { wake: 0, stop: 1, resume: 2, 'give-up': 1 } },
   status: { how: 'status', words: 0 },
+  stills: { how: 'stills <id>', words: 1 },
+  shots: { how: 'shots <id>', words: 1 },
   make: { how: '`npm run guide`, without a command', words: 0 },
 };
 /** What is still to be built, with its step in section 25. */
-const LATER = { stills: 5, shots: 5, gate: 6, land: 6, live: 6, withdraw: 6, due: 9 };
+const LATER = { gate: 6, land: 6, live: 6, withdraw: 6, due: 9 };
 
 /** The words of a command and its options. An option takes the words behind it as they are, also when they begin with a hyphen. */
 function read({ words: least, many = false, options: known = {} }, args) {
@@ -62,6 +66,8 @@ const DO = {
   check: ({ words }) => checkCommand({ repo: gitRepo(root), what: words.join(' ') || null, now: new Date() }),
   keep: ({ words: [line, ...why] }) => keepCommand({ repo: gitRepo(root), line, why: why.join(' '), now: new Date() }),
   status: () => statusCommand({ repo: gitRepo(root), now: new Date() }),
+  stills: ({ words: [id] }) => stillsCommand({ repo: gitRepo(root), id, openCamera }),
+  shots: ({ words: [id] }) => shotsCommand({ repo: gitRepo(root), id, now: new Date(), openCamera }),
   async next({ options }) {
     const [step, words] = options.resume ?? [];
     const orders = {

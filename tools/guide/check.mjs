@@ -235,7 +235,10 @@ function checkText(view, language, { guide, files, main, today, own }) {
     if (!scene.rows.some((row) => row.kind === 'alt')) say(scene.at, 'the scene has no "alt": what the still picture shows');
     if (planned?.control === 'slider') {
       if (!positions.length) say(scene.at, 'the slider has no position: the value that is marked, as in "4.5: Name | Sentence"');
-      for (const row of positions) if (!(Number(row.key) >= planned.min && Number(row.key) <= planned.max)) say(row.at, `on a slider a position is a value from ${planned.min} to ${planned.max}, not "${row.key}"`);
+      for (const row of positions) {
+        if (!(Number(row.key) >= planned.min && Number(row.key) <= planned.max)) say(row.at, `on a slider a position is a value from ${planned.min} to ${planned.max}, not "${row.key}"`);
+        else if (!isStep(Number(row.key), planned)) say(row.at, `"${row.key}" lies between two steps of the slider, which has them every ${planned.step} from ${planned.min}: nobody can put it there`);
+      }
     } else if (planned && positions.length < 2) {
       say(scene.at, `a control needs at least two positions ("ring: Name | The sentence under it."), and there is ${positions.length}`);
     }
@@ -444,6 +447,8 @@ export function checkArticle({ id, files, guide, today, main = null, own = false
 const PLAN = ['theme', 'status', 'address', 'design', 'facts', 'scene', 'questions', 'waits'];
 const CONTROLS = ['switch', 'steps', 'moments', 'slider'];
 const ADDRESS_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+/** Whether a slider can stand at this value: not to the last digit, because a computer makes 1.8000000000000003 of 1.5 and three times 0.1. */
+const isStep = (value, { min, step }) => Math.abs((value - min) / step - Math.round((value - min) / step)) < 1e-6;
 
 /**
  * Holds article.json against section 7.
@@ -476,6 +481,11 @@ export function checkPlan({ id, article, guide, library, taken, before = [], ask
       const missing = ['min', 'max', 'step', 'start'].filter((key) => typeof rest[key] !== 'number');
       if (missing.length) say(`a slider has ${missing.join(' and ')} as a number too`);
       else if (!(rest.min < rest.max && rest.step > 0 && rest.start >= rest.min && rest.start <= rest.max)) say('the slider runs from min to max, and start lies between them');
+      else {
+        for (const value of new Set([rest.start, rest.max])) if (!isStep(value, rest)) say(`${value} lies between two steps of the slider, which has them every ${rest.step} from ${rest.min}: nobody can put it there`);
+        const steps = Math.round((rest.max - rest.min) / rest.step);
+        if (steps > LIMITS.steps) say(`the slider has ${steps} steps, and at most ${LIMITS.steps}`);
+      }
     }
   }
   const { questions } = article;
@@ -520,7 +530,8 @@ export function checkAll({ files, guide, today }) {
     ...plans.flatMap(({ id, article }) => {
       const others = plans.filter((other) => other.id !== id);
       const taken = Object.fromEntries(['en', 'nl'].map((language) => [language, others.map((other) => other.article?.address?.[language])]));
-      return [...checkPlan({ id, article, guide, library: null, taken }), ...(article && article.status !== 'withdrawn' ? checkArticle({ id, files, guide, today }) : [])];
+      // Which of the questions came up on the way only its run knows, and that has counted them.
+      return [...checkPlan({ id, article, guide, library: null, taken, asked: Infinity }), ...(article && article.status !== 'withdrawn' ? checkArticle({ id, files, guide, today }) : [])];
     }),
     ...checkHow(files),
   ];

@@ -1,7 +1,8 @@
 // `status` of the Ring guide (docs/design/ring-guide.md, sections 8, 11 and 18): a line for each article on
 // `main`, and one for each run that is not over, on this branch and on the others of this computer.
 
-import { articlesIn, factsUnder, readArticle, readJson } from './article.mjs';
+import { articlesIn, checkPath, factsUnder, readArticle, readJson } from './article.mjs';
+import { hasOlderRings } from './look.mjs';
 import { STEPS } from './next.mjs';
 import { ago, runsOn } from './runs.mjs';
 
@@ -20,6 +21,7 @@ function linesOfArticle({ id, article }, files, guide) {
   const notes = readJson(files, 'library/facts.json');
   if (designs && !designs.some((design) => design.id === article.design)) lines.push(`${id} · the app no longer has the starting design "${article.design}": its button goes to the normal Start`);
   for (const name of article.facts ?? []) if (notes && !notes.some((note) => note.id === name)) lines.push(`${id} · the app no longer has the info note "${name}": the link in it fell away`);
+  if (article.scene && hasOlderRings(files, readJson(files, checkPath(id)))) lines.push(`${id} · its stills are older than the rings of the app: a new run makes them anew`);
   return lines;
 }
 

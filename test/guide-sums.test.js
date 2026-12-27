@@ -5,8 +5,23 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readArticle } from '../tools/guide/article.mjs';
-import { lookSum, sceneSum, TEMPLATE } from '../tools/guide/look.mjs';
+import { readFileSync } from 'node:fs';
+import { posix } from 'node:path';
+import { hasOlderRings, lookSum, moduleProblems, ringSum, sceneSum, TEMPLATE } from '../tools/guide/look.mjs';
 import { articleFiles, fact, factsFor, filesOf, goodText, notProven, plan, GUIDE } from './helpers/guide.js';
+
+/** The modules that this one brings along, of our own and with itself, in the order of their names. */
+function modulesFrom(first) {
+  const found = new Set();
+  const walk = (path) => {
+    if (found.has(path) || path.startsWith('vendor/')) return;
+    found.add(path);
+    const source = readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+    for (const [, target] of source.matchAll(/^(?:import|export)\s[^'"`;]*?\bfrom '(\.[^']+)'/gm)) walk(posix.join(posix.dirname(path), target));
+  };
+  walk(first);
+  return [...found].sort();
+}
 
 const SCENE = { 'guide/scenes/gold.js': 'export async function build() {\n  return {};\n}\n', 'guide/pictures/gold/laptop.webp': 'the still' };
 const filesWith = (changes = {}, more = {}) => filesWithBytes({ ...articleFiles('gold', changes), ...SCENE, ...more });
@@ -82,6 +97,61 @@ test('a still belongs to the scene and its figures: other words beside them make
   assert.ok(other('share-14', (text) => text.replace('58.5', '58.4')).includes('scene'));
   assert.ok(other('ring', (text) => text.replace('ring: ', 'band: ')).includes('scene'));
   for (const [name, from, to] of [['alt', '[', 'It shines. ['], ['label-rest', 'Other metals', 'The other metals'], ['ring', 'The ring |', 'The band |']]) assert.ok(!other(name, (text) => { assert.ok(text.includes(from), text); return text.replace(from, to); }).includes('scene'), name);
+});
+
+test('the rings of the app: what a still shows of them, and nothing else of the app', () => {
+  // All that the small stage brings along, and three modules of the app that it does not.
+  const brought = modulesFrom('guide/scene.js');
+  const strange = ['core/describe.js', 'render/stage.js', 'ui/model.js'];
+  assert.deepEqual(strange.filter((path) => brought.includes(path)), []);
+  const paths = [...brought, ...strange, ...['scene', 'metals', 'finishes', 'details', 'profiles', 'designs', 'rules', 'prices', 'sizes'].map((name) => `library/${name}.json`)];
+  const real = Object.fromEntries(paths.map((path) => [path, readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')]));
+  const own = ringSum(filesOf(real));
+  const isOlder = (path, change) => {
+    const text = path.endsWith('.json') ? (() => { const data = JSON.parse(real[path]); change(data); return JSON.stringify(data); })() : `${real[path]}// newer\n`;
+    return hasOlderRings(filesOf({ ...real, [path]: text }), { stills: { scene: '1:x', rings: own } });
+  };
+  // The light and the metals, the shape of a ring, and the stage itself. Of what it brings along these alone change no ring:
+  // tools for the others, how a design is kept and changed, and the figure of a size. A new module has to go into one of the
+  // two lists: into RINGS (tools/guide/look.mjs) when it changes how a ring looks, and else into this one.
+  assert.deepEqual(brought.filter((path) => !isOlder(path)), ['core/design.js', 'core/diff.js', 'core/earclip.js', 'core/fields.js', 'core/library.js', 'core/math.js', 'core/migrate.js', 'core/ops.js', 'core/sizes.js', 'render/quality.js']);
+  for (const [path, change] of [
+    ['library/scene.json', (scene) => { scene.renderer.exposure += 0.1; }],
+    ['library/metals.json', (metals) => { metals[0].colour = '#123456'; }],
+    ['library/finishes.json', (finishes) => { finishes[0].roughness = 0.9; }],
+    ['library/details.json', (details) => { details.edges[1].inset = 0.2; }],
+    ['library/profiles.json', (profiles) => { profiles[0].dome = 0.9; }],
+    ['library/sizes.json', (sizes) => { sizes.average[0] = 18; }],
+    ['library/designs.json', ({ designs }) => { designs[0].width = 9; }],
+    ['library/rules.json', (rules) => { rules.mesh.more = 1; }],
+  ]) assert.equal(isOlder(path, change), true, path);
+  // What the app does around a ring, and what a metal weighs or costs, no still shows.
+  for (const path of strange) assert.equal(isOlder(path), false, path);
+  for (const [path, change] of [
+    ['library/metals.json', (metals) => { metals[0].density = 1; }],
+    ['library/designs.json', ({ designs }) => { designs[0].tags = ['new']; }],
+    ['library/sizes.json', (sizes) => { sizes.newer = 1; }],
+    ['library/prices.json', (prices) => { prices.date = '2027-01-01'; }],
+  ]) assert.equal(isOlder(path, change), false, path);
+  assert.equal(hasOlderRings(filesOf(real), null), false, 'before there are stills there is nothing that can be old');
+});
+
+test('the module of a scene: what keeps it off the page', () => {
+  const says = (code) => moduleProblems(filesOf({ 'guide/scenes/gold.js': code }), 'gold').join(' ');
+  const good = 'export async function build(stage, figures) {\n  return { show(position) { stage.ring().body.visible = position === \'one\'; }, labels: [] };\n}\n';
+  assert.equal(says(good), '');
+  assert.match(moduleProblems(filesOf({}), 'gold').join(' '), /no scene in guide\/scenes\/gold\.js/);
+  assert.equal(says(good + ' '.repeat(30_000 - good.length)), '');
+  assert.match(says(good + ' '.repeat(30_001 - good.length)), /31 KB, and at most 30 KB/);
+  for (const line of ["import './more.js';", "import('./more.js');", "export * from './more.js';", "export { x } from './more.js';"]) assert.match(says(good + line), /imports nothing/, line);
+  // Whatever is of the page or the browser: a scene goes live without a person who read it.
+  for (const line of ['document.body.remove();', 'window.name = 1;', 'globalThis.x = 1;', 'fetch(1);', 'new Worker(1);', 'eval(1);', 'setInterval(show, 1);', 'requestAnimationFrame(show);',
+    'innerWidth / 2;', 'devicePixelRatio;', 'matchMedia(1);', 'getComputedStyle(1);', 'addEventListener(1, show);', 'new ResizeObserver(show);', 'queueMicrotask(show);', 'new Image();', 'new OffscreenCanvas(1, 1);', 'history.back();', 'screen.width;', 'console.log(1);',
+    // Another picture every time.
+    'performance.now();', 'Date.now();', 'crypto.randomUUID();']) assert.match(says(good + line), new RegExp(`uses \`${line.match(/(?:new )?(\w+)/)[1]}\``), line);
+  for (const [line, name] of [['Math.random();', 'random'], ['new stage.three.TextureLoader();', 'TextureLoader'], ['const { FileLoader } = stage.three;', 'FileLoader'], ['new stage.three.Clock();', 'Clock'], ['ring.position.randomDirection();', 'randomDirection'], ['const side = narrow ? innerWidth : 2;', 'innerWidth']]) assert.match(says(good + line), new RegExp(`uses \`${name}\``), line);
+  // The same words as names of its own, in a comment or between quotes do nothing.
+  for (const line of ['// the window of a shop, seen in a document', '/* location: the left */', "const name = 'document';", 'const shop = stage.window;', 'const at = { location: 1, history: 2 };', 'ring.shape.document;', 'const { top, left } = room;']) assert.equal(says(good + line), '', line);
 });
 
 test('either kind of line end gives the same checksums, because git keeps one and a disk may have the other', () => {

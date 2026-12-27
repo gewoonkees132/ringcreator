@@ -29,6 +29,10 @@ export const LIMITS = {
   newFacts: 60,
   pictures: 4,
   picture: 150_000,
+  /** The module of a scene, a still of it, and the steps of a slider: `shots` looks at every one. */
+  scene: 30_000,
+  still: 40_000,
+  steps: 100,
 
   // The check (section 15).
   part: 80,

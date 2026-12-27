@@ -2,6 +2,7 @@
 // which stills belong to which scene, and what the look was given for.
 
 import { checkPath, readArticle, readJson } from './article.mjs';
+import { LIMITS } from './limits.mjs';
 import { digest } from './sums.mjs';
 import { allBlocks } from './text.mjs';
 
@@ -25,9 +26,34 @@ const rowsOf = (view, type) => ['en', 'nl'].map((language) => (view.texts[langua
 export const sceneSum = (view, files) => `1:${digest(['scene', view.article?.scene ?? null, bytes(files, scenePath(view.id)),
   rowsOf(view, 'scene').map((rows) => rows.filter((row) => row.kind === 'position' || row.kind === 'figure').map((row) => [row.key, row.kind === 'figure' ? row.text : null]))])}`;
 
+/** What draws the rings of a still: the small stage, and of the app the light, the metals and the shape of a ring. */
+const RINGS = {
+  code: ['guide/scene.js', 'core/band.js', 'core/borders.js', 'core/details.js', 'core/grain.js', 'core/pattern.js', 'core/profile.js', 'core/relief.js', 'core/suggest.js',
+    'render/blend.js', 'render/cutface.js', 'render/materials.js', 'render/shadows.js', 'render/tent.js'],
+  data: {
+    'library/scene.json': ({ renderer, tent, tents, shadows, cut }) => [renderer, tent, tents, shadows, cut],
+    'library/metals.json': (metals) => metals.map(({ id, colour, tent }) => [id, colour, tent]),
+    'library/finishes.json': (finishes) => finishes,
+    'library/details.json': (details) => details,
+    'library/profiles.json': (profiles) => profiles,
+    'library/sizes.json': ({ average }) => average,
+    'library/designs.json': ({ designs }) => designs.map(({ tags, own, ...look }) => look),
+    'library/rules.json': ({ suggestion, fits, edge, ridge, outline, lines, relief, mesh, grain }) => [suggestion, fits, edge, ridge, outline, lines, relief, mesh, grain],
+  },
+};
+/** The rings of the app as they are now: when they change, a still is older than its scene. */
+export const ringSum = (files) => `1:${digest(['rings', RINGS.code.map((path) => bytes(files, path)),
+  Object.entries(RINGS.data).map(([path, partOf]) => { const data = readJson(files, path); return data && partOf(data); })])}`;
+
 /** What the look is given for: the texts, the scene, the pictures and the template. */
 export const lookSum = (view, files) => `1:${digest(['look', ['en', 'nl'].map((language) => (view.texts[language] ? view.wholeSum(language) : null)), sceneSum(view, files),
   files.list(pictureFolder(view.id)).map((name) => [name, bytes(files, `${pictureFolder(view.id)}/${name}`)]), TEMPLATE.map((path) => bytes(files, path))])}`;
+
+/** What a scene gets from its block in the text: the keys of its positions, and its figures. */
+export function sceneData(block) {
+  const rows = (kind) => block.rows.filter((row) => row.kind === kind);
+  return { keys: rows('position').map((row) => row.key), figures: Object.fromEntries(rows('figure').map((row) => [row.key, Number(row.text.replace(',', '.'))])) };
+}
 
 /** The files that the `picture` blocks of the texts name. */
 const named = (view) => [...new Set(rowsOf(view, 'picture').flat().filter((row) => row.kind === 'file').map((row) => row.text))];
@@ -36,16 +62,45 @@ const drawings = (view) => named(view).filter((name) => !/^[A-Z]{2}-\d+\.webp$/.
 /** Every picture that the pages of an article show. */
 export const picturesOf = (view) => [...(view.article.scene ? STILLS : []), ...named(view)].map((name) => `${pictureFolder(view.id)}/${name}`);
 
+/** What a scene gets from the stage and nowhere else, or has no business with: it goes live without a person who read it. */
+const OUTSIDE = ['document', 'window', 'globalThis', 'self', 'location', 'history', 'screen', 'navigator', 'performance', 'crypto', 'console', 'localStorage', 'sessionStorage', 'indexedDB', 'caches',
+  'fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'Worker', 'SharedWorker', 'Image', 'Audio', 'OffscreenCanvas', 'createImageBitmap', 'eval', 'Function', 'Date',
+  'setTimeout', 'setInterval', 'requestAnimationFrame', 'requestIdleCallback', 'queueMicrotask', 'addEventListener', 'removeEventListener', 'dispatchEvent', '\\w+Observer',
+  'matchMedia', 'getComputedStyle', 'innerWidth', 'innerHeight', 'outerWidth', 'outerHeight', 'devicePixelRatio', 'visualViewport', 'alert', 'confirm', 'prompt'].join('|');
+/** The same in three.js and in the language itself, wherever it stands: what fetches, and what is another thing every time. */
+const RESTLESS = 'rand(?:om|Float|Int)\\w*|\\w*Loader|LoadingManager|Clock|Timer';
+/** One of these, but not as the name of a property. */
+const FOREIGN = new RegExp(`(?<![.\\w$])(?!(?<=[{,]\\s*)\\w+\\s*:)(?:${OUTSIDE})\\b|\\b(?:${RESTLESS})\\b`);
+/** The code alone: a comment, or a name between quotes, does nothing. */
+const codeOf = (source) => source.replace(/\/\/.*|\/\*[\s\S]*?\*\/|'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"/g, (all) => (all.startsWith('/') ? ' ' : "''"));
+
+/** What keeps the module of a scene off the page (sections 9 and 19). */
+export function moduleProblems(files, id) {
+  const path = scenePath(id);
+  const content = files.readBytes(path);
+  if (content === null) return [`there is no scene in ${path}`];
+  const code = codeOf(content.toString('utf8'));
+  const foreign = code.match(FOREIGN)?.[0];
+  return [
+    ...(content.length > LIMITS.scene ? [`${path} is ${Math.ceil(content.length / 1_000)} KB, and at most ${LIMITS.scene / 1_000} KB`] : []),
+    ...(/\bimport\b|\bexport\b[^;=()]*\bfrom\b/.test(code) ? [`${path} imports nothing: three.js and the parts of the app come with the stage`] : []),
+    ...(foreign ? [`${path} uses \`${foreign}\`, and a scene gets everything from the stage: it says how things stand, and the stage and the page do the rest. Something of its own gets another name`] : []),
+  ];
+}
+
+/** Whether the stills are of this scene, but of rings that the app draws differently by now. */
+export const hasOlderRings = (files, check) => Boolean(check?.stills) && check.stills.rings !== ringSum(files);
+
 /** What the scene builder still has to make. */
 export function sceneProblems(view, files, check) {
   const problems = [];
   const has = (name) => files.exists(`${pictureFolder(view.id)}/${name}`);
   for (const name of drawings(view)) if (!has(name)) problems.push(`the text has a picture ${name}, and it is not in ${pictureFolder(view.id)}/`);
   if (!view.article?.scene) return problems;
-  if (!files.exists(scenePath(view.id))) problems.push(`there is no scene in ${scenePath(view.id)}`);
+  problems.push(...moduleProblems(files, view.id));
   const missing = STILLS.filter((name) => !has(name));
   if (missing.length) problems.push(`the stills ${missing.join(', ')} are not there: \`stills ${view.id}\` makes them`);
-  else if (check?.stills !== sceneSum(view, files)) problems.push(`the stills are of another scene or other figures: \`stills ${view.id}\` makes them anew`);
+  else if (check?.stills?.scene !== sceneSum(view, files)) problems.push(`the stills are of another scene or other figures: \`stills ${view.id}\` makes them anew`);
   return problems;
 }
 
@@ -57,10 +112,10 @@ export function readShots(view, files) {
 
 const viewOf = (repo, id) => readArticle(id, repo, readJson(repo, 'docs/guide/guide.json'));
 
-/** `stills` calls this once it has made the stills: they belong to the scene as it is now. */
+/** `stills` calls this once it has made the stills: they belong to the scene and to the rings of the app as they are now. */
 export function noteStills({ repo, id }) {
   const check = readJson(repo, checkPath(id)) ?? {};
-  repo.write(checkPath(id), writeCheck({ ...check, stills: sceneSum(viewOf(repo, id), repo) }));
+  repo.write(checkPath(id), writeCheck({ ...check, stills: { scene: sceneSum(viewOf(repo, id), repo), rings: ringSum(repo) } }));
 }
 
 /** `shots` calls this with its pictures and faults: `{ picture, who: 'scene'|'text'|'template', what }`. */

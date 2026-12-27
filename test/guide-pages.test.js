@@ -316,11 +316,29 @@ test('without the 3D the positions of the scene stand below its picture as a lis
   assert.match(laptop, / srcset="\/guide\/pictures\/gold\/laptop\.webp"/);
   // With its size the picture takes its place before it is loaded.
   for (const tag of [img, laptop]) assert.match(tag, / width="\d+" height="\d+"/);
-  // For the scene, once it runs: its figures, and the words of its labels.
+  // For the scene, once it runs: its figures, the words of its labels, and what the control is for.
   assert.match(figure, /data-scene="gold"/);
+  assert.deepEqual(['en', 'nl'].map((language) => page(language).match(/<ul class="positions" aria-label="([^"]*)"/)[1]), [GUIDE.words.en.positions, GUIDE.words.nl.positions]);
   assert.deepEqual(JSON.parse(figure.match(/data-figures="([^"]*)"/)[1].replaceAll('&quot;', '"')), { share: 58.5 });
   assert.ok(figure.includes('data-label="rest"') && seen(figure).includes('Other metals'));
   assert.deepEqual(JSON.parse(inside(page('nl'), '<figure class="scene"').match(/data-figures="([^"]*)"/)[1].replaceAll('&quot;', '"')), { share: 58.5 });
+});
+
+test('beside a slider stand two buttons, and the page has their names; other controls have none', () => {
+  const slider = (text) => text.replace(/^ring: /m, '4.5: ').replace(/^gold: /m, '8: ');
+  const files = article('gold', { scene: { control: 'slider', min: 2, max: 10, step: 0.5, start: 4 }, en: slider(EN), nl: slider(NL) });
+  const names = (html) => [html.match(/ data-less="([^"]*)"/)?.[1] ?? null, html.match(/ data-more="([^"]*)"/)?.[1] ?? null];
+  assert.deepEqual([names(page('en', files)), names(page('nl', files)), names(page())], [['Less', 'More'], ['Minder', 'Meer'], [null, null]]);
+  assert.deepEqual([GUIDE.words.en.less, GUIDE.words.nl.more], ['Less', 'Meer']);
+});
+
+test('a page with a scene loads the script that starts it, and no other page loads anything', () => {
+  const scripts = (html) => every(html, /(<script[\s\S]*?<\/script>)/g);
+  const picture = (text) => text.replace(/::: scene[\s\S]*?\n:::/, '::: picture\nfile: strip.webp\nalt: A strip. [app]\ncaption: A strip becomes a ring. [ME-3]\n:::');
+  const pages = made(article('gold'), article('strip', { scene: null, en: picture(EN), nl: picture(NL), files: { 'guide/pictures/strip/strip.webp': webp(1200, 500) } }), article('old', { status: 'withdrawn' }));
+  const own = ['en/guide/gold-en/index.html', 'nl/gids/gold-nl/index.html'];
+  for (const [path, html] of pages) if (path.endsWith('.html')) assert.deepEqual(scripts(html), own.includes(path) ? ['<script type="module" src="/guide/page.js"></script>'] : [], path);
+  assert.ok(own.every((path) => pages.has(path)), [...pages.keys()].join(' '));
 });
 
 test('a picture in the place of a scene has its caption and its credit, and its own size', () => {

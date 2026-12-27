@@ -142,7 +142,7 @@ One heading, one fact, one thing it says:
 }
 ```
 
-`status` is `live` or `withdrawn`. `facts` names the info notes in the app that link here. `questions` is the plan: six to ten things the reader wants to know, in the reader's words. New ones are added at the end only, because the facts refer to them by number. Without `scene` the text has a `picture` block in its place, and the scene builder makes that picture: a drawing, or a still from a module that the page does not load.
+`status` is `live` or `withdrawn`. `facts` names the info notes in the app that link here. `questions` is the plan: six to ten things the reader wants to know, in the reader's words. What comes up on the way comes on top of these. New ones are added at the end only, because the facts refer to them by number. Without `scene` the text has a `picture` block in its place, and the scene builder makes that picture: a drawing, or a still from a module that the page does not load.
 
 `en.md` and `nl.md` have the same blocks in the same order, with as many sentences, rows and items in each and the same keys in the rows, so that every Dutch line stands beside its English one. The template decides where a block stands on the page.
 
@@ -217,16 +217,18 @@ Beside these there are paragraphs, lists of one level, tables, *italics* for a j
 - **Every count and every list comes from the tool.** As long as there is no article, live or taken back, it makes no page at all. As long as `check` refuses something or a picture of a live article is missing, it changes nothing, says why and ends with 1: a broken file never takes a page off the site.
 - **"How we make these articles"** (D181): `/en/guide/how-we-make-these-articles/` and `/nl/gids/hoe-we-deze-artikelen-maken/`. The loop does not write it; the owner sees it with the reference article. Its texts, `how.en.md` and `how.nl.md`, have the form of section 7 without facts, and one more link: `[words](issues)`.
 - **For search engines:** `title`, description, `canonical`, `hreflang` for English, Dutch and the default (English), and a picture for shared links. Nothing inline, because `_headers` forbids it.
-- **Look:** the colours and the font of the app (design document, section 10), light only, with text large enough to read. Accessibility as in section 11 there, down to 320 px wide. A link in a line of text and the number of a source are to touch as high as their line; every other link has 44 px.
+- **Look:** the colours and the font of the app (design document, section 10), light only, with text large enough to read. Until the font is there, one of the device stands in for it at the same width, so that the page does not jump. Accessibility as in section 11 there, down to 320 px wide. A link in a line of text and the number of a source are to touch as high as their line; every other link has 44 px.
 - **Weight:** page, style, script, fonts and first picture together at most 170 KB with Brotli *(starting value: upright and italic are 100 KB, the still at most 40)*. The fonts come without their part for letters such as Ł, which weighs 85 KB: the browser takes such a letter from a font of its own.
 - **An address never changes** once it is live. An article can change its theme.
 - **No knot with the app.** When the app no longer knows a starting design or an info note that an article names, no test fails: the button goes to the normal Start, the link falls away, and `status` says so. Otherwise a change to the app would wait for an article, and the gate would refuse to let the two go together.
 
 ### 9. Scenes
 
-**Loading.** `page.js` starts the scene when the page has loaded, the picture is less than one screen away, WebGL 2 works, and the browser asks for no data saving (`saveData`, `prefers-reduced-data`). On an error, a lost 3D context, or after ten seconds without a scene, the picture stays or comes back.
+**Loading.** Where the browser knows WebGL 2 and asks for no data saving (`saveData`, `prefers-reduced-data`), `page.js` puts the control in the place of the list of positions at once, so that nothing on the page moves later. The scene it fetches when the page has loaded and the picture is less than one screen away. On an error, a lost 3D context, or after ten seconds without a scene, the picture stays or comes back, and the list with it.
 
-**The small stage,** `guide/scene.js`, is built from `render/rig.js`, `materials.js`, `tent.js`, `shadows.js` and `cutface.js`, with rings from `core/band.js`. It does not use `render/stage.js`: that has no place for a tube, a line or a row of rings, and the parts alone are 56 KB with Brotli instead of 113 KB (three.js, 358 KB, comes on top). This was read and weighed, not tried. It draws only when something changes, and honours "reduce motion".
+**The small stage,** `guide/scene.js`, is built from `materials.js`, `tent.js`, `shadows.js`, `cutface.js`, `blend.js` and `quality.js` of `render/`, with rings from `core/band.js`. It does not use `stage.js` and `rig.js` there: they hold the app's pair, and have no place for a tube, a line or a row of rings. With Brotli the parts are 75 KB and the stage itself 12, beside 378 KB for three.js. On a line of 1.2 MB a second the 3D is there after two seconds, and on one of 90 KB just within the ten (measured on 27 December 2026).
+
+It draws only when something changes. A scene says how things stand in a position, and the stage makes the way there: what moved moves, in 0.7 seconds, and what changed otherwise fades, in 0.35 *(starting values)*. On a slider the picture follows the hand, and with "reduce motion" the next one is there at once. The camera stands still, far enough away for everything that a position shows.
 
 **A scene** is one module:
 
@@ -239,9 +241,17 @@ export async function build(stage, figures) {   // once; figures: from the scene
 }
 ```
 
-It imports nothing: three.js comes with `stage`, so that a new version of it does not pass through every scene. It holds no words and no figures about the world. Both come from the `scene` block, so they are checked like the rest. The control is the browser's own: buttons for a switch, steps or moments, a range input for a slider (`"control": "slider"` with `min`, `max`, `step` and `start`; its positions are marks on it). The sentence of the position stands below it and is read out politely. Without the scene, all positions with their sentences stand below the picture as a list.
+`show` gets the key of a position as the text has it, and on a slider the value as a number, at every step and not only at the marks. The first position is the first in the text, and on a slider `start`.
 
-**Stills.** `stills` makes `laptop.webp` and `phone.webp` (at most 40 KB each) and `share.jpg` (1200 × 630) with the scene itself, in its first position, in the way of `tools/stills.mjs`, and keeps a checksum of the scene, its figures and the rings in it. In a run these have to agree. A later change in `library/` or `render/` fails no test here: `status` says which pictures are older. The `verify` skill gets a line: after a change in `render/` or in the template, take `shots` of the articles too.
+It imports nothing: three.js comes with `stage`, so that a new version of it does not pass through every scene. Nor does it use anything of the page or the browser, such as `document`, `fetch` or a timer, or anything that is different every time, such as the date or chance: `stills` and `shots` refuse that. It holds no words and no figures about the world. Both come from the `scene` block, so they are checked like the rest.
+
+**What the stage gives:** `ring`, a ring of the app, of which every measure, the metal and the surface can change, and which can stand cut open, or have parts of something else (not both at once, and no parts on a ring with beads, hammering or sparkle); `line`, also dotted; `metal`, `plain` and `shadow` for objects of its own, which the scene makes with `three` and puts in `world`; `size`, a ring size as the app shows it; and `look`, for the camera and the room that stays free for the labels. What each of them takes stands above it in `guide/scene.js`.
+
+**A label** stands with its middle on its point, or at a `side` of it. With a `value` and a `unit` that figure stands large below its words, and a `small` one names a thing. Without a point it is not there. `show` may change all of this but the name.
+
+**The control** is the browser's own: buttons for a switch, steps or moments, a range input for a slider (`"control": "slider"` with `min`, `max`, `step` and `start`; its positions are marks on it). At the ends of the slider stand − and +, one step a press, as beside everything in the app that can be dragged; there is no field for a number, because nothing depends on an exact one. A slider has at most 100 steps *(starting value)*, and its end, its start and its marks lie on one: `shots` looks at every step. The sentence of the position stands below it and is read out politely; on a slider it is that of the nearest mark. Without the scene, all positions with their sentences stand below the picture as a list.
+
+**Stills.** `stills` makes `laptop.webp` (1288 × 736), `phone.webp` (1102 × 630) and `share.jpg` (1200 × 630) with the scene itself, in its first position and without the labels: those are words of the page. The first two are at most 40 KB each: they get the best quality from 0.9 down to 0.5 with which they are *(starting values)*, and when there is none the scene has to show less. It keeps two checksums, of the scene with its figures and of what draws the rings in the app. In a run both have to agree: when only the second is old, `next` has the stills made anew. A later change in `library/` or `render/` fails no test here: `status` says which stills are older. Only a new module of the stage does, until it is said whether it draws a ring. The `verify` skill gets a line: after a change in `render/` or in the template, take `shots` of the articles too.
 
 | Scene (D170) | Control | Mind |
 |---|---|---|
@@ -298,7 +308,7 @@ One run makes one article, on the branch `guide/<id>`, in a worktree of its own.
 | 4 Check | checker | every line of `en.md` and every fact with it (section 15) has a PASS |
 | 5 Dutch | writer | `check` passes on `nl.md` |
 | 6 Check | checker | every line of `nl.md` and every fact with it has a PASS |
-| 7 Scene | scene builder | the stills belong to this scene, and `shots` finds nothing wrong in the scene |
+| 7 Scene | scene builder | the stills belong to this scene and to the rings of the app as they are now, and `shots` finds nothing wrong in the scene |
 | 8 Look | checker | `shots` finds nothing at all, and the pictures have their PASS for these texts, this scene, these stills and this template |
 | 9 Gate | `land` | `tests` and `guide gate` are green for this commit, and the newest `main` is in it |
 | 10 Merge | `land` | the commit is on `main` |
@@ -450,7 +460,12 @@ You get the final text. Build the scene of its `scene` block, make the stills, a
 
 ### 16. The look
 
-`shots <id>` photographs both languages: the whole page on the laptop, on the phone (`LAYOUTS` in `tools/shots.mjs`) and 320 px wide; the scene in every position on laptop and phone; the page without JavaScript and without 3D. It fails by itself when a page reports a problem, a file is missing, something is wider than the window, the scene has not started after ten seconds, or the page or the scene is heavier than it may be. For an article this is the `verify` of `CLAUDE.md`.
+`shots <id>` photographs both languages: the whole page on the laptop, on the phone (`LAYOUTS` in `tools/shots.mjs`, at two pixels for each of the page) and 320 px wide; the scene in every position on laptop and phone, of a slider the ends, the marks and the start; and one window with the scene in its middle, without JavaScript on the phone and without 3D on the laptop. An article without a scene has the whole pages alone: nothing on them needs a script. The pictures and what it found go into `.scratch/guide/shots/<id>/`. For an article this is the `verify` of `CLAUDE.md`. It fails by itself when
+
+- a page reports a problem, a file is missing, or something is wider than the window;
+- the scene has not started after ten seconds or stops in a position, a label stands outside the picture or over another one, also at 320 px and at every step of a slider, or something is still drawn when nothing changes;
+- the picture and the list of its positions do not stay without JavaScript, without 3D or while the browser saves data, or the scene is fetched all the same while it does;
+- the page or the module of the scene is heavier than it may be, or the module uses what it may not (section 9).
 
 A fresh checker then opens every picture and answers six questions with PASS or FAIL and the name of the picture:
 
@@ -459,9 +474,9 @@ A fresh checker then opens every picture and answers six questions with PASS or 
 3. Does the scene show in each position what the sentence under it and the note say, and nothing that would mislead?
 4. Do the rings look like metal, whole and well lit?
 5. Does every label point at the right thing, and can it be read on the phone?
-6. Does the still show the same as the scene where it starts?
+6. Does the still show the same as the scene where it starts, but for the labels?
 
-Every fault, of the script or of the checker, names its picture and who repairs it: `scene`, `text` (the writer, from step 3) or `template`. A look with a fault that does not say this does not count. The template does not belong to the run, so that one stops it. What the script finds in the text or the template counts as a look with something left, and the writer cannot `keep` it.
+Every fault, of the script or of the checker, names its picture and who repairs it: `scene`, `text` (the writer, from step 3) or `template`. A look with a fault that does not say this does not count. The template does not belong to the run, so that one stops it. What goes wrong while the scene runs is for the scene builder, wherever it was thrown: the stage and the page have run other scenes. What the script finds in the text or the template counts as a look with something left, and the writer cannot `keep` it.
 
 ### 17. The gate
 
@@ -524,7 +539,7 @@ What no script sees is a PASS typed by hand: only the instructions of section 14
 | One run | 48 hours of work. The time between two calls of `next` counts for two hours at most, so a usage limit or a computer that is off does not end a run | stop |
 | From the merge to the live page | 12 hours | a message to the owner |
 | Turns of an agent | section 14 | a fresh agent gets what is left |
-| One change | one article (a recheck: one theme), 60 new facts, a scene module of 30 KB, stills of 40 KB, four museum pictures of 150 KB | `check`, `picture`, `stills` or `shots` refuses it, long before the gate does |
+| One change | one article (a recheck: one theme), 60 new facts, a scene module of 30 KB, a slider of 100 steps, stills of 40 KB, four museum pictures of 150 KB | `check`, `picture`, `stills` or `shots` refuses it, long before the gate does |
 
 All are *starting values* but the first. (New facts were 40 until 27 December 2026: `karat` used them up with ten questions, and the owner asked for one more.) `next` counts them from the run file, not an agent from memory. A count that ends in waiting starts anew at the wake-up. **Stop** means: nothing merges, `next` writes the reason into the run file, and the lead ends as section 13 says. The branch and the worktree stay.
 

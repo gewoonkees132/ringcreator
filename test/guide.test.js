@@ -11,6 +11,7 @@ import { articlesIn, checkPath, readArticle, readHow, readJson } from '../tools/
 import { checkCommand } from '../tools/guide/commands.mjs';
 import { dayOf, factPath } from '../tools/guide/facts.mjs';
 import { LIMITS } from '../tools/guide/limits.mjs';
+import { moduleProblems, picturesOf } from '../tools/guide/look.mjs';
 import { outOfDate } from '../tools/guide/make.mjs';
 import { pagesOf } from '../tools/guide/pages.mjs';
 import { missing } from '../tools/guide/reading.mjs';
@@ -81,6 +82,26 @@ test('nothing on a page is what the content security policy refuses, every link 
   }
 });
 
+test('the scene of a live article may stand on the page, and its pictures are light enough', () => {
+  for (const { id, article } of articlesIn(files)) {
+    if (article.status !== 'live') continue;
+    if (article.scene) assert.deepEqual(moduleProblems(files, id), [], id);
+    for (const path of picturesOf(readArticle(id, files, guide))) {
+      const most = /\/[A-Z]{2}-\d+\.webp$/.test(path) ? LIMITS.picture : /\.webp$/.test(path) ? LIMITS.still : Infinity;
+      assert.ok(files.readBytes(path).length <= most, `${path} is ${files.readBytes(path).length} bytes, and at most ${most}`);
+    }
+  }
+});
+
+test('the words on a scene go along with what they stand at: the stylesheet has the times of the small stage', () => {
+  const [, fade, move] = read('guide/scene.js').match(/const TIME = \{ fade: ([\d.]+), move: ([\d.]+) \};/);
+  const [, label] = read('guide/guide.css').match(/\.pressed \.label \{ transition: ([^;}]*)/);
+  const times = Object.fromEntries(label.split(/,\s*(?![^(]*\))/).map((part) => [part.trim().split(' ')[0], Number(part.match(/([\d.]+)s\b/)[1])]));
+  assert.deepEqual(times, { left: Number(move), top: Number(move), opacity: Number(fade) });
+  // Slow at both ends in the same way: 3t² − 2t³ is this curve.
+  assert.equal(label.match(/cubic-bezier\(([^)]*)\)/g).every((curve) => curve === 'cubic-bezier(.3333, 0, .6667, 1)'), true);
+});
+
 test('the template has the same words in both languages, with the same places to fill in', () => {
   const { en, nl } = guide.words;
   assert.deepEqual(Object.keys(nl), Object.keys(en));
@@ -119,8 +140,13 @@ test('the pages have the colours and the font of the app, light only, without th
   // A colour without a name is one that the app uses, too.
   for (const [colour] of own.matchAll(/#[0-9A-F]{3,8}\b/gi)) assert.ok(app.includes(colour), colour);
   assert.doesNotMatch(own, /prefers-color-scheme|color-scheme/);
-  const fonts = [...own.matchAll(/@font-face \{([\s\S]*?)\}/g)].map((match) => match[1]);
-  assert.deepEqual(fonts.map((rule) => rule.match(/font-family: '(\w+)'/)[1]), ['Inter', 'Inter']);
+  const faces = [...own.matchAll(/@font-face \{([\s\S]*?)\}/g)].map((match) => match[1]);
+  const fonts = faces.filter((rule) => /url\(/.test(rule));
+  assert.deepEqual(fonts.map((rule) => rule.match(/font-family: '([^']+)'/)[1]), ['Inter', 'Inter']);
+  // Until Inter is there, a font of the device stands in for it: nobody waits for that one, and it is as wide, so that the page does not jump.
+  const others = faces.filter((rule) => !fonts.includes(rule));
+  assert.ok(others.length > 0 && others.every((rule) => /src: local\(/.test(rule) && /size-adjust: 1\d\d%/.test(rule)));
+  assert.ok(own.includes(`'Inter', '${others[0].match(/font-family: '([^']+)'/)[1]}', system-ui, sans-serif`));
   // Ł is U+0141. Of the files of the app the pages ask for those without it.
   for (const rule of fonts) {
     const [, path] = rule.match(/url\('\.\.\/(vendor\/[^']+)'\)/);

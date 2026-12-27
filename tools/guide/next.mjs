@@ -11,7 +11,7 @@ import { checkerBrief, lookBrief, researcherBrief, sceneBrief, writerBrief } fro
 import { dayOf, daysBetween, factPath } from './facts.mjs';
 import { INVISIBLES } from './language.mjs';
 import { LIMITS } from './limits.mjs';
-import { lookSum, pictureFolder, readShots, scenePath, sceneProblems, shotsFolder, writeCheck } from './look.mjs';
+import { hasOlderRings, lookSum, pictureFolder, readShots, scenePath, sceneProblems, shotsFolder, writeCheck } from './look.mjs';
 import { deal, hasPass, itemsOf, judge, makeReading, missing, placeOf } from './reading.mjs';
 import { anew, barren, holders, mayChange, newRun, runOf, runPath, scratchOf, tick, wake } from './runs.mjs';
 import { confirmFacts } from './sources.mjs';
@@ -25,7 +25,7 @@ const AGENTS = { 2: 'guide-researcher', 3: 'guide-writer', 4: 'guide-checker', 5
 const LANGUAGE = { 3: 'en', 4: 'en', 5: 'nl', 6: 'nl' };
 const NAMES = { en: 'English', nl: 'Dutch' };
 /** What may take minutes, and how many. */
-const MINUTES = { shots: 10, land: 10, live: 10 };
+const MINUTES = { stills: 2, shots: 10, land: 10, live: 10 };
 const DAY = 86_400_000;
 const TOOL = 'node tools/guide.mjs';
 
@@ -583,6 +583,10 @@ function checking(ctx, step) {
 function building(ctx) {
   const { repo, run, view, check, id } = ctx;
   const problems = sceneProblems(view, repo, check);
+  // The app may change while a run is under way. The scene is still right then, so its stills are only made anew: it is for
+  // the builder when that brought nothing.
+  const isOlder = Boolean(view.article.scene) && hasOlderRings(repo, check);
+  if (isOlder && !problems.length && run.counts.idle) problems.push(`the stills are older than the rings of the app: \`stills ${id}\` makes them anew`);
   const shots = readShots(view, repo);
   const faults = shots?.faults.filter((fault) => fault.who === 'scene') ?? [];
   const failed = open(ctx).filter((item) => item.kind === 'look' && item.who === 'scene');
@@ -590,6 +594,7 @@ function building(ctx) {
   if (problems.length || faults.length || failed.length || words.length) {
     return hand(ctx, 7, { reasons: [...problems, ...faults.map((fault) => `${fault.picture}: ${fault.what}`)], brief: (handed) => sceneBrief({ ...plain(ctx), view }, handed, { problems, faults, failed, words }) });
   }
+  if (isOlder) return command(ctx, 7, `stills ${id}`);
   return shots ? null : command(ctx, 7, `shots ${id}`);
 }
 
