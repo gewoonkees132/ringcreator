@@ -1184,3 +1184,4 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
 @media (prefers-reduced-motion: reduce) {
   .ruler-strip { transition: none; }
 }
+
