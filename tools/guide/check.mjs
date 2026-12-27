@@ -1,7 +1,7 @@
 // Holds the facts and the texts of the Ring guide against the rules of docs/design/ring-guide.md, sections 6,
 // 7 and 19. Every reason is one line that says where it is, what is wrong and what would be right.
 
-import { articlePath, articlesIn, factsUnder, parseText, readArticle, readJson, textPath } from './article.mjs';
+import { articlePath, articlesIn, factsUnder, howPath, parseText, plansIn, readArticle, readHow, readJson, textPath } from './article.mjs';
 import { daysBetween, documentOf, factPath, isDate, publisherOf, readFacts } from './facts.mjs';
 import { ADDRESS, HTML, INVISIBLE, LANGUAGES, LANGUAGE_NAMES, moneyIn, NAME_ENDING, TRADE } from './language.mjs';
 import { LIMITS } from './limits.mjs';
@@ -492,6 +492,38 @@ export function checkPlan({ id, article, guide, library, taken, before = [], ask
     if (!entries.every(([step, whom]) => /^(?:[2-9]|1[01])$/.test(step) && typeof whom === 'string' && whom.trim())) say('"waits" names a step from 2 to 11, and for whom the run stands still before it');
   }
   return reasons;
+}
+
+// ── Everything ──────────────────────────────────────────────────────────────
+
+/** What is wrong with the two texts of "How we make these articles" (section 8). */
+const checkHow = (files) => ['en', 'nl'].flatMap((language) => {
+  const text = readHow(files, language);
+  const reasons = !text ? [{ at: 1, what: 'it is not there' }] : [
+    ...text.problems,
+    ...['title', 'description'].filter((key) => !text[key]).map((key) => ({ at: 1, what: `there is no ${key}` })),
+    ...text.lines.flatMap((line) => linksIn(line.text).filter((target) => target.startsWith('guide:') && !files.exists(articlePath(target.slice(6)))).map((target) => ({ at: line.at, what: `the link ${target} goes to an article that is not there` }))),
+  ];
+  return reasons.map((reason) => ({ file: howPath(language), ...reason }));
+});
+
+/**
+ * Holds everything that is in the hands of no run: every fact file, every plan, the texts of the live articles, and
+ * those of "How we make these articles". The texts of an article that was taken back may rest on a fact that has fallen.
+ * @param {{ files: object, guide: object, today: string }} what
+ */
+export function checkAll({ files, guide, today }) {
+  const plans = plansIn(files);
+  const themes = guide.themes.filter((theme) => files.exists(factPath(theme)));
+  return [
+    ...themes.flatMap((theme) => checkFacts({ source: files.read(factPath(theme)), theme, today })),
+    ...plans.flatMap(({ id, article }) => {
+      const others = plans.filter((other) => other.id !== id);
+      const taken = Object.fromEntries(['en', 'nl'].map((language) => [language, others.map((other) => other.article?.address?.[language])]));
+      return [...checkPlan({ id, article, guide, library: null, taken }), ...(article && article.status !== 'withdrawn' ? checkArticle({ id, files, guide, today }) : [])];
+    }),
+    ...checkHow(files),
+  ];
 }
 
 export const readable = ({ file, at, what }) => `${file}:${at}: ${what}`;

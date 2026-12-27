@@ -134,6 +134,26 @@ test('on an ordinary branch check looks at every fact file and every article', (
   assert.deepEqual([of('facts'), of('en'), of('nl'), of(null)], [[FACTS], ['docs/guide/gold/en.md'], ['docs/guide/gold/nl.md'], ['docs/guide/gold/en.md', 'docs/guide/gold/nl.md', FACTS]]);
 });
 
+test('an article that was taken back is held against its plan alone: its texts may rest on a fact that fell', () => {
+  const fallen = { 'ME-1': { extra: ['Dropped: 2026-12-27, the page is gone'] } };
+  const with_ = (status, article = {}) => memoryRepo({ branch: 'main', main: { ...COMMON, [FACTS]: factFile(factsFor('gold', fallen)), [PLAN]: JSON.stringify(plan({ status, ...article })), 'docs/guide/gold/en.md': goodText('en'), 'docs/guide/gold/nl.md': goodText('nl') } });
+  assert.match(checkCommand({ repo: with_('live'), now }).lines.join('\n'), /ME-1 was dropped/);
+  assert.deepEqual(checkCommand({ repo: with_('withdrawn'), now }), { ok: true, lines: ['Everything keeps the rules'] });
+  assert.match(checkCommand({ repo: with_('withdrawn', { address: { en: '../..', nl: 'goud' } }), now }).lines.join('\n'), /^docs\/guide\/gold\/article\.json:1: the English address/m);
+});
+
+test('on an ordinary branch check also names a plan that cannot be read, and what is wrong with "How we make these articles"', () => {
+  const say = (files) => checkCommand({ repo: memoryRepo({ branch: 'main', main: { ...COMMON, ...files } }), now }).lines.join('\n');
+  assert.equal(say({}), 'Everything keeps the rules');
+  assert.match(say({ [PLAN]: '{ "theme": ' }), /^docs\/guide\/gold\/article\.json:1: .*no JSON/m);
+  const [en, nl] = ['docs/guide/how.en.md', 'docs/guide/how.nl.md'];
+  assert.match(say({ [en]: COMMON[en].replace('## Who writes', '# Who writes') }), /^docs\/guide\/how\.en\.md:4: /m);
+  assert.match(say({ [nl]: COMMON[nl].replace(/^title: .*\n/, '') }), /^docs\/guide\/how\.nl\.md:1: .*title/m);
+  assert.match(say({ [nl]: COMMON[nl].replace('(issues)', '(guide:nothing)') }), /^docs\/guide\/how\.nl\.md:\d: .*guide:nothing/m);
+  const { [nl]: gone, ...rest } = COMMON;
+  assert.match(checkCommand({ repo: memoryRepo({ branch: 'main', main: rest }), now }).lines.join('\n'), /^docs\/guide\/how\.nl\.md:1: it is not there/m, gone);
+});
+
 test('before there is a text check has nothing to say of one, but when it is asked for', async () => {
   const thread = await new Thread().upTo(3);
   const say = (what) => checkCommand({ repo: thread.repo, what, now: thread.now });

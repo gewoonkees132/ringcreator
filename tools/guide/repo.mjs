@@ -4,7 +4,7 @@
 // Paths are those of the repository, with a slash. `.scratch/` is never a change: what is in there stays here.
 
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { isMade } from './runs.mjs';
 
@@ -112,7 +112,11 @@ export function gitRepo(root) {
       mkdirSync(dirname(at(path)), { recursive: true });
       patiently(() => appendFileSync(at(path), content));
     },
-    remove: (path) => patiently(() => rmSync(at(path), { force: true })),
+    /** Takes a file away, and the folders that it leaves empty with it, as git does. */
+    remove(path) {
+      patiently(() => rmSync(at(path), { force: true }));
+      for (let folder = dirname(path); folder !== '.'; folder = dirname(folder)) try { rmdirSync(at(folder)); } catch { return; }
+    },
 
     /** Gets the newest `main` from GitHub: `{ ok, why }`. */
     fetch() {

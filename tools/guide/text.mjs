@@ -14,7 +14,8 @@ const PICTURE_KEYS = new Set(['file', 'alt', 'caption', 'credit']);
 const FACT = /^[A-Z]{2}-\d+$/;
 /** Something in square brackets that is not the words of a link. */
 const BRACKETS = /\[([^[\]]*)\](?!\()/g;
-const LINK = /\[([^[\]]*)\]\(([^()\s]*)\)/g;
+/** A link in a line: its words, and where it goes. */
+export const LINK = /\[([^[\]]*)\]\(([^()\s]*)\)/g;
 
 /** A decimal comma in a sum is a point, and a comma that parts thousands goes, so that both languages have the same mark. */
 const sumOf = (text, language) => (language === 'en' ? text.replace(/(?<=\d),(?=\d{3}(?!\d))/g, '') : text).replace(/(?<=\d),(?=\d)/g, '.');
@@ -142,9 +143,10 @@ const NESTED = /^\s+(?:[-+*]|\d+\.)\s/;
  * Reads a text.
  * @param {string} source
  * @param {'en'|'nl'} language
+ * @param {{ issues?: boolean }} [may] whether a link may go to `issues`, where mistakes are reported: only on the page of D181
  * @returns {{ title: object|null, description: object|null, blocks: object[], lines: object[], problems: { at: number, what: string }[] }}
  */
-export function readText(source, language) {
+export function readText(source, language, { issues = false } = {}) {
   const raw = source.replace(/\r\n?/g, '\n').split('\n');
   const lines = [];
   const problems = [];
@@ -165,7 +167,7 @@ export function readText(source, language) {
   /** What a line may hold beside words: a link to the app or to another article, and italics. */
   function inline(text, at) {
     for (const target of linksIn(text)) {
-      if (target !== 'app' && !/^guide:[a-z0-9-]+$/.test(target)) wrong(at, `a link goes to the app or to another article, not to "${target}": [words](app) or [words](guide:<id>)`);
+      if (target !== 'app' && !/^guide:[a-z0-9-]+$/.test(target) && !(issues && target === 'issues')) wrong(at, `a link goes to the app or to another article, not to "${target}": [words](app) or [words](guide:<id>)`);
     }
     const stray = text.match(/!\[/) ?? plain(text).match(STRAY);
     if (stray) unknown(at, stray[0]);

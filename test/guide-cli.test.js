@@ -3,9 +3,9 @@
 
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { factFile, factsFor, goodText, plan } from './helpers/guide.js';
+import { factFile, factsFor, goodText, plan, stills } from './helpers/guide.js';
 import { git, makeRepository, put, read, root, tool } from './helpers/guide-git.js';
 
 let work, onMain, remove;
@@ -46,6 +46,37 @@ test('check, keep and status from the command line, with exit code 1 and a reaso
   assert.match(stopped.stdout, /stopped: the tool is wrong/);
   assert.match(tool(work, 'next', '--resume', '2', "the owner's words").stdout, /guide-researcher/);
   assert.match(tool(work, 'next', '--give-up', 'never mind').stdout, /given up/);
+});
+
+test('without a command it makes the pages and takes away those of what is gone, and each time a second run has nothing to do', () => {
+  assert.equal(JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).scripts.guide, 'node tools/guide.mjs');
+  const half = tool(work);
+  assert.equal(half.status, 1);
+  assert.match(half.stdout, /^Nothing was made[\s\S]*^docs\/guide\/gold\/nl\.md:1: /m);
+  assert.equal(read(work, 'sitemap.xml'), null);
+
+  const twice = () => {
+    const [first, second] = [tool(work), tool(work)];
+    assert.equal(first.status, 0, first.stdout + first.stderr);
+    assert.equal(second.status, 0, second.stdout + second.stderr);
+    assert.match(second.stdout, /^There is nothing to change/);
+    return first.stdout;
+  };
+  put(work, { 'docs/guide/gold/en.md': goodText('en'), 'docs/guide/gold/nl.md': goodText('nl') });
+  for (const [path, bytes] of Object.entries(stills('gold'))) put(work, { [path]: bytes });
+  const made = twice();
+  for (const path of ['en/guide/which-gold-fits/index.html', 'nl/gids/welk-goud-past/index.html', 'en/guide/index.html', 'guide/links.json', 'sitemap.xml']) assert.ok(made.includes(`made ${path}\n`) && read(work, path), path);
+  // Another address, before the article is live: the old page goes, and its folder with it.
+  put(work, { 'docs/guide/gold/article.json': JSON.stringify(plan({ address: { en: 'gold-for-a-ring', nl: 'welk-goud-past' } })) });
+  assert.match(twice(), /^took away en\/guide\/which-gold-fits\/index\.html$/m);
+  assert.equal(existsSync(join(work, 'en/guide/which-gold-fits')), false);
+  // An empty folder is no page, whoever left it there.
+  mkdirSync(join(work, 'en/guide/left/behind'), { recursive: true });
+  assert.match(tool(work).stdout, /^There is nothing to change/);
+  rmSync(join(work, 'en/guide/left'), { recursive: true });
+  rmSync(join(work, 'docs/guide/gold'), { recursive: true });
+  twice();
+  assert.deepEqual([existsSync(join(work, 'en')), existsSync(join(work, 'nl')), read(work, 'guide/links.json')], [false, false, '{}\n']);
 });
 
 test('a command that is not there, or not built yet, says so', () => {

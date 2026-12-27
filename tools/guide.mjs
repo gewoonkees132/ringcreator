@@ -1,7 +1,7 @@
 // The tool of the Ring guide (docs/design/ring-guide.md, section 11): its command line. What a command does
 // stands in tools/guide/. Here its words are read, and it gets the disk, git, the web and the clock.
 //
-//   node tools/guide.mjs <command>
+//   node tools/guide.mjs <command>      without a command (`npm run guide`) it makes the pages
 //
 // Everything it has to say goes to standard output, one reason per line. Exit code 0 is good, 1 is not.
 
@@ -10,6 +10,7 @@ import { lookup } from 'node:dns/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkCommand, confirmCommand, keepCommand, openCommand } from './guide/commands.mjs';
+import { makeCommand } from './guide/make.mjs';
 import { next } from './guide/next.mjs';
 import { pictureCommand } from './guide/picture.mjs';
 import { gitRepo } from './guide/repo.mjs';
@@ -32,9 +33,10 @@ const USE = {
   keep: { how: 'keep <line> "<why>"', words: 2, many: true },
   next: { how: 'next [--wake] [--stop "<why>"] [--resume <step> "<the owner\'s words>"] [--give-up "<the owner\'s words>"]', words: 0, options: { wake: 0, stop: 1, resume: 2, 'give-up': 1 } },
   status: { how: 'status', words: 0 },
+  make: { how: '`npm run guide`, without a command', words: 0 },
 };
 /** What is still to be built, with its step in section 25. */
-const LATER = { make: 4, stills: 5, shots: 5, gate: 6, land: 6, live: 6, withdraw: 6, due: 9 };
+const LATER = { stills: 5, shots: 5, gate: 6, land: 6, live: 6, withdraw: 6, due: 9 };
 
 /** The words of a command and its options. An option takes the words behind it as they are, also when they begin with a hyphen. */
 function read({ words: least, many = false, options: known = {} }, args) {
@@ -53,6 +55,7 @@ function read({ words: least, many = false, options: known = {} }, args) {
 }
 
 const DO = {
+  make: () => makeCommand({ repo: gitRepo(root), now: new Date() }),
   open: ({ words: [what], options }) => openCommand({ repo: gitRepo(root), what, now: new Date(), web, find: options.find?.[0] || null, from: Math.max(0, Number(options.from?.[0]) || 0) }),
   confirm: ({ words }) => confirmCommand({ repo: gitRepo(root), numbers: words.flatMap((word) => word.split(',')).filter(Boolean), now: new Date(), web }),
   picture: ({ words: [number, address] }) => pictureCommand({ repo: gitRepo(root), number, address, web }),
@@ -81,7 +84,7 @@ function anew(lines) {
 }
 
 async function run([command = 'make', ...args]) {
-  if (Object.hasOwn(LATER, command)) return { ok: false, lines: [`${command === 'make' ? 'Making the pages' : `\`${command}\``} is not built yet: it comes with step ${LATER[command]} of section 25 of docs/design/ring-guide.md`] };
+  if (Object.hasOwn(LATER, command)) return { ok: false, lines: [`\`${command}\` is not built yet: it comes with step ${LATER[command]} of section 25 of docs/design/ring-guide.md`] };
   const use = Object.hasOwn(USE, command) ? USE[command] : null;
   if (!use) return { ok: false, lines: [`There is no command "${command}". There are: ${Object.keys(USE).join(', ')}`] };
   const call = read(use, args);

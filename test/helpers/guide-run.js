@@ -6,10 +6,11 @@ import { next } from '../../tools/guide/next.mjs';
 import { confirmCommand, keepCommand, openCommand } from '../../tools/guide/commands.mjs';
 import { noteShots, noteStills } from '../../tools/guide/look.mjs';
 import { readText } from '../../tools/guide/text.mjs';
-import { factFile, factsFor, goodText, memoryRepo, numbered, plan, randomFrom, GUIDE } from './guide.js';
+import { factFile, factsFor, goodText, memoryRepo, numbered, plan, randomFrom, GUIDE, HOW } from './guide.js';
 
 export const COMMON = {
   'docs/guide/guide.json': JSON.stringify(GUIDE),
+  ...HOW,
   'library/designs.json': JSON.stringify({ designs: [{ id: 'classic' }, { id: 'slim' }] }),
   'library/facts.json': JSON.stringify([{ id: 'metal.gold-yellow-14k' }]),
   'docs/research/guide/metals.md': '# Facts · Metals\n',

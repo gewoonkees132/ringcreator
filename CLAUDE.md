@@ -19,7 +19,8 @@ A web app in which a couple designs a pair of wedding bands in 3D. Plain JavaScr
 - `node tools/serve.mjs`: the app on localhost.
 - `npm run schema`: rewrites `library/design.schema.json`.
 - `node tools/check-push.mjs`: what runs before every push.
-- `node tools/guide.mjs status`: the articles of the Ring guide and the runs that make them. Its other commands are in section 11 of the design of the guide.
+- `npm run guide`: makes the pages of the Ring guide (`en/guide/`, `nl/gids/`, `sitemap.xml`, `guide/links.json`) from `docs/guide/`.
+- `node tools/guide.mjs status`: the articles of the guide and the runs that make them. Its other commands are in section 11 of the design of the guide.
 
 ## Rules the code does not show
 - Logic lives in `core/`, every number in `library/` and every word in `i18n/`, English and Dutch together. The owner tunes numbers and sentences without touching code.

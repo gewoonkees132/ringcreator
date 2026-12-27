@@ -6,6 +6,25 @@ import { isMade } from '../../tools/guide/runs.mjs';
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 
+const every = (html, pattern) => [...html.matchAll(pattern)].map((match) => match[1]);
+
+/** What of a page the content security policy refuses: whatever stands in the page itself, and what comes from another site. */
+export const inTheClear = (html) => [
+  ...every(html, /(<script(?![^>]*\bsrc=)|<style|\sstyle=|\son[a-z]+=)/g),
+  ...every(html, /<(?:script|img|source|link rel="(?:stylesheet|preload|icon)")[^>]*?\b(?:src|srcset|href)="((?!\/(?!\/))[^"]*)"/g),
+];
+
+/** The links of these pages that lead nowhere: not to a page, a place on one, a file of the site, one of the sources, or the project's issues. */
+export function strayLinks(pages, sources) {
+  const known = new Set([...sources, GUIDE.issues]);
+  const leads = (address, html) => {
+    const [path, place] = address.replace(GUIDE.site, '').split('#');
+    const target = path === '' ? html : pages.get(`${path.slice(1)}index.html`);
+    return known.has(address) || /^\/(?:\?.*|icon\.svg|(?:guide|vendor|ui)\/.*)?$/.test(path) || Boolean(target && (!place || target.includes(`id="${place}"`)));
+  };
+  return [...pages].filter(([path]) => path.endsWith('.html')).flatMap(([path, html]) => every(html, /\bhref="([^"]*)"/g).map((address) => address.replaceAll('&amp;', '&')).filter((address) => !leads(address, html)).map((address) => `${path} links to ${address}`));
+}
+
 /** docs/guide/guide.json as it stands: the five themes and their addresses. */
 export const GUIDE = JSON.parse(read('docs/guide/guide.json'));
 
@@ -132,6 +151,28 @@ export const plan = (changes = {}) => ({
 /** Six facts, one for each question of the article `id`. */
 export const factsFor = (id = 'gold', changes = {}) => QUESTIONS.map((_, index) => fact(`ME-${index + 1}`, { answers: `${id} ${index + 1}`, ...changes[`ME-${index + 1}`] }));
 
+/** The two texts of the page "How we make these articles", as short as they can be. */
+export const HOW = {
+  'docs/guide/how.en.md': 'title: How we make these articles\ndescription: How it goes. [app]\n\n## Who writes\nThey are written with AI. [app] Tell us [about a mistake](issues).\n',
+  'docs/guide/how.nl.md': 'title: Hoe we deze artikelen maken\ndescription: Hoe het gaat. [app]\n\n## Wie schrijft\nZe zijn met AI geschreven. [app] Meld ons [een fout](issues).\n',
+};
+
+/** A lossy WebP of this size: the head is all that a size needs (RFC 9649). */
+export function webp(width, height) {
+  const bytes = Buffer.alloc(32);
+  bytes.write('RIFF', 0, 'latin1');
+  bytes.writeUInt32LE(24, 4);
+  bytes.write('WEBPVP8 ', 8, 'latin1');
+  bytes.set([0x9D, 0x01, 0x2A], 23);
+  bytes.writeUInt16LE(width, 26);
+  bytes.writeUInt16LE(height, 28);
+  return bytes;
+}
+/** The first parts of a JPEG of 1200 × 630, up to the head of its frame. */
+export const JPEG = Buffer.from('ffd8ffe000040000ffc0000b08027604b001011100', 'hex');
+/** The three pictures of a scene (section 9). */
+export const stills = (id) => ({ [`guide/pictures/${id}/laptop.webp`]: webp(1320, 744), [`guide/pictures/${id}/phone.webp`]: webp(1082, 620), [`guide/pictures/${id}/share.jpg`]: JPEG });
+
 /** The files of a whole article that is not checked yet. */
 export function articleFiles(id = 'gold', { article = plan(), facts = factsFor(id), en = goodText('en'), nl = goodText('nl') } = {}) {
   return {
@@ -147,7 +188,8 @@ export function articleFiles(id = 'gold', { article = plan(), facts = factsFor(i
 export function filesOf(files) {
   const map = files instanceof Map ? files : new Map(Object.entries(files));
   return {
-    read: (path) => map.get(path) ?? null,
+    read: (path) => map.get(path)?.toString() ?? null,
+    readBytes: (path) => (map.has(path) ? Buffer.from(map.get(path)) : null),
     exists: (path) => map.has(path),
     list: (folder) => [...new Set([...map.keys()].filter((path) => path.startsWith(`${folder}/`)).map((path) => path.slice(folder.length + 1).split('/')[0]))].sort(),
   };
