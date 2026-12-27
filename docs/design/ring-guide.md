@@ -667,4 +667,8 @@ One T3 thread, the build thread, leads the build with the owner within reach. It
 
 ### 26. Questions for the owner
 
-None is open. Q116 to Q118 were answered on 27 December 2026 (D200 to D202), Q119 was the approval of this document, and Q120 was answered that same day, during step 1 of the build (D203). The next question is Q121.
+One is open.
+
+- **Q121** · Which of the three layouts of step 3 becomes the template, or which parts of them (D167)? They stand in `docs/design/mockups/guide/`, with a README that says how they differ.
+
+Q116 to Q118 were answered on 27 December 2026 (D200 to D202), Q119 was the approval of this document, and Q120 was answered that same day, during step 1 of the build (D203). The next question is Q122.
