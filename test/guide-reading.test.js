@@ -179,6 +179,26 @@ test('another figure is one that somebody could have written: never with a nough
   assert.ok(figures > 20, `${figures}`);
 });
 
+test('a figure that is round, or only a limit, never gets another one: that could still be right', () => {
+  // Within a tenth a round figure is the same (section 7), and "at least 101" is right when it is 130.
+  for (const [en, nl] of [['with a hardness of about 30 HV.', 'met een hardheid van ongeveer 30 HV.'], ['with at least 100 parts of it.', 'met minstens 100 delen ervan.'], ['and more than 40 rings.', 'en meer dan 40 ringen.']]) {
+    const article = view({ en: goodText('en').replaceAll('so that it keeps its shape.', en), nl: goodText('nl').replaceAll('zodat hij zijn vorm houdt.', nl) });
+    for (const [language, words] of [['en', en], ['nl', nl]]) {
+      const [before, after] = words.split(/\d+/);
+      let seen = 0;
+      for (let seed = 1; seed <= 20; seed += 1) {
+        for (const part of round(article, language, { seed })) {
+          for (const { line, shown } of wrongOf(article, language, part)) {
+            if (line.text.includes(words)) seen += 1;
+            if (shown.includes(before) && shown.includes(after)) assert.ok(shown.includes(words), shown);
+          }
+        }
+      }
+      assert.ok(seen > 5, `${language}: ${seen} times "${words}"`);
+    }
+  }
+});
+
 test('the words of another line in Dutch are those of a line of the same kind, and never its own', () => {
   const article = view();
   const kinds = new Set();

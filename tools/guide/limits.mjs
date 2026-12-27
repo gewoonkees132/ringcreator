@@ -13,6 +13,8 @@ export const LIMITS = {
   linksToApp: 1,
   /** So many words in a row may a line share with the words of its source: those never stand on a page (section 21). */
   shared: 10,
+  /** So many sentences may name a source: what is generally known stands there without one (D207). */
+  naming: 8,
 
   // A fact (section 6).
   quote: 60,
@@ -26,7 +28,7 @@ export const LIMITS = {
   page: 170_000,
 
   // One change (section 19).
-  newFacts: 60,
+  newFacts: 90,
   pictures: 4,
   picture: 150_000,
   /** The module of a scene, a still of it, and the steps of a slider: `shots` looks at every one. */

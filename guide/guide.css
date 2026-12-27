@@ -139,6 +139,7 @@ h3 .refs { vertical-align: .65em; }
 .label i { display: block; font-size: var(--value); font-style: normal; font-weight: 500; line-height: 1.1; letter-spacing: -.04em; color: var(--blue); white-space: nowrap; }
 .label small { font-size: .55em; letter-spacing: -.02em; }
 .label.small { --value: clamp(15px, calc(4.4 * var(--w)), 22px); width: min-content; min-width: calc(11 * var(--w)); }
+.label.line { width: max-content; }
 .label.small b { font-size: clamp(11px, calc(3 * var(--w)), 14px); font-weight: 400; letter-spacing: -.005em; color: var(--ink-2); }
 /* A label that has a value in another position keeps the room for it: its words move there and back. */
 .label.waiting b { transform: translateY(calc(.55 * var(--value))); }

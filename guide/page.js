@@ -155,21 +155,21 @@ function labelsOf(stage) {
 
   return {
     /**
-     * @param {{ name: string, x: number | null, y: number | null, side?: string, value?: number | string, unit?: string, small?: boolean, hasRoom?: boolean }[]} labels
+     * @param {{ name: string, x: number | null, y: number | null, side?: string, value?: number | string, unit?: string, small?: boolean, oneLine?: boolean, hasRoom?: boolean }[]} labels
      *   `hasRoom` when it has a value in some position
      */
     set(labels) {
       const counts = {};
       const now = new Set();
       const own = [];
-      for (const { name, x, y, side = '', value, unit, small = false, hasRoom = false } of labels) {
+      for (const { name, x, y, side = '', value, unit, small = false, oneLine = false, hasRoom = false } of labels) {
         counts[name] = (counts[name] ?? 0) + 1;
         if (x === null) continue;
         const key = `${name} ${counts[name]}`;
         const element = shown.get(key) ?? add(key, name);
         now.add(key);
         if ((hasRoom || value !== undefined) && !element.querySelector('i')) element.append(make('i', '', '\u00a0'));
-        element.className = ['label', side, small ? 'small' : '', hasRoom && value === undefined ? 'waiting' : ''].join(' ');
+        element.className = ['label', side, small ? 'small' : '', oneLine ? 'line' : '', hasRoom && value === undefined ? 'waiting' : ''].join(' ');
         element.style.left = `${100 * x}%`;
         element.style.top = `${100 * y}%`;
         // While it has no value the last one stays there unseen, so that it can fade.
