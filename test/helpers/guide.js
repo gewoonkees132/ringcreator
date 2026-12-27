@@ -1,0 +1,233 @@
+// What the tests of the Ring guide share: facts and texts that keep every rule of docs/design/ring-guide.md,
+// so that a test can break one thing and see that one thing refused, and a repository that lives in memory.
+
+import { readFileSync } from 'node:fs';
+import { isMade } from '../../tools/guide/runs.mjs';
+
+const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
+
+/** docs/guide/guide.json as it stands: the five themes and their addresses. */
+export const GUIDE = JSON.parse(read('docs/guide/guide.json'));
+
+export const TODAY = '2026-12-28';
+
+/** One fact as section 6 writes it. A field that is null is left out; any other key is a line of its own. */
+export function fact(number, fields = {}) {
+  const {
+    statement = `What ${number} says`,
+    words = `The words of ${number} as they stand in the source`,
+    source = `Document ${number} · The museum of ${number}`,
+    link = `https://example.org/${number.toLowerCase()}`,
+    opens = null,
+    holds = 'everywhere',
+    strength = 'first-hand, study',
+    searched = null,
+    read: date = TODAY,
+    answers = null,
+    extra = [],
+  } = fields;
+  return [
+    `## ${number} · ${statement}`,
+    ...(words === null ? [] : [`- Words: "${words}"`]),
+    ...(source === null ? [] : [`- Source: ${source}`]),
+    ...(link === null ? [] : [`- Link: ${link}`]),
+    ...(opens === null ? [] : [`- Opens at: ${opens}`]),
+    ...(holds === null ? [] : [`- Holds for: ${holds}`]),
+    ...(strength === null ? [] : [`- Strength: ${strength}`]),
+    ...(searched === null ? [] : ['- Searched:', ...searched.map((place) => `  - ${place}`)]),
+    ...(date === null ? [] : [`- Read: ${date}`]),
+    ...(answers === null ? [] : [`- Answers: ${answers}`]),
+    ...extra.map((line) => `- ${line}`),
+  ].join('\n');
+}
+
+/** A question without an answer: no words, no source, only where was looked. */
+export const notFound = (number, fields = {}) => fact(number, {
+  statement: 'Not found: how many rings are sold', words: null, source: null, link: null, holds: null, strength: null,
+  searched: ['https://example.org/figures · the yearly figures · opened'], ...fields,
+});
+
+/** A story that people tell: the words of someone who tells it, and the places that should have it and do not. */
+export const notProven = (number, fields = {}) => fact(number, {
+  statement: 'Not proven: a vein runs from the ring finger to the heart', strength: 'second-hand, a newspaper',
+  searched: ['https://example.org/anatomy · an atlas of the hand · opened'], ...fields,
+});
+
+export const factFile = (facts, title = 'Metals') => `# Facts · ${title}\n\n${facts.join('\n\n')}\n`;
+
+const NAMES = ['Alma', 'Bram', 'Cato', 'Daan', 'Elin', 'Floor', 'Gijs', 'Hanna', 'Ivo', 'Juna', 'Koen', 'Lotte',
+  'Milan', 'Noor', 'Olaf', 'Pien', 'Quin', 'Roos', 'Sem', 'Tess', 'Ugo', 'Vera', 'Wout', 'Yara'];
+const SENTENCES = {
+  en: [
+    '{n} wears a ring in which the gold is mixed with silver and copper, so that it keeps its shape.',
+    'The jeweller of {n} melts the metals together, rolls them flat and bends the strip into a ring.',
+    'On the inside of the ring of {n} stands a small stamp that tells how much gold is in it.',
+    '{n} noticed that a polished ring shows fine scratches sooner than a ring with a matt surface does.',
+    'A softer ring bends when {n} lifts a heavy box with it, and a harder ring stays round.',
+    'The colour of the ring of {n} comes from the copper that was added to the yellow gold.',
+    'When {n} takes the ring to a workshop, the scratches are polished away and a little metal goes with them.',
+  ],
+  nl: [
+    '{n} draagt een ring waarin het goud is gemengd met zilver en koper, zodat hij zijn vorm houdt.',
+    'De juwelier van {n} smelt de metalen samen, walst ze plat en buigt de strip tot een ring.',
+    'Aan de binnenkant van de ring van {n} staat een klein stempel dat vertelt hoeveel goud erin zit.',
+    '{n} merkte dat een gepolijste ring eerder fijne krassen laat zien dan een ring met een mat oppervlak.',
+    'Een zachtere ring buigt als {n} er een zware doos mee tilt, en een hardere ring blijft rond.',
+    'De kleur van de ring van {n} komt van het koper dat bij het gele goud is gedaan.',
+    'Als {n} de ring naar een werkplaats brengt, worden de krassen weggepolijst en gaat er wat metaal mee.',
+  ],
+};
+/** The same sentence in both languages; every number gives another one. */
+export const sentence = (language, number) => SENTENCES[language][number % 7].replaceAll('{n}', NAMES[number % 24]);
+
+const WORDS = {
+  en: { title: 'Which gold fits your ring?', section: 'What it does in daily life', try: 'You can try this [in the app](app).', question: 'Does it matter for the stamp?' },
+  nl: { title: 'Welk goud past bij je ring?', section: 'Wat het doet in het dagelijks leven', try: 'Dit kun je [in de app](app) proberen.', question: 'Maakt het uit voor het stempel?' },
+};
+const SECTIONS = ['a', 'b', 'c', 'd'];
+
+/**
+ * A text of about 900 words that keeps every rule of section 7: an answer of two sentences, a scene with two
+ * positions, four sections, one link to the app, a follow-up question and a line for every source.
+ * @param {{ facts?: string[], sentences?: string[] }} [options] the facts the lines rest on, in turn
+ */
+export function goodText(language, { facts = ['ME-1', 'ME-2', 'ME-3', 'ME-4', 'ME-5', 'ME-6'], perSection = 10 } = {}) {
+  const words = WORDS[language];
+  let at = 0;
+  const line = () => { at += 1; return `${sentence(language, at)} [${facts[at % facts.length]}]`; };
+  return [
+    `title: ${words.title}`,
+    `description: ${line()}`,
+    '',
+    '::: answer', line(), line(), ':::', '',
+    '::: scene', `alt: ${line()}`, `share-14: ${language === 'nl' ? '58,5' : '58.5'} [${facts[0]}]`,
+    `ring: ${language === 'nl' ? 'De ring' : 'The ring'} | ${line()}`, `gold: ${language === 'nl' ? 'Het goud' : 'The gold'} | ${line()}`,
+    `label-rest: ${language === 'nl' ? 'Andere metalen' : 'Other metals'} [${facts[0]}]`, ':::', '',
+    ...SECTIONS.flatMap((letter, index) => [
+      `## ${words.section} ${letter}`,
+      ...Array.from({ length: perSection }, line),
+      ...(index === 0 ? [words.try] : []),
+      '',
+    ]),
+    '::: questions', `### ${words.question}`, line(), ':::', '',
+    '::: sources', ...facts.map((number) => `${number}: ${language === 'nl' ? 'Wat bron' : 'What source'} ${number} ${language === 'nl' ? 'laat zien' : 'shows'}.`), ':::', '',
+  ].join('\n');
+}
+
+export const QUESTIONS = ['How much gold is in it?', 'Does it bend?', 'Which one scratches sooner?', 'Where does the colour come from?',
+  'What does the stamp say?', 'Can it be polished?'];
+
+/** The plan of the article above. */
+export const plan = (changes = {}) => ({
+  theme: 'metals',
+  status: 'live',
+  address: { en: 'which-gold-fits', nl: 'welk-goud-past' },
+  design: 'classic',
+  facts: ['metal.gold-yellow-14k'],
+  scene: { control: 'switch' },
+  questions: [...QUESTIONS],
+  ...changes,
+});
+
+/** Six facts, one for each question of the article `id`. */
+export const factsFor = (id = 'gold', changes = {}) => QUESTIONS.map((_, index) => fact(`ME-${index + 1}`, { answers: `${id} ${index + 1}`, ...changes[`ME-${index + 1}`] }));
+
+/** The files of a whole article that is not checked yet. */
+export function articleFiles(id = 'gold', { article = plan(), facts = factsFor(id), en = goodText('en'), nl = goodText('nl') } = {}) {
+  return {
+    'docs/guide/guide.json': JSON.stringify(GUIDE),
+    'docs/research/guide/metals.md': factFile(facts),
+    [`docs/guide/${id}/article.json`]: `${JSON.stringify(article, null, 2)}\n`,
+    ...(en === null ? {} : { [`docs/guide/${id}/en.md`]: en }),
+    ...(nl === null ? {} : { [`docs/guide/${id}/nl.md`]: nl }),
+  };
+}
+
+/** Files that can only be read: a state of the repository, such as the one of `main`. */
+export function filesOf(files) {
+  const map = files instanceof Map ? files : new Map(Object.entries(files));
+  return {
+    read: (path) => map.get(path) ?? null,
+    exists: (path) => map.has(path),
+    list: (folder) => [...new Set([...map.keys()].filter((path) => path.startsWith(`${folder}/`)).map((path) => path.slice(folder.length + 1).split('/')[0]))].sort(),
+  };
+}
+
+// ── A repository in memory ──────────────────────────────────────────────────
+
+const same = (one, other) => (one === undefined || other === undefined ? one === other : Buffer.compare(Buffer.from(one), Buffer.from(other)) === 0);
+const readerOf = (map) => ({
+  read: (path) => { const content = map().get(path); return content === undefined ? null : content.toString(); },
+  readBytes: (path) => { const content = map().get(path); return content === undefined ? null : Buffer.from(content); },
+  exists: (path) => map().has(path),
+  list: (folder) => [...new Set([...map().keys()].filter((path) => path.startsWith(`${folder}/`)).map((path) => path.slice(folder.length + 1).split('/')[0]))].sort(),
+});
+
+/**
+ * What `next` knows of git, without git: the files on disk, the last commit of the branch, and `main`.
+ * @param {{ branch?: string, main?: Record<string, string>, files?: Record<string, string>, others?: object[] }} [options]
+ *   `files` are on the branch already; `others` are the runs on other branches, `{ branch, files }`
+ */
+export function memoryRepo({ branch = 'guide/gold', main = {}, files = {}, others = [] } = {}) {
+  const state = { main: new Map(Object.entries(main)), base: new Map(Object.entries(main)), offline: false, tool: false };
+  state.head = new Map([...state.main, ...Object.entries(files)]);
+  state.disk = new Map(state.head);
+  const commits = [];
+  const changes = () => [...new Set([...state.head.keys(), ...state.disk.keys()])].filter((path) => !path.startsWith('.scratch/') && !same(state.head.get(path), state.disk.get(path))).sort();
+  const put = (map, path, content) => (content === undefined ? map.delete(path) : map.set(path, content));
+  return {
+    branch,
+    state,
+    commits,
+    ...readerOf(() => state.disk),
+    main: readerOf(() => state.main),
+    write: (path, content) => state.disk.set(path, content),
+    remove: (path) => state.disk.delete(path),
+    append: (path, content) => state.disk.set(path, `${state.disk.get(path) ?? ''}${content}`),
+    changes,
+    fetch: () => (state.offline ? { ok: false, why: 'no connection' } : { ok: true }),
+    commit(paths, message) {
+      for (const path of paths) put(state.head, path, state.disk.get(path));
+      commits.push({ message, paths: [...paths].sort() });
+    },
+    putAside(paths, folder) {
+      for (const path of paths) {
+        if (state.disk.has(path)) state.disk.set(`${folder}/${path}`, state.disk.get(path));
+        put(state.disk, path, state.head.get(path));
+      }
+    },
+    bringMain() {
+      const moved = [...new Set([...state.main.keys(), ...state.base.keys()])].filter((path) => !same(state.main.get(path), state.base.get(path)));
+      const conflicts = moved.filter((path) => !isMade(path) && !same(state.head.get(path), state.base.get(path)) && !same(state.head.get(path), state.main.get(path)));
+      if (conflicts.length) return { moved: true, conflicts, tool: false };
+      for (const path of moved) { put(state.head, path, state.main.get(path)); put(state.disk, path, state.main.get(path)); }
+      state.base = new Map(state.main);
+      return { moved: moved.length > 0, conflicts, tool: moved.some((path) => /^tools\/guide(?:\.mjs$|\/)/.test(path)) };
+    },
+    others: () => others.map((other) => ({ branch: other.branch, files: filesOf(other.files) })),
+  };
+}
+
+/** Numbers between 0 and 1 that look random and are the same every time (mulberry32). */
+export function randomFrom(seed) {
+  let at = seed >>> 0;
+  return () => {
+    at = (at + 0x6D2B79F5) >>> 0;
+    let value = Math.imul(at ^ (at >>> 15), 1 | at);
+    value = (value + Math.imul(value ^ (value >>> 7), 61 | value)) ^ value;
+    return ((value ^ (value >>> 14)) >>> 0) / 4_294_967_296;
+  };
+}
+
+/** The numbered things on the list of a reading, as a checker sees them: `{ n, text, english, fact }`. */
+export function numbered(list) {
+  const found = [];
+  for (const line of list.split('\n')) {
+    const match = line.match(/^\s*\((\d+)\) (.*)$/);
+    if (match) found.push({ n: Number(match[1]), text: match[2], english: null, fact: match[2].match(/^([A-Z]{2}-\d+) · /)?.[1] ?? null });
+    const english = line.match(/^\s*English: (.*)$/);
+    if (english && found.length && found.at(-1).open !== false) found.at(-1).english = english[1];
+    if (/^\s*\(-\) /.test(line) && found.length) found.at(-1).open = false;
+  }
+  return found;
+}

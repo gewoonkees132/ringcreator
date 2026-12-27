@@ -1,0 +1,590 @@
+// The text of an article of the Ring guide (docs/design/ring-guide.md, section 7): how it is read, and
+// every reason for which `check` refuses it. The expected values are those of the document.
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { checkArticle, checkPlan } from '../tools/guide/check.mjs';
+import { numbersIn } from '../tools/guide/numbers.mjs';
+import { figuresApart, figuresOf, readText, sentencesOf, wordsIn } from '../tools/guide/text.mjs';
+import { articleFiles, fact, factFile, factsFor, filesOf, goodText, notFound, notProven, plan, sentence, GUIDE, QUESTIONS, TODAY } from './helpers/guide.js';
+
+const DOCUMENT = readFileSync(new URL('../docs/design/ring-guide.md', import.meta.url), 'utf8');
+const EXAMPLE = (() => {
+  const from = DOCUMENT.indexOf('```markdown\ntitle: 14 or 18 karat gold?') + '```markdown\n'.length;
+  return DOCUMENT.slice(from, DOCUMENT.indexOf('\n```', from));
+})();
+
+/** What `check` says of an article: `own` is on the branch of the article itself. */
+const check = (files, { own = false, main = {}, language, theme } = {}) => checkArticle({
+  id: 'gold', files: filesOf(files), main: filesOf(main), guide: GUIDE, today: TODAY, own, theme, ...(language ? { language } : {}),
+}).map((problem) => `${problem.file}: ${problem.what}`);
+
+/** Changes one text of the good article, and gives what `check` says. */
+const withText = (language, change, options = {}) => check(articleFiles('gold', { ...options.files, [language]: change(goodText(language)) }), options);
+const withBoth = (change, options) => check(articleFiles('gold', { ...options?.files, en: change(goodText('en'), 'en'), nl: change(goodText('nl'), 'nl') }), options);
+function refuses(reasons, pattern) {
+  assert.ok(reasons.some((reason) => pattern.test(reason)), `expected ${pattern}, got: ${reasons.join(' / ') || 'nothing'}`);
+}
+/** Puts a line behind the first sentence of the first section. */
+const add = (line) => (text) => text.replace(/(\n## [^\n]*\n[^\n]*\n)/, `$1${typeof line === 'function' ? line(text) : line}\n`);
+const addTo = (language, line) => withText(language, add(line), { language });
+
+// ── How a text is read ──────────────────────────────────────────────────────
+
+test('the example of section 7 is read as the document explains it', () => {
+  const { title, description, blocks, lines, problems } = readText(EXAMPLE, 'en');
+  assert.deepEqual(problems, []);
+  assert.equal(title.text, '14 or 18 karat gold?');
+  assert.deepEqual(description.mark.facts, ['ME-2']);
+  assert.deepEqual(blocks.map((block) => block.type), ['answer', 'scene', 'heading', 'paragraph', 'local', 'questions', 'sources']);
+  const scene = blocks[1].rows.map(({ kind, key, name, text }) => ({ kind, key, ...(name ? { name } : {}), text }));
+  assert.deepEqual(scene, [
+    { kind: 'alt', key: 'alt', text: 'What the still picture shows.' },
+    { kind: 'note', key: 'note', text: 'The colours are not exact.' },
+    { kind: 'figure', key: 'share-14', text: '58.5' },
+    { kind: 'position', key: 'ring', name: 'Name of the first position', text: 'The sentence under it.' },
+    { kind: 'position', key: 'gold', name: 'Name of the second position', text: 'The sentence under it.' },
+    { kind: 'label', key: 'label-rest', text: 'Other metals' },
+  ]);
+  const sums = lines.filter((line) => line.mark?.sum);
+  assert.deepEqual(sums.map((line) => [line.text, line.mark.sum, line.mark.facts]), [['A sum of our own.', '75 / 58.5 = 1.28', ['ME-2', 'ME-3']]]);
+  assert.ok(lines.find((line) => line.key === 'note').mark.app);
+  assert.deepEqual(lines.filter((line) => line.local).map((line) => line.text), ['What holds only for readers of this language.']);
+  assert.deepEqual(lines.filter((line) => line.kind === 'source').map((line) => [line.key, line.mark.facts]), [['ME-1', ['ME-1']], ['ME-2', ['ME-2']], ['ME-3', ['ME-3']], ['ME-5', ['ME-5']], ['ME-7', ['ME-7']]]);
+});
+
+test('the example of section 7 passes its own check', () => {
+  const facts = [1, 2, 3, 5, 7].map((number) => fact(`ME-${number}`));
+  const files = articleFiles('gold', { facts, en: EXAMPLE, nl: null });
+  assert.deepEqual(check(files, { language: 'en' }), []);
+});
+
+test('a paragraph falls apart in its sentences, each with its own mark', () => {
+  const text = `title: A?\n\n## One\nThe ring of J. Howard is 58.5 % gold, e.g. in c. 1650. [ME-1] Is it "soft?" Try it! It is.
+It goes on [here](guide:other). [= (75 - 58.5) / 58.5 = 0.28; ME-1, ME-2]\n\n- An item. [ME-1]\n- Another. It has two. [ME-2]\n\n| Karat | Gold |\n|---|---|\n| 14 | 58.5 [ME-1] |\n`;
+  const { lines, problems } = readText(text, 'en');
+  assert.deepEqual(problems, []);
+  assert.deepEqual(lines.slice(1).map((line) => [line.kind, line.text, line.mark?.text ?? null, line.at]), [
+    ['heading', 'One', null, 3],
+    ['sentence', 'The ring of J. Howard is 58.5 % gold, e.g. in c. 1650.', 'ME-1', 4],
+    ['sentence', 'Is it "soft?"', null, 4],
+    ['sentence', 'Try it!', null, 4],
+    ['sentence', 'It is.', null, 4],
+    ['sentence', 'It goes on [here](guide:other).', '= (75 - 58.5) / 58.5 = 0.28; ME-1, ME-2', 5],
+    ['sentence', 'An item.', 'ME-1', 7],
+    ['sentence', 'Another.', null, 8],
+    ['sentence', 'It has two.', 'ME-2', 8],
+    ['row', 'Karat | Gold', null, 10],
+    ['row', '14 | 58.5', 'ME-1', 12],
+  ]);
+});
+
+test('a sentence does not end at an initial or an abbreviation, and it may begin with ’s', () => {
+  for (const [language, ...parts] of [
+    ['nl', 'Zo gaat dat.', '’s Avonds doe je hem af.'], ['nl', 'Zo gaat dat.', "'s Winters is je vinger dunner."], ['nl', 'Dat weet je nu.', '’t Is een zacht metaal.'],
+    ['en', 'Pure gold melts at 1064 °C.', 'An alloy melts sooner.'], ['nl', 'Zuiver goud smelt bij 1064 °C.', 'Een legering smelt eerder.'],
+    ['en', 'Men wore them in the U.S.', 'The war changed that.'], ['en', 'The U.S. Mint made it.'],
+    ['en', 'The study of J. A. Howard names it.', 'It is about America.'], ['nl', 'Dat schrijft J. de Vries.', 'Het gaat over Nederland.'],
+    ['en', 'A ring dated 26 Dec. 1948 lies there.'], ['nl', 'Een ring van 26 dec. 1948 ligt daar.'], ['en', 'It was found on 26 Dec.', 'The ring was gold.'],
+    ['nl', 'Dat staat in Stb. 2019, incl. een lijst.'], ['nl', 'Hij komt uit 500 v.Chr.', 'De ring is van goud.'], ['en', 'The study of Smith et al. 2004 says so.'], ['en', 'It is made of *Pt. 950* and shines.'],
+    ['nl', 'Kies een lichte legering, evt. 9 karaat.'], ['en', 'Make it max. 2 mm thick.'], ['en', 'That is the max.', 'A ring stays under it.'], ['en', 'Look at No. 5 in the row.'],
+    ['nl', 'Dat staat in art. 7 en op p. 12 van de wet.'], ['nl', 'Dit is nr. 5 van de rij.'],
+  ]) assert.deepEqual(sentencesOf(parts.join(' '), language).map((each) => each.text), parts);
+});
+
+test('what cannot be read is said, with its place', () => {
+  const problems = (text) => readText(text, 'en').problems.map(({ at, what }) => `${at}: ${what}`).join('\n');
+  assert.match(problems('title: A?\n\n::: answer\nOne.\n'), /3: .*answer.*not closed/);
+  assert.match(problems('title: A?\n\n::: box\nOne.\n:::\n'), /3: .*box/);
+  assert.match(problems('title: A?\n\nGold is soft [ME-1].\n'), /3: .*behind the full stop/);
+  assert.match(problems('title: A?\n\nGold is soft. [ME1]\n'), /3: .*\[ME1\]/);
+  assert.match(problems('title: A?\n\nGold is soft. [ME-1] [ME-2]\n'), /3: .*nothing before/);
+  assert.match(problems('title: A?\n\n#### Deep\n'), /3: /);
+  assert.match(problems('title: A?\n\nGold is **soft**.\n'), /3: /);
+  assert.match(problems('title: A?\n\nSee [this](https://example.org).\n'), /3: .*link/);
+  assert.match(problems('title: A?\n\n::: scene\nshare-14: a lot\n:::\n'), /4: .*share-14/);
+  assert.match(problems('title: A?\n\n::: scene\nring: One | Two. [ME-1] Three. [ME-2]\n:::\n'), /4: /);
+  // A heading without its space looks like a heading, and is read as what it is: a line of text.
+  assert.match(problems('title: A?\n\n#One\nGold is soft.\n'), /3: .*#One/);
+  // A mark in the middle of a sentence would leave its second half without one.
+  assert.match(problems('title: A?\n\nGold is soft [ME-1] and it bends.\n'), /3: .*the end of its sentence/);
+  assert.equal(problems('title: A?\n\n- Gold [ME-1]\n- Silver [ME-2]\n'), '', 'an item may be words without a full stop');
+  // What Markdown knows, and a text of the guide does not have.
+  for (const content of ['> Gold is soft.', '+ Gold', '* Gold', '---', '***', 'Gold is _soft_.', 'Gold is __soft__.', 'Gold is `soft`.', '![A ring](app)']) assert.match(problems(`title: A?\n\n${content}\n`), /3: .*no part of a text/, content);
+  for (const content of ['Gold\n=====', 'Gold is ==soft==.']) assert.match(problems(`title: A?\n\n${content}\n`), /no part of a text/, content);
+  assert.match(problems('title: A?\n\n- One\n  - Nested\n'), /4: .*a list inside a list/);
+  assert.match(problems('title: A?\n\n1. One\n   1. Nested\n'), /4: .*a list inside a list/);
+  assert.equal(problems('title: A?\n\nThe file en_gold_ring is a name.\n'), '');
+});
+
+test('what a block, a heading or a table cannot hold is said, with its place', () => {
+  const problems = (...rows) => readText(`title: A?\n\n${rows.join('\n')}\n`, 'en').problems.map(({ at, what }) => `${at}: ${what}`).join('\n');
+  const inBlock = (name, ...rows) => problems(`::: ${name}`, ...rows, ':::');
+  for (const row of ['ring: The ring |', 'ring: | It is light.', 'ring: The ring | It is light. | It is soft.']) assert.match(inBlock('scene', row), /^4: the position "ring" is a name and a sentence/, row);
+  for (const row of ['ring:', ': The ring | It is light.', 'It is light.', 'the ring: Its name | It is light.']) assert.match(inBlock('scene', row), /^4: a line of the block scene is "key: value"/, row);
+  assert.match(inBlock('scene', 'alt: A ring.', 'alt: Another ring.'), /^5: "alt" stands twice/);
+  assert.match(inBlock('picture', 'file: ring.webp', 'colour: yellow'), /^5: a picture has file, alt, caption, credit, and no "colour"/);
+  assert.match(inBlock('sources', 'gold: What it shows.'), /^4: a source is named by one of its facts/);
+  assert.match(inBlock('sources', 'ME-1: What it shows. [ME-1]'), /^4: the line of ME-1 needs no mark/);
+  assert.match(problems('Gold is soft.', ':::'), /^4: a block is closed here that was never opened/);
+  assert.match(problems('::: answer', '::: local', 'Gold is soft.', ':::'), /^4: the block answer is still open here/);
+  assert.match(problems('| Karat | Gold |', '|---|---|', '| 14 |'), /^5: this row has 1 cells, and the first has 2/);
+  assert.match(problems('### Does it bend?'), /^3: a section begins with ##/);
+  assert.match(inBlock('questions', '## Does it bend?'), /^4: a question in the block questions begins with ###/);
+  assert.match(problems('## Gold [ME-1] is soft [ME-2]'), /^3: this is one line, so it has one mark, at its end/);
+  assert.match(problems('## Gold is soft [ME1]'), /^3: "\[ME1\]" is no mark/);
+  assert.equal(readText('title: A?\n\n| Karat | Gold |\n| 14 | - |\n', 'en').blocks[0].rows.length, 2, 'a row with a dash is a row');
+  assert.match(readText('title: A?\ntitle: B?\n', 'en').problems.map(({ at, what }) => `${at}: ${what}`).join(), /^2: the title stands twice/);
+});
+
+test('a number in words is one number, and two of them stay two', () => {
+  for (const [language, line, ...values] of [
+    ['en', 'Two thousand five hundred and twenty-five rings', 2525], ['en', 'one hundred and fifty thousand', 150_000], ['en', 'ten twenty', 10, 20], ['en', 'forty twenty', 40, 20], ['en', 'ten five', 10, 5],
+    ['en', 'between twenty and fifty', 20, 50], ['en', 'three or four', 3, 4], ['nl', 'Tweeduizend vijfhonderdvijfentwintig ringen', 2525], ['nl', 'honderdvijftigduizend', 150_000], ['nl', 'tien twintig', 10, 20],
+    ['en', 'two and a half', 2.5], ['en', 'one and a half million', 1_500_000], ['en', 'three quarters', 0.75], ['en', 'two dozen', 24], ['en', 'two half rings', 2, 0.5], ['en', 'a half-round ring'],
+    ['nl', 'twee en een half', 2.5], ['nl', 'tweeëneenhalf', 2.5], ['nl', 'vierenhalve', 4.5], ['nl', 'anderhalf miljoen', 1_500_000], ['nl', 'driekwart', 0.75], ['nl', 'tweederde', 2, 3], ['nl', 'een half', 0.5],
+    ['nl', 'veertienkaraats en achttienkaraats', 14, 18], ['nl', 'tweemaal', 2], ['nl', 'eenvoudig, eenmaal, vierkant, tweeling, drieling, achteraf'], ['nl', 'twintig vijf', 20, 5], ['nl', 'tussen twintig en vijftig', 20, 50], ['nl', 'Drieëntwintig of vierentwintig', 23, 24], ['nl', 'Achter de achtergrond staat niets'],
+  ]) assert.deepEqual(numbersIn(line, language).map(({ value }) => value), values, line);
+});
+
+test('a sum has the same mark in both languages', () => {
+  const sum = (inside, language) => readText(`title: A?\n\nA sum. [${inside}; ME-1]\n`, language).lines.at(-1).mark.sum;
+  assert.equal(sum('= 75 / 58,5 = 1,28', 'nl'), '75 / 58.5 = 1.28');
+  assert.equal(sum('= 1,200 / 2 = 600', 'en'), '1200 / 2 = 600');
+  assert.equal(sum('= 1,200,000 / 2 = 600,000', 'en'), '1200000 / 2 = 600000');
+  assert.equal(sum('= 17.2 × 3.142 = 54', 'nl'), '17.2 × 3.142 = 54', 'the Dutch mark may be a copy of the English one');
+});
+
+test('figures are compared as numbers: a decimal comma is a point, a decade is a decade', () => {
+  assert.deepEqual(figuresOf('58.5 % of 1,200 in 1940', 'en'), ['58.5', '1200', '1940']);
+  assert.deepEqual(figuresOf('58,5% van 1.200 in 1940', 'nl'), ['58.5', '1200', '1940']);
+  assert.deepEqual([figuresOf('the late 1940s', 'en'), figuresOf('eind jaren veertig', 'nl'), figuresOf("de jaren '40", 'nl')], [['1940s'], ['40s'], ['40s']]);
+  assert.notDeepEqual(figuresOf('58.5', 'en'), figuresOf('58,6', 'nl'));
+  assert.equal(wordsIn('An 18-karat ring [in the app](app), *milgrain* – 58.5 %.'), 8);
+});
+
+test('both languages may write a number in their own way, and never another number', () => {
+  for (const [en, nl] of [
+    ['In the 16th century', 'In de zestiende eeuw'], ['In the 16th century', 'In de 16e eeuw'], ['The 1500s', 'De zestiende eeuw'],
+    ['The 1940s and 1950s', 'De jaren veertig en vijftig'], ['The 1940s and ’50s', 'De jaren ’40 en ’50'], ['The forties', 'De jaren veertig'], ['The 1950s', 'De vijftiger jaren'],
+    ['It takes 10 minutes', 'Het duurt tien minuten'], ['Two rings of 2,000 years old', '2 ringen van tweeduizend jaar oud'], ['A 21-day wait', 'Eenentwintig dagen wachten'],
+    ['Some 150 rings', 'Zo’n honderdvijftig ringen'], ['One hundred and fifty rings', '150 ringen'], ['1 in 3', 'Een op de drie'], ['In 1940, and in 1940 again', 'In 1940'],
+    ['Both rings', 'Twee ringen'], ['Twenty-two karat', '22 karaat'], ['1.5 million', '1,5 miljoen'],
+    ['A 14-karat ring', 'Een veertienkaraats ring'], ['A 14-karat ring', 'Een 14-karaats ring'], ['A fourteen-karat ring', 'Een 14-karaats ring'], ['1.5 mm thick', 'Anderhalve millimeter dik'], ['1.5 grams', 'Anderhalf gram'],
+    ['2.5 times as heavy', 'Tweeënhalf keer zo zwaar'], ['Two and a half times', '2,5 keer'], ['2 million couples', 'Twee miljoen paren'], ['2 million couples', '2.000.000 paren'], ['A dozen rings', '12 ringen'],
+    ['Three quarters of it is gold', '75% ervan is goud'], ['Half of it', '50% ervan'], ['Twice as heavy', '2 keer zo zwaar'], ['Size 17½', 'Maat 17,5'], ['Size 17 ½', 'Maat 17½'], ['A 3-part ring', 'Een driedelige ring'],
+  ]) assert.deepEqual(figuresApart(en, nl), { en: [], nl: [] }, `${en} / ${nl}`);
+  for (const [en, nl, left] of [
+    ['The 1840s', 'De jaren 1940', { en: ['1840s'], nl: ['1940s'] }], ['The 1940s', 'De jaren vijftig', { en: ['1940s'], nl: ['50s'] }],
+    ['In the 16th century', 'In de vijftiende eeuw', { en: ['16'], nl: [] }], ['58.5 % gold', 'veel goud', { en: ['58.5'], nl: [] }], ['Much gold', '58,5% goud', { en: [], nl: ['58.5'] }],
+    ['From 14 to 18', 'Van 14 tot 22', { en: ['18'], nl: ['22'] }], ['Size 17½', 'Maat 17¼', { en: ['17.5'], nl: ['17.25'] }], ['2 million', '2 miljard', { en: ['2000000'], nl: ['2000000000'] }],
+    ['A 14-karat ring', 'Een achttienkaraats ring', { en: ['14'], nl: [] }], ['A 1 in 3 chance', 'Zo eenvoudig is dat', { en: ['1', '3'], nl: [] }],
+    // Of figures with a word behind them, the word is no number by itself.
+    ['2 million', '1.000.000', { en: ['2000000'], nl: ['1000000'] }], ['Three quarters of it', '25% ervan', { en: [], nl: ['25'] }],
+  ]) assert.deepEqual(figuresApart(en, nl), left, `${en} / ${nl}`);
+});
+
+// ── A good article ──────────────────────────────────────────────────────────
+
+test('a good article passes, also on its own branch', () => {
+  const words = ['en', 'nl'].map((language) => readText(goodText(language), language).lines.filter((line) => !['title', 'description', 'alt', 'source'].includes(line.kind)).reduce((sum, line) => sum + wordsIn(`${line.name ?? ''} ${line.text}`), 0));
+  assert.ok(words.every((count) => count >= 700 && count <= 1200), `${words}`);
+  assert.deepEqual(check(articleFiles()), []);
+  assert.deepEqual(check(articleFiles(), { own: true }), []);
+});
+
+// ── "`check` refuses", one test for each line of that list ──────────────────
+
+test('refused: a mark without a fact, a fact without its day of reading, marks from two fact files', () => {
+  refuses(addTo('en', 'Gold is soft. [ME-99]'), /ME-99.*no such fact/);
+  refuses(check(articleFiles('gold', { facts: factsFor('gold', { 'ME-2': { read: null } }) })), /ME-2.*not been read/);
+  const two = { ...articleFiles('gold', { en: add('Gold is soft. [HI-1]')(goodText('en')) }), 'docs/research/guide/history.md': factFile([fact('HI-1')], 'History') };
+  refuses(check(two), /two fact files/);
+});
+
+test('refused: marks from a fact file that is not that of this run', () => {
+  // The theme of a run is that of its plan: a text with nothing but facts of another theme does not turn it (section 18).
+  const history = factsFor().map((text) => text.replaceAll('ME-', 'HI-').replaceAll('/me-', '/hi-'));
+  const files = { ...articleFiles('gold', { en: goodText('en').replaceAll('ME-', 'HI-'), nl: goodText('nl').replaceAll('ME-', 'HI-') }), 'docs/research/guide/history.md': factFile(history, 'History') };
+  assert.deepEqual(check(files), [], 'an article may have changed its theme since');
+  refuses(check(files, { theme: 'metals' }), /marks are of HI-.*metals\.md/);
+  refuses(addTo('en', 'Gold is soft. [XX-1]'), /no theme.*XX-/);
+});
+
+test('refused: a mark on a fact that was dropped, or on a question without an answer', () => {
+  refuses(check(articleFiles('gold', { facts: factsFor('gold', { 'ME-2': { extra: ['Dropped: 2026-12-28, gone'] } }) })), /ME-2.*dropped/);
+  const facts = [...factsFor(), notFound('ME-7')];
+  refuses(check(articleFiles('gold', { facts, en: add('Nobody knows. [ME-7]')(goodText('en')) })), /ME-7.*Not found/);
+});
+
+test('refused: a figure, a number word, a year or a word such as "most" in a line without a mark', () => {
+  for (const [language, line] of [
+    ['en', 'It is 58 parts gold.'], ['en', 'There are two kinds.'], ['en', 'It began in 1940.'], ['en', 'Most people like it.'], ['en', 'It came first.'],
+    ['en', 'It is always soft.'], ['en', 'It never bends.'], ['en', 'It is the oldest ring.'], ['en', 'Half of it is copper.'],
+    ['nl', 'Er zijn twee soorten.'], ['nl', 'De meeste mensen vinden het mooi.'], ['nl', 'Het was de eerste ring.'], ['nl', 'Hij is altijd zacht.'],
+    ['nl', 'Hij buigt nooit.'], ['nl', 'Dat zijn er vijfentwintig.'], ['nl', 'Een veertienkaraats ring is harder.'], ['nl', 'Hij weegt anderhalf gram.'], ['nl', 'Hij is tweeënhalf keer zo zwaar.'],
+    ['en', 'It is ¾ gold.'], ['en', 'The two rings weigh three grams.'], ['en', 'At first rings were of iron.'],
+    ['en', 'It is the third ring.'], ['en', 'It began in the forties.'], ['en', 'It is the heaviest metal.'], ['en', 'It takes twenty-one days.'], ['en', 'Some one hundred rings lie there.'],
+    ['nl', 'Het is de vierde ring.'], ['nl', 'Het is het zwaarste metaal.'], ['nl', 'Er liggen er honderdvijftig.'], ['nl', 'Het is driekwart goud.'], ['nl', 'Tweederde is goud.'],
+    ['nl', 'Het weegt anderhalve gram.'], ['nl', 'Er zijn tientallen soorten.'], ['nl', 'Dat was in de jaren veertig.'], ['nl', 'Een zestiende-eeuwse ring ligt daar.'],
+    // A question behind it does not make a question of a claim.
+    ['en', '::: picture\nfile: ring.webp\nalt: A ring.\ncaption: Most people like it. Do you?\n:::'],
+  ]) refuses(addTo(language, line), /without a mark/);
+  for (const [language, line] of [
+    ['en', 'Is it 58 parts gold?'], ['en', 'Do most people like it?'], ['en', 'Look at both of your hands.'], ['en', 'Which one is yours, then?'],
+    ['nl', 'Zijn er twee soorten?'], ['nl', 'Bekijk een ring van dichtbij.'], ['en', 'In the app the widest ring is 10 mm. [app]'],
+    ['en', 'Is it “58 parts gold?”'], ['en', 'Give it a second look.'], ['en', 'A half-round ring feels soft.'], ['en', 'Wear it every day.'],
+    ['nl', 'Een tweede ring past erbij.'], ['nl', 'Een halfronde ring voelt zacht.'], ['nl', 'Draag hem elke dag.'], ['nl', 'We vieren het samen.'],
+    // Words that are far more often something else than a number, or a two that the reader knows.
+    ['nl', 'Vier jullie dag met een ring die past.'], ['nl', 'Een eenvoudige ring past daarbij.'], ['nl', 'Dat gaat nu eenmaal zo.'], ['nl', 'Een vierkante steen past daarbij.'],
+  ]) assert.deepEqual(addTo(language, line), [], line);
+});
+
+test('both languages refuse the same words without a mark, because their marks are the same', () => {
+  for (const [en, nl] of [
+    ['Each ring is made by hand.', 'Elke ring wordt met de hand gemaakt.'], ['Platinum is the hardest.', 'Platina is het hardst.'], ['It is the hardest metal.', 'Het is het hardste metaal.'],
+    ['That is the safest choice.', 'Dat is de veiligste keuze.'], ['Everything shines there.', 'Alles glanst daar.'], ['It typically bends.', 'Doorgaans buigt hij.'], ['Most of them bend.', 'De meesten buigen.'],
+    ['It is the most beautiful ring.', 'Het is de mooiste ring.'], ['Nobody wears it.', 'Niemand draagt hem.'], ['It is the only one.', 'Het is de enige.'], ['It takes three days.', 'Het duurt drie dagen.'],
+  ]) { refuses(addTo('en', en), /without a mark/); refuses(addTo('nl', nl), /without a mark/); }
+  for (const [en, nl] of [
+    ['That is one of the choices you make.', 'Dat is één van de keuzes die jullie maken.'], ['You choose the two rings together.', 'Jullie kiezen de twee ringen samen.'], ['Your two rings need not match.', 'Jullie twee ringen hoeven niet gelijk te zijn.'],
+    ['First, wash your hands.', 'Was eerst je handen.'], ['You look at each other.', 'Jullie kijken elkaar aan.'], ['Wear it every day.', 'Draag hem elke dag.'],
+  ]) { assert.deepEqual(addTo('en', en), [], en); assert.deepEqual(addTo('nl', nl), [], nl); }
+});
+
+test('a sentence that a full stop cut in two is said to be so', () => {
+  refuses(addTo('en', 'A ring of 14 kar. Gold lies there. [ME-1]'), /"14" stands in a line without a mark.*write the word out/);
+  assert.ok(!addTo('en', 'A ring of 14 karat. It lies there. [ME-1]').some((reason) => /write the word out/.test(reason)));
+});
+
+test('refused: a figure in the scene without a mark, also when it is the value of a slider', () => {
+  const scene = (...rows) => (text) => text.replace(/::: scene\n[\s\S]*?\n:::/, `::: scene\nalt: A ring.\n${rows.join('\n')}\n:::`);
+  const article = plan({ scene: { control: 'slider', min: 2, max: 10, step: 0.5, start: 4 } });
+  const say = (...rows) => check(articleFiles('gold', { article, en: scene(...rows)(goodText('en')) }), { language: 'en' });
+  refuses(say('4.5: The narrow one | It is light.'), /"4\.5" stands in a line without a mark/);
+  for (const value of ['2', '4.5', '10']) assert.deepEqual(say(`${value}: The narrow one | It is light. [ME-1]`), []);
+  refuses(say('4.5: The narrow one | It is light. [ME-1]', 'share: 58.5'), /"58\.5" stands in a line without a mark/);
+  refuses(say('12: The wide one | It is heavy. [ME-1]'), /from 2 to 10/);
+  refuses(say('wide: The wide one | It is heavy. [ME-1]'), /from 2 to 10/);
+  refuses(say('note: The colours are not exact. [app]'), /slider has no position/);
+});
+
+test('refused: a sentence on one second-hand fact alone that does not say whose it is', () => {
+  const facts = [...factsFor(), fact('ME-7', { strength: 'second-hand, a newspaper' }), fact('ME-8', { strength: 'second-hand, an expert' }),
+    fact('ME-9', { strength: 'second-hand, an expert', link: 'https://example.org/me-7#further-on' })];
+  const say = (language, line, ...numbers) => check(articleFiles('gold', { facts, [language]: add(line)(goodText(language)).replace('\nME-1: ', `\n${numbers.map((number) => `${number}: What it shows.\n`).join('')}ME-1: `) }), { language });
+  refuses(say('en', 'Gold is soft. [ME-7]', 'ME-7'), /ME-7.*according to/);
+  assert.deepEqual(say('en', 'According to the museum gold is soft. [ME-7]', 'ME-7'), []);
+  refuses(say('nl', 'Goud is zacht. [ME-7]', 'ME-7'), /ME-7.*volgens/);
+  assert.deepEqual(say('nl', 'Goud is volgens het museum zacht. [ME-7]', 'ME-7'), []);
+  // Every line says it, whatever its kind, and a story beside the fact does not back it.
+  for (const line of ['## Gold is soft [ME-7]', '| Metal | Soft |\n|---|---|\n| Gold | yes [ME-7] |', '::: picture\nfile: ring.webp\nalt: A ring.\ncaption: Gold is soft. [ME-7]\n:::']) refuses(say('en', line, 'ME-7'), /ME-7.*according to/);
+  const scene = (row) => check(articleFiles('gold', { facts, en: goodText('en').replace(/\nlabel-rest: [^\n]*/, `\n${row}`).replace('\nME-1: ', '\nME-7: What it shows.\nME-1: ') }), { language: 'en' });
+  refuses(scene('label-rest: Other metals [ME-7]'), /ME-7.*according to/);
+  // A figure has no words: a sentence beside it says whose it is, and rests on the same source.
+  refuses(scene('share-18: 75 [ME-7]'), /ME-7 is second-hand.*no sentence of the scene rests on it/);
+  assert.deepEqual(scene('share-18: 75 [ME-7]\nnote: The share is that of a newspaper, according to its own count. [ME-7]'), []);
+  refuses(scene('share-18: 75 [ME-7]\nnote: The share is that of a newspaper. [ME-7]'), /ME-7.*according to/);
+  const withStory = check(articleFiles('gold', { facts: [...facts, notProven('ME-10')], en: add('Gold is soft, and no proof was found. [ME-7, ME-10]')(goodText('en')).replace('\nME-1: ', '\nME-7: What it shows.\nME-10: What it shows.\nME-1: ') }), { language: 'en' });
+  refuses(withStory, /ME-7.*according to/);
+  // A second source backs it, and so does a first-hand one; the same document twice does not.
+  assert.deepEqual(say('en', 'Gold is soft. [ME-7, ME-8]', 'ME-7', 'ME-8'), []);
+  assert.deepEqual(say('en', 'Gold is soft. [ME-7, ME-1]', 'ME-7'), []);
+  refuses(say('en', 'Gold is soft. [ME-7, ME-9]', 'ME-7'), /ME-7.*according to/);
+});
+
+test('refused: a sentence on a seller that does not name the seller', () => {
+  const say = (line, { source = 'Wedding rings · Goud & Zoon', language = 'en' } = {}) => {
+    const facts = [...factsFor(), fact('ME-7', { strength: 'seller', source })];
+    return check(articleFiles('gold', { facts, [language]: add(line)(goodText(language)).replace('\nME-1: ', '\nME-7: What it shows.\nME-1: ') }), { language });
+  };
+  refuses(say('A shop sells rings of platinum. [ME-7]'), /ME-7.*Goud & Zoon/);
+  assert.deepEqual(say('Goud & Zoon sells rings of platinum. [ME-7]'), []);
+  refuses(say('Een winkel verkoopt ringen van platina. [ME-7]', { language: 'nl' }), /ME-7.*Goud & Zoon/);
+  assert.deepEqual(say('Bij Goud & Zoon koop je ringen van platina. [ME-7]', { language: 'nl' }), []);
+  refuses(say('## Rings of platinum [ME-7]'), /ME-7.*Goud & Zoon/);
+  // An address is not written out in a text, so the name without its ending is enough; and a part of another word is no name.
+  assert.deepEqual(say('Blue Nile sells rings of platinum. [ME-7]', { source: 'Wedding rings · BlueNile.com' }), []);
+  assert.deepEqual(say('Goud & Zoon sells rings of platinum. [ME-7]', { source: 'Wedding rings · Goud & Zoon B.V.' }), []);
+  refuses(say('Find a place for rings of platinum. [ME-7]', { source: 'Wedding rings · Ace' }), /ME-7.*Ace/);
+  assert.deepEqual(say('Bij Goud en Zoon koop je ringen van platina. [ME-7]', { language: 'nl' }), []);
+  assert.deepEqual(say('Van der Veen sells rings of platinum. [ME-7]', { source: 'Wedding rings · Van der Veen Juweliers' }), []);
+  refuses(say('A jeweller sells rings of platinum. [ME-7]', { source: 'Wedding rings · Juwelier De Jong' }), /ME-7.*De Jong/);
+});
+
+test('a story that is not proven is told with the words that no proof was found', () => {
+  const facts = [...factsFor(), notProven('ME-7')];
+  const say = (language, line) => check(articleFiles('gold', { facts, [language]: add(line)(goodText(language)).replace('\nME-1: ', '\nME-7: What it shows.\nME-1: ') }), { language });
+  refuses(say('en', 'A vein runs from the ring finger to the heart. [ME-7]'), /ME-7.*no proof/);
+  assert.deepEqual(say('en', 'People tell of a vein to the heart. [ME-7] No proof of it was found. [ME-7]'), []);
+  refuses(say('nl', 'Een ader loopt van de ringvinger naar het hart. [ME-7]'), /ME-7.*geen bewijs/);
+  assert.deepEqual(say('nl', 'Men vertelt over een ader naar het hart, maar daar is geen bewijs voor gevonden. [ME-7]'), []);
+  for (const [language, line] of [['en', 'It has never been proven.'], ['en', 'Nobody has found evidence of it.'], ['en', 'No written proof of it is known.'], ['en', 'It is a story without proof.'], ['en', 'We looked for proof and found none.'],
+    ['nl', 'Bewijs daarvoor vonden we niet.'], ['nl', 'Zo gaat het verhaal, maar bewezen is het niet.'], ['nl', 'Het is nooit bewezen.'], ['nl', 'Bewijs daarvoor ontbreekt.'], ['nl', 'Nergens is bewijs gevonden.'], ['nl', 'Het is een verhaal zonder bewijs.']]) assert.deepEqual(say(language, `${line} [ME-7]`), [], line);
+  for (const [language, line] of [['en', 'There is no doubt: the proof lies in a museum.'], ['en', 'The proof is not old.'], ['en', 'The evidence is there, and no one doubts it.'], ['en', 'It lies in a museum, and there is no better evidence.'], ['nl', 'Er is geen beter bewijs.'],
+    ['nl', 'Daar is geen twijfel over: het bewijs ligt in een museum.'], ['nl', 'Het bewijs is niet oud.']]) refuses(say(language, `${line} [ME-7]`), /ME-7 is not proven/);
+  // Each story says it for itself.
+  const two = check(articleFiles('gold', { facts: [...facts, notProven('ME-8', { link: 'https://example.org/me-8' })],
+    en: add('No proof of the vein was found. [ME-7] The Romans thought so. [ME-8]')(goodText('en')).replace('\nME-1: ', '\nME-7: What it shows.\nME-8: What it shows.\nME-1: ') }), { language: 'en' });
+  refuses(two, /ME-8 is not proven/);
+  assert.equal(two.length, 1);
+});
+
+test('refused: an amount of money', () => {
+  for (const [language, line] of [['en', 'It costs € 500. [ME-1]'], ['en', 'It costs 500 euros. [ME-1]'], ['en', 'It costs hundreds of dollars. [ME-1]'], ['en', 'It costs $5. [ME-1]'],
+    ['nl', 'Hij kost 500 euro. [ME-1]'], ['nl', 'Hij kost honderden euro’s. [ME-1]'], ['nl', 'Hij kost €500. [ME-1]'],
+    ['en', 'It costs EUR 500. [ME-1]'], ['en', 'It costs 500 CHF. [ME-1]'], ['en', 'A 500-euro ring is light. [ME-1]'], ['en', 'It costs a few hundred euros. [ME-1]'], ['en', 'It costs sixteen dollars. [ME-1]'],
+    ['en', 'It costs 500 pounds. [ME-1]'], ['en', 'It was two guilders. [ME-1]'], ['nl', 'Hij kost 500,-. [ME-1]'], ['nl', 'Hij kost zeventig euro. [ME-1]'], ['nl', 'Hij kost 80 gulden. [ME-1]'],
+    ['nl', 'Hij kost 900 Zwitserse frank. [ME-1]'], ['nl', 'Hij kost vijfhonderd pond. [ME-1]'], ['en', 'In 1945 such a ring cost 20 US dollars. [ME-1]'], ['nl', 'De ringen kostten samen 500 Amerikaanse dollar. [ME-1]'],
+    ['en', 'It costs 500 Swiss francs. [ME-1]'], ['en', 'It costs half a euro. [ME-1]'], ['nl', 'Hij kost een halve euro. [ME-1]'], ['en', 'The price is 500. [ME-1]'], ['nl', 'Hij kost duizend. [ME-1]'], ['nl', 'Hij kost een paar tientjes. [ME-1]'],
+    ['en', 'It costs ₹500. [ME-1]'], ['en', 'It costs 40 bucks. [ME-1]'], ['en', 'It costs fifty pence. [ME-1]'], ['en', 'It costs 2 euros, so take a coin. [ME-1]'], ['en', 'It costs about 1,500, or more. [ME-1]']]) refuses(addTo(language, line), /money/);
+  for (const [language, line] of [['en', 'It holds 58.5 per cent gold and costs less. [ME-1]'], ['en', 'It is as wide as a 2-euro coin. [ME-1]'], ['en', 'The box weighs 5 pounds. [ME-1]'],
+    ['en', 'It is as thick as a 10-cent or a 20-cent coin. [ME-1]'], ['en', 'Coins of 10 and 20 cents are thinner. [ME-1]'], ['nl', 'Hij is zo breed als een munt van 1 of 2 euro. [ME-1]'], ['en', 'The stone weighs 2 pounds and is worth seeing. [ME-1]'],
+    ['en', 'In 1948 guilders were still in use. [ME-1]'], ['en', 'In 2002 the euro came. [ME-1]'], ['nl', 'Sinds 2002 is de euro er. [ME-1]'], ['en', 'It costs 10 minutes. [ME-1]'], ['en', 'The price has gone up since 1948. [ME-1]'], ['nl', 'Hij is zo breed als een munt van 2 euro. [ME-1]'], ['nl', 'Hij is zo breed als een euromunt. [ME-1]'], ['nl', 'De doos weegt 5 pond. [ME-1]'], ['nl', 'Het is 58,5 procent goud. [ME-1]']]) assert.deepEqual(addTo(language, line), [], line);
+});
+
+test('refused: more than 1,200 words, an answer of other than two or three sentences, more than five sections, a second link to the app', () => {
+  const filler = (count) => `${Array.from({ length: count }, (_, index) => ['gold', 'ring', 'soft', 'hand'][index % 4]).join(' ')}. [ME-1]`;
+  const before = readText(goodText('en'), 'en').lines.filter((line) => !['title', 'description', 'alt', 'source'].includes(line.kind)).reduce((sum, line) => sum + wordsIn(`${line.name ?? ''} ${line.text}`), 0);
+  assert.deepEqual(addTo('en', filler(1200 - before)), []);
+  refuses(addTo('en', filler(1201 - before)), /1201 words.*at most 1200/);
+
+  const answer = (...lines) => (text) => text.replace(/::: answer\n[\s\S]*?\n:::/, `::: answer\n${lines.join('\n')}\n:::`);
+  const good = (number) => `${sentence('en', number)} [ME-1]`;
+  refuses(withText('en', answer(good(60)), { language: 'en' }), /answer.*1 sentence/);
+  assert.deepEqual(withText('en', answer(good(60), good(61), good(62)), { language: 'en' }), []);
+  refuses(withText('en', answer(good(60), good(61), good(62), good(63)), { language: 'en' }), /answer.*4 sentences/);
+
+  const sections = (count) => (text) => text.replace('\n::: questions', `\n${Array.from({ length: count }, (_, index) => `## More ${'xyz'[index]}\n${good(70 + index)}\n`).join('\n')}\n::: questions`);
+  assert.deepEqual(withText('en', sections(1), { language: 'en' }), []);
+  refuses(withText('en', sections(2), { language: 'en' }), /6 sections.*at most 5/);
+  refuses(withText('en', (text) => sections(1)(text).replace('\n::: questions', `\n::: local\n## In the Netherlands\n${good(80)}\n:::\n\n::: questions`), { language: 'en' }), /6 sections.*at most 5/);
+  refuses(addTo('en', 'Look [once more](app).'), /2 links to the app/);
+});
+
+test('refused: HTML, an address that is written out, invisible characters', () => {
+  refuses(addTo('en', 'Gold is <b>soft</b>. [ME-1]'), /HTML/);
+  refuses(addTo('en', 'Gold is&nbsp;soft. [ME-1]'), /HTML/);
+  refuses(addTo('en', 'See https://example.org for more. [ME-1]'), /address/);
+  refuses(addTo('en', 'See www.example.org for more. [ME-1]'), /address/);
+  refuses(addTo('en', 'See example.nl for more. [ME-1]'), /address/);
+  refuses(addTo('en', 'Gold\u200B is soft. [ME-1]'), /invisible/);
+});
+
+test('refused: more than ten words in a row as the source has them', () => {
+  const facts = factsFor('gold', { 'ME-1': { words: 'An alloy of gold is made by melting the pure metal together with silver and copper' } });
+  const say = (line) => check(articleFiles('gold', { facts, en: add(line)(goodText('en')) }), { language: 'en' });
+  refuses(say('An alloy of gold is made by melting the pure metal together with silver. [ME-1]'), /words of ME-1/);
+  assert.deepEqual(say('An alloy of gold is made by melting it with other metals. [ME-1]'), []);
+  // Eleven words are one too many, and ten are not; and it counts for every line, whatever its mark.
+  refuses(say('An alloy of gold is made by melting the pure metal. [ME-1]'), /words of ME-1/);
+  assert.deepEqual(say('An alloy of gold is made by melting the pure stuff. [ME-1]'), []);
+  // A word is what stands between two spaces, "14-karat" and "2.5" as well.
+  const sizes = factsFor('gold', { 'ME-1': { words: 'He wears a 14-karat ring of 2.5 mm by 1.5 mm there' } });
+  const own = (line) => check(articleFiles('gold', { facts: sizes, en: add(line)(goodText('en')) }), { language: 'en' });
+  assert.deepEqual(own('Wears a 14-karat ring of 2.5 mm by 1.5. [ME-1]'), []);
+  assert.deepEqual(own('It is a 14-karat ring of 2.5 mm by 1.5 mm there. [ME-1]'), []);
+  refuses(own('He wears a 14-karat ring of 2.5 mm by 1.5 mm. [ME-1]'), /words of ME-1/);
+  refuses(say('An alloy of gold is made by melting the pure metal. [ME-2]'), /words of ME-1/);
+  refuses(say('An alloy of gold is made by melting the pure metal.'), /words of ME-1/);
+  refuses(say('## An alloy of gold is made by melting the pure metal'), /words of ME-1/);
+  const story = [...factsFor(), notProven('ME-7', { words: 'a vein runs from the fourth finger of the left hand straight to the heart' })];
+  refuses(check(articleFiles('gold', { facts: story, en: add('A vein runs from the fourth finger of the left hand straight to the heart, and no proof was found. [ME-7]')(goodText('en')) }), { language: 'en' }), /words of ME-7/);
+});
+
+test('refused: a museum picture outside history and customs, or without the fact of its licence', () => {
+  const block = (lines) => add(`\n::: picture\n${lines.join('\n')}\n:::\n`);
+  const facts = [...factsFor()].map((text) => text.replaceAll('ME-', 'HI-').replaceAll('/me-', '/hi-'));
+  const history = (lines, more = {}) => check({
+    ...articleFiles('gold', { article: plan({ theme: 'history' }), en: block(lines)(goodText('en').replaceAll('ME-', 'HI-')), nl: null }),
+    'docs/research/guide/history.md': factFile(facts, 'History'), 'guide/pictures/gold/HI-1.webp': 'x', ...more,
+  }, { language: 'en' });
+  const whole = ['file: HI-1.webp', 'alt: A gold ring. [HI-2]', 'caption: A gold ring of long ago. [HI-2]', 'credit: The museum, free of rights [HI-1]'];
+  assert.deepEqual(history(whole), []);
+  refuses(history(whole.slice(0, 3)), /credit/);
+  refuses(history([...whole.slice(0, 3), 'credit: The museum, free of rights [HI-3]']), /licence.*HI-1/);
+  refuses(history(['file: HI-5.webp', ...whole.slice(1, 3), 'credit: The museum [HI-5]']), /HI-5\.webp.*not there/);
+  refuses(history(['file: ../x.webp', ...whole.slice(1)]), /file/);
+  refuses(history(['file: drawing.webp', ...whole.slice(1)]), /credit is for the picture of a museum/);
+  const metals = check({ ...articleFiles('gold', { en: block(whole.map((line) => line.replaceAll('HI-', 'ME-')))(goodText('en')) }), 'guide/pictures/gold/ME-1.webp': 'x' }, { language: 'en' });
+  refuses(metals, /history and customs/);
+});
+
+test('refused: Dutch and English that differ in their blocks, their marks or their figures, outside `local`', () => {
+  const nl = (change) => withText('nl', change);
+  refuses(nl((text) => text.replace(/\n## [^\n]* d\n[\s\S]*?\n\n/, '\n')), /blocks/);
+  refuses(nl((text) => text.replace(/(\n::: answer\n[^\n]*)\[ME-\d\]/, '$1[ME-1]')), /marks/);
+  refuses(withBoth(add((text) => (/Welk/.test(text) ? 'Goud van 14 karaat is 58,6% goud. [ME-1]' : 'Gold of 14 karat is 58.5 % gold. [ME-1]'))), /figures/);
+  assert.deepEqual(withBoth(add((text) => (/Welk/.test(text) ? 'Goud van 14 karaat is 58,5% goud. [ME-1]' : 'Gold of 14 karat is 58.5 % gold. [ME-1]'))), []);
+  refuses(nl(add('Nog een zin. [ME-1]')), /sentences|blocks/);
+  assert.deepEqual(withBoth(add((text) => (/Welk/.test(text) ? '[= 1 + 58,5 = 59,5; ME-1]' : '[= 1 + 58.5 = 59.5; ME-1]').replace(/^/, /Welk/.test(text) ? 'Een som. ' : 'A sum. '))), []);
+  // The order of the facts in a mark says nothing, and the key of a row is the same in both.
+  assert.deepEqual(withBoth(add((text) => (/Welk/.test(text) ? 'Goud is zacht. [ME-2, ME-1]' : 'Gold is soft. [ME-1, ME-2]'))), []);
+  refuses(withBoth(add((text) => (/Welk/.test(text) ? 'Goud is zacht. [ME-2, ME-3]' : 'Gold is soft. [ME-1, ME-2]'))), /marks/);
+  refuses(nl((text) => text.replace('\ngold: ', '\ngoud: ')), /alt, share-14, ring, gold, label-rest.*alt, share-14, ring, goud, label-rest.*the same key/);
+  // Two different English lines never become one Dutch line: what a checker says of the one would count for the other.
+  refuses(nl((text) => text.replace(sentence('nl', 15), sentence('nl', 9))), /stands here twice.*English/);
+  refuses(nl((text) => text.replace('\n::: questions', `\n::: local\n${sentence('nl', 9)} [ME-4]\n:::\n\n::: questions`)), /stands here twice/);
+  assert.deepEqual(withBoth((text, language) => text.replace(sentence(language, 15), sentence(language, 9))), []);
+  // What only one language has stands in `local`, and is not compared.
+  assert.deepEqual(nl((text) => text.replace('\n::: questions', '\n::: local\nHet stempel staat in de Waarborgwet van 2019. [ME-1]\n:::\n\n::: questions')), []);
+});
+
+test('refused: a sum that is not right', () => {
+  assert.deepEqual(addTo('en', 'That is a quarter more. [= 75 / 58.5 = 1.28; ME-1, ME-2]'), []);
+  assert.deepEqual(addTo('en', 'That is a little more than fifty. [= 17.2 × 3.1416 = 54; ME-1]'), []);
+  refuses(addTo('en', 'That is a third more. [= 75 / 58.5 = 1.33; ME-1, ME-2]'), /75 \/ 58\.5 = 1\.33.*1\.28/);
+  refuses(addTo('en', 'That is a quarter more. [= 75 / 58.5; ME-1]'), /sum/);
+  refuses(addTo('en', 'That is a quarter more. [= 75 / 58.5 = 1.28]'), /\[= 75/);
+  refuses(addTo('en', 'That is a lot. [= 75 / 0 = 80; ME-1]'), /is no sum/);
+  refuses(addTo('en', 'That is a lot. [= 80 = 80; ME-1]'), /is no sum/);
+  refuses(addTo('en', 'That is a lot. [= 75 / 58.5 = 1.28 = 1.28; ME-1]'), /is no sum/);
+  assert.deepEqual(addTo('en', 'That is a lot. [= (75 - 58.5) / 58.5 = 0.28; ME-1]'), []);
+  assert.deepEqual(addTo('en', 'That is a lot. [= 1,200 / 2 = 600; ME-1]'), []);
+  refuses(addTo('nl', 'Dat is veel. [= 1.200 / 2 = 600; ME-1]'), /no point between thousands/);
+});
+
+test('refused: a source without its line, or a line for a source that nothing rests on', () => {
+  refuses(withText('en', (text) => text.replace(/\nME-3: [^\n]*/, ''), { language: 'en' }), /ME-3.*sources/);
+  refuses(check(articleFiles('gold', { facts: [...factsFor(), fact('ME-7')], en: goodText('en').replace('\nME-3: ', '\nME-7: What it shows.\nME-3: ') }), { language: 'en' }), /ME-7.*nothing/);
+  // Two facts of one document have one line.
+  const shared = factsFor('gold', { 'ME-2': { link: 'https://example.org/me-1#article-2' } });
+  assert.deepEqual(check(articleFiles('gold', { facts: shared, en: goodText('en').replace(/\nME-2: [^\n]*/, '') }), { language: 'en' }), []);
+  refuses(check(articleFiles('gold', { facts: shared }), { language: 'en' }), /ME-2.*same document/);
+  const unknown = withText('en', (text) => text.replace('\nME-3: ', '\nME-99: What it shows.\nME-3: '), { language: 'en' });
+  refuses(unknown, /ME-99: there is no such fact/);
+  assert.equal(unknown.length, 1, 'one reason is enough');
+});
+
+test('refused: a text without its answer, its description or its scene, and a scene where the plan has none', () => {
+  refuses(withText('en', (text) => text.replace(/::: answer\n[\s\S]*?\n:::/, ''), { language: 'en' }), /answer/);
+  refuses(withText('en', (text) => text.replace(/\ndescription: [^\n]*/, ''), { language: 'en' }), /description/);
+  refuses(withText('en', (text) => text.replace(/::: scene\n[\s\S]*?\n:::/, ''), { language: 'en' }), /scene/);
+  refuses(check(articleFiles('gold', { article: plan({ scene: undefined }) }), { language: 'en' }), /scene/);
+  refuses(withText('en', (text) => text.replace(/\ngold: [^\n]*/, ''), { language: 'en' }), /position/);
+  refuses(withText('en', (text) => text.replace(/\nalt: [^\n]*/, ''), { language: 'en' }), /the scene has no "alt"/);
+  refuses(withText('en', (text) => text.replace(/^title: [^\n]*\n/, ''), { language: 'en' }), /there is no title/);
+  refuses(withText('en', (text) => text.replace(/::: sources\n[\s\S]*?\n:::/, ''), { language: 'en' }), /no block "sources"/);
+  const pictures = check(articleFiles('gold', { article: plan({ scene: undefined }), en: goodText('en').replace(/::: scene\n[\s\S]*?\n:::/, '') }), { language: 'en' });
+  refuses(pictures, /block "picture" in its place/);
+  const picture = (...rows) => withText('en', add(`\n::: picture\n${rows.join('\n')}\n:::\n`), { language: 'en' });
+  assert.deepEqual(picture('file: drawing.webp', 'alt: A ring.'), []);
+  refuses(picture('alt: A ring.'), /a picture has no "file"/);
+  refuses(picture('file: drawing.webp'), /a picture has no "alt"/);
+  for (const file of ['Drawing.webp', 'drawing.png', 'more/drawing.webp']) refuses(picture(`file: ${file}`, 'alt: A ring.'), /the file of a picture is a name such as drawing\.webp/);
+});
+
+test('refused: an answer that is not in front, sources that are not at the end, a block that stands twice, two sentences of description', () => {
+  const answer = goodText('en').match(/::: answer\n[\s\S]*?\n:::\n/)[0];
+  refuses(withText('en', (text) => text.replace(answer, '').replace('\n::: questions', `\n${answer}\n::: questions`), { language: 'en' }), /"answer" comes first/);
+  refuses(withText('en', (text) => `${text}\n## More\nGold is soft. [ME-1]\n`, { language: 'en' }), /"sources" comes last/);
+  for (const type of ['answer', 'scene', 'questions', 'sources']) {
+    const block = goodText('en').match(new RegExp(`::: ${type}\\n[\\s\\S]*?\\n:::\\n`))[0];
+    refuses(withText('en', (text) => text.replace(block, `${block}\n${block}`), { language: 'en' }), new RegExp(`more than one block "${type}"`));
+  }
+  refuses(withText('en', (text) => text.replace(/\ndescription: [^\n]*/, '\ndescription: Gold is soft. It bends. [ME-1]'), { language: 'en' }), /description is one sentence/);
+  assert.deepEqual(withText('en', (text) => text.replace(/\ndescription: [^\n]*/, '\ndescription: Gold is soft, and it bends. [ME-1]'), { language: 'en' }), []);
+});
+
+test('a link goes to an article that is live', () => {
+  const main = { 'docs/guide/made/article.json': JSON.stringify(plan()), 'docs/guide/gone/article.json': JSON.stringify(plan({ status: 'withdrawn' })) };
+  const say = (line) => withText('en', add(line), { own: true, main, language: 'en' });
+  assert.deepEqual(say('Read [how it is made](guide:made).'), []);
+  refuses(say('Read [how it is made](guide:gone).'), /guide:gone/);
+  refuses(say('Read [how it is made](guide:nowhere).'), /guide:nowhere/);
+  refuses(say('Read [this very page](guide:gold).'), /guide:gold/);
+});
+
+// ── "On the branch of the article itself also" ──────────────────────────────
+
+test('refused on its own branch: fewer than 700 words, fewer than three sections, no link to the app', () => {
+  const short = (change) => [withText('en', change, { own: true, language: 'en' }), withText('en', change, { language: 'en' })];
+  const [own, later] = short((text) => text.replace(/\n## [^\n]* d\n[\s\S]*?\n\n/, '\n').replace(/\n## [^\n]* c\n[\s\S]*?\n\n/, '\n'));
+  refuses(own, /words.*at least 700/);
+  refuses(own, /2 sections.*at least 3/);
+  assert.deepEqual(later.filter((reason) => /words|sections/.test(reason)), [], 'after a yearly check an article may be shorter (D196)');
+  const [none, still] = short((text) => text.replace('[in the app](app)', 'in the app'));
+  refuses(none, /no link to the app/);
+  assert.deepEqual(still, []);
+});
+
+test('refused on its own branch: a fact that was read more than 90 days ago, a fact with a doubt', () => {
+  const day = (days) => new Date(Date.parse(TODAY) - days * 86_400_000).toISOString().slice(0, 10);
+  const old = (days, own) => check(articleFiles('gold', { facts: factsFor('gold', { 'ME-2': { read: day(days) } }) }), { own });
+  assert.deepEqual(old(90, true), []);
+  refuses(old(91, true), /ME-2.*91 days/);
+  assert.deepEqual(old(91, false), []);
+  const doubted = [...factsFor('gold', { 'ME-2': { extra: ['Doubt: ME-7, the law changed'] } }), fact('ME-7')];
+  refuses(check(articleFiles('gold', { facts: doubted }), { own: true }), /ME-2.*ME-7/);
+  assert.deepEqual(check(articleFiles('gold', { facts: doubted })), []);
+});
+
+test('refused on its own branch: a question with a fact, or a story without proof, that no line uses', () => {
+  const article = plan({ questions: [...QUESTIONS, 'Does it rust?'] });
+  const say = (extra, options = {}) => check(articleFiles('gold', { article, facts: [...factsFor(), extra], ...options.files }), { own: true, ...options });
+  refuses(say(fact('ME-7', { answers: 'gold 7' })), /question 7.*ME-7/);
+  refuses(say(notProven('ME-7', { answers: 'gold 7' })), /ME-7/);
+  // A line in the sources says what a document shows, and tells the reader no answer: here ME-7 is of the document of ME-1.
+  const shared = fact('ME-7', { answers: 'gold 7', link: 'https://example.org/me-1#rust' });
+  const named = (language) => goodText(language).replace('\nME-1: ', '\nME-7: ');
+  const only = say(shared, { files: { en: named('en'), nl: named('nl') } });
+  refuses(only, /question 7.*ME-7/);
+  assert.equal(only.length, 1, 'the line in the sources itself is right');
+  assert.deepEqual(say(notFound('ME-7', { answers: 'gold 7' })), [], 'the text leaves out what was not found');
+  // A story counts by itself, also when its question has another fact that is used.
+  const both = plan();
+  refuses(check(articleFiles('gold', { article: both, facts: [...factsFor(), notProven('ME-7', { answers: 'gold 1' })] }), { own: true }), /ME-7 is a story without proof \(question 1\)/);
+  assert.deepEqual(check(articleFiles('gold', { article: both, facts: [...factsFor(), fact('ME-7', { answers: 'gold 1' })] }), { own: true }), []);
+  // What holds for the Netherlands alone may wait for the Dutch text.
+  const dutch = fact('ME-7', { answers: 'gold 7', holds: 'the Netherlands' });
+  assert.deepEqual(say(dutch, { language: 'en' }), []);
+  refuses(say(dutch), /question 7.*ME-7/);
+  const nl = goodText('nl').replace('\n::: questions', '\n::: local\nIn Nederland roest hij niet. [ME-7]\n:::\n\n::: questions').replace('\nME-1: ', '\nME-7: Wat hij laat zien.\nME-1: ');
+  assert.deepEqual(say(dutch, { files: { nl } }), []);
+  for (const holds of ['the Netherlands, since 2020', 'the Netherlands since 2020', 'The Netherlands only']) assert.deepEqual(say(fact('ME-7', { answers: 'gold 7', holds }), { language: 'en' }), [], holds);
+  for (const holds of ['the Netherlands and Belgium', 'the Netherlands, Belgium', 'everywhere']) refuses(say(fact('ME-7', { answers: 'gold 7', holds }), { language: 'en' }), /question 7.*ME-7/);
+});
+
+// ── The plan ────────────────────────────────────────────────────────────────
+
+test('a plan is whole, and its addresses are free', () => {
+  const library = { designs: { designs: [{ id: 'classic' }] }, facts: [{ id: 'metal.gold-yellow-14k' }] };
+  const say = (changes, options = {}) => checkPlan({ id: 'gold', article: plan(changes), guide: GUIDE, library, taken: { en: [], nl: [] }, ...options }).map((problem) => problem.what);
+  assert.deepEqual(say({}), []);
+  for (const id of ['gold-2', 'Gold', 'recheck-gold', 'withdraw-gold']) refuses(say({}, { id }), /cannot be the name of an article/);
+  refuses(say({ facts: 'metal.gold-yellow-14k' }), /"facts" is the list/);
+  refuses(say({ theme: 'prices' }), /theme/);
+  refuses(say({ status: 'draft' }), /status/);
+  refuses(say({ address: { en: 'Which Gold', nl: 'welk-goud' } }), /address/);
+  refuses(say({ address: { en: 'which-gold' } }), /address/);
+  refuses(say({}, { taken: { en: ['which-gold-fits'], nl: [] } }), /which-gold-fits.*taken/);
+  refuses(say({ address: { en: 'metals', nl: 'welk-goud' } }), /metals.*theme/);
+  refuses(say({ address: { en: 'how-we-make-these-articles', nl: 'x' } }), /how-we-make-these-articles/);
+  refuses(say({ design: 'unknown' }), /design/);
+  refuses(say({ facts: ['metal.unknown'] }), /metal\.unknown/);
+  refuses(say({ facts: ['metal.gold-yellow-14k', 'metal.unknown'] }), /metal\.unknown/);
+  for (const questions of [undefined, 'How much gold is in it?', [...QUESTIONS, ' '], [...QUESTIONS, 7]]) refuses(say({ questions }), /"questions" is a list/);
+  refuses(say({ questions: QUESTIONS.slice(1) }), /5 questions.*at least 6/);
+  const list = (length) => Array.from({ length }, (_, index) => `Question ${'abcdefghijk'[index]}?`);
+  refuses(say({ questions: list(11) }), /11 questions.*at most 10/);
+  assert.deepEqual(say({ questions: list(10) }), []);
+  refuses(say({ questions: [...QUESTIONS.slice(1), QUESTIONS[1]] }), /twice/);
+  refuses(say({ scene: { control: 'dial' } }), /control/);
+  refuses(say({ scene: { control: 'slider', min: 14, max: 22 } }), /step.*start/);
+  for (const start of [14, 17, 22]) assert.deepEqual(say({ scene: { control: 'slider', min: 14, max: 22, step: 0.5, start } }), []);
+  for (const wrong of [{ start: 13.5 }, { start: 22.5 }, { step: 0 }, { min: 22, start: 22 }]) refuses(say({ scene: { control: 'slider', min: 14, max: 22, step: 0.5, start: 17, ...wrong } }), /runs from min to max/);
+  assert.deepEqual(say({ scene: undefined }), []);
+  for (const waits of [{ 7: '' }, { 1: 'the owner' }, { 12: 'the owner' }, { 7: 'the small stage', 9: '' }]) refuses(say({ waits }), /waits/);
+  assert.deepEqual(say({ waits: { 7: 'the small stage', 9: 'the owner' } }), []);
+  refuses(say({ colour: 'yellow' }), /colour/);
+});
+
+test('questions keep their numbers: new ones come at the end', () => {
+  const before = QUESTIONS;
+  const library = { designs: { designs: [{ id: 'classic' }] }, facts: [{ id: 'metal.gold-yellow-14k' }] };
+  const say = (questions) => checkPlan({ id: 'gold', article: plan({ questions }), guide: GUIDE, library, taken: { en: [], nl: [] }, before }).map((problem) => problem.what);
+  assert.deepEqual(say([...before, 'Does it rust?']), []);
+  refuses(say(['Does it rust?', ...before]), /question 1/);
+  refuses(say([...before.slice(0, 5), 'Does it rust?', before[5]]), /question 6/);
+});
