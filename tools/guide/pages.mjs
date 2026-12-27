@@ -14,8 +14,12 @@ const LANGUAGES = ['en', 'nl'];
 const FOLDERS = { en: 'en/guide', nl: 'nl/gids' };
 /** From this width on a page has the layout of a laptop, and the picture that belongs to it. */
 const WIDE = '(min-width: 900px)';
-/** So many articles to read next, and so many for a theme to have a page of its own (D162, D166). */
+/** So many articles to read next, so many for a theme to have a page of its own (D162, D166), and so many numbers in a group. */
 const THREE = 3;
+/** A row of more numbers of sources than this can break, with three or more on both sides, so that it pulls no word down with it (guide/guide.css). */
+const LONG = 6;
+/** In a table a cell of so many characters stays on one line (guide/guide.css) when its columns fit in so many, and a bracket of so many never breaks. */
+const [SHORT, ROOM, BRACKET] = [20, 64, 10];
 
 /** The address of a page of the guide on the site; without a name that of the overview. */
 export const placeOf = (language, name = '') => `/${FOLDERS[language]}/${name ? `${name}/` : ''}`;
@@ -28,6 +32,8 @@ const dayIn = (day, { months }) => `${Number(day.slice(8))} ${months[Number(day.
 
 const SIGNS = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
 const escape = (text) => String(text).replace(/[&<>"]/g, (sign) => SIGNS[sign]);
+/** A space at which no line breaks. */
+const HELD = '\u00a0';
 
 /**
  * The size of a picture, from its first bytes: with it on the page the picture has its place before it is loaded.
@@ -59,7 +65,9 @@ function writer({ words, leads, numbers }) {
     .replace(/\*([^*]+)\*/g, '<em>$1</em>');
   const refs = (line) => {
     const own = numbers(line);
-    return own.length ? `<sup class="refs">${own.map((number) => `<a href="#source-${number}" aria-label="${escape(fill(words.source, { number }))}">${number}</a>`).join(' ')}</sup>` : '';
+    const isLong = own.length > LONG;
+    const before = (index) => (!index ? '' : isLong && (index % THREE || own.length - index < THREE) ? HELD : ' ');
+    return own.length ? `<sup class="refs${isLong ? ' long' : ''}">${own.map((number, index) => `${before(index)}<a href="#source-${number}" aria-label="${escape(fill(words.source, { number }))}">${number}</a>`).join('')}</sup>` : '';
   };
   const whole = (line) => `${inline(line.text)}${refs(line)}`;
   /** Lines in a row on the same sources show their numbers once, behind the last of them. */
@@ -68,12 +76,20 @@ function writer({ words, leads, numbers }) {
     return after && numbers(line).join() === numbers(after).join() ? inline(line.text) : whole(line);
   }).join(' ');
 
-  function table({ rows: [head, ...rows] }) {
-    const cells = ({ cells: own, line }, tag) => own.map((cell, index) => tag(index, `${inline(cell)}${index === own.length - 1 ? refs(line) : ''}`)).join('');
+  function table({ rows: all }) {
+    const [head, ...rows] = all;
+    const isShort = (cell) => plain(cell).length <= SHORT;
+    /** What a cell needs at the least, in characters: all of it when it is short, or else its longest word. A source number counts for two. */
+    const needOf = ({ cells: own, line }, index) => Math.max(...(isShort(own[index]) ? [plain(own[index])] : plain(own[index]).split(' ')).map((each) => each.length))
+      + (index === own.length - 1 ? 2 * numbers(line).length : 0);
+    const hasRoom = head.cells.reduce((sum, _, index) => sum + Math.max(...all.map((row) => needOf(row, index))), 0) <= ROOM;
+    const held = (cell) => cell.replace(/\([^()]*\)/g, (bracket) => (bracket.length <= BRACKET ? bracket.replaceAll(' ', HELD) : bracket));
+    const cells = ({ cells: own, line }, tag) => own.map((cell, index) => tag(index,
+      `${inline(held(cell))}${index === own.length - 1 ? refs(line) : ''}`, hasRoom && isShort(cell) && cell.includes(' ') ? ' class="whole"' : '')).join('');
     return `<div class="table"><table>
-<thead><tr>${cells(head, (_, inside) => (inside ? `<th scope="col">${inside}</th>` : '<td></td>'))}</tr></thead>
+<thead><tr>${cells(head, (_, inside, whole) => (inside ? `<th scope="col"${whole}>${inside}</th>` : '<td></td>'))}</tr></thead>
 <tbody>
-${rows.map((row) => `<tr>${cells(row, (index, inside) => (index ? `<td>${inside}</td>` : `<th scope="row">${inside}</th>`))}</tr>`).join('\n')}
+${rows.map((row) => `<tr>${cells(row, (index, inside, whole) => (index ? `<td${whole}>${inside}</td>` : `<th scope="row"${whole}>${inside}</th>`))}</tr>`).join('\n')}
 </tbody>
 </table></div>`;
   }

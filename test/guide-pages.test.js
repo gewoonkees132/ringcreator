@@ -295,13 +295,52 @@ test('every block of a text stands on the page: paragraphs, lists, a table, a lo
   assert.deepEqual(every(first, /<li>([\s\S]*?)<\/li>/g).map(seen), ['Silver makes it paler.^4^', 'Copper makes it redder.^1,4^']);
   assert.ok(first.includes('<ul>') && second.includes('<ol>'));
   assert.ok(first.includes('That mixture is an <em>alloy</em>.'));
-  assert.deepEqual(every(first, /<th scope="col">([\s\S]*?)<\/th>/g).map(seen), ['14 karat', '18 karat^2^']);
-  assert.deepEqual(every(first, /<th scope="row">([\s\S]*?)<\/th>/g).map(seen), ['Gold', 'Stamp']);
+  assert.deepEqual(every(first, /<th scope="col"[^>]*>([\s\S]*?)<\/th>/g).map(seen), ['14 karat', '18 karat^2^']);
+  assert.deepEqual(every(first, /<th scope="row"[^>]*>([\s\S]*?)<\/th>/g).map(seen), ['Gold', 'Stamp']);
   assert.ok(seen(first).endsWith('In Britain the stamp is a leopard.^5^'));
   assert.equal(seen(inside(questions, '<h2')), 'More questions');
   assert.equal(seen(inside(questions, '<h3')), 'Does it bend?');
   assert.ok(seen(page('nl')).includes('In Nederland staat het stempel binnenin.'));
   assert.equal(seen(page('nl')).includes('Britain'), false);
+});
+
+/** The page of an article with these rows in the place of its table. Its facts come from as many documents. */
+const withTable = (rows) => {
+  const numbers = Array.from({ length: 9 }, (_, index) => `ME-${index + 1}`);
+  const text = (source) => source.replace(/^\| \|[\s\S]*?\n\n/m, `${rows.map((row) => `| ${row} |`).join('\n')}\n\n`)
+    .replace(/^::: sources[\s\S]*/m, `::: sources\n${numbers.map((number) => `${number}: What it shows.`).join('\n')}\n:::\n`);
+  return made(article('gold', { en: text(EN), nl: text(NL) }), { 'docs/research/guide/metals.md': factFile(numbers.map((number) => fact(number))) }).get('en/guide/gold-en/index.html');
+};
+
+test('a row of source numbers stays whole, and one of more than six breaks only where three or more stand on both sides', () => {
+  const together = (count) => {
+    const facts = Array.from({ length: count }, (_, index) => `ME-${index + 1}`).join(', ');
+    const [, isLong, row] = withTable(['Gold | Ring', '---|---', `soft | bends [${facts}]`]).match(/>bends<sup class="refs( long)?">([\s\S]*?)<\/sup>/);
+    const groups = row.replace(/<[^>]+>/g, '').split(' ').map((group) => group.split('\u00a0').length);
+    return isLong ? groups : groups.length;
+  };
+  assert.deepEqual([1, 2, 3, 4, 5, 6].map(together), [1, 2, 3, 4, 5, 6]);
+  assert.deepEqual([7, 8, 9].map(together), [[3, 4], [3, 5], [3, 3, 3]]);
+});
+
+test('in a table a short bracket stays whole, and so does a short cell where the table has the room', () => {
+  // A cell that stays on one line stands between < and > here, and a space at which nothing breaks is a ~.
+  const cells = (...rows) => [...inside(withTable(rows), '<table').matchAll(/<t[hd]( [^>]*)?>([\s\S]*?)<\/t[hd]>/g)]
+    .map(([, attributes = '', own]) => { const text = own.replace(/<sup[\s\S]*<\/sup>/, '').replaceAll('\u00a0', '~'); return attributes.includes(' class="whole"') ? `<${text}>` : text; });
+  assert.deepEqual(cells('Country | Karat (% gold) | Good to know', '---|---|---', 'United Kingdom | 9 (37.5) | It needs a hallmark above a certain weight. [ME-1]', 'Belgium | 8 (over 33.3) | For *each* one. [ME-2]'), [
+    'Country', '<Karat (%~gold)>', '<Good to know>',
+    '<United Kingdom>', '<9 (37.5)>', 'It needs a hallmark above a certain weight.',
+    'Belgium', '<8 (over 33.3)>', '<For <em>each</em> one.>',
+  ]);
+  // Of 20 characters a cell is short, and of 21 not any more. Of 10 with its brackets a bracket is.
+  assert.deepEqual(cells('Four words of twenty | This is of twenty-one', '---|---', 'a (ten long) | a (eleven ch) [ME-1]'), ['<Four words of twenty>', 'This is of twenty-one', '<a (ten~long)>', '<a (eleven ch)>']);
+  // The room is 64 characters: here 20 and 20, and 18 with three source numbers, which count for two each. With one more nothing is held.
+  const three = (last) => cells(`Four words of twenty | Four words of twenty | ${last} [ME-1, ME-2, ME-3]`, '---|---|---', 'a b | c | d');
+  assert.deepEqual(three('eighteen and marks'), ['<Four words of twenty>', '<Four words of twenty>', '<eighteen and marks>', '<a b>', 'c', 'd']);
+  assert.deepEqual(three('these nineteen long'), ['Four words of twenty', 'Four words of twenty', 'these nineteen long', 'a b', 'c', 'd']);
+  // Of a cell that may break the longest word counts: 30 and 14 and 20 are 64 again.
+  const long = (word) => cells(`${word} is long | fourteen of it | Four words of twenty`, '---|---|---', 'a | b | c')[1];
+  assert.deepEqual([30, 31].map((count) => long('x'.repeat(count))), ['<fourteen of it>', 'fourteen of it']);
 });
 
 test('without the 3D the positions of the scene stand below its picture as a list, with the note', () => {
