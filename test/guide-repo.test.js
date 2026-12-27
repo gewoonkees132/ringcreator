@@ -3,8 +3,9 @@
 
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { chmodSync, existsSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { gitRepo } from '../tools/guide/repo.mjs';
 import { COMMON } from './helpers/guide-run.js';
 import { git, makeRepository, put, read, root } from './helpers/guide-git.js';
@@ -131,13 +132,193 @@ test('what npm run guide makes is taken from main instead of merged, and is no c
   rmSync(join(work, 'docs/guide/runs/gold.json'));
 });
 
+test('a merge that a broken turn left open is undone, and what stood beside it stays', () => {
+  const repo = gitRepo(work);
+  assert.equal(repo.settle(), false, 'there is nothing to undo');
+  repo.write('sitemap.xml', 'ours\n');
+  repo.commit(['sitemap.xml'], 'ours');
+  repo.write('docs/guide/runs/gold.json', '{"notes":1}\n');
+  onMain({ 'sitemap.xml': 'theirs once more\n', 'library/beside.json': 'by the way\n' });
+  repo.fetch();
+  const before = [git(work, 'rev-parse', 'HEAD'), read(work, 'library/beside.json')];
+  const isOpen = () => spawnSync('git', ['rev-parse', '--verify', '--quiet', 'MERGE_HEAD'], { cwd: work }).status === 0;
+  assert.equal(spawnSync('git', ['merge', '-q', 'origin/main'], { cwd: work }).status, 1);
+  // Half of what comes next was done when it stopped.
+  git(work, 'checkout', 'origin/main', '--', 'sitemap.xml');
+  assert.equal(isOpen(), true);
+  assert.equal(repo.settle(), true);
+  assert.deepEqual([isOpen(), git(work, 'rev-parse', 'HEAD'), read(work, 'library/beside.json'), read(work, 'sitemap.xml')], [false, ...before, 'ours\n']);
+  assert.equal(read(work, 'docs/guide/runs/gold.json'), '{"notes":1}\n');
+  assert.deepEqual(repo.bringMain(), { moved: true, conflicts: [], tool: false });
+  assert.deepEqual([read(work, 'sitemap.xml'), read(work, 'library/beside.json')], ['theirs once more\n', 'by the way\n']);
+  rmSync(join(work, 'docs/guide/runs/gold.json'));
+});
+
+test('of a file that is the run\'s own its version stays, whatever main made of it', () => {
+  const repo = gitRepo(work);
+  onMain({ 'docs/guide/gold/article.json': '{"status":"live"}\n' });
+  repo.fetch();
+  repo.bringMain();
+  repo.write('docs/guide/gold/article.json', '{"status":"live","questions":["one more"]}\n');
+  repo.commit(['docs/guide/gold/article.json'], 'one more question');
+  onMain({ 'docs/guide/gold/article.json': '{"status":"withdrawn"}\n', 'library/beside.json': 'with it\n' });
+  repo.fetch();
+  assert.deepEqual(repo.bringMain().conflicts, ['docs/guide/gold/article.json']);
+  assert.deepEqual(repo.bringMain({ kept: (path) => path === 'docs/guide/gold/article.json' }), { moved: true, conflicts: [], tool: false });
+  assert.deepEqual([read(work, 'docs/guide/gold/article.json'), read(work, 'library/beside.json')], ['{"status":"live","questions":["one more"]}\n', 'with it\n']);
+  assert.deepEqual([repo.changes(), repo.bringMain().moved], [[], false]);
+  repo.remove('docs/guide/gold/article.json');
+  repo.commit(['docs/guide/gold/article.json'], 'as it was');
+});
+
+test('it says what a commit brings: every file with its mode, since the branch last took main in, and whether that was the newest', () => {
+  const repo = gitRepo(work);
+  const start = git(work, 'rev-parse', 'HEAD');
+  const before = repo.change().changed;
+  put(work, { 'docs/guide/gold/en.md': 'title: A?\n', 'guide/pictures/gold/een ring, van goud ë.webp': 'x', 'tools/run.mjs': 'x' });
+  rmSync(join(work, 'library/facts.json'));
+  git(work, 'add', '-A');
+  const link = git(work, 'hash-object', '-w', 'library/x.json');
+  git(work, 'update-index', '--chmod=+x', 'tools/run.mjs');
+  git(work, 'update-index', '--add', '--cacheinfo', `120000,${link},guide/scenes/gold.js`);
+  git(work, 'commit', '-qm', 'many kinds of files');
+  const changed = [
+    { path: 'docs/guide/gold/en.md', mode: '100644' }, { path: 'guide/pictures/gold/een ring, van goud ë.webp', mode: '100644' }, { path: 'guide/scenes/gold.js', mode: '120000' },
+    { path: 'library/facts.json', mode: '000000' }, { path: 'tools/run.mjs', mode: '100755' },
+  ];
+  const { files, changed: found, hasMain } = repo.change();
+  assert.deepEqual([found.filter(({ path }) => !before.some((each) => each.path === path)), hasMain], [changed, true]);
+  assert.equal(files.read('docs/guide/gold/en.md'), 'title: A?\n');
+  // What stands on the disk and in no commit says nothing, and what `main` got since is not of this change.
+  put(work, { 'library/x.json': 'not committed\n' });
+  onMain({ 'library/new.json': '1\n' });
+  repo.fetch();
+  const later = repo.change();
+  assert.deepEqual([later.changed, later.hasMain, later.files.read('library/x.json')], [found, false, 'theirs again\n']);
+  // Another commit than the one that is checked out, by its number.
+  assert.deepEqual(repo.change(start).changed, before);
+  assert.equal(repo.change('no-such-commit'), null);
+  git(work, 'reset', '-q', '--hard', start);
+});
+
+test('it brings a branch of GitHub to its commit without force, and says why when that is refused', () => {
+  const repo = gitRepo(work);
+  const head = git(work, 'rev-parse', 'HEAD');
+  assert.deepEqual([repo.onto, repo.head(), repo.headOf('guide/gold')], ['main', head, null]);
+  assert.deepEqual(repo.push('guide/gold'), { ok: true });
+  assert.deepEqual([repo.headOf('guide/gold'), git(origin, 'rev-parse', 'guide/gold')], [head, head]);
+  assert.deepEqual(repo.push('guide/gold'), { ok: true }, 'there is nothing to do');
+  // Somebody else brought something to main: it is not in this commit.
+  onMain({ 'library/new.json': '2\n' });
+  const before = git(origin, 'rev-parse', 'main');
+  assert.equal(repo.main.commit() === before, false, 'as it was fetched last');
+  const behind = repo.push('main');
+  assert.deepEqual([behind.ok, behind.isBehind, git(origin, 'rev-parse', 'main')], [false, true, before]);
+  repo.fetch();
+  assert.equal(repo.main.commit(), before);
+  repo.bringMain();
+  // A rule of GitHub, as its hook speaks.
+  const hook = join(origin, 'hooks/pre-receive');
+  put(origin, { 'hooks/pre-receive': '#!/bin/sh\necho "error: GH013: Repository rule violations found for refs/heads/main." >&2\necho "" >&2\necho "- Required status check \\"guide gate\\" is expected." >&2\nexit 1\n' });
+  chmodSync(hook, 0o755);
+  const refused = repo.push('main');
+  assert.deepEqual([refused.ok, refused.isBehind], [false, false]);
+  assert.match(refused.why, /GH013.*"guide gate" is expected/);
+  rmSync(hook);
+  assert.deepEqual(repo.push('main'), { ok: true });
+  assert.equal(git(origin, 'rev-parse', 'main'), repo.head());
+});
+
 test('without a connection it says so', () => {
   const repo = gitRepo(work);
   git(work, 'remote', 'set-url', 'origin', join(folder, 'nowhere.git'));
-  const { ok, why } = repo.fetch();
+  const [{ ok, why }, pushed] = [repo.fetch(), repo.push('guide/gold')];
   git(work, 'remote', 'set-url', 'origin', origin);
-  assert.equal(ok, false);
-  assert.ok(why);
+  assert.deepEqual([ok, pushed.ok, pushed.isBehind], [false, false, false]);
+  assert.ok(why && pushed.why);
+});
+
+test('it makes a worktree on the newest main for a branch, finds it again, and takes it away with its branch', () => {
+  const repo = gitRepo(work);
+  const name = 'guide/withdraw-gold-2026-12-28';
+  const before = git(work, 'worktree', 'list');
+  onMain({ 'library/new.json': 'the newest\n' });
+  repo.fetch();
+  put(work, { 'library/x.json': 'half a change\n' });
+  const { path, files } = repo.openWorktree(name);
+  assert.deepEqual([git(path, 'branch', '--show-current'), files.read('library/new.json'), files.read('library/x.json')], [name, 'the newest\n', git(origin, 'show', 'main:library/x.json') + '\n']);
+  assert.equal(git(path, 'rev-parse', 'HEAD'), repo.main.commit());
+  assert.equal(git(path, 'config', '--default', 'none', `branch.${name}.merge`), 'none', 'a push from there goes nowhere by itself');
+  assert.deepEqual(repo.changes(), ['library/x.json'], 'here nothing changes');
+  // The same one the next time, with what stands in it, also from another checkout.
+  put(path, { '.scratch/guide/x.json': '1' });
+  assert.equal(repo.openWorktree(name).files.read('.scratch/guide/x.json'), '1');
+  assert.equal(gitRepo(path).branch, name);
+  // Its folder can be gone, and the branch with its commits is still there.
+  put(path, { 'library/mine.json': 'mine\n' });
+  git(path, 'add', '-A');
+  git(path, 'commit', '-qm', 'mine');
+  rmSync(path, { recursive: true });
+  assert.equal(repo.openWorktree(name).files.read('library/mine.json'), 'mine\n');
+  // Or git was cut off while it filled the folder: a lock stays, and files are missing. Then it is made again.
+  rmSync(join(path, '.scratch'), { recursive: true });
+  rmSync(join(path, 'tools'), { recursive: true });
+  put(git(path, 'rev-parse', '--absolute-git-dir'), { locked: 'initializing' });
+  assert.ok(repo.openWorktree(name).files.exists('tools/guide.mjs'));
+  assert.deepEqual([git(path, 'branch', '--show-current'), git(path, 'status', '--porcelain'), read(path, 'library/mine.json')], [name, '', 'mine\n']);
+  repo.closeWorktree(name);
+  assert.deepEqual([existsSync(path), git(work, 'worktree', 'list'), git(work, 'branch', '--list', name)], [false, before, '']);
+  repo.closeWorktree(name); // it is gone already
+
+  // One that somebody made in another place stays, and its branch with it.
+  const elsewhere = join(folder, 'elsewhere');
+  git(work, 'worktree', 'add', '-q', '-b', name, elsewhere, 'origin/main');
+  const found = repo.openWorktree(name);
+  assert.equal(found.path.replaceAll('\\', '/').endsWith('/elsewhere'), true);
+  repo.closeWorktree(name);
+  assert.ok(existsSync(join(elsewhere, 'library/x.json')) && git(work, 'branch', '--list', name));
+  git(work, 'worktree', 'remove', '--force', elsewhere);
+  git(work, 'branch', '-qD', name);
+  git(work, 'restore', 'library/x.json');
+});
+
+test('a lock that a git left behind when it was cut off is taken away, and one that is in use is waited for', () => {
+  const repo = gitRepo(work);
+  const lock = join(work, git(work, 'rev-parse', '--git-path', 'index.lock'));
+  const left = (seconds) => { writeFileSync(lock, ''); const then = new Date(Date.now() - seconds * 1_000); utimesSync(lock, then, then); };
+  left(61);
+  assert.equal(repo.settle(), false);
+  assert.equal(existsSync(lock), false);
+  repo.write('library/beside.json', 'after the lock\n');
+  repo.commit(['library/beside.json'], 'after the lock');
+  // Younger than a minute it may be of a git that is at work: here it stays there for one more second.
+  left(59);
+  const from = Date.now();
+  repo.settle();
+  assert.equal(existsSync(lock), false);
+  assert.ok(Date.now() - from >= 900, 'it waited');
+});
+
+test('a worktree of which only a part is there is made anew, wherever it was, and goes when it is done', () => {
+  const [name, other] = ['guide/withdraw-gold-2026-12-29', join(folder, 'other-checkout')];
+  const before = git(work, 'worktree', 'list');
+  git(work, 'worktree', 'add', '-q', '--detach', other, 'origin/main');
+  // It was begun from one checkout, and git was cut off. Now another one goes on with it.
+  const half = gitRepo(other).openWorktree(name).path;
+  rmSync(join(half, '.scratch'), { recursive: true });
+  rmSync(join(half, 'tools'), { recursive: true });
+  const repo = gitRepo(work);
+  const { path, files } = repo.openWorktree(name);
+  assert.notEqual(resolve(path), resolve(half));
+  assert.ok(files.exists('tools/guide.mjs') && !existsSync(half));
+  // Taking it away can be cut off too. What is left is no checkout any more, and the tool in it would work on the one around it.
+  rmSync(join(path, '.git'));
+  assert.throws(() => gitRepo(path), /is no checkout/);
+  assert.ok(repo.openWorktree(name).files.exists('.git'));
+  repo.closeWorktree(name);
+  assert.deepEqual([existsSync(path), git(work, 'branch', '--list', name)], [false, '']);
+  git(work, 'worktree', 'remove', '--force', other);
+  assert.equal(git(work, 'worktree', 'list'), before);
 });
 
 test('it sees the runs on the other branches: in their worktrees with what is not committed, and without one', () => {

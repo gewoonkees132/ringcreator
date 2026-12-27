@@ -488,6 +488,34 @@ test('refused: an answer that is not in front, sources that are not at the end, 
   assert.deepEqual(withText('en', (text) => text.replace(/\ndescription: [^\n]*/, '\ndescription: Gold is soft, and it bends. [ME-1]'), { language: 'en' }), []);
 });
 
+test('refused: a heading with nothing under it, in the text, in a local part and among the questions', () => {
+  const lone = '\n## A stamp\n';
+  refuses(withText('en', (text) => text.replace('\n::: questions', `${lone}\n::: questions`), { language: 'en' }), /there is nothing under the heading "A stamp"/);
+  refuses(withText('en', (text) => text.replace(/\n## /, `${lone}\n## `), { language: 'en' }), /there is nothing under the heading "A stamp"/);
+  refuses(withText('en', (text) => text.replace('\n:::\n\n::: sources', '\n### Is it soft?\n:::\n\n::: sources'), { language: 'en' }), /there is nothing under the heading "Is it soft\?"/);
+  refuses(withText('en', (text) => text.replace('\n::: questions', `\n::: local\nGold is soft. [ME-1]\n${lone}:::\n\n::: questions`), { language: 'en' }), /there is nothing under the heading "A stamp"/);
+  // The template puts the scene elsewhere: what stands behind it in the text stands under the heading on the page.
+  const moved = (after) => withText('en', (text) => { const [scene] = text.match(/::: scene[\s\S]*?\n:::\n/); return text.replace(scene, '').replace('\n::: questions', `${lone}${scene}${after}\n::: questions`); }, { language: 'en' });
+  assert.deepEqual(moved('Gold is soft. [ME-1]\n').filter((reason) => /nothing under/.test(reason)), []);
+  refuses(moved(''), /there is nothing under the heading "A stamp"/);
+  // The same goes for the first picture of an article without a scene. A second one stays where it is.
+  const picture = '::: picture\nfile: drawing.webp\nalt: A ring\n:::\n';
+  const drawn = (pictures) => withText('en', (text) => text.replace(/::: scene[\s\S]*?\n:::\n/, '').replace('\n::: questions', `${lone}${pictures}\n::: questions`), { language: 'en', files: { article: plan({ scene: undefined }) } });
+  refuses(drawn(picture), /there is nothing under the heading "A stamp"/);
+  assert.deepEqual(drawn(`${picture}\n${picture.replace('drawing', 'another')}`).filter((reason) => /nothing under/.test(reason)), []);
+  // What only one language has stands under a heading too, and so do a list, a table and a picture.
+  for (const under of ['::: local\nGold is soft. [ME-1]\n:::', '- Gold is soft. [ME-1]', '| Gold | soft [ME-1] |', '::: picture\nfile: drawing.webp\nalt: A ring\n:::']) {
+    assert.deepEqual(withText('en', (text) => text.replace('\n::: questions', `${lone}${under}\n\n::: questions`), { language: 'en' }).filter((reason) => /nothing under/.test(reason)), [], under);
+  }
+});
+
+test('refused: a block with nothing in it, because the page has a heading for the questions all the same', () => {
+  refuses(withText('en', (text) => text.replace(/::: questions[\s\S]*?\n:::/, '::: questions\n:::'), { language: 'en' }), /there is nothing in the block "questions"/);
+  refuses(withText('en', (text) => text.replace('\n::: questions', '\n::: local\n:::\n\n::: questions'), { language: 'en' }), /there is nothing in the block "local"/);
+  // Without any follow-up question there is no such block at all.
+  assert.deepEqual(withText('en', (text) => text.replace(/::: questions[\s\S]*?\n:::\n/, ''), { language: 'en' }).filter((reason) => /nothing in/.test(reason)), []);
+});
+
 test('a link goes to an article that is live', () => {
   const main = { 'docs/guide/made/article.json': JSON.stringify(plan()), 'docs/guide/gone/article.json': JSON.stringify(plan({ status: 'withdrawn' })) };
   const say = (line) => withText('en', add(line), { own: true, main, language: 'en' });

@@ -2,6 +2,7 @@
 // file that keeps where it stands (docs/design/ring-guide.md, sections 12, 13 and 17 to 19). Only the tool
 // writes that file.
 
+import { articlePath, readJson } from './article.mjs';
 import { factPath } from './facts.mjs';
 import { LIMITS } from './limits.mjs';
 
@@ -9,6 +10,9 @@ export const RUNS = 'docs/guide/runs';
 export const runPath = (run) => `${RUNS}/${run}.json`;
 /** What a run needs and nobody else: briefs, reports, verdicts, fetched pages. It stays out of git. */
 export const scratchOf = (run) => `.scratch/guide/${run}`;
+
+/** How the tool is called from this checkout: in a trial with the branch that stands in the place of `main`. */
+export const toolOf = ({ onto }) => `${onto === 'main' ? '' : `GUIDE_MAIN=${onto} `}node tools/guide.mjs`;
 
 const NAME = '[a-z0-9]+(?:-[a-z0-9]+)*';
 const DAY = '\\d{4}-\\d{2}-\\d{2}';
@@ -28,16 +32,53 @@ export function runOf(branch) {
   return { kind: 'article', run, id: run.replace(/-\d+$/, '') };
 }
 
+/** The run of the branch that is checked out, `{ name }`, or `{ why }` when a command has nothing to do here. */
+export function runHere(repo, command) {
+  const name = runOf(repo.branch);
+  if (!name) return { why: `\`${command}\` works on the branch of a run, guide/<id>, and this is ${repo.branch || 'no branch'}` };
+  if (name.kind === 'recheck') return { why: `The route of ${repo.branch} is not built yet: step 9 of section 25` };
+  return { name };
+}
+
+/** The runs that took an article back, `{ run, file }` each. The day at the end of their names puts the newest last. */
+export const backsOf = (files, id) => files.list(RUNS).map((file) => runOf(`guide/${file.replace(/\.json$/, '')}`)).filter((name) => name?.kind === 'withdraw' && name.id === id)
+  .map(({ run }) => ({ run, file: readJson(files, runPath(run)) }));
+/** The file of the newest of them, or null. */
+export const backOf = (files, id) => backsOf(files, id).at(-1)?.file ?? null;
+
+/**
+ * The run on this computer that is taking an article back, `{ branch, files }`, or null. After its merge it goes on until the site shows
+ * it, and its branch goes with that. One whose article was brought back since says nothing any more.
+ */
+export function withdrawalOf(repo, id) {
+  const newest = readJson(repo.main, articlePath(id))?.status === 'withdrawn' ? backsOf(repo.main, id).at(-1)?.run : null;
+  return repo.others().findLast(({ branch }) => {
+    const name = runOf(branch);
+    return name?.kind === 'withdraw' && name.id === id && (name.run === newest || !repo.main.exists(runPath(name.run)));
+  }) ?? null;
+}
+
 /** What `npm run guide` makes. Nobody edits it by hand. */
 export const isMade = (path) => /^(?:guide\/links\.json|sitemap\.xml|en\/guide\/.*|nl\/gids\/.*)$/.test(path);
 
-/** The files of an article that people and agents write. */
-export const isSource = (path, { id, theme }) => [`docs/guide/${id}/article.json`, `docs/guide/${id}/en.md`, `docs/guide/${id}/nl.md`, `guide/scenes/${id}.js`].includes(path)
-  || (theme && path === factPath(theme))
-  || (path.startsWith(`guide/pictures/${id}/`) && /^[\w-]+\.(?:webp|jpg|svg)$/.test(path.slice(`guide/pictures/${id}/`.length)));
+/** A picture of an article: a file of its own folder, with nothing below that. */
+const isPicture = (path, id) => path.startsWith(`guide/pictures/${id}/`) && /^[\w-]+\.(?:webp|jpg|svg)$/.test(path.slice(`guide/pictures/${id}/`.length));
+/** What everybody reads of an article, and what passed its check. */
+const isRead = (path, id) => ['en.md', 'nl.md', 'check.json'].some((name) => path === `docs/guide/${id}/${name}`) || isPicture(path, id);
 
-/** Whether a run may change a file (section 17): its sources, what passed its check, its own file, and what is made. */
-export const mayChange = (path, { id, run, theme }) => isSource(path, { id, theme }) || path === `docs/guide/${id}/check.json` || path === runPath(run) || isMade(path);
+/**
+ * Whether a run may change a file (section 17). Each kind of run has its own file and what is made; beside that an article has
+ * its sources, a recheck the facts of its theme with what the `articles` on it show, and a withdrawal the plan.
+ * @param {string} path
+ * @param {{ kind: string, run: string, id?: string, theme?: object|string|null, articles?: string[] }} of
+ */
+export function mayChange(path, { kind, run, id, theme = null, articles = [] }) {
+  if (path === runPath(run) || isMade(path)) return true;
+  if (kind === 'withdraw') return path === `docs/guide/${id}/article.json`;
+  if (theme && path === factPath(theme)) return true;
+  if (kind === 'recheck') return articles.some((each) => isRead(path, each));
+  return isRead(path, id) || path === `docs/guide/${id}/article.json` || path === `guide/scenes/${id}.js`;
+}
 
 const COUNTS = () => ({ rounds: { en: 0, nl: 0 }, uncounted: 0, looks: 0, researcher: 0, starts: {}, idle: 0, tries: 0 });
 
@@ -60,6 +101,12 @@ export const newRun = ({ run, id }, now) => ({
   /** The questions of the plan as they were accepted, and how many came up on the way. */
   questions: null,
   asked: 0,
+  /** Whether it brings back an article that was taken back. Then nothing that was read or seen before counts. */
+  back: false,
+  /** What `land` keeps: the commit that it brought to GitHub last; for each check that was started anew for its age the commit, and how often it had run by then; and what it has stopped for or told already. */
+  pushed: null,
+  renewed: {},
+  told: [],
   /** What `confirm` found: number to `{ sum, at }`. */
   confirmed: {},
   /** What did not pass a check: see `answerOf` in next.mjs for what counts as an answer to it. */

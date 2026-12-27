@@ -40,8 +40,9 @@ const SETTLE = `(async () => {
   await Promise.all([document.fonts.ready, ...[...document.images].map((image) => image.decode().catch(() => {}))]);
   document.querySelector('.scene')?.scrollIntoView({ block: 'center' });
 })()`;
+// Where the script of the page itself is missing, the page reports that, and there is no scene.
 const START = `(async () => {
-  globalThis.scene = await (await import(${JSON.stringify(PAGE)})).live;
+  globalThis.scene = await (await import(${JSON.stringify(PAGE)}).catch(() => null))?.live;
   return scene && { first: scene.first, shown: scene.shown };
 })()`;
 /** The page is not to blame when Chrome itself has no 3D at the moment. */
@@ -125,17 +126,18 @@ function queue(most) {
 
 /**
  * The installed Chrome, and the site as this repository has it.
- * @param {(path: string) => string|Buffer|null} files asked before the disk, for a path such as `en/guide/index.html`
+ * @param {((path: string) => string|Buffer|null)|null} files asked before the disk, for a path such as `en/guide/index.html`
+ * @param {{ site?: string|null }} [options] the address of a site to look at in the place of this repository
  */
-export async function openCamera(files) {
-  const server = await serve({ port: 0, made: (path) => (path === EMPTY.path ? EMPTY.text : files(path)) });
+export async function openCamera(files, { site = null } = {}) {
+  const server = site ? { url: `${site}/`, close: async () => {} } : await serve({ port: 0, made: (path) => (path === EMPTY.path ? EMPTY.text : files(path)) });
   const browser = await launchChrome().catch(async (error) => { await server.close(); throw error; });
   const inTurn = queue(AT_ONCE);
 
-  /** Opens a page, does something with it, and closes it whatever happens. */
+  /** Opens a page, does something with it, and closes it whatever happens. With an error goes what the page had reported by then. */
   const withPage = (screen, act) => inTurn(async () => {
     const page = await browser.newPage(screen);
-    try { return await act(page); } finally { await page.close().catch(() => {}); }
+    try { return await act(page); } catch (error) { throw Object.assign(error, { problems: [...page.problems] }); } finally { await page.close().catch(() => {}); }
   });
   /** What the window shows. */
   async function shoot(page) {

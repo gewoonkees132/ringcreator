@@ -4,8 +4,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { followed, readReport } from '../tools/guide/next.mjs';
-import { memoryRepo, fact, factFile, factsFor, goodText, notFound, plan, sentence, QUESTIONS } from './helpers/guide.js';
+import { filesOf, memoryRepo, fact, factFile, factsFor, goodText, notFound, plan, sentence, QUESTIONS } from './helpers/guide.js';
 import { Thread, COMMON, FACTS, PLAN, webOf } from './helpers/guide-run.js';
+import { BACK, backFiles } from './helpers/guide-whole.js';
 
 const EN = 'docs/guide/gold/en.md';
 const RUN = 'docs/guide/runs/gold.json';
@@ -13,6 +14,16 @@ const at = async (step, options) => new Thread(options).upTo(step);
 const names = (step) => [step.kind, step.step, step.agent ?? step.command ?? null];
 /** A verdict for the one line that has these words, and what a good checker says for the rest. */
 const but = (words, verdict) => ({ text, isRight }) => (isRight && text.includes(words) ? verdict : null);
+/** A second run on the article of a first one that has merged. `change` says what happened to `main` since. */
+function later(first, change = (main) => main) {
+  first.merge();
+  const repo = memoryRepo({ branch: 'guide/gold-2', main: change(Object.fromEntries(first.repo.state.main)) });
+  const thread = new Thread({ repo, at: first.now.toISOString() });
+  Object.defineProperty(thread, 'run', { get: () => JSON.parse(repo.read('docs/guide/runs/gold-2.json')) });
+  return thread;
+}
+/** The app draws its gold in another colour by now. */
+const otherRings = (main) => ({ ...main, 'library/metals.json': JSON.stringify([{ id: 'gold-yellow-14k', colour: '#FFD700' }]) });
 /** Another run on this computer, as `next` reads it from its branch. */
 const other = (changes = {}, article = plan({ theme: 'metals', address: { en: 'other', nl: 'ander' } })) => ({
   branch: 'guide/other',
@@ -211,11 +222,13 @@ test('next works on a branch of an article only', async () => {
     assert.equal(kind, 'wrong');
     assert.match(lines.join(' '), /guide\/<id>/);
   }
-  for (const branch of ['guide/recheck-metals-2027-09-27', 'guide/withdraw-gold-2027-03-01']) {
-    const { kind, lines } = await new Thread({ repo: memoryRepo({ branch, main: COMMON }) }).next();
-    assert.equal(kind, 'wrong');
-    assert.match(lines.join(' '), /not built yet/);
-  }
+  const recheck = await new Thread({ repo: memoryRepo({ branch: 'guide/recheck-metals-2027-09-27', main: COMMON }) }).next();
+  assert.equal(recheck.kind, 'wrong');
+  assert.match(recheck.lines.join(' '), /not built yet/);
+  // Taking an article back has no route: the command that began it goes on with it.
+  const back = await new Thread({ repo: memoryRepo({ branch: 'guide/withdraw-gold-2027-03-01', main: COMMON, files: { 'docs/guide/runs/withdraw-gold-2027-03-01.json': '{"why":"a wrong figure"}' } }) }).next();
+  assert.equal(back.kind, 'wrong');
+  assert.match(back.lines.join(' '), /guide\.mjs withdraw gold "a wrong figure"/);
 });
 
 // ── Step 1: the plan ────────────────────────────────────────────────────────
@@ -250,11 +263,8 @@ test('one theme has one run at a time: a stopped run keeps its theme, one that m
 });
 
 test('a later run on a live article begins with a new question of the lead', async () => {
-  const first = await at(9);
-  first.merge();
-  const repo = memoryRepo({ branch: 'guide/gold-2', main: Object.fromEntries(first.repo.state.main) });
-  const thread = new Thread({ repo, at: first.now.toISOString() });
-  Object.defineProperty(thread, 'run', { get: () => JSON.parse(repo.read('docs/guide/runs/gold-2.json')) });
+  const thread = later(await at(9));
+  const { repo } = thread;
   assert.deepEqual(names(await thread.next()), ['lead', 1, null]);
   assert.match(thread.said, /question/);
   const article = JSON.parse(repo.read(PLAN));
@@ -269,6 +279,68 @@ test('a later run on a live article begins with a new question of the lead', asy
   assert.deepEqual(names(await thread.next()), ['agent', 2, 'guide-researcher']);
   assert.match(thread.brief, /7\. Is it bad for the skin\?/);
   assert.doesNotMatch(thread.brief, /Does it bend\?/);
+});
+
+test('a later run needs no question when the app draws its rings another way by now: it makes the stills anew', async () => {
+  const thread = later(await at(9), otherRings);
+  assert.deepEqual(names(await thread.next()), ['command', 7, 'stills gold']);
+  thread.stills('the new gold');
+  assert.deepEqual(names(await thread.next()), ['command', 7, 'shots gold']);
+  thread.shots();
+  assert.deepEqual(names(await thread.next()), ['agent', 8, 'guide-checker']);
+  thread.look();
+  assert.deepEqual(names(await thread.next()), ['command', 9, 'land']);
+});
+
+test('a run on an article that was taken back brings it back: all of it is read and seen again, because something in it may not be right', async () => {
+  const thread = later(await at(9), backFiles);
+  assert.deepEqual(names(await thread.next()), ['agent', 4, 'guide-checker'], 'without a new question');
+  const { status, ...rest } = JSON.parse(thread.repo.read(PLAN));
+  const { status: _, ...before } = plan();
+  assert.deepEqual([status, rest], ['live', before]);
+  assert.deepEqual([thread.passes.facts, thread.passes.en, thread.passes.nl, thread.passes.look], [{}, {}, {}, {}]);
+  await thread.round();
+  assert.deepEqual(names(thread.step), ['agent', 6, 'guide-checker']);
+  await thread.round();
+  // The scene and its stills are what they were, and are looked at again.
+  assert.deepEqual(names(thread.step), ['command', 7, 'shots gold']);
+  thread.shots();
+  await thread.next();
+  thread.look();
+  assert.deepEqual(names(await thread.next()), ['command', 9, 'land']);
+  assert.ok(Object.keys(thread.passes.facts).length === 6, 'what passed since stays');
+});
+
+test('an article that is taken back while a run works on it: the owner says first whether it goes on', async () => {
+  const thread = later(await at(9), otherRings);
+  await thread.next();
+  thread.repo.state.main = new Map(Object.entries(backFiles(Object.fromEntries(thread.repo.state.main), 'a reader found a mistake')));
+  await thread.next();
+  assert.equal(thread.step.kind, 'stopped');
+  assert.match(thread.said, /taken back on main while this run was under way, because a reader found a mistake/);
+  assert.equal((await thread.next()).kind, 'stopped');
+  assert.deepEqual(names(await thread.next({ resume: 4, words: 'Bring it back, with the figure repaired.' })), ['agent', 4, 'guide-checker']);
+  assert.equal(JSON.parse(thread.repo.read(PLAN)).status, 'live');
+  assert.match(thread.brief, /with the figure repaired/);
+});
+
+test('also when that run has changed the plan itself: its own plan stays, and what is said is that the article was taken back', async () => {
+  const thread = later(await at(9), otherRings);
+  thread.plan({ questions: [...QUESTIONS, 'Can you size it later?'] });
+  assert.deepEqual(names(await thread.next()), ['agent', 2, 'guide-researcher']);
+  thread.repo.state.main = new Map(Object.entries(backFiles(Object.fromEntries(thread.repo.state.main), 'a reader found a mistake')));
+  await thread.next();
+  assert.equal(thread.step.kind, 'stopped');
+  assert.match(thread.said, /taken back on main while this run was under way, because a reader found a mistake/);
+  const { status, questions } = JSON.parse(thread.repo.read(PLAN));
+  assert.deepEqual([status, questions.at(-1)], ['live', 'Can you size it later?']);
+});
+
+test('a run brings a live article: another status in its plan is no whole plan', async () => {
+  const thread = await at(1);
+  thread.plan({ status: 'withdrawn' });
+  assert.deepEqual(names(await thread.next()), ['lead', 1, null]);
+  assert.match(thread.said, /"withdrawn".*`withdraw`/);
 });
 
 // ── Step 2: the research ────────────────────────────────────────────────────
@@ -1464,6 +1536,38 @@ test('an order without its words is refused', async () => {
 });
 
 // ── After the merge ─────────────────────────────────────────────────────────
+
+test('in a trial every command that is printed goes to the branch that stands in the place of main', async () => {
+  const thread = new Thread();
+  thread.repo.onto = 'gate-trial';
+  const said = async (options) => { await thread.next(options); return thread.step.brief ? `${thread.said}\n${thread.brief}` : thread.said; };
+  await said();
+  thread.plan();
+  const all = [await said(), await said({ stop: 'a trial' })].join('\n');
+  assert.ok([...all.matchAll(/node tools\/guide\.mjs/g)].length >= 3, all);
+  assert.doesNotMatch(all, /(?<!GUIDE_MAIN=gate-trial )node tools\/guide\.mjs/);
+});
+
+test('once its article is taken back, next says so in the place of `live`, and while that is under way it names that command', async () => {
+  const thread = await at(9);
+  thread.merge();
+  const { others } = thread.repo;
+  thread.repo.others = () => [{ branch: `guide/${BACK}`, files: filesOf({ [`docs/guide/runs/${BACK}.json`]: '{"why":"its page is broken"}' }) }];
+  assert.deepEqual(names(await thread.next()), ['command', 11, 'withdraw gold "its page is broken"']);
+  assert.match(thread.said, /guide\.mjs withdraw gold "its page is broken"[\s\S]*wake-up[\s\S]*What the readings found/);
+  // It has merged, and nobody has seen it on the site yet: then its branch is still here.
+  const before = thread.repo.state.main;
+  thread.repo.state.main = new Map(Object.entries(backFiles(Object.fromEntries(before), 'its page is broken')));
+  assert.deepEqual(names(await thread.next()), ['command', 11, 'withdraw gold "its page is broken"']);
+  // A later run brought the article back: the old withdrawal says nothing any more.
+  thread.repo.state.main = new Map([...thread.repo.state.main, ...before]);
+  assert.deepEqual(names(await thread.next()), ['command', 11, 'live']);
+  thread.repo.others = others;
+  thread.repo.state.main = new Map(Object.entries(backFiles(Object.fromEntries(before), 'its page is broken')));
+  await thread.next({ wake: true });
+  assert.equal(thread.step.kind, 'over');
+  assert.match(thread.said, /gold was taken back, because its page is broken[\s\S]*wake-up[\s\S]*What the readings found/);
+});
 
 test('once its run file stands on main nothing more is written, and next names what to look at and what to tell', async () => {
   const thread = await at(4);

@@ -137,6 +137,10 @@ test('numbers stay: none twice, none gone, none of another theme', () => {
   refused([fact('ME-1')], /ME-2.*gone/, { main });
   assert.deepEqual(check([fact('ME-1'), fact('ME-2', { extra: ['Dropped: 2026-12-28, the page is gone'] })], { main }), []);
   refused([fact('ME-1', { extra: ['Dropped: the page is gone'] })], /Dropped/);
+  // What is kept of it stays within the same limits: words of the web are copied nowhere without them.
+  const dropped = (words) => [fact('ME-1', { words, extra: ['Dropped: 2026-12-28, the page is gone'] })];
+  refused(dropped(Array(61).fill('gold').join(' ')), /ME-1 has 61 words of the source, and at most 60/);
+  refused(dropped('Read more on https://example.org/x'), /ME-1 has a link in its Words/);
 });
 
 test('a doubt names a fact that is there', () => {
@@ -159,6 +163,11 @@ test('a fact that another live article uses is not changed by the run of an arti
   refused([fact('ME-1', { extra: ['Dropped: 2026-12-28, the page is gone'] }), fact('ME-2')], /ME-1.*other/, run);
   // Nobody else rests on ME-2, and a doubt, a new date or a new question under ME-1 takes no PASS away.
   assert.deepEqual(check([fact('ME-1', { read: '2026-12-27', answers: 'gold 2', extra: ['Doubt: ME-3, the law changed'] }), fact('ME-2', { statement: 'Something else' }), fact('ME-3')], run), []);
+  // What was not found for the other article was judged for it, though none of its lines says so. The question of a third one holds nothing.
+  const open = (what, article = 'other') => notFound('ME-3', { statement: `Not found: ${what}`, answers: `${article} 1` });
+  const asked = (article) => ({ main: filesOf({ ...other, 'docs/research/guide/metals.md': factFile([fact('ME-1'), fact('ME-2'), open('how many rings are sold', article)]) }), article: 'gold' });
+  refused([fact('ME-1'), fact('ME-2'), open('how many rings are lost')], /ME-3.*other/, asked('other'));
+  for (const article of ['gold', 'silver']) assert.deepEqual(check([fact('ME-1'), fact('ME-2'), open('how many rings are lost', article)], asked(article)), [], article);
   // An article that was taken back does not hold its facts.
   const gone = { ...other, 'docs/guide/other/article.json': JSON.stringify(plan({ status: 'withdrawn' })) };
   assert.deepEqual(check([fact('ME-1', { statement: 'Something else' }), fact('ME-2')], { main: filesOf(gone), article: 'gold' }), []);

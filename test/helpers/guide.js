@@ -3,6 +3,7 @@
 
 import { readFileSync } from 'node:fs';
 import { isMade } from '../../tools/guide/runs.mjs';
+import { digest } from '../../tools/guide/sums.mjs';
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 
@@ -206,23 +207,39 @@ const readerOf = (map) => ({
 });
 
 /**
- * What `next` knows of git, without git: the files on disk, the last commit of the branch, and `main`.
+ * What `next` and `land` know of git, without git: the files on disk, the last commit of the branch, `main`, and the branches on GitHub.
  * @param {{ branch?: string, main?: Record<string, string>, files?: Record<string, string>, others?: object[] }} [options]
  *   `files` are on the branch already; `others` are the runs on other branches, `{ branch, files }`
  */
 export function memoryRepo({ branch = 'guide/gold', main = {}, files = {}, others = [] } = {}) {
-  const state = { main: new Map(Object.entries(main)), base: new Map(Object.entries(main)), offline: false, tool: false };
+  /** `base` is `main` as it was when the branch last took it in; `modes` are the files that are something else than an ordinary one. */
+  const state = { main: new Map(Object.entries(main)), base: new Map(Object.entries(main)), modes: new Map(), offline: false, tool: false, github: new Map(), rule: () => null };
   state.head = new Map([...state.main, ...Object.entries(files)]);
   state.disk = new Map(state.head);
   const commits = [];
   const changes = () => [...new Set([...state.head.keys(), ...state.disk.keys()])].filter((path) => !path.startsWith('.scratch/') && !same(state.head.get(path), state.disk.get(path))).sort();
   const put = (map, path, content) => (content === undefined ? map.delete(path) : map.set(path, content));
+  /** A commit goes by what is in it. */
+  const nameOf = (map) => digest([...map].sort(([one], [other]) => (one < other ? -1 : 1)).map(([path, content]) => [path, digest(Buffer.from(content))]));
   return {
     branch,
     state,
     commits,
     ...readerOf(() => state.disk),
-    main: readerOf(() => state.main),
+    main: { ...readerOf(() => state.main), commit: () => nameOf(state.main) },
+    onto: 'main',
+    head: () => nameOf(state.head),
+    headOf: (name) => state.github.get(name) ?? null,
+    push(name) {
+      if (state.offline) return { ok: false, isBehind: false, why: 'no connection' };
+      if (name !== 'main') { state.github.set(name, nameOf(state.head)); return { ok: true }; }
+      if (nameOf(state.base) !== nameOf(state.main)) return { ok: false, isBehind: true, why: '[rejected] (fetch first)' };
+      const why = state.rule(nameOf(state.head));
+      if (why) return { ok: false, isBehind: false, why };
+      state.main = new Map(state.head);
+      state.base = new Map(state.head);
+      return { ok: true };
+    },
     write: (path, content) => state.disk.set(path, content),
     remove: (path) => state.disk.delete(path),
     append: (path, content) => state.disk.set(path, `${state.disk.get(path) ?? ''}${content}`),
@@ -238,15 +255,24 @@ export function memoryRepo({ branch = 'guide/gold', main = {}, files = {}, other
         put(state.disk, path, state.head.get(path));
       }
     },
-    bringMain() {
+    settle: () => false,
+    bringMain({ remade = isMade, kept = () => false } = {}) {
       const moved = [...new Set([...state.main.keys(), ...state.base.keys()])].filter((path) => !same(state.main.get(path), state.base.get(path)));
-      const conflicts = moved.filter((path) => !isMade(path) && !same(state.head.get(path), state.base.get(path)) && !same(state.head.get(path), state.main.get(path)));
+      const lost = moved.filter((path) => !same(state.disk.get(path), state.head.get(path)));
+      if (lost.length) throw new Error(`main cannot be merged: your local changes to ${lost.join(', ')} would be overwritten`);
+      const both = moved.filter((path) => !same(state.head.get(path), state.base.get(path)) && !same(state.head.get(path), state.main.get(path)));
+      const conflicts = both.filter((path) => !remade(path) && !kept(path));
       if (conflicts.length) return { moved: true, conflicts, tool: false };
-      for (const path of moved) { put(state.head, path, state.main.get(path)); put(state.disk, path, state.main.get(path)); }
+      for (const path of moved) if (!(both.includes(path) && kept(path))) { put(state.head, path, state.main.get(path)); put(state.disk, path, state.main.get(path)); }
       state.base = new Map(state.main);
       return { moved: moved.length > 0, conflicts, tool: moved.some((path) => /^tools\/guide(?:\.mjs$|\/)/.test(path)) };
     },
     others: () => others.map((other) => ({ branch: other.branch, files: filesOf(other.files) })),
+    change() {
+      const { head, base, modes } = state;
+      const paths = (one, other) => [...new Set([...one.keys(), ...other.keys()])].filter((path) => !same(one.get(path), other.get(path)) || modes.has(path)).sort();
+      return { files: filesOf(head), changed: paths(base, head).map((path) => ({ path, mode: head.has(path) ? modes.get(path) ?? '100644' : '000000' })), hasMain: !paths(base, state.main).filter((path) => !modes.has(path)).length };
+    },
   };
 }
 

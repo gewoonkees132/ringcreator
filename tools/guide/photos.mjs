@@ -42,7 +42,7 @@ const SHAPES = [
   { name: 'laptop.webp', type: 'image/webp', width: 644, height: 368, ratio: 2, most: LIMITS.still },
   { name: 'phone.webp', type: 'image/webp', width: 420, height: 240, ratio: 2.625, most: LIMITS.still },
   // Whoever shows a shared link puts it on a ground of its own: this one brings that of the page along.
-  { name: 'share.jpg', type: 'image/jpeg', width: 1200, height: 630, ratio: 1, behind: '#FDFCFA', most: Infinity },
+  { name: 'share.jpg', type: 'image/jpeg', width: 1200, height: 630, ratio: 1, behind: '#FDFCFA', most: LIMITS.picture },
 ];
 const QUALITIES = [0.9, 0.85, 0.8, 0.75, 0.7, 0.65, 0.6, 0.55, 0.5];
 

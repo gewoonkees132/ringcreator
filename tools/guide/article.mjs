@@ -19,6 +19,13 @@ export const plansIn = (files) => files.list('docs/guide').filter((id) => files.
 /** The articles that these files hold, without the ones whose plan cannot be read. */
 export const articlesIn = (files) => plansIn(files).filter(({ article }) => article);
 
+/** The text of a plan with another status. The rest stays as it is written, so that git finds one line changed and not all of them. */
+export function withStatus(source, status) {
+  const plan = { ...JSON.parse(source), status };
+  const text = source.replace(/("status"\s*:\s*)"[^"]*"/, (_, name) => `${name}"${status}"`);
+  return JSON.stringify(JSON.parse(text)) === JSON.stringify(plan) ? text : `${JSON.stringify(plan, null, 2)}\n`;
+}
+
 // A text or a fact file is read many times over in one run of the tool: the answer depends on nothing but its bytes.
 const kept = new Map();
 function keep(key, make) {
@@ -30,6 +37,9 @@ function keep(key, make) {
 }
 export const parseText = (source, language) => keep(`${language}\n${source}`, () => readText(source, language));
 export const parseFacts = (source) => keep(`facts\n${source}`, () => readFacts(source));
+
+/** The live articles that rest on the facts of a theme. */
+export const articlesOn = (files, theme, guide) => articlesIn(files).filter(({ id, article }) => article.status === 'live' && readArticle(id, files, guide).theme?.id === theme.id).map(({ id }) => id);
 
 export const howPath = (language) => `docs/guide/how.${language}.md`;
 /** The text of "How we make these articles" (D181), without facts and with a link of its own; null when it is not there. */

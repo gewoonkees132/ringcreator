@@ -8,7 +8,7 @@ import { documentOf, publisherOf } from './facts.mjs';
 import { pictureFolder, sceneData } from './look.mjs';
 import { itemsOf } from './reading.mjs';
 import { linesOf } from './sums.mjs';
-import { LINK, allBlocks, plain } from './text.mjs';
+import { LINK, allBlocks, laidOut, plain } from './text.mjs';
 
 const LANGUAGES = ['en', 'nl'];
 const FOLDERS = { en: 'en/guide', nl: 'nl/gids' };
@@ -88,18 +88,6 @@ ${rows.map((row) => `<tr>${cells(row, (index, inside) => (index ? `<td>${inside}
   return { inline, whole, block };
 }
 
-/**
- * The blocks of a text in the order of the page (D166): the answer, the scene or the first picture, the sections, and
- * the follow-up questions. What only one language has stands between the sections like the rest.
- */
-function laidOut({ blocks }) {
-  const only = (type) => blocks.find((block) => block.type === type) ?? null;
-  const [answer, questions, sources] = ['answer', 'questions', 'sources'].map(only);
-  const scene = only('scene') ?? only('picture');
-  const sections = blocks.filter((block) => ![answer, scene, questions, sources].includes(block)).flatMap((block) => (block.type === 'local' ? block.blocks : [block]));
-  return { answer, scene, body: [...sections, ...(questions ? [questions] : [])], sources };
-}
-
 /** A section of a page: its heading, and what belongs to it. The stylesheet puts the one beside the other. */
 const sectionOf = (head, ...rest) => `<section>\n${head ? `${head}\n` : ''}<div class="text">\n${rest.join('\n')}\n</div>\n</section>`;
 
@@ -155,11 +143,14 @@ const SHOWN = new Set(['title', 'sentence', 'heading', 'row', 'position', 'note'
 const ROWS = ['position', 'note', 'caption', 'credit'];
 const asShown = (block) => (['scene', 'picture'].includes(block.type) ? linesOf(block).toSorted((one, other) => ROWS.indexOf(one.kind) - ROWS.indexOf(other.kind)) : linesOf(block));
 
+/** What stands under the head of a page: the sections, and behind them the follow-up questions. */
+const bodyOf = ({ sections, questions }) => (questions ? [...sections, questions] : sections);
+
 /** The documents under a text, in the order in which the page first shows them; what no line shows comes last. */
 function documentsOf(view, language) {
   const text = view.texts[language];
-  const { answer, scene, body } = laidOut(text);
-  const inOrder = allBlocks([answer, scene, ...body]).flatMap(asShown);
+  const laid = laidOut(text);
+  const inOrder = allBlocks([laid.answer, laid.scene, ...bodyOf(laid)]).flatMap(asShown);
   const lines = [text.title, ...inOrder.filter((line) => SHOWN.has(line.kind)), text.description, ...inOrder];
   return [...new Set([...factsUnder(lines)].map((number) => documentOf(view.facts.get(number))))];
 }
@@ -275,7 +266,8 @@ function articlePage(each, language, { guide, live, places }) {
     numbers: (line) => [...new Set((line.mark?.facts ?? []).map((number) => documents.indexOf(documentOf(view.facts.get(number))) + 1))].sort((one, other) => one - other),
   });
   const context = { id, article, files, words, write };
-  const { answer, scene, body } = laidOut(text);
+  const laid = laidOut(text);
+  const { answer, scene } = laid;
 
   // Themes in turn from this one on, and in each the newest first.
   const at = guide.themes.findIndex((theme) => theme.id === article.theme);
@@ -300,7 +292,7 @@ ${write.block(answer)}
 ${scene.type === 'scene' ? sceneOf(scene, context) : pictureOf(scene, context, { first: true })}
 <p class="checked"><span>${escape(fill(words.checked, { date: dayIn(read, words) }))}</span> <a href="${placeOf(language, guide.how[language])}">${escape(words.how)}</a></p>
 </div>
-${sectionsOf(body, { words, write, picture: (block) => pictureOf(block, context) })}
+${sectionsOf(bodyOf(laid), { words, write, picture: (block) => pictureOf(block, context) })}
 </article>
 <aside class="to-app">
 <div>

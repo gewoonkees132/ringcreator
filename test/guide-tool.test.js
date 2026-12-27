@@ -200,7 +200,10 @@ test('confirm says so when it gets no fact, or one of no theme', async () => {
 test('status has a line for each article and for each run that is not over, with the time since its last step', async () => {
   const live = await new Thread().upTo(9);
   live.merge();
-  const main = { ...Object.fromEntries(live.repo.state.main), ...COMMON, [FACTS]: live.repo.read(FACTS), 'docs/guide/old/article.json': JSON.stringify(plan({ status: 'withdrawn', address: { en: 'old', nl: 'oud' } })) };
+  const main = {
+    ...Object.fromEntries(live.repo.state.main), ...COMMON, [FACTS]: live.repo.read(FACTS), 'docs/guide/old/article.json': JSON.stringify(plan({ status: 'withdrawn', address: { en: 'old', nl: 'oud' } })),
+    ...Object.fromEntries(['withdraw-old-2026-12-20', 'gold-2', 'gold-3', 'gold-4', 'old', 'withdraw-gold-2026-12-01'].map((run) => [`docs/guide/runs/${run}.json`, '{"began":"2026-12-20T10:00:00.000Z","why":"its figure was wrong"}'])),
+  };
   const file = (run) => ({ [`docs/guide/runs/${run.run}.json`]: JSON.stringify({ steps: [{ at: '2026-12-28T06:00:00Z', step: 4 }], last: '2026-12-28T06:00:00Z', theme: 'choosing', ...run }) });
   const others = [
     // Its agent has been at work for three hours, whoever called `next` meanwhile.
@@ -210,17 +213,30 @@ test('status has a line for each article and for each run that is not over, with
     { branch: 'guide/fresh', files: {} },
     { branch: 'guide/gone', files: file({ run: 'gone', article: 'gone', state: 'given up' }) },
     { branch: 'guide/gold', files: file({ run: 'gold', article: 'gold', state: 'open' }) },
+    { branch: 'guide/withdraw-gold-2026-12-28', files: file({ run: 'withdraw-gold-2026-12-28', article: 'gold', state: 'open', why: 'a reader found a mistake', began: '2026-12-28T08:00:00Z', last: '2026-12-28T08:30:00Z', steps: [] }) },
+    // These are on main. A run is not over before its pages were seen on the site, and `live` keeps in its worktree whether they were.
+    { branch: 'guide/gold-2', files: { ...file({ run: 'gold-2', article: 'gold', state: 'open' }), '.scratch/guide/gold-2/live.json': '{"since":"2026-12-28T05:00:00Z","last":"2026-12-28T07:00:00Z","looks":[]}' } },
+    { branch: 'guide/gold-3', files: { ...file({ run: 'gold-3', article: 'gold', state: 'open' }), '.scratch/guide/gold-3/brief-1.md': 'a brief' } },
+    { branch: 'guide/gold-4', files: { ...file({ run: 'gold-4', article: 'gold', state: 'open' }), '.scratch/guide/gold-4/live.json': '{"over":true}' } },
+    { branch: 'guide/withdraw-old-2026-12-20', files: { '.scratch/guide/withdraw-old-2026-12-20/live.json': '{"last":"2026-12-28T06:00:00Z"}' } },
+    // Its article was taken back, or was brought back: the other run says what is so.
+    { branch: 'guide/old', files: { '.scratch/guide/old/live.json': '{"last":"2026-12-28T06:00:00Z"}' } },
+    { branch: 'guide/withdraw-gold-2026-12-01', files: { '.scratch/guide/withdraw-gold-2026-12-01/live.json': '{"last":"2026-12-28T06:00:00Z"}' } },
   ];
   const { ok, lines } = statusCommand({ repo: memoryRepo({ branch: 'main', main, others }), now });
   assert.ok(ok);
-  const line = (word) => lines.find((each) => each.startsWith(word)) ?? assert.fail(`no line for ${word}: ${lines.join(' / ')}`);
+  const line = (word) => lines.find((each) => each.startsWith(`${word} · `)) ?? assert.fail(`no line for ${word}: ${lines.join(' / ')}`);
   assert.match(line('gold'), /live.*2026-12-28/);
-  assert.match(line('old'), /taken back/);
+  assert.match(line('old'), /taken back on 2026-12-20, because its figure was wrong/);
   assert.match(line('width'), /step 4.*3 hours ago/);
   assert.match(line('made'), /stopped.*3 days ago.*three rounds/);
   assert.match(line('measure'), /waits.*step 9.*the owner/);
   assert.match(line('fresh'), /not begun/);
-  assert.equal(lines.length, 6, lines.join('\n'));
+  assert.match(line('withdraw-gold-2026-12-28'), /takes gold back, because a reader found a mistake.*begun 1 hour ago.*last tried 30 minutes ago/);
+  assert.match(line('gold-2'), /step 11, the live page.*not seen on the site yet.*last looked 2 hours ago/);
+  assert.match(line('gold-3'), /step 11, the live page.*not seen on the site yet.*nobody has looked/);
+  assert.match(line('withdraw-old-2026-12-20'), /takes old back, because its figure was wrong.*not seen on the site yet.*last looked 3 hours ago/);
+  assert.equal(lines.length, 10, lines.join('\n'));
 });
 
 test('status says when the app no longer knows a starting design or an info note of an article', () => {

@@ -1,5 +1,6 @@
 // The command line of the Ring guide, on a real repository (docs/design/ring-guide.md, section 11): the words
-// of a command, its exit code, and what it leaves behind. The tests follow each other on one checkout.
+// of a command, its exit code, and what it leaves behind. The tests follow each other on one checkout. The way to
+// `main` is in guide-cli-land.test.js.
 
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -80,7 +81,7 @@ test('without a command it makes the pages and takes away those of what is gone,
 });
 
 test('a command that is not there, or not built yet, says so', () => {
-  for (const args of [['nothing'], ['toString'], ['constructor'], ['gate'], ['next', '--resume'], ['next', '--wrong'], ['next', '--constructor'], ['open'], ['picture', 'HI-1'], ['stills'], ['shots', 'gold', 'silver'], ['stills', 'silver'], ['shots', 'silver']]) {
+  for (const args of [['nothing'], ['toString'], ['constructor'], ['gate', 'guide/gold'], ['gate', 'guide/gold', 'HEAD', 'more'], ['gate', 'guide/gold', 'no-such-commit'], ['due'], ['land', 'gold'], ['live', 'gold'], ['withdraw', 'gold'], ['withdraw', 'gold', 'without', 'quotes'], ['withdraw', 'no-such-article', 'why'], ['next', '--resume'], ['next', '--wrong'], ['next', '--constructor'], ['open'], ['picture', 'HI-1'], ['stills'], ['shots', 'gold', 'silver'], ['stills', 'silver'], ['shots', 'silver']]) {
     const { status, stdout, stderr } = tool(work, ...args);
     assert.equal(status, 1, args.join(' '));
     assert.ok(stdout.trim() && !stderr, `${args.join(' ')}: ${stderr}`);

@@ -326,5 +326,17 @@ export function readText(source, language, { issues = false } = {}) {
   return { ...top, blocks, lines, problems };
 }
 
+/**
+ * Where the template puts the blocks of a text (D166): the answer, the scene or the first picture, the follow-up questions and the
+ * sources have places of their own, or are null, and the rest are the sections. What only one language has stands between those like the rest.
+ */
+export function laidOut({ blocks }) {
+  const only = (type) => blocks.find((block) => block.type === type) ?? null;
+  const [answer, questions, sources] = ['answer', 'questions', 'sources'].map(only);
+  const scene = only('scene') ?? only('picture');
+  const sections = blocks.filter((block) => ![answer, scene, questions, sources].includes(block)).flatMap((block) => (block.type === 'local' ? block.blocks : [block]));
+  return { answer, scene, sections, questions, sources };
+}
+
 /** All blocks in their order, those inside `answer`, `local` and `questions` as well. */
 export const allBlocks = (blocks) => blocks.flatMap((block) => [block, ...(block.blocks ? allBlocks(block.blocks) : [])]);
