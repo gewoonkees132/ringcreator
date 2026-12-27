@@ -1,6 +1,8 @@
 # Three layouts for an article of the Ring guide
 
-Step 3 of the build order in [`../../ring-guide.md`](../../ring-guide.md) (section 25, D167): one article, "14 or 18 karat gold?", in three layouts. The owner picks one, or combines parts of them, and that becomes the template of step 4. **Where a mockup and the document differ, the document wins.**
+Step 3 of the build order in [`../../ring-guide.md`](../../ring-guide.md) (section 25, D167): one article, "14 or 18 karat gold?", in three layouts. **Where a mockup and the document differ, the document wins.**
+
+**The owner chose on 27 December 2026 (D204):** B on a laptop, A on a phone, and the small pictures that C has under "Read next". The examples to hold a page against are `screens/b-laptop….webp` and `screens/a-phone….webp`; the pictures under "Read next" are near the end of `screens/c-laptop-whole.webp`.
 
 | Page | On a laptop | On a phone |
 |---|---|---|
@@ -16,4 +18,4 @@ The rest is the same in all three: the colours and the font of the app, the blue
 - **Pictures:** `screens/` holds the first screen of each page with "Only the gold" pressed, on a laptop (1280 × 800) and on a phone (412 × 915, saved at double size). `-rings` is the position in which the page opens, `-nl` the Dutch page, `-whole` the whole page at 60 %.
 - **`assets/`** holds the pictures and the Inter font of the pages. Inter comes under the SIL Open Font Licence (`../assets/inter-LICENSE.txt`).
 
-Two things in here are not in the document yet, and count only once the owner has picked them: on a phone, B and C have the rings above the answer, where D166 has the answer first; and the headings of B stay in view, where D166 asks for no sticky bar.
+Not chosen: the rings above the answer on a phone (B and C), and the stage across the first screen (C).

@@ -176,7 +176,7 @@ For whoever starts M3 or repairs something: what is there and how it is put toge
 - **State.** `npm test` gives 1237 tests, all pass, in about 45 s. 99.70 % of the lines of `core/` are covered, and CI keeps a floor under that. `tools/shots.mjs` gives 720 pictures. The download is 260.9 KB of code (270 at most) and 38.6 KB of data and styles (40 at most), with Brotli (D144, D146). The plain route takes six taps, as in M1.
 - **The files.** 40 of them are pinned in `test/golden/`, which is guarded. Of the twelve of M1 two changed, both rings of Bold (D112). The file itself says of every other hash why it is as it is. A hash changes only when the owner asks for another shape or another file.
 - **After the build,** on 26 December 2026, the owner answered part 7 of the review and had three small flaws repaired: the rows of Metal keep their height, the two heads on page 1 stand level (`levelNames` in `ui/optionsheet.js`), and a narrow phone shows the names on the row Details. The branches of M1 and those of M2 that were merged are gone, here and on GitHub.
-- **Numbers.** The next free decision is D204, the next question Q121. D158 to D203 and Q116 to Q120 stand in `docs/design/ring-guide.md`; Q113 to Q115 stand in the review, and Q114 is still open.
+- **Numbers.** The next free decision is D205, the next question Q122. D158 to D204 and Q116 to Q121 stand in `docs/design/ring-guide.md`; Q113 to Q115 stand in the review, and Q114 is still open.
 - **The check scripts are not in git.** They lie in `.scratch/` of the checkout this was built in, with a README that says how each is called and what it gives. Copy that folder before the checkout goes.
 
 ### The document

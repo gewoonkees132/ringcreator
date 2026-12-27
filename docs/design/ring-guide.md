@@ -2,13 +2,13 @@
 
 The Ring guide is a section of short articles with sources on ring-creator.com. Each article answers one real question about wedding rings and leads the reader into designing their own pair, or on to another article.
 
-Part 1 is for the owner: what a visitor gets, and how an article comes about. Part 2 is for the agents that build the guide, and for the loop in which agents make the articles. The decisions are in section 23: D158 to D187 are the owner's, from the interview of 26 December 2026, D188 to D199 came out of this design, and D200 to D203 are the owner's answers to questions about it. The owner approved the whole on 27 December 2026. Section 25 says how far the build is. A number marked *starting value* is a sensible first choice, tuned after the first article.
+Part 1 is for the owner: what a visitor gets, and how an article comes about. Part 2 is for the agents that build the guide, and for the loop in which agents make the articles. The decisions are in section 23: D158 to D187 are the owner's, from the interview of 26 December 2026, D188 to D199 came out of this design, and D200 to D204 are the owner's answers to questions about it. The owner approved the whole on 27 December 2026. Section 25 says how far the build is. A number marked *starting value* is a sensible first choice, tuned after the first article.
 
 ## Part 1 · For the owner
 
 ### 1. What a visitor gets
 
-Someone searches for "14 or 18 karat gold?" and lands on a page that answers it in two or three sentences. Below the answer stand two rings in 3D, with one switch that shows how much of each is pure gold. Then come a few short sections, a button that opens the app, three articles to read next, and the numbered sources, each with a line on what it shows.
+Someone searches for "14 or 18 karat gold?" and lands on a page that answers it in two or three sentences. Beside the answer, or under it on a phone, stand two rings in 3D, with one switch that shows how much of each is pure gold. Then come a few short sections, a button that opens the app, three articles to read next, each with a small picture, and the numbered sources, each with a line on what it shows.
 
 - The text and a still picture are there at once. The 3D takes the picture's place when the reader gets near it.
 - Every article exists in English and in Dutch, with the same figures and the same sources.
@@ -209,10 +209,10 @@ Beside these there are paragraphs, lists of one level, tables, *italics* for a j
 
 ### 8. Pages
 
-- **Order:** that of D166, until the owner has picked the template (D167). "Theme and question" is a path, "Ring guide › Metals", above the title. The head of the page has the name (to the app), "Ring guide" (to the overview) and EN · NL (to the same page in the other language).
+- **Order:** that of D166 in the HTML, whatever the screen; the stylesheet decides where things stand (D204). On a laptop the question, the answer and the date stand on the left, and the scene with its control on the right. Below that each heading stands on the left of its section, and stays in view while the section is read. On a phone everything is in one column, the answer before the scene. "Theme and question" is a path, "Ring guide › Metals", above the title. The head of the page has the name (to the app), "Ring guide" (to the overview) and EN · NL (to the same page in the other language).
 - **Sources** are numbered in the order in which the text first uses them, one number per document. The number stands behind the line; when lines in a row rest on the same source it shows once, behind the last.
 - **The date:** "Sources last checked on 28 December 2026" is the oldest `Read` among the facts of the article. `lastmod` in the sitemap is the day the last line passed its check.
-- **Read next:** live articles of the same theme, then of the themes after it, the newest first by that same day: three, or as many as there are.
+- **Read next:** live articles of the same theme, then of the themes after it, the newest first by that same day: three, or as many as there are, each with its still.
 - **Overviews:** `/en/guide/` and `/nl/gids/`, with the themes in the order of section 5. A theme without a live article is left out. A theme page stands at the same level as an article (`/en/guide/metals/`), so its address is reserved. Articles that were taken back count for the three of D162, so that the page never disappears.
 - **Every count and every list comes from the tool.** Without a live article the tool makes no page at all.
 - **"How we make these articles"** (D181): `/en/guide/how-we-make-these-articles/` and `/nl/gids/hoe-we-deze-artikelen-maken/`. The loop does not write it; the owner sees it with the reference article.
@@ -349,6 +349,8 @@ Only the owner's answer moves a stopped run. The lead notes it and makes a new w
 
 - `next --resume <step> "<the owner's words>"` sets the counts to zero and starts the agent of that step with those words in its brief, even when the step was done. An earlier step that is open goes first. The words stay until that agent says `done` (section 14), and when it sees nothing to change, that is enough. For a checker they are information: what failed goes to a fresh one, and the verdict stays its own. No word opens a source: one that is UNREACHABLE stays with the researcher. Steps 1 and 9 to 11 have no agent: there the words are noted, and the run goes on.
 - `next --give-up "<the owner's words>"` ends the run and frees its theme. The branch stays.
+
+What the owner wants the article to tell as well, also while the run waits or works, becomes a question at the end of `questions`, and the words go to the writer: `next --resume 3 "<the owner's words>"`. The open question sends the researcher first.
 
 After the merge no order is noted any more, and `next` says so: from then on `withdraw` is what helps (section 18).
 
@@ -522,9 +524,9 @@ What no script sees is a PASS typed by hand: only the instructions of section 14
 | One run | 48 hours of work. The time between two calls of `next` counts for two hours at most, so a usage limit or a computer that is off does not end a run | stop |
 | From the merge to the live page | 12 hours | a message to the owner |
 | Turns of an agent | section 14 | a fresh agent gets what is left |
-| One change | one article (a recheck: one theme), 40 new facts, a scene module of 30 KB, stills of 40 KB, four museum pictures of 150 KB | `check`, `picture`, `stills` or `shots` refuses it, long before the gate does |
+| One change | one article (a recheck: one theme), 60 new facts, a scene module of 30 KB, stills of 40 KB, four museum pictures of 150 KB | `check`, `picture`, `stills` or `shots` refuses it, long before the gate does |
 
-All are *starting values* but the first. `next` counts them from the run file, not an agent from memory. A count that ends in waiting starts anew at the wake-up. **Stop** means: nothing merges, `next` writes the reason into the run file, and the lead ends as section 13 says. The branch and the worktree stay.
+All are *starting values* but the first. (New facts were 40 until 27 December 2026: `karat` used them up with ten questions, and the owner asked for one more.) `next` counts them from the run file, not an agent from memory. A count that ends in waiting starts anew at the wake-up. **Stop** means: nothing merges, `next` writes the reason into the run file, and the lead ends as section 13 says. The branch and the worktree stay.
 
 ### 20. The yearly check
 
@@ -623,7 +625,7 @@ D188 to D199 came out of the design. The owner approved them with this document 
 | D198 | The texts and pictures of the guide fall under the licence of the project (D3). A museum picture keeps its own. | 7 |
 | D199 | The loop reads no GitHub issues, comments or mail. The owner points a thread at a report. | 21 |
 
-D200 to D203 are the owner's answers of 27 December 2026. The number of the question is in brackets.
+D200 to D204 are the owner's answers of 27 December 2026. The number of the question is in brackets.
 
 | No. | Decision | Changes or adds to |
 |---|---|---|
@@ -631,6 +633,7 @@ D200 to D203 are the owner's answers of 27 December 2026. The number of the ques
 | D201 [Q117] | Usage credits stay off for the loop. At the limit of the plan a run waits, and goes on by itself after the reset. | |
 | D202 [Q118] | "Written with AI" does not stand on the articles: it is not required. The link on every article stays "How we make these articles", and only that page says it. | keeps D166 and D181 |
 | D203 [Q120] | No guards. What an agent of the guide may edit and run is an instruction, and nothing refuses an edit or a command as it happens; `.claude/settings.json` stays as it is. `next` still puts aside what was changed outside the files of a run, and the gate decides what goes live. | changes D192: the researcher and the checker may not change a page, and nothing stops them |
+| D204 [Q121] | The template combines the three layouts. On a laptop that of B: the scene beside the answer, and further down each heading beside its section, where it stays in view while that section is read. On a phone that of A: one column, the answer first and the scene under it. "Read next" has a small picture with each article, as in C. | settles D167. A heading beside its own section is no sticky bar (D166) |
 
 ### 24. Changes to the brief
 
@@ -656,7 +659,7 @@ One T3 thread, the build thread, leads the build with the owner within reach. It
 |---|---|---|
 | 1 · 27 December 2026 | **Facts and texts.** `open`, `confirm`, `picture`, `check`, `keep`, `next`, `status`; the four agent files, the tests | `npm test` is green, and for every refusal in sections 6 and 7 a test has a case that is refused. Tests of `next`: a run that broke off after step 3 of the route goes on at step 4 in a fresh session; a weekend without a call does not stop it; a changed file that is not its own is put aside; the owner's words reach the agent of the step they are for |
 | 2 · 27 December 2026 | **The text of `karat`.** The build thread starts its thread (section 13), which goes through steps 1 to 6 of the route | `next` says there that it waits for the small stage |
-| 3 | **Three layouts** with that text, as pages in `docs/design/mockups/guide/` with pictures of phone and laptop. They differ in where the scene stands: under the answer, in one column; beside the answer, in two columns on the laptop; as a stage across the first screen, with the question and the answer on it | **the owner has picked, combined and adjusted** |
+| 3 · 27 December 2026 | **Three layouts** with that text, as pages in `docs/design/mockups/guide/` with pictures of phone and laptop. They differ in where the scene stands: under the answer, in one column; beside the answer, in two columns on the laptop; as a stage across the first screen, with the question and the answer on it | **the owner has picked, combined and adjusted** |
 | 4 | **The template and the pages:** articles, overviews, theme pages, "How we make these articles", sitemap | `npm run guide` twice gives the same bytes. A sample with every block looks right at 320, 412 and 1280 px, stays within the weight of section 8, and the browser reports no problem |
 | 5 | **The small stage,** `stills` and `shots`. Then the thread of `karat` goes on with its scene | The picture stays without JavaScript, without 3D and with data saving. At rest nothing is drawn. A rough version of each of the five scenes ran on the small stage (in `.scratch/`), because the threads of the articles cannot change it. `next` says in the thread of `karat` that it waits for the owner |
 | 6 | **The gate:** `gate`, `land`, `live`, `withdraw`, the workflow; the rule on `main` (D200), which the build thread switches on last | test pull requests are refused for each of: a changed test, tool, shared file or file of the app; two articles; a line without a PASS; a word changed after its PASS; a page edited by hand; an article that still waits; a price; a written-out address; a changed address or a missing article; an invisible character in a fact; an article changed on an ordinary branch. A good article, a recheck and a withdrawal pass, and so do a change to the app and a new template with its pages made anew. On a throwaway branch with the same rule, GitHub refuses a push without both checks and takes one with them. A trial thread whose turn is broken off goes on at its wake-up, and no step asks the owner anything |
@@ -667,8 +670,4 @@ One T3 thread, the build thread, leads the build with the owner within reach. It
 
 ### 26. Questions for the owner
 
-One is open.
-
-- **Q121** · Which of the three layouts of step 3 becomes the template, or which parts of them (D167)? They stand in `docs/design/mockups/guide/`, with a README that says how they differ.
-
-Q116 to Q118 were answered on 27 December 2026 (D200 to D202), Q119 was the approval of this document, and Q120 was answered that same day, during step 1 of the build (D203). The next question is Q122.
+None is open. Q116 to Q118 were answered on 27 December 2026 (D200 to D202), and Q119 was the approval of this document. Q120 (D203) and Q121 (D204) were answered that same day, during steps 1 and 3 of the build. The next question is Q122.

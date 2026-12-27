@@ -1063,6 +1063,43 @@ test('a run with waits stands still before that step, says for whom, and no limi
   assert.deepEqual(names(await thread.next()), ['command', 9, 'land']);
 });
 
+test('what the owner asks for while a run waits is a new question: the researcher goes first, the writer gets the words, and then it waits again', async () => {
+  const thread = new Thread();
+  const waits = { 7: 'the small stage', 9: 'the owner' };
+  await thread.next();
+  thread.plan({ waits });
+  await thread.next();
+  await thread.research();
+  await thread.next();
+  thread.write('en');
+  await thread.next();
+  await thread.round();
+  thread.write('nl');
+  await thread.next();
+  await thread.round();
+  assert.equal(thread.step.kind, 'waits');
+  thread.plan({ waits, questions: [...QUESTIONS, 'Why is it worn so often here?'] });
+  await thread.next({ resume: 3, words: 'Say why it is worn so often here.' });
+  assert.deepEqual(names(thread.step), ['agent', 2, 'guide-researcher']);
+  assert.match(thread.brief, /7\. Why is it worn so often here\?/);
+  await thread.research([...factsFor(), fact('ME-7', { answers: 'gold 7', read: null })], ['ME-7']);
+  await thread.next();
+  assert.deepEqual(names(thread.step), ['agent', 3, 'guide-writer']);
+  assert.match(thread.brief, /Say why it is worn so often here\./);
+  const more = (text, language) => text
+    .replace(/^::: questions$/m, `${sentence(language, 99)} [ME-7]\n\n::: questions`)
+    .replace(/^(ME-6: .*)$/m, `$1\nME-7: ${language === 'nl' ? 'Wat bron ME-7 laat zien' : 'What source ME-7 shows'}.`);
+  thread.write('en', more);
+  await thread.next();
+  assert.deepEqual(names(thread.step), ['agent', 4, 'guide-checker']);
+  await thread.round();
+  assert.deepEqual(names(thread.step), ['agent', 5, 'guide-writer']);
+  thread.write('nl', more);
+  await thread.next();
+  await thread.round();
+  assert.deepEqual([thread.step.kind, thread.run.waits.step, thread.run.waits.whom], ['waits', 7, 'the small stage']);
+});
+
 // ── Limits (section 19) ─────────────────────────────────────────────────────
 
 test('two starts of an agent that change nothing: the run waits for its wake-up, and three wake-ups without a commit stop it', async () => {
