@@ -328,3 +328,4 @@ tbody th { font-weight: 400; color: var(--ink-2); }
 @media (min-width: 900px) and (pointer: fine) {
   .switch button { height: 40px; }
 }
+

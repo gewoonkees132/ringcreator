@@ -608,3 +608,4 @@ test('a new theme may bring its fact file on an ordinary branch', () => {
   repo.write('docs/research/guide/care.md', '# Facts · Care\n');
   passes(repo);
 });
+

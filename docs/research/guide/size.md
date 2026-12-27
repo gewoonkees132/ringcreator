@@ -53,3 +53,12 @@
 - Strength: first-hand, study
 - Read: 2026-12-27
 - Answers: silver 6
+
+## SI-7 · What SI-7 says
+- Words: "The words of SI-7 as they stand in the source"
+- Source: Document SI-7 · The museum of SI-7
+- Link: https://example.org/si-7
+- Holds for: everywhere
+- Strength: first-hand, study
+- Read: 2026-12-27
+- Answers: silver 7
