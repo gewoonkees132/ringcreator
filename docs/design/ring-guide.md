@@ -36,6 +36,7 @@ Each article has a thread of its own in T3. That thread leads the work and write
 | An article is live | Nothing. You get the link |
 | An article stopped | Read the message: what is left, what both sides say, and a recommendation. Your answer starts it again, or gives it up |
 | The yearly check of a theme is done | Nothing, unless an article was taken back |
+| You stopped a thread yourself, in the middle of its work | It stays stopped until you write "go on" there |
 
 ### 4. What can still go wrong
 
@@ -347,7 +348,7 @@ The lead is the article's T3 thread. The build thread (section 25) starts it wit
 
 The message for `karat` also gives the `waits` of section 12.
 
-**First** the lead makes its own wake-up with `schedule_task`: every two hours (`interval`, 7200000), `bindToCurrentThread`, `sendMode: queue`, with the prompt "Wake-up for the run on this branch. Read section 13 of docs/design/ring-guide.md again if it is no longer in front of you, run `node tools/guide.mjs next --wake`, and go on from there. If the run is over, delete this task." A wake-up waits while the thread works. It catches what else would end a run: a usage limit, a restart, a lost signal. **Then** it runs `next`, does what that says, and runs `next` again, until `next` says that the run waits or is over.
+**First** the lead makes its own wake-up with `schedule_task`: every two hours (`interval`, 7200000), `bindToCurrentThread`, `sendMode: queue`, with the prompt "Wake-up for the run on this branch. Read section 13 of docs/design/ring-guide.md again if it is no longer in front of you, run `node tools/guide.mjs next --wake`, and go on from there. If the run is over, delete this task." A wake-up waits while the thread works. It catches what else would end a run: a usage limit, a restart, a crash, a lost signal. It does not lift a stop by hand: when somebody stops the turn in T3, the run stands still until their word. The lead then pauses its wake-up and says that it waits; "go on" is enough. For the lead a turn that another thread interrupts is the same, so no thread does that to a run. **Then** it runs `next`, does what that says, and runs `next` again, until `next` says that the run waits or is over.
 
 **Standing orders**
 
