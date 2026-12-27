@@ -63,12 +63,16 @@ On the inside of the ring of Ugo stands a small stamp that tells how much gold i
 Vera noticed that a polished ring shows fine scratches sooner than a ring with a matt surface does. [SI-4]
 A softer ring bends when Wout lifts a heavy box with it, and a harder ring stays round. [SI-5]
 
+## And an engraving
+An engraving by Alma costs 90 euros. [SI-7] Alma shows hers on www.example.org. [SI-7]
+
 ::: questions
 ### Does it matter for the stamp?
 The colour of the ring of Yara comes from the copper that was added to the yellow gold. [SI-6]
 :::
 
 ::: sources
+SI-7: What source SI-7 shows.
 SI-1: What source SI-1 shows.
 SI-2: What source SI-2 shows.
 SI-3: What source SI-3 shows.
