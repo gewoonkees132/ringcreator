@@ -217,7 +217,7 @@ ${LANGUAGES.map((each) => `<link rel="alternate" hreflang="${each}" href="${site
 <link rel="preload" href="/vendor/inter-4.1/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/guide/guide.css">
 ${moves ? '<script type="module" src="/guide/page.js"></script>\n' : ''}</head>
-<body>
+<body class="trial">
 <header class="top">
 <a class="name" href="/">${MARK}Ringcreator</a>
 <a class="guide" href="${placeOf(language)}">${escape(words.guide)}</a>
