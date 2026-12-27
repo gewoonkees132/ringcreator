@@ -66,6 +66,8 @@ export function createMaterials(library, scene, { grain, sharpest, prepare }) {
     texture.anisotropy = sharpest;
     texture.needsUpdate = true;
     textures.set(surfaceId, texture);
+    // A ring may have been given this surface already.
+    for (const [key, { material }] of made) if (key.endsWith(` ${surfaceId}`)) { material.bumpMap = texture; material.needsUpdate = true; }
     // Any metal will do: the card's program is the same for all of them.
     await prepare(make(library.metals[0].id, surfaceId));
   }

@@ -904,6 +904,28 @@ test('when only the pictures of the page are old, the lead takes them again', as
   assert.deepEqual(names(thread.step), ['agent', 8, 'guide-checker']);
 });
 
+test('when the app draws its rings another way by now, the stills are made anew before a look, and the builder only comes when that fails', async () => {
+  const other = async () => {
+    const thread = await at(8);
+    thread.repo.state.main.set('library/metals.json', JSON.stringify([{ id: 'gold-yellow-14k', colour: '#FFD700' }]));
+    await thread.next();
+    assert.deepEqual(names(thread.step), ['command', 7, 'stills gold']);
+    assert.match(thread.said, /guide\.mjs stills gold` \(up to \d+ minutes\)/);
+    return thread;
+  };
+  const thread = await other();
+  thread.stills('the new gold');
+  await thread.next();
+  assert.deepEqual(names(thread.step), ['command', 7, 'shots gold']);
+  thread.shots();
+  await thread.next();
+  assert.deepEqual(names(thread.step), ['agent', 8, 'guide-checker']);
+  const stuck = await other();
+  await stuck.next();
+  assert.deepEqual(names(stuck.step), ['agent', 7, 'guide-scene']);
+  assert.match(stuck.brief, /rings of the app.*`stills gold`/);
+});
+
 test('a fault in the look goes to whoever repairs it, and one in the template stops the run', async () => {
   const scene = await at(8);
   scene.look('FAIL 5 | phone-ring.png | scene: the label covers the ring');

@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { checkCommand, confirmCommand, logOf, openCommand, readLog } from '../tools/guide/commands.mjs';
 import { pictureCommand } from '../tools/guide/picture.mjs';
 import { statusCommand } from '../tools/guide/status.mjs';
-import { fact, factFile, factsFor, goodText, memoryRepo, notFound, plan, GUIDE } from './helpers/guide.js';
+import { fact, factFile, factsFor, goodText, memoryRepo, notFound, plan, GUIDE, QUESTIONS } from './helpers/guide.js';
 import { COMMON, FACTS, PLAN, Thread, webOf } from './helpers/guide-run.js';
 
 const now = new Date('2026-12-28T09:00:00Z');
@@ -134,6 +134,13 @@ test('on an ordinary branch check looks at every fact file and every article', (
   assert.deepEqual([of('facts'), of('en'), of('nl'), of(null)], [[FACTS], ['docs/guide/gold/en.md'], ['docs/guide/gold/nl.md'], ['docs/guide/gold/en.md', 'docs/guide/gold/nl.md', FACTS]]);
 });
 
+test('a plan that grew past ten questions in its run is no fault afterwards: only that run knows which of them came up on the way', () => {
+  const questions = [...QUESTIONS, 'Is it light?', 'Does it tarnish?', 'Is it rare?', 'Can it break?', 'Why is it worn so often here?'];
+  assert.equal(questions.length, 11);
+  const files = { [FACTS]: factFile(factsFor()), [PLAN]: JSON.stringify(plan({ questions })), 'docs/guide/gold/en.md': goodText('en'), 'docs/guide/gold/nl.md': goodText('nl') };
+  assert.deepEqual(checkCommand({ repo: memoryRepo({ branch: 'main', main: { ...COMMON, ...files } }), now }), { ok: true, lines: ['Everything keeps the rules'] });
+});
+
 test('an article that was taken back is held against its plan alone: its texts may rest on a fact that fell', () => {
   const fallen = { 'ME-1': { extra: ['Dropped: 2026-12-27, the page is gone'] } };
   const with_ = (status, article = {}) => memoryRepo({ branch: 'main', main: { ...COMMON, [FACTS]: factFile(factsFor('gold', fallen)), [PLAN]: JSON.stringify(plan({ status, ...article })), 'docs/guide/gold/en.md': goodText('en'), 'docs/guide/gold/nl.md': goodText('nl') } });
@@ -224,6 +231,18 @@ test('status says when the app no longer knows a starting design or an info note
   assert.match(lines.join('\n'), /gold.*"metal\.lead"/);
   assert.doesNotMatch(lines.join('\n'), /metal\.gold-yellow-14k/, 'that one is there, beside others');
   assert.match(statusCommand({ repo: memoryRepo({ branch: 'main', main: COMMON }), now }).lines.join(' '), /no article/);
+});
+
+test('status says of which live article the stills are older than the rings of the app', async () => {
+  const live = await new Thread().upTo(9);
+  live.merge();
+  const main = Object.fromEntries(live.repo.state.main);
+  const say = (files) => statusCommand({ repo: memoryRepo({ branch: 'main', main: files }), now }).lines.filter((line) => /older/.test(line));
+  assert.deepEqual(say(main), []);
+  const newer = { ...main, 'library/metals.json': JSON.stringify([{ id: 'gold-yellow-14k', colour: '#FFD700' }]) };
+  assert.equal(say(newer).length, 1);
+  assert.match(say(newer)[0], /^gold · .*stills.*rings of the app/);
+  assert.deepEqual(say({ ...newer, [PLAN]: JSON.stringify(plan({ status: 'withdrawn' })) }), [], 'nobody sees those of an article that was taken back');
 });
 
 // ── picture ─────────────────────────────────────────────────────────────────

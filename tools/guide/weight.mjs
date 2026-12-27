@@ -8,9 +8,9 @@ const every = (text, pattern) => [...text.matchAll(pattern)].map((match) => matc
 /** The words of a piece of HTML. Which sign a name such as `&amp;` stands for makes no difference to the fonts. */
 const words = (html) => html.replace(/<[^>]*>/g, '');
 
-/** The fonts that a browser fetches: of each style the files whose `unicode-range` has a character of these words. */
+/** The fonts that a browser fetches: of each style the files whose `unicode-range` has a character of these words. One of the device itself weighs nothing. */
 function fontsOf(css, { upright, italic }) {
-  return every(css, /@font-face\s*\{([^}]*)\}/g).filter((rule) => {
+  return every(css, /@font-face\s*\{([^}]*url\([^}]*)\}/g).filter((rule) => {
     const ranges = [...rule.matchAll(/U\+([0-9A-F]+)(?:-([0-9A-F]+))?/gi)].map(([, from, to = from]) => [parseInt(from, 16), parseInt(to, 16)]);
     return [...(/font-style:\s*italic/.test(rule) ? italic : upright)].some((sign) => ranges.some(([from, to]) => sign.codePointAt(0) >= from && sign.codePointAt(0) <= to));
   }).map((rule) => rule.match(/url\(['"]?([^'")]+)/)[1]);

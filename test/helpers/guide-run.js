@@ -134,9 +134,14 @@ export class Thread {
   /** The scene builder: the module, its stills, and what `shots` finds. */
   build({ faults = [], module = 'export async function build() {}' } = {}) {
     this.repo.write('guide/scenes/gold.js', module);
-    for (const name of ['laptop.webp', 'phone.webp', 'share.jpg']) this.repo.write(`guide/pictures/gold/${name}`, `${name} of ${module}`);
+    return this.stills(module).shots(faults).report();
+  }
+
+  /** What `stills` makes. */
+  stills(of) {
+    for (const name of ['laptop.webp', 'phone.webp', 'share.jpg']) this.repo.write(`guide/pictures/gold/${name}`, `${name} of ${of}`);
     noteStills({ repo: this.repo, id: 'gold' });
-    return this.shots(faults).report();
+    return this;
   }
 
   shots(faults = []) { noteShots({ repo: this.repo, id: 'gold', pictures: ['en-laptop.png', 'nl-phone.png', 'phone-ring.png'], faults }); return this; }

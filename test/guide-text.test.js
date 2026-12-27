@@ -267,6 +267,7 @@ test('refused: a figure in the scene without a mark, also when it is the value o
   refuses(say('4.5: The narrow one | It is light. [ME-1]', 'share: 58.5'), /"58\.5" stands in a line without a mark/);
   refuses(say('12: The wide one | It is heavy. [ME-1]'), /from 2 to 10/);
   refuses(say('wide: The wide one | It is heavy. [ME-1]'), /from 2 to 10/);
+  refuses(say('4.2: The narrow one | It is light. [ME-1]'), /"4\.2" lies between two steps/);
   refuses(say('note: The colours are not exact. [app]'), /slider has no position/);
 });
 
@@ -573,7 +574,15 @@ test('a plan is whole, and its addresses are free', () => {
   refuses(say({ scene: { control: 'dial' } }), /control/);
   refuses(say({ scene: { control: 'slider', min: 14, max: 22 } }), /step.*start/);
   for (const start of [14, 17, 22]) assert.deepEqual(say({ scene: { control: 'slider', min: 14, max: 22, step: 0.5, start } }), []);
-  for (const wrong of [{ start: 13.5 }, { start: 22.5 }, { step: 0 }, { min: 22, start: 22 }]) refuses(say({ scene: { control: 'slider', min: 14, max: 22, step: 0.5, start: 17, ...wrong } }), /runs from min to max/);
+  const slider = (change) => say({ scene: { control: 'slider', min: 14, max: 22, step: 0.5, start: 17, ...change } });
+  for (const wrong of [{ start: 13.5 }, { start: 22.5 }, { step: 0 }, { min: 22, start: 22 }]) refuses(slider(wrong), /runs from min to max/);
+  // What no visitor can reach, nobody can check: 17.2 lies between two steps, and with steps of 0.3 the last is 21.8.
+  refuses(slider({ start: 17.2 }), /17\.2 lies between two steps/);
+  refuses(slider({ step: 0.3, start: 14.3 }), /22 lies between two steps/);
+  assert.deepEqual(slider({ min: 1.5, max: 10, step: 0.1, start: 1.8 }), [], 'a computer makes 1.8000000000000003 of this');
+  // Section 19: at most 100 steps. 8 mm in steps of 0.08 are 100, and in steps of 0.05 they are 160.
+  assert.deepEqual(slider({ step: 0.08, start: 14 }), []);
+  refuses(slider({ step: 0.05 }), /160 steps, and at most 100/);
   assert.deepEqual(say({ scene: undefined }), []);
   for (const waits of [{ 7: '' }, { 1: 'the owner' }, { 12: 'the owner' }, { 7: 'the small stage', 9: '' }]) refuses(say({ waits }), /waits/);
   assert.deepEqual(say({ waits: { 7: 'the small stage', 9: 'the owner' } }), []);

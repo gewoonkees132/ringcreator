@@ -5,7 +5,7 @@
 
 import { articlesIn, checkPath, factsUnder, readArticle, readHow, readJson } from './article.mjs';
 import { documentOf, publisherOf } from './facts.mjs';
-import { pictureFolder } from './look.mjs';
+import { pictureFolder, sceneData } from './look.mjs';
 import { itemsOf } from './reading.mjs';
 import { linesOf } from './sums.mjs';
 import { LINK, allBlocks, plain } from './text.mjs';
@@ -119,19 +119,20 @@ const rowOf = (block, key) => block.rows.find((row) => row.key === key) ?? null;
 const sized = ({ width, height }) => ` width="${width}" height="${height}"`;
 
 /** The scene as it is without the 3D: its picture, and all its positions as a list. Its figures and labels wait for guide/page.js. */
-function sceneOf(block, { id, article, files, write }) {
+function sceneOf(block, { id, article, files, words, write }) {
   const picture = (name) => `${pictureFolder(id)}/${name}.webp`;
   const size = (name) => sized(sizeOf(files.readBytes(picture(name))));
   const rows = (kind) => block.rows.filter((row) => row.kind === kind);
-  const figures = Object.fromEntries(rows('figure').map((row) => [row.key, Number(row.text.replace(',', '.'))]));
   const note = rowOf(block, 'note');
-  return `<figure class="scene" data-scene="${id}" data-control="${escape(JSON.stringify(article.scene))}" data-figures="${escape(JSON.stringify(figures))}">
+  // What the buttons beside a slider are called, for who does not see them.
+  const ends = article.scene.control === 'slider' ? ` data-less="${escape(words.less)}" data-more="${escape(words.more)}"` : '';
+  return `<figure class="scene" data-scene="${id}" data-control="${escape(JSON.stringify(article.scene))}" data-figures="${escape(JSON.stringify(sceneData(block).figures))}"${ends}>
 <div class="stage">
 <picture><source media="${WIDE}" srcset="/${picture('laptop')}"${size('laptop')}><img src="/${picture('phone')}" alt="${escape(plain(rowOf(block, 'alt')?.text ?? ''))}"${size('phone')}></picture>
 ${rows('label').map((row) => `<span data-label="${escape(row.key.slice('label-'.length))}" hidden>${write.inline(row.text)}</span>`).join('\n')}
 </div>
 <figcaption>
-<ul class="positions">
+<ul class="positions" aria-label="${escape(words.positions)}">
 ${rows('position').map((row) => `<li data-position="${escape(row.key)}"><b>${write.inline(row.name)}</b> ${write.whole(row)}</li>`).join('\n')}
 </ul>
 ${note ? `<p class="note">${write.whole(note)}</p>\n` : ''}</figcaption>
@@ -195,9 +196,10 @@ const NAMES = { en: 'English', nl: 'Nederlands' };
  * A whole page.
  * @param {object} guide
  * @param {{ language: string, places: { en: string, nl: string }, title: string, about: string, main: string, name?: string,
- *   type?: string, picture?: string, hidden?: boolean }} page `name` is the title for a tab, where it is another one
+ *   type?: string, picture?: string, hidden?: boolean, moves?: boolean }} page `name` is the title for a tab, where it is another
+ *   one; `moves` is for a page with a scene
  */
-function frame(guide, { language, places, title, about, main, name = title, type = 'website', picture = '/ui/stills/share.jpg', hidden = false }) {
+function frame(guide, { language, places, title, about, main, name = title, type = 'website', picture = '/ui/stills/share.jpg', hidden = false, moves = false }) {
   const words = guide.words[language];
   const site = (place) => `${guide.site}${place}`;
   const languages = LANGUAGES.map((each) => (each === language ? `<b lang="${each}">${each.toUpperCase()}</b>` : `<a href="${places[each]}" lang="${each}" hreflang="${each}" aria-label="${NAMES[each]}">${each.toUpperCase()}</a>`));
@@ -223,7 +225,7 @@ ${LANGUAGES.map((each) => `<link rel="alternate" hreflang="${each}" href="${site
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="preload" href="/vendor/inter-4.1/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/guide/guide.css">
-</head>
+${moves ? '<script type="module" src="/guide/page.js"></script>\n' : ''}</head>
 <body>
 <header class="top">
 <a class="name" href="/">${MARK}Ringcreator</a>
@@ -272,7 +274,7 @@ function articlePage(each, language, { guide, live, places }) {
     leads: leadsTo(language, places, { app }),
     numbers: (line) => [...new Set((line.mark?.facts ?? []).map((number) => documents.indexOf(documentOf(view.facts.get(number))) + 1))].sort((one, other) => one - other),
   });
-  const context = { id, article, files, write };
+  const context = { id, article, files, words, write };
   const { answer, scene, body } = laidOut(text);
 
   // Themes in turn from this one on, and in each the newest first.
@@ -287,7 +289,7 @@ function articlePage(each, language, { guide, live, places }) {
     title: plain(text.title.text),
     about: plain(text.description.text),
     type: 'article',
-    ...(article.scene ? { picture: `/${pictureFolder(id)}/share.jpg` } : {}),
+    ...(article.scene ? { picture: `/${pictureFolder(id)}/share.jpg`, moves: true } : {}),
     main: `<article>
 <div class="opening with-scene">
 ${pathOf(words, { name: words.guide, place: placeOf(language) }, { name: each.theme[language].name, place: each.theme.places[language] })}

@@ -80,7 +80,7 @@ test('without a command it makes the pages and takes away those of what is gone,
 });
 
 test('a command that is not there, or not built yet, says so', () => {
-  for (const args of [['nothing'], ['toString'], ['constructor'], ['gate'], ['next', '--resume'], ['next', '--wrong'], ['next', '--constructor'], ['open'], ['picture', 'HI-1']]) {
+  for (const args of [['nothing'], ['toString'], ['constructor'], ['gate'], ['next', '--resume'], ['next', '--wrong'], ['next', '--constructor'], ['open'], ['picture', 'HI-1'], ['stills'], ['shots', 'gold', 'silver'], ['stills', 'silver'], ['shots', 'silver']]) {
     const { status, stdout, stderr } = tool(work, ...args);
     assert.equal(status, 1, args.join(' '));
     assert.ok(stdout.trim() && !stderr, `${args.join(' ')}: ${stderr}`);
