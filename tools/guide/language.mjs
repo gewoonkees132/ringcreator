@@ -19,6 +19,8 @@ export const LANGUAGES = {
       thinnest longest shortest purest rarest finest cheapest safest best worst usually typically generally often rarely seldom majority century centuries`),
     whose: /according to/i,
     whoseWords: 'according to',
+    /** These make a figure round, or only a limit: another one beside it could still be right. */
+    loose: oneOf('about around roughly approximately nearly almost close some over under above below more less fewer least most than up'),
     proof: [
       new RegExp(`\\bno\\s+${few('better|stronger|clearer|other|further|more')}(?:proof|evidence)\\b`, 'iu'),
       /\b(?:nobody|no one|never|nowhere)\b[^.?!,;:]*\b(?:proof|evidence|prove[dn]?)\b/i,
@@ -64,6 +66,7 @@ export const LANGUAGES = {
       langste? kortste? zuiverste? zeldzaamste? fijnste? mooiste? goedkoopste? duurste? veiligste? beste slechtste? meestal doorgaans gewoonlijk vaak zelden meerderheid eeuw eeuwen`),
     whose: /\bvolgens\b/i,
     whoseWords: 'volgens',
+    loose: oneOf("ongeveer rond circa grofweg bijna haast zo['’]n ruim krap iets boven onder meer minder minstens minimaal maximaal hoogstens hooguit dan tot kleine"),
     proof: [
       new RegExp(`(?<!\\p{L})(?:geen|nooit|nergens)\\s+${few('beter|sterker|duidelijker|ander|verder|meer')}bewij(?:s|zen)(?!\\p{L})`, 'iu'),
       /\b(?:niet|nooit|nergens|niemand)\b[^.?!,;:]*\b(?:bewezen|bewijzen)\b/i,
