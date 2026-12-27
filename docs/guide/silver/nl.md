@@ -63,12 +63,16 @@ Aan de binnenkant van de ring van Ugo staat een klein stempel dat vertelt hoevee
 Vera merkte dat een gepolijste ring eerder fijne krassen laat zien dan een ring met een mat oppervlak. [SI-4]
 Een zachtere ring buigt als Wout er een zware doos mee tilt, en een hardere ring blijft rond. [SI-5]
 
+## En een gravure
+Een graveur van Alma snijdt dieper in zilver dat zacht is. [SI-7]
+
 ::: questions
 ### Maakt het uit voor het stempel?
 De kleur van de ring van Yara komt van het koper dat bij het gele goud is gedaan. [SI-6]
 :::
 
 ::: sources
+SI-7: Wat bron SI-7 laat zien.
 SI-1: Wat bron SI-1 laat zien.
 SI-2: Wat bron SI-2 laat zien.
 SI-3: Wat bron SI-3 laat zien.

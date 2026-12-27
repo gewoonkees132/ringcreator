@@ -2,7 +2,7 @@
   "theme": "size",
   "status": "live",
   "address": {
-    "en": "trial-silver",
+    "en": "another-address",
     "nl": "proef-zilver"
   },
   "design": "classic",
@@ -18,6 +18,10 @@
     "Which one scratches sooner?",
     "Where does the colour come from?",
     "What does the stamp say?",
-    "Can it be polished?"
-  ]
+    "Can it be polished?",
+    "Does it matter for an engraving?"
+  ],
+  "waits": {
+    "9": "the owner"
+  }
 }
