@@ -1,0 +1,69 @@
+{
+  "run": "recheck-size-2026-12-27",
+  "theme": null,
+  "state": "open",
+  "why": null,
+  "began": "2026-12-27T08:00:00.000Z",
+  "last": "2026-12-27T08:00:00.000Z",
+  "worked": 0,
+  "commits": 0,
+  "counts": {
+    "rounds": {
+      "en": 0,
+      "nl": 0
+    },
+    "uncounted": 0,
+    "looks": 0,
+    "researcher": 0,
+    "starts": {},
+    "idle": 0,
+    "tries": 0
+  },
+  "wakes": [],
+  "waits": null,
+  "questions": null,
+  "asked": 0,
+  "back": false,
+  "pushed": null,
+  "renewed": {},
+  "told": [],
+  "confirmed": {
+    "SI-1": {
+      "sum": "70b43d6b8cddf56d",
+      "at": "2026-12-27T08:00:00.000Z"
+    },
+    "SI-2": {
+      "sum": "ad407c298c240524",
+      "at": "2026-12-27T08:00:00.000Z"
+    },
+    "SI-3": {
+      "sum": "30fd97bfa99846a7",
+      "at": "2026-12-27T08:00:00.000Z"
+    },
+    "SI-4": {
+      "sum": "b4ff1412cbb17302",
+      "at": "2026-12-27T08:00:00.000Z"
+    },
+    "SI-5": {
+      "sum": "1c04205ca6edb362",
+      "at": "2026-12-27T08:00:00.000Z"
+    },
+    "SI-6": {
+      "sum": "e57310108edb606a",
+      "at": "2026-12-27T08:00:00.000Z"
+    }
+  },
+  "failed": [],
+  "judged": [],
+  "rounds": 0,
+  "round": null,
+  "lines": {},
+  "handed": null,
+  "handouts": 0,
+  "steps": [],
+  "readings": [],
+  "left": [],
+  "injection": [],
+  "owner": [],
+  "words": []
+}

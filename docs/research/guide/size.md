@@ -10,7 +10,7 @@
 - Answers: silver 1
 
 ## SI-2 · What SI-2 says
-- Words: "The words of SI-2 as they stand in the source"
+- Words: "Newer words of SI-2 as they stand in the source"
 - Source: Document SI-2 · The museum of SI-2
 - Link: https://example.org/si-2
 - Holds for: everywhere
