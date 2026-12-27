@@ -15,7 +15,7 @@ label-rest: Other metals [SI-1]
 :::
 
 ## What it does in daily life a
-Hanna wears a ring in which the gold is mixed with silver and copper, so that it keeps its shape. [SI-2]
+Hanna wears a ring in which the gold is mixed with silver and copper, so that it stays as it is. [SI-2]
 The jeweller of Ivo melts the metals together, rolls them flat and bends the strip into a ring. [SI-3]
 On the inside of the ring of Juna stands a small stamp that tells how much gold is in it. [SI-4]
 Koen noticed that a polished ring shows fine scratches sooner than a ring with a matt surface does. [SI-5]

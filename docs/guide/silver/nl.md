@@ -15,7 +15,7 @@ label-rest: Andere metalen [SI-1]
 :::
 
 ## Wat het doet in het dagelijks leven a
-Hanna draagt een ring waarin het goud is gemengd met zilver en koper, zodat hij zijn vorm houdt. [SI-2]
+Hanna draagt een ring waarin het goud is gemengd met zilver en koper, zodat hij zo blijft. [SI-2]
 De juwelier van Ivo smelt de metalen samen, walst ze plat en buigt de strip tot een ring. [SI-3]
 Aan de binnenkant van de ring van Juna staat een klein stempel dat vertelt hoeveel goud erin zit. [SI-4]
 Koen merkte dat een gepolijste ring eerder fijne krassen laat zien dan een ring met een mat oppervlak. [SI-5]
