@@ -1,0 +1,214 @@
+/* The Ring guide, three layouts (a mockup). The colours and the type are those of the app. */
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 100 900; src: url('inter-latin.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-style: italic; font-weight: 100 900; src: url('inter-italic-latin.woff2') format('woff2'); }
+
+:root {
+  --tent: #FDFCFA; --paper: #F2F0EC; --paper-2: #E8E5DF; --line: #DAD6CF;
+  --ink: #22201D; --ink-2: #5C5853; --ink-3: #8D8881; --blue: #2F4A78; --blue-wash: #E7ECF4; --on-ink: #FBFAF8;
+  --text: 660px;
+  --side: 20px;
+}
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--tent); color: var(--ink); font: 400 17px/1.6 'Inter', system-ui, sans-serif; letter-spacing: -.006em; -webkit-font-smoothing: antialiased; }
+h1, h2, h3, p, ul, ol, figure { margin: 0; }
+a { color: var(--blue); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; border-radius: 2px; }
+img, svg { display: block; }
+em { font-style: italic; }
+.phone-only { display: block; }
+.laptop-only { display: none; }
+
+/* ── The head of the page ── */
+.top { display: flex; align-items: center; gap: 20px; height: 60px; padding: 0 var(--side); font-size: 15px; }
+.top a { color: inherit; text-decoration: none; }
+.top .name { display: flex; align-items: center; gap: 9px; font-weight: 600; }
+.top .name svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.5; }
+.top .to-guide { display: none; color: var(--ink-2); }
+.top nav { margin-left: auto; display: flex; gap: 6px; font-size: 14px; color: var(--ink-2); }
+.top nav b { color: var(--ink); font-weight: 600; }
+.top a:hover { color: var(--blue); }
+
+/* ── The question and the answer ── */
+main { padding: 0 var(--side) 72px; }
+.crumbs { display: flex; gap: 8px; font-size: 14px; line-height: 20px; color: var(--ink-3); }
+.crumbs a { color: var(--ink-2); text-decoration: none; }
+.crumbs a:hover { color: var(--blue); text-decoration: underline; }
+h1 { font-size: 36px; line-height: 1.06; font-weight: 600; letter-spacing: -.034em; text-wrap: balance; margin-top: 10px; }
+.answer { margin-top: 18px; font-size: 19px; line-height: 1.5; letter-spacing: -.012em; text-wrap: pretty; }
+.meta { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 28px; font-size: 14px; line-height: 20px; color: var(--ink-2); }
+.meta a { color: inherit; }
+.meta a:hover { color: var(--blue); }
+
+/* The number of a source: small, behind the line, and large enough to touch. */
+.refs { white-space: nowrap; }
+.refs a { position: relative; margin-left: 3px; font-size: 11px; font-weight: 600; line-height: 0; vertical-align: .5em; letter-spacing: 0; text-decoration: none; font-variant-numeric: tabular-nums; }
+.refs a::after { content: ''; position: absolute; inset: -16px -5px; }
+.refs a:hover { text-decoration: underline; }
+h2 .refs a { vertical-align: 1.1em; }
+h3 .refs a { vertical-align: .65em; }
+
+/* ── The scene ── */
+.scene { margin-top: 28px; }
+.picture { position: relative; container-type: inline-size; }
+.laptop-only { --name: 18px; --share: 46px; }
+.phone-only { margin: 0 calc(-1 * var(--side)); --name: max(13px, 3.8cqw); --share: 8cqw; }
+.picture img, .picture svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.picture svg path { fill: none; stroke: var(--blue); stroke-width: 1.5; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.picture svg .other { stroke-dasharray: 1 5; opacity: .75; }
+.share { opacity: 0; transition: opacity .35s ease; }
+.whole { transition: opacity .35s ease; }
+.scene[data-position='gold'] .share { opacity: 1; }
+.scene[data-position='gold'] .whole { opacity: 0; }
+.label { position: absolute; transform: translate(-50%, -50%); text-align: center; white-space: nowrap; line-height: 1.15; }
+.label b { display: block; font-size: var(--name); font-weight: 600; letter-spacing: -.02em; transition: transform .35s ease; }
+.label i { display: block; font-style: normal; font-weight: 500; font-size: var(--share); line-height: 1.1; letter-spacing: -.04em; color: var(--blue); }
+.rest { position: absolute; width: min-content; transform: translate(calc(-100% - 3px), calc(-100% - 1px)); font-size: 12.5px; line-height: 1.15; letter-spacing: -.005em; text-align: right; color: var(--ink-2); }
+.scene:not([data-position='gold']) .label b { transform: translateY(calc(var(--share) * .55)); }
+figcaption { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+.switch { display: inline-flex; padding: 2px; border: 1px solid var(--line); border-radius: 12px; background: rgb(255 255 255 / .5); }
+.switch button { min-width: 104px; height: 44px; padding: 0 16px; border: 0; border-radius: 10px; background: none; color: var(--ink); font: 500 15px 'Inter', sans-serif; letter-spacing: -.01em; cursor: pointer; }
+.switch button[aria-checked='true'] { background: var(--ink); color: var(--on-ink); font-weight: 600; }
+.says { max-width: 520px; font-size: 16px; line-height: 1.5; min-height: 3em; text-wrap: balance; }
+.note { font-size: 13px; line-height: 1.45; color: var(--ink-2); max-width: 460px; text-wrap: balance; }
+
+/* ── The sections ── */
+section { margin-top: 48px; }
+h2 { font-size: 24px; line-height: 1.22; font-weight: 600; letter-spacing: -.026em; text-wrap: balance; }
+h3 { font-size: 18px; line-height: 1.35; font-weight: 600; letter-spacing: -.016em; }
+.text { margin-top: 12px; text-wrap: pretty; }
+.text > * + * { margin-top: 18px; }
+.text > h3 + p { margin-top: 6px; }
+.text > * + h3 { margin-top: 28px; }
+.text > * + .table { margin-top: 28px; }
+.text > .table + * { margin-top: 28px; }
+.text ul, .text ol { padding-left: 20px; }
+.text li + li { margin-top: 6px; }
+.table { overflow-x: auto; margin-left: calc(-1 * var(--side)); margin-right: calc(-1 * var(--side)); padding: 0 var(--side); }
+table { width: 100%; border-collapse: collapse; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums; }
+th, td { padding: 11px 16px 11px 0; text-align: left; vertical-align: baseline; border-bottom: 1px solid var(--line); }
+th:last-child, td:last-child { padding-right: 0; }
+thead th, thead td { font-weight: 600; border-bottom-color: var(--ink); }
+thead th { padding-top: 0; }
+tbody th { font-weight: 400; color: var(--ink-2); }
+
+/* ── To the app, to other articles, and the sources ── */
+.to-app { display: grid; margin-top: 64px; border-radius: 16px; background: radial-gradient(90% 120% at 70% 40%, var(--tent), var(--paper)); border: 1px solid var(--line); overflow: hidden; }
+.to-app > div { padding: 28px 24px 8px; }
+.to-app p { font-size: 18px; line-height: 1.4; letter-spacing: -.014em; text-wrap: balance; }
+.to-app img { width: 100%; max-width: 340px; margin: 0 auto; padding: 8px 24px 20px; }
+.button { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; margin-top: 18px; padding: 0 20px; border-radius: 12px; background: var(--ink); color: var(--on-ink); font-weight: 600; font-size: 16px; letter-spacing: -.012em; text-decoration: none; }
+.button:hover { background: #3A3733; }
+.button svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.next ul { list-style: none; padding: 0; margin-top: 8px; }
+.next a { display: flex; flex-direction: column; gap: 2px; padding: 14px 0; border-bottom: 1px solid var(--line); color: var(--ink); text-decoration: none; }
+.next a span { font-size: 18px; line-height: 1.35; font-weight: 500; letter-spacing: -.016em; }
+.next a small { font-size: 14px; color: var(--ink-2); }
+.next a:hover span { color: var(--blue); text-decoration: underline; text-decoration-thickness: 1px; }
+/* The cards of C: the same three, each with its own picture. */
+.cards ul { display: grid; gap: 16px; margin-top: 18px; }
+.cards a { display: grid; grid-template-columns: 124px 1fr; grid-template-rows: 1fr auto auto 1fr; column-gap: 16px; padding: 0; border: 0; }
+.cards a span { grid-column: 2; grid-row: 2; font-size: 17px; }
+.cards a small { grid-column: 2; grid-row: 3; }
+.cards .small { position: relative; grid-row: 1 / -1; border-radius: 12px; background: radial-gradient(80% 90% at 50% 45%, var(--tent), var(--paper)); overflow: hidden; }
+.cards .small img { width: 100%; height: auto; mix-blend-mode: multiply; }
+.cards .small svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cards .small path { fill: none; stroke: var(--blue); stroke-width: 1.5; stroke-linecap: round; }
+.sources ol { list-style: none; padding: 0; margin-top: 14px; font-size: 15px; line-height: 1.5; counter-reset: source; }
+.sources li { position: relative; padding-left: 30px; counter-increment: source; scroll-margin-top: 24px; }
+.sources li + li { margin-top: 14px; }
+.sources li::before { content: counter(source); position: absolute; left: 0; font-weight: 600; color: var(--blue); font-variant-numeric: tabular-nums; }
+.sources li:target { background: var(--blue-wash); box-shadow: 0 0 0 8px var(--blue-wash); border-radius: 2px; }
+.sources .by::before { content: ' · '; }
+.sources .by { color: var(--ink-2); }
+.sources .shows { display: block; color: var(--ink-2); }
+
+/* ── C on every screen: a stage behind the question, the rings and the answer ── */
+.layout-c .top { position: relative; z-index: 1; }
+.layout-c .hero { margin: -60px calc(-1 * var(--side)) 0; padding: 76px var(--side) 32px; background: radial-gradient(90% 60% at 50% 38%, var(--tent) 0%, #F8F6F3 55%, var(--paper) 100%); }
+.layout-c .crumbs { justify-content: center; }
+.layout-c h1 { text-align: center; }
+.layout-c .scene { margin-top: 8px; }
+.layout-c .hero { display: flex; flex-direction: column; min-height: 100svh; }
+.layout-c .scene { display: contents; }
+.layout-c .answer { order: 1; margin-top: auto; padding-top: 12px; }
+.layout-c .phone-only { margin-top: auto; }
+.layout-c figcaption { order: 2; margin-top: 24px; }
+.layout-c .meta { order: 3; margin-top: auto; padding-top: 28px; }
+
+/* ── B on a phone: the rings come first, between the question and the answer ── */
+.layout-b .hero { display: flex; flex-direction: column; }
+.layout-b .says-it { display: contents; }
+.layout-b .crumbs { order: 1; } .layout-b h1 { order: 2; } .layout-b .scene { order: 3; margin-top: 12px; } .layout-b .answer { order: 4; margin-top: 28px; } .layout-b .meta { order: 5; }
+
+@media (max-width: 359px) {
+  h1 { font-size: 32px; }
+  .button { padding: 0 16px; font-size: 15px; }
+  .button svg { display: none; }
+  .rest { font-size: 10px; letter-spacing: -.02em; }
+  .layout-c .hero { padding-top: 68px; }
+  .layout-c .phone-only { margin-top: 14px; }
+}
+
+@media (min-width: 900px) {
+  :root { --side: 40px; }
+  .phone-only { display: none; }
+  .laptop-only { display: block; }
+  .top { height: 72px; padding: 0 40px; }
+  .top .to-guide { display: block; }
+  .rest { font-size: 14px; }
+  main { padding-bottom: 120px; }
+  h1 { font-size: 56px; line-height: 1.02; letter-spacing: -.042em; margin-top: 14px; }
+  .answer { font-size: 21px; margin-top: 22px; }
+  h2 { font-size: 26px; }
+  .switch button { height: 40px; min-width: 116px; }
+  .says { min-height: 0; }
+  .table { margin: 0; padding: 0; }
+  .to-app { grid-template-columns: 1fr 340px; align-items: center; }
+  .to-app > div { padding: 40px; }
+  .to-app p { font-size: 21px; }
+  .to-app img { padding: 24px 40px 24px 0; }
+
+  /* A: one column, and only the scene is wider than the text. */
+  .layout-a .hero, .layout-a .meta, .layout-a article > section, .layout-a .next, .layout-a .sources { max-width: var(--text); margin-left: auto; margin-right: auto; }
+  .layout-a .hero { padding-top: 8px; }
+  .layout-a .answer { font-size: 20px; margin-top: 18px; }
+  .layout-a .scene { max-width: var(--text); margin: 0 auto; }
+  .layout-a figcaption { margin-top: -6px; }
+  .layout-a .meta { justify-content: center; margin-top: 28px; }
+  .layout-a article > section { margin-top: 64px; }
+  .layout-a .to-app { max-width: var(--text); grid-template-columns: 1fr 260px; margin: 96px auto 0; }
+  .layout-c .to-app { max-width: 1000px; margin: 112px auto 0; }
+
+  /* B: two columns, from the first screen to the last source. */
+  .layout-b main { max-width: 1200px; margin: 0 auto; }
+  .layout-b .hero { display: grid; grid-template-columns: 5fr 7fr; gap: 24px; align-items: center; padding: 24px 0 56px; }
+  .layout-b .says-it { display: block; }
+  .layout-b .scene { margin: 0; }
+  .layout-b figcaption { margin-top: 6px; }
+  .layout-b .answer { font-size: 20px; margin-top: 22px; }
+  .layout-b article > section, .layout-b .next, .layout-b .sources { display: grid; grid-template-columns: 5fr 7fr; gap: 24px; margin-top: 0; padding: 40px 0 48px; border-top: 1px solid var(--line); }
+  .layout-b article > section .text { margin-top: 2px; max-width: var(--text); }
+  .layout-b h2 { max-width: 340px; }
+  .layout-b article > section > h2, .layout-b .next h2, .layout-b .sources h2 { position: sticky; top: 32px; align-self: start; }
+  .layout-b .next ul { margin-top: -14px; }
+  .layout-b .sources ol { margin-top: 4px; }
+  .layout-b .to-app { margin: 40px 0 64px; }
+
+  /* C: the stage fills the first screen, and the rings give way when the window is lower. */
+  .layout-c .hero { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto 1fr auto auto; column-gap: 72px; min-height: 100vh; margin: -72px -40px 0; padding: 80px 40px 20px; }
+  .layout-c .crumbs, .layout-c h1 { grid-column: 1 / -1; }
+  .layout-c .scene .laptop-only { grid-column: 1 / -1; grid-row: 3; align-self: center; justify-self: center; width: min(100%, 1240px, (100vh - 424px) * 2.51); margin: 0 auto; --name: 2cqw; --share: 5.4cqw; }
+  .layout-c .answer { grid-column: 1; grid-row: 4; margin: 0; padding: 0; max-width: 580px; justify-self: end; font-size: 19px; }
+  .layout-c figcaption { grid-column: 2; grid-row: 4; align-items: flex-start; text-align: left; max-width: 460px; margin: 0; }
+  .layout-c .meta { grid-column: 1 / -1; grid-row: 5; justify-content: center; margin-top: 20px; padding: 0; }
+  .layout-c article > section, .layout-c .sources { max-width: var(--text); margin: 80px auto 0; }
+  .layout-c h2 { font-size: 30px; letter-spacing: -.034em; }
+  .layout-c .next { max-width: 1000px; margin: 96px auto 0; }
+  .cards ul { grid-template-columns: repeat(3, 1fr); gap: 24px; }
+  .cards a { display: flex; }
+  .cards a span { font-size: 18px; }
+  .cards .small { margin-bottom: 10px; border-radius: 14px; }
+}
+@media (prefers-reduced-motion: reduce) { .share, .whole, .label b { transition: none; } }

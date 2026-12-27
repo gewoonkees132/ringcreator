@@ -21,7 +21,7 @@ export const LIMITS = {
   fetch: 20_000_000,
 
   // One change (section 19).
-  newFacts: 40,
+  newFacts: 60,
   pictures: 4,
   picture: 150_000,
 

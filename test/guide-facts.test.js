@@ -185,11 +185,11 @@ test('the next number is one that no fact has had, a dropped one included', () =
   assert.equal(nextNumber(facts, 'SI'), 'SI-1');
 });
 
-test('one change brings at most 40 new facts', () => {
+test('one change brings at most 60 new facts', () => {
   const many = (count) => Array.from({ length: count }, (_, index) => fact(`ME-${index + 1}`));
   const run = { main: filesOf({}), article: 'gold' };
-  assert.deepEqual(check(many(40), run), []);
-  refused(many(41), /41 new facts.*at most 40/, run);
+  assert.deepEqual(check(many(60), run), []);
+  refused(many(61), /61 new facts.*at most 60/, run);
 });
 
 test('a field is set without touching the rest of the file', () => {
