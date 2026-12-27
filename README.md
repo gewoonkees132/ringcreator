@@ -33,3 +33,5 @@ npm test                 # every test
 ## Licence
 
 [GPL-3.0](LICENSE). three.js (MIT) and Inter (SIL Open Font Licence) are in `vendor/`, each with its own licence. Metal prices come from [gold-api.com](https://gold-api.com).
+
+A second line for a trial of the rule on GitHub; it is not merged into main.
