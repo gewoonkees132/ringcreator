@@ -118,13 +118,13 @@ The owner has switched them off ("it no longer builds preview branches", 22 Dece
 - **Push no branch and open no pull request before the owner has said that preview builds are off.** The setting is "Enable Preview Builds", in the Cloudflare dashboard under Workers & Pages, ringcreator, Settings, Build, Branch control. Write the answer in the Handover.
 - Until then the work stays on this machine and the build goes on: a phase closes with its commit, and every message to the owner names this open point. Only going live after 2b needs the answer. If it is not there by then, start the next branch from the last commit of this one.
 - After the first push, and before you open the pull request, see whether that commit got a check from Cloudflare. If it did, preview builds are on after all: open no pull request, push nothing more, and tell the owner.
-- See then too whether the live app still serves the files of `main` (`library/sizes.json` tells). If not, put `main` back with a push to `main`, and tell the owner. A half-built version 2 would rewrite the designs people have saved.
+- See then too whether the live app still serves the files of `main` (`library/sizes.json` tells). If not, bring `main` back to the site by merging a pull request, however small, because GitHub takes no direct push any more (D200), and tell the owner. A half-built version 2 would rewrite the designs people have saved.
 
 ### Going live
 
 1. `git fetch origin`. When `origin/main` has moved, merge it into the branch and run the tests.
 2. On the commit that goes live: `npm test`, all pictures of the `verify` skill, and the scripts in `.scratch/` that touch what changed. Look at the pictures.
-3. The tests on GitHub are green for that same commit. Then take the pull request out of draft and merge it (`pull_request_merge`, method `merge`, with `expectedHeadSha`).
+3. The checks `tests` and `guide gate` are green on GitHub for that same commit, and the newest `main` is in it: GitHub merges nothing else (D200). Then take the pull request out of draft and merge it (`pull_request_merge`, method `merge`, with `expectedHeadSha`).
 4. Wait for the check "Workers Builds: ringcreator" on the merge commit, with one command in the background and ten minutes at the most.
 5. Open the live app with a script on `tools/chrome.mjs`: it starts without a problem and shows what the phase added. After 2b, open every link of `test/fixtures/v1/` there, and see the same rings as in version 1.
 6. Start the next branch: `git switch -c <name> origin/main`.
