@@ -3,6 +3,7 @@
 
 import { factsUnder } from './article.mjs';
 import { documentOf, pageOf } from './facts.mjs';
+import { LANGUAGES } from './language.mjs';
 import { LIMITS } from './limits.mjs';
 import { digest } from './sums.mjs';
 import { allBlocks } from './text.mjs';
@@ -73,14 +74,15 @@ function strangersTo(view, language, line) {
   return lines.filter((other) => other.mark?.facts.length && apart(own, documentsOf(view, other)));
 }
 
-const hasFigure = (line) => digitsIn(line.text).length > 0;
+/** Another figure is wrong only where the line has an exact one: "about 33" is as right as "about 30", and "at least 101" as "at least 100". */
+const hasFigure = (line, language) => digitsIn(line.text).length > 0 && !LANGUAGES[language].loose.test(line.text);
 /** A line can be shown wrong when it rests on something: on its facts, or in Dutch on the English beside it. */
 const canBeWrong = (view, language, line) => (language === 'nl' && view.beside.has(line)
-  ? hasFigure(line) || strangersTo(view, language, line).length > 0
-  : Boolean(line.mark?.facts.length) && line.kind !== 'source' && (hasFigure(line) || strangersTo(view, language, line).length > 0));
+  ? hasFigure(line, language) || strangersTo(view, language, line).length > 0
+  : Boolean(line.mark?.facts.length) && line.kind !== 'source' && (hasFigure(line, language) || strangersTo(view, language, line).length > 0));
 
 function shownWrong(view, language, line, random) {
-  if (hasFigure(line)) return { ...line, text: otherFigure(line.text, random) };
+  if (hasFigure(line, language)) return { ...line, text: otherFigure(line.text, random) };
   const other = pick(strangersTo(view, language, line), random);
   return language === 'nl' && view.beside.has(line) ? { ...line, text: other.text, name: other.name } : { ...line, mark: other.mark };
 }

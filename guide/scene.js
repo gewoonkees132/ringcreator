@@ -38,6 +38,8 @@ const FILES = ['rules', 'profiles', 'metals', 'finishes', 'details', 'designs', 
 const TIME = { fade: 0.35, move: 0.7 };
 /** A line, in pixels of the page: how thick it is, and of a dotted one how long a dot is and how far they stand apart. */
 const LINE = { thick: 1.5, dot: 2, every: 6 };
+/** How a scene names a metal that the app has no rings of. */
+const COLOUR = /^#[0-9a-f]{6}$/i;
 /** The camera where a scene says nothing: that of the app's pair, with a little room at every side. */
 const LOOK = { up: 13, round: 0, lens: 20, room: { top: 0.06, right: 0.06, bottom: 0.06, left: 0.06 }, hold: null };
 /** The steps round a ring in parts: a quarter of a percent each. */
@@ -179,18 +181,19 @@ const LINE_FRAGMENT = /* glsl */ `
  *   size: (diameter: number, system: 'nl'|'eu'|'us'|'uk') => string,
  *   look: (look: { up?: number, round?: number, lens?: number, room?: number | object, hold?: number[][] | null }) => void,
  * }} Stage what a scene gets. `world` is for objects of its own, made with `three`. `metal` and `plain` are what they can be
- *   made of: a metal of the app, with one of its surfaces, or something that is no metal. `shadow` lies under them, so long
+ *   made of: a metal of the app, with one of its surfaces, or something that is no metal. A metal that the app has no rings
+ *   of goes by its colour, for a ring too: `metal('#D98C6A')` is much like copper. `shadow` lies under them, so long
  *   from left to right and from back to front. `size` is a ring size as the app shows it. `look` sets the camera: `up` and
  *   `round` in degrees, `room` as the share of the picture that stays free for labels, at every side or at `top`, `right`,
  *   `bottom` and `left`, and `hold` as the points that have to stay in view, where that is not simply everything
  */
 
 /**
- * @typedef {{ name: string, at: number[] | null, side?: string, value?: number | string, unit?: string, small?: boolean }} Label
+ * @typedef {{ name: string, at: number[] | null, side?: string, value?: number | string, unit?: string, small?: boolean, oneLine?: boolean }} Label
  *   the words of `label-<name>` at a point in space. They stand with their middle on it, or at a `side` of it: 'left',
  *   'right', 'above', 'below', or two of these. `value` stands large below the words: a figure, with its `unit`. A `small`
- *   one names a thing, the others are the title of what they stand on. Without `at` it is not there. `show` may change all but
- *   the name
+ *   one names a thing, the others are the title of what they stand on. A small one breaks at every space, unless it is to stay
+ *   on `oneLine`: so three of them can stand under each other. Without `at` it is not there. `show` may change all but the name
  */
 
 /**
@@ -202,7 +205,9 @@ const LINE_FRAGMENT = /* glsl */ `
 export function createWorld(library, settings, { sharpest = 1, prepare = async () => {} } = {}) {
   const world = new three.Scene();
   const camera = new three.PerspectiveCamera();
-  const materials = createMaterials(library, settings, { grain: async (surface) => drawGrain(surface, library), sharpest, prepare });
+  // What things can be made of: the metals of the app, and the colours that this scene asks for.
+  const known = { ...library, metals: [...library.metals] };
+  const materials = createMaterials(known, settings, { grain: async (surface) => drawGrain(surface, library), sharpest, prepare });
   const shadows = createShadows(settings.shadows);
   const cutFaces = createCutFaces(settings.cut);
   const shapes = new Map(); // what a ring looks like → its mesh, and how many rings have it
@@ -220,7 +225,8 @@ export function createWorld(library, settings, { sharpest = 1, prepare = async (
   // ── What things are made of ──
 
   function metal(id, surface = 'polished') {
-    if (!findMetal(library, id)) throw new RangeError(`The app has no metal "${id}": it has ${library.metals.map((each) => each.id).join(', ')}`);
+    if (COLOUR.test(id) && !findMetal(known, id)) known.metals.push({ id, colour: new three.Color(id).toArray(), tent: 'warm' });
+    if (!findMetal(known, id)) throw new RangeError(`The app has no metal "${id}": it has ${library.metals.map((each) => each.id).join(', ')}`);
     if (!findFinish(library, surface)) throw new RangeError(`The app has no surface "${surface}": it has ${library.finishes.map((each) => each.id).join(', ')}`);
     if (!surfaces.has(surface)) surfaces.set(surface, materials.ready(surface));
     return [materials.of(id, surface)].flat().at(-1);

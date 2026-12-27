@@ -7,7 +7,7 @@ import { ADDRESS, HTML, INVISIBLE, LANGUAGES, LANGUAGE_NAMES, moneyIn, NAME_ENDI
 import { LIMITS } from './limits.mjs';
 import { numberWord } from './numbers.mjs';
 import { factSum, readSum } from './sums.mjs';
-import { figuresApart, firstFigure, laidOut, linksIn, plain, sentencesOf, wordsIn } from './text.mjs';
+import { allBlocks, figuresApart, firstFigure, laidOut, linksIn, plain, sentencesOf, wordsIn } from './text.mjs';
 
 const DAY = 86_400_000;
 const STRENGTHS = ['first-hand', 'second-hand', 'seller'];
@@ -174,6 +174,8 @@ function checkSum(text) {
 
 /** What does not stand between the title and the sources, so that it does not count as words of the article. */
 const BESIDE = new Set(['title', 'description', 'alt', 'source']);
+/** Where a name of a source stands between the reader and the text. The rows of a table are there to be compared, and the scene names whose its figures are. */
+const NAMES_SOURCES = new Set(['sentence', 'heading', 'caption']);
 /** The words of a text as they are counted: what stands between two spaces, without what stands round it. */
 const bare = (text) => plain(text).toLowerCase().replace(/[‘’]/g, "'").replace(/[‐‑–]/g, '-').split(/\s+/).map((word) => word.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')).filter(Boolean);
 const spoken = (line) => `${line.name ? `${line.name} ` : ''}${line.text}`;
@@ -257,6 +259,11 @@ function checkText(view, language, { guide, files, main, today, own }) {
     list.forEach((block, index) => { if (block.type === 'heading' && (list[index + 1] ?? block).type === 'heading') say(block.at, `there is nothing under the heading ${quoted(block.lines[0])}`); });
   }
   for (const block of blocks) if (['local', 'questions'].includes(block.type) && !block.blocks.length) say(block.at, `there is nothing in the block "${block.type}"`);
+  for (const { rows } of allBlocks(blocks).filter((block) => block.type === 'table')) {
+    rows.forEach(({ cells, line }, row) => {
+      if (cells.some((cell, column) => !cell && (row || column))) say(line.at, `there is an empty cell in the row ${quoted(line)}: a column that has nothing to say in most rows goes, and in one row it says so in a word`);
+    });
+  }
 
   function checkPicture(block) {
     const row = (key) => block.rows.find((each) => each.key === key);
@@ -277,6 +284,15 @@ function checkText(view, language, { guide, files, main, today, own }) {
   // The marks.
   const prefixes = new Set();
   const copied = new Map([...view.facts.values()].flatMap((fact) => stretchesOf(bare(fact.words ?? '')).map((stretch) => [stretch, fact.number])));
+  /** The sentences that name a source, or have to. */
+  const naming = [];
+  /** A row → what stands above it: the sentence right before its table, and the head. There a table names a source once for all its rows. */
+  const above = new Map();
+  allBlocks(blocks).filter((block) => !block.blocks).forEach((block, index, list) => {
+    if (block.type !== 'table') return;
+    const before = list[index - 1]?.type === 'paragraph' ? list[index - 1].lines.at(-1) : null;
+    block.lines.forEach((line, row) => above.set(line, [before, row ? block.lines[0] : null].map((each) => (each ? plain(each.text) : '')).join('\n')));
+  });
   /** What a sentence of the scene rests on: it says whose a figure is, which has no words itself. */
   const told = new Set((scene?.rows ?? []).filter((row) => ['position', 'note', 'label'].includes(row.kind)).flatMap((row) => row.mark?.facts ?? []).map((number) => documentOf(view.facts.get(number) ?? { link: number })));
   lines.forEach((line, index) => {
@@ -305,18 +321,22 @@ function checkText(view, language, { guide, files, main, today, own }) {
       under.push(fact);
     }
     if (line.kind === 'source') return; // it is about the source itself
-    // A story beside a fact does not back it.
+    // A story beside a fact does not back it, and neither does a shop.
     const facts = under.filter((fact) => fact.kind === 'fact' && !fact.dropped);
-    const borrowed = facts.length && under.length === mark.facts.length && facts.every((fact) => fact.strength === 'second-hand') && new Set(facts.map(documentOf)).size === 1 ? facts[0] : null;
     const sellers = facts.filter((fact) => fact.strength === 'seller');
+    const others = facts.filter((fact) => fact.strength !== 'seller');
+    const borrowed = others.length && under.length === mark.facts.length && others.every((fact) => fact.strength === 'second-hand') && new Set(others.map(documentOf)).size === 1 ? others[0] : null;
     if (line.kind === 'figure') {
       for (const fact of [borrowed, ...sellers]) if (fact && !told.has(documentOf(fact))) say(line.at, `${fact.number} is ${fact.strength === 'seller' ? 'of a seller' : 'second-hand and nothing else backs it'}. A figure cannot say whose it is, and no sentence of the scene rests on it`);
       return;
     }
-    if (borrowed && !rules.whose.test(said) && !isNamed(publisherOf(borrowed), said)) {
-      say(line.at, `${borrowed.number} is second-hand and nothing else backs it, so the line says whose it is ("${rules.whoseWords} …", or the name of ${publisherOf(borrowed)}): ${quoted(line)}`);
+    const isOpen = (fact) => !isNamed(publisherOf(fact), above.get(line) ?? '');
+    const once = line.kind === 'row' ? '. A table can say it once for all its rows: with that name in its head, or in the sentence right before it' : '';
+    if (NAMES_SOURCES.has(line.kind) && (borrowed || sellers.length || rules.whose.test(said) || facts.some((fact) => isNamed(publisherOf(fact), said)))) naming.push(line);
+    if (borrowed && isOpen(borrowed) && !rules.whose.test(said) && !isNamed(publisherOf(borrowed), said)) {
+      say(line.at, `${borrowed.number} is second-hand and nothing else backs it, so the line says whose it is ("${rules.whoseWords} …", or the name of ${publisherOf(borrowed)}): ${quoted(line)}${once}`);
     }
-    for (const fact of sellers) if (!isNamed(publisherOf(fact), said)) say(line.at, `${fact.number} is of a seller, so the line names it (${publisherOf(fact).replace(NAME_ENDING, '')}): ${quoted(line)}`);
+    for (const fact of sellers.filter(isOpen)) if (!isNamed(publisherOf(fact), said)) say(line.at, `${fact.number} is of a seller, so the line names it (${publisherOf(fact).replace(NAME_ENDING, '')}): ${quoted(line)}${once}`);
   });
   if (prefixes.size > 1) say(1, `the marks come from two fact files (${[...prefixes].map((prefix) => `${prefix}-`).join(', ')}): an article rests on one`);
   for (const prefix of prefixes) {
@@ -370,6 +390,9 @@ function checkText(view, language, { guide, files, main, today, own }) {
   if (words < LIMITS.words.least) say(1, `there are ${words} words between the title and the sources, and at least ${LIMITS.words.least}`);
   if (sections < LIMITS.sections.least) say(1, `there are ${sections} sections, and at least ${LIMITS.sections.least}`);
   if (!links) say(1, 'there is no link to the app in the text: [words](app), where the reader can act on it');
+  if (naming.length > LIMITS.naming) {
+    say(naming[LIMITS.naming].at, `there are ${naming.length} sentences that name a source, and at most ${LIMITS.naming} (they begin on line ${[...new Set(naming.map(({ at }) => at))].join(', ')}). What is generally known stands there without a name, with a second source behind it: \`need:\` asks for one. What only one source or one shop says stays when the reader needs it, and goes out otherwise`);
+  }
   for (const number of factsUnder(lines)) {
     const fact = view.facts.get(number);
     if (!fact || fact.dropped) continue;

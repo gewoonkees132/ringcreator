@@ -289,10 +289,54 @@ test('refused: a sentence on one second-hand fact alone that does not say whose 
   refuses(scene('share-18: 75 [ME-7]\nnote: The share is that of a newspaper. [ME-7]'), /ME-7.*according to/);
   const withStory = check(articleFiles('gold', { facts: [...facts, notProven('ME-10')], en: add('Gold is soft, and no proof was found. [ME-7, ME-10]')(goodText('en')).replace('\nME-1: ', '\nME-7: What it shows.\nME-10: What it shows.\nME-1: ') }), { language: 'en' });
   refuses(withStory, /ME-7.*according to/);
-  // A second source backs it, and so does a first-hand one; the same document twice does not.
+  // A second source backs it, and so does a first-hand one; the same document twice does not, and a shop does not either (D164).
+  refuses(check(articleFiles('gold', { facts: [...facts, fact('ME-10', { strength: 'seller', source: 'Wedding rings · Goud & Zoon' })], en: add('Gold is soft, as Goud & Zoon says. [ME-7, ME-10]')(goodText('en')).replace('\nME-1: ', '\nME-7: What it shows.\nME-10: What it shows.\nME-1: ') }), { language: 'en' }), /ME-7.*according to/);
   assert.deepEqual(say('en', 'Gold is soft. [ME-7, ME-8]', 'ME-7', 'ME-8'), []);
   assert.deepEqual(say('en', 'Gold is soft. [ME-7, ME-1]', 'ME-7'), []);
   refuses(say('en', 'Gold is soft. [ME-7, ME-9]', 'ME-7'), /ME-7.*according to/);
+});
+
+test('a table names the source of its rows once: in its head, or in the sentence right before it', () => {
+  const facts = [...factsFor(), fact('ME-7', { strength: 'second-hand, an institution', source: 'About gold · World Gold Council' }), fact('ME-8', { strength: 'seller', source: 'Wedding rings · Goud & Zoon' })];
+  const say = (lines, { language = 'en', own = false } = {}) => {
+    const shown = ['ME-7', 'ME-8'].filter((number) => lines.includes(number)).map((number) => `${number}: What it shows.\n`).join('');
+    return check(articleFiles('gold', { facts, [language]: add(lines)(goodText(language)).replace('\nME-1: ', `\n${shown}ME-1: `) }), { language, own });
+  };
+  const COUNTRIES = ['France', 'Austria', 'Portugal', 'Denmark', 'Greece', 'Ireland'];
+  const table = ({ head = 'Gold from', number = 'ME-7' } = {}) => [`| Country | ${head} |`, '|---|---|', ...COUNTRIES.map((country) => `| ${country} | 9 karat [${number}] |`)].join('\n');
+  refuses(say(table()), /ME-7 is second-hand.*A table can say it once/);
+  assert.deepEqual(say(`These limits come from the World Gold Council. [ME-7]\n\n${table()}`), []);
+  assert.deepEqual(say(table({ head: 'Gold from, according to the World Gold Council [ME-7]' })), []);
+  assert.deepEqual(say(`Deze grenzen komen van de World Gold Council. [ME-7]\n\n${table()}`, { language: 'nl' }), []);
+  // On its own branch six rows are no six lines that say whose their claim is: the sentence is one.
+  assert.deepEqual(say(`These limits come from the World Gold Council. [ME-7]\n\n${table()}`, { own: true }), []);
+  // It has to be the name of this source, and to stand right before the table.
+  refuses(say(`According to somebody else these are the limits. [ME-1]\n\n${table()}`), /ME-7 is second-hand/);
+  refuses(say(`These limits come from the World Gold Council. [ME-7]\n\nGold is soft. [ME-1]\n\n${table()}`), /ME-7 is second-hand/);
+  refuses(say(`These limits come from the World Gold Council. [ME-7]\n\n- France has 9 karat. [ME-7]`), /ME-7 is second-hand/);
+  // The same for what a seller makes, and a row on both needs both names.
+  refuses(say(table({ number: 'ME-8' })), /ME-8 is of a seller/);
+  assert.deepEqual(say(`This is what Goud & Zoon makes. [ME-8]\n\n${table({ number: 'ME-8' })}`), []);
+  const both = table({ number: 'ME-7, ME-8' });
+  refuses(say(`This is what Goud & Zoon makes. [ME-8]\n\n${both}`), /ME-7 is second-hand/);
+  refuses(say(`These limits come from the World Gold Council. [ME-7]\n\n${both}`), /ME-8 is of a seller/);
+  assert.deepEqual(say(`These limits come from the World Gold Council, and Goud & Zoon keeps to them. [ME-7, ME-8]\n\n${both}`), []);
+  // In a part for readers of one language, with the sentence in it or right before it, and among the questions.
+  const local = (before, inside) => `${before}\n\n::: local\n${inside}${table()}\n:::`;
+  const named = 'These limits come from the World Gold Council. [ME-7]';
+  assert.deepEqual(say(local('Gold is soft. [ME-1]', `${named}\n\n`)), []);
+  assert.deepEqual(say(local(named, '')), []);
+  refuses(say(local('Gold is soft. [ME-1]', '')), /ME-7 is second-hand/);
+  const asked = (inside) => check(articleFiles('gold', { facts, en: goodText('en').replace(/(::: questions\n### [^\n]*\n)/, `$1${inside}${table()}\n\n`).replace('\nME-1: ', '\nME-7: What it shows.\nME-1: ') }), { language: 'en' });
+  assert.deepEqual(asked(`${named}\n\n`), []);
+  refuses(asked(''), /ME-7 is second-hand/);
+});
+
+test('refused: a table with an empty cell, but for the first of its head', () => {
+  assert.deepEqual(addTo('en', '| | Gold from |\n|---|---|\n| France | 9 karat [ME-1] |'), []);
+  refuses(addTo('en', '| Country | Gold from | Good to know |\n|---|---|---|\n| France | 9 karat | [ME-1] |'), /empty cell.*France/);
+  refuses(addTo('en', '| Country | |\n|---|---|\n| France | 9 karat [ME-1] |'), /empty cell.*Country/);
+  refuses(addTo('nl', '| Land | Goud vanaf |\n|---|---|\n| | 9 karaat [ME-1] |'), /empty cell/);
 });
 
 test('refused: a sentence on a seller that does not name the seller', () => {
@@ -547,6 +591,31 @@ test('refused on its own branch: a fact that was read more than 90 days ago, a f
   const doubted = [...factsFor('gold', { 'ME-2': { extra: ['Doubt: ME-7, the law changed'] } }), fact('ME-7')];
   refuses(check(articleFiles('gold', { facts: doubted }), { own: true }), /ME-2.*ME-7/);
   assert.deepEqual(check(articleFiles('gold', { facts: doubted })), []);
+});
+
+test('refused on its own branch: more than eight sentences that name a source', () => {
+  const facts = [...factsFor(), fact('ME-7', { strength: 'second-hand, a newspaper' }), fact('ME-8', { strength: 'second-hand, an expert' }), fact('ME-9', { strength: 'seller', source: 'Wedding rings · Goud & Zoon' }),
+    fact('ME-10', { source: 'A ring · The museum of Delft' })];
+  const NAMES = ['Alma', 'Bram', 'Cato', 'Daan', 'Elin', 'Floor', 'Gijs', 'Hanna', 'Isa'];
+  /** The good text with a line for each of so many names behind its first sentence, and `change` to the rest of it. */
+  const say = (count, line, { language = 'en', own = true, change = (text) => text } = {}) => {
+    const lines = NAMES.slice(0, count).map(line);
+    const shown = [7, 8, 9, 10].map((number) => `ME-${number}`).filter((number) => lines.some((each) => each.includes(`${number}]`) || each.includes(`${number},`))).map((number) => `${number}: What it shows.\n`).join('');
+    return check(articleFiles('gold', { facts, [language]: change(add(lines.join('\n'))(goodText(language)).replace('\nME-1: ', `\n${shown}ME-1: `)) }), { language, own });
+  };
+  const museum = (name) => `According to the museum the ring of ${name} is soft. [ME-7]`;
+  refuses(say(9, museum), /there are 9 sentences that name a source.*at most 8/);
+  assert.deepEqual(say(8, museum), []);
+  refuses(say(9, (name) => `Volgens het museum is de ring van ${name} zacht. [ME-7]`, { language: 'nl' }), /9 sentences.*at most 8/);
+  // What has a second source stands there plainly, as often as it likes; and a name that was not needed counts all the same, also of the best source.
+  assert.deepEqual(say(9, (name) => `The ring of ${name} is soft. [ME-7, ME-8]`), []);
+  refuses(say(9, (name) => `According to the museum the ring of ${name} is soft. [ME-1]`), /9 sentences.*at most 8/);
+  refuses(say(9, (name) => `The museum of Delft has the ring of ${name}. [ME-10]`), /9 sentences.*at most 8/);
+  refuses(say(9, (name, index) => (index % 2 ? museum(name) : `Goud & Zoon made the ring of ${name}. [ME-9]`)), /9 sentences.*at most 8/);
+  // The rows of a table are there to be compared, and the description and the scene say whose a figure is because it cannot say so itself.
+  assert.deepEqual(say(9, (name, index) => `${index ? '' : '| Ring | Made by |\n|---|---|\n'}| ${name} | Goud & Zoon [ME-9] |`), []);
+  assert.deepEqual(say(8, museum, { change: (text) => text.replace(/(description: )[^\n]*/, '$1According to the museum gold is soft. [ME-7]').replace(/(\nring: [^|]*\| )[^\n]*/, '$1According to the museum gold is soft. [ME-7]') }), []);
+  assert.deepEqual(say(9, museum, { own: false }), [], 'a yearly check may take a second source away');
 });
 
 test('refused on its own branch: a question with a fact, or a story without proof, that no line uses', () => {

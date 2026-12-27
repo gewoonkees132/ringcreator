@@ -180,10 +180,10 @@ test('the status of an article is live: taking one back has a branch of its own'
   refuses(repo, /its status is "withdrawn"/);
 });
 
-test('the sizes of section 19 hold: 60 new facts, a scene of 30 KB, stills of 40 KB, four museum pictures of 150 KB', () => {
+test('the sizes of section 19 hold: 90 new facts, a scene of 30 KB, stills of 40 KB, four museum pictures of 150 KB', () => {
   const many = (count) => { const repo = first(); repo.write(FACTS, factFile([...factsFor(), ...Array.from({ length: count - 6 }, (_, index) => fact(`ME-${index + 7}`))])); repo.write('docs/guide/runs/gold.json', runFile(repo, 'gold')); return make(repo); };
-  passes(many(60));
-  refuses(many(61), /there are 61 new facts, and one change brings at most 60/);
+  passes(many(90));
+  refuses(many(91), /there are 91 new facts, and one change brings at most 90/);
 
   const scene = (size) => { const repo = first(); repo.write('guide/scenes/gold.js', SCENE.padEnd(size, ' ')); return passAll(repo); };
   passes(scene(30_000));

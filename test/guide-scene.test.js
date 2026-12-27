@@ -108,6 +108,24 @@ test('a metal is drawn as the app draws it', () => {
   assert.throws(() => stage.metal('gold-pink-9k'), /gold-pink-9k/);
 });
 
+test('a metal that the app has no rings of, such as copper, goes by its colour', () => {
+  const { stage, setMaps } = world();
+  const copper = stage.metal('#E09070');
+  // The colour is written in sRGB and drawn in linear light: 0xE0 is 224, and ((224 / 255 + 0.055) / 1.055) ^ 2.4 = 0.745.
+  near(copper.color.toArray(), [0xE0, 0x90, 0x70].map((value) => ((value / 255 + 0.055) / 1.055) ** 2.4), 1e-3);
+  assert.ok(Math.abs(copper.color.r - 0.745) < 1e-3);
+  assert.equal(copper.metalness, 1);
+  assert.equal(stage.metal('#E09070'), copper, 'the same one every time');
+  assert.equal(stage.metal('#E09070', 'matte').roughness, library.finishes.find((finish) => finish.id === 'matte').roughness, 'with every surface of the app');
+  assert.equal(meshesOf(stage.ring({ metal: '#E09070' }))[0].material, copper, 'and for a whole ring too');
+  // It stands in the light of the tent, like the others, also when that comes later.
+  const warm = new three.Texture();
+  setMaps({ warm, neutral: new three.Texture() });
+  assert.equal(copper.envMap, warm);
+  assert.equal(library.metals.length, 8, 'the app itself does not get it');
+  for (const wrong of ['#E0907', 'copper', '#copper']) assert.throws(() => stage.metal(wrong), /no metal/);
+});
+
 test('the sizes are those of the app', () => {
   const { stage } = world();
   // An inside of 17.5 mm is 54.98 mm round. In the United States (17.5 / 25.4 − 0.458) / 0.032 = 7.22, to the nearest quarter.
