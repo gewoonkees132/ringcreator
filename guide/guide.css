@@ -99,6 +99,7 @@ main { max-width: 700px; margin: 0 auto; padding: 0 var(--side) 72px; }
 
 /* The numbers of the sources: small, behind the line, and high enough to touch. */
 .refs { font-size: 12px; font-weight: 600; line-height: 0; vertical-align: .5em; letter-spacing: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.refs.long { white-space: normal; }
 .refs a { position: relative; margin-left: 2px; text-decoration: none; }
 .refs a::after { content: ''; position: absolute; inset: -16px -8px; }
 .refs a:hover { text-decoration: underline; }
@@ -210,8 +211,9 @@ section { margin-top: 48px; scroll-margin-top: 16px; }
 .text li + li { margin-top: 6px; }
 .text li::marker { color: var(--ink-2); }
 
-/* A table wider than the page scrolls by itself, from edge to edge. */
-.table { overflow-x: auto; margin: 0 calc(-1 * var(--side)); padding: 0 var(--side); }
+/* A table wider than the page scrolls by itself, from edge to edge. Where it is wide, its short cells stay on one line. */
+.table { container-type: inline-size; overflow-x: auto; margin: 0 calc(-1 * var(--side)); padding: 0 var(--side); }
+@container (min-width: 600px) { .whole { white-space: nowrap; } }
 .text > * + .table, .text > .table + *, .text > * + .picture, .text > .picture + * { margin-top: 28px; }
 table { width: 100%; border-collapse: collapse; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums; }
 th, td { padding: 11px 16px 11px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: baseline; }
@@ -269,6 +271,7 @@ tbody th { font-weight: 400; color: var(--ink-2); }
   .button { padding: 0 16px; font-size: 15px; }
   .button svg { display: none; }
   .articles a { grid-template-columns: 96px minmax(0, 1fr); column-gap: 14px; }
+  th, td { padding-right: 12px; }
 }
 
 /* ── On a laptop: two columns, from the first screen to the last source ───── */
