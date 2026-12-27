@@ -754,6 +754,17 @@ test('a checker opens the sources itself: what the one before it opened does not
   assert.match(thread.run.readings.at(-1).why, /did not see that source open/);
 });
 
+test('a checker does not come upon the verdicts of the one before it', async () => {
+  const thread = await at(4);
+  await thread.check();
+  const { verdicts } = thread.run.handed;
+  assert.ok(thread.repo.exists(verdicts));
+  await thread.next();
+  assert.match(thread.brief, /part 2 of 2/);
+  assert.equal(thread.repo.exists(verdicts), false);
+  assert.ok(thread.run.readings.at(-1).passed > 20, 'what they said stands in the run file');
+});
+
 test('three rounds in a row with something left, in one language, stop the run; a clean round sets the count to zero', async () => {
   const thread = await at(4);
   const change = (from, to) => { thread.write('en', (text) => text.replaceAll(from, to)); return thread.next(); };

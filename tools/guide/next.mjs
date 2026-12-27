@@ -454,7 +454,9 @@ function hand(ctx, step, { brief, reasons = [], more = {} }) {
   const folder = scratchOf(run.run);
   const handed = { n, step, agent, at: now.toISOString(), brief: `${folder}/brief-${n}.md`, report: `${folder}/report-${n}.txt`, ...(agent === 'guide-checker' ? { verdicts: `${folder}/verdicts-${n}.txt` } : {}), ...more };
   repo.write(handed.brief, brief(handed));
-  for (const old of [handed.report, handed.verdicts]) if (old && repo.exists(old)) repo.remove(old);
+  if (repo.exists(handed.report)) repo.remove(handed.report);
+  // What the checkers before this one wrote was taken in. A fresh one must not come upon it.
+  for (const file of repo.list(folder)) if (file.startsWith('verdicts-')) repo.remove(`${folder}/${file}`);
   run.handed = { ...handed, before: workOf(ctx) };
   run.steps.push({ at: now.toISOString(), step, agent });
   save(ctx);

@@ -261,6 +261,8 @@ It imports nothing: three.js comes with `stage`, so that a new version of it doe
 | `mens-rings`: a row of couples, in which one ring becomes two | three to five moments | the country in every sentence; figures only with their source. Without a source for figures the moments have words alone |
 | `width`: a ring that grows from narrow to wide, with a mark | slider over the range of `library/rules.json` | the mark names whose orders it comes from; the thickness follows the rule of the app |
 
+`b-laptop.webp` and `a-phone.webp` in `docs/design/mockups/guide/screens/` show the layout that the owner chose (D204), with the rings of `karat` in it. The scene of `karat` looks as they do there. The other scenes take from it how large the rings stand, how much room is round them, and what the lines and labels look like.
+
 Metal colours are never shown as exact: those of the app are partly tuned by eye.
 
 ### 10. To and from the app
@@ -435,7 +437,7 @@ You get the final text. Build the scene of its `scene` block, make the stills, a
 
 **What a claim is:** every line that can be true or false about the world. A sentence, a heading, the title, the description, a table row, a caption, an alt text, a label or figure of the scene, the line on what a source shows. "Most people choose" is a claim, and so is advice. A question or an invitation is not. A line without a mark says that it holds no claim, and the checker judges that too.
 
-**The list.** `next` writes a numbered list of everything that has no PASS for what it says now, dealt at random over parts of at most 80 numbers *(starting value)*, two parts at least when no line has a PASS yet. Each part is one reading, by a fresh checker. It shows the whole text and asks for a verdict on:
+**The list.** `next` writes a numbered list of everything that has no PASS for what it says now, dealt at random over parts of at most 80 numbers *(starting value)*, two parts at least when no line has a PASS yet. Each part is one reading, by a fresh checker; what the ones before it wrote, `next` takes away first. It shows the whole text and asks for a verdict on:
 
 - line 0, in the first part: the whole, apart from the lines that fail. Does the opening answer the question in the title, do the parts agree, and is nothing left out that would change the answer?
 - facts: those under the lines, and every "Not found" of this article. Does the source say this, is it what the fact calls it, is the strength right? For "Not proven" and "Not found": do the opened sources really not have it? With a `Doubt` both facts are on the list. When they cannot both be true, the one with the weaker source fails, or else the older one. In an article's run the older one is asked once and needs no PASS, because no line rests on it any more;
