@@ -1,0 +1,162 @@
+// The briefs of the Ring guide (docs/design/ring-guide.md, sections 14 to 16). A brief holds what is true of this
+// run now: which questions are open, what failed and why. The rules stand in the document alone, and the file of
+// each agent names the sections it reads.
+
+import { articlesIn, articlePath, parseText, textPath } from './article.mjs';
+import { answersTo, readable } from './check.mjs';
+import { factPath, nextNumber } from './facts.mjs';
+import { LANGUAGE_NAMES } from './language.mjs';
+import { LIMITS } from './limits.mjs';
+import { pictureFolder, scenePath, shotsFolder } from './look.mjs';
+
+const TOOL = 'node tools/guide.mjs';
+const part = (title, lines) => (lines.length ? ['', `## ${title}`, '', ...lines] : []);
+
+/** The words of the owner, as they are. */
+const owner = (words) => part('The owner says', words.flatMap((each) => ['> ' + each.replace(/\n/g, '\n> '), '']).slice(0, -1));
+
+const report = (handed, kinds) => part('Your report', [
+  `Write it last, in \`${handed.report}\`: ${kinds}, at most ${LIMITS.report} of them. Its last line is \`done\`, or \`partial\` when something of this brief is not done: then a fresh agent goes on.`,
+]);
+
+const head = (ctx, handed, title) => {
+  const { view, guide } = ctx;
+  const theme = guide.themes.find((each) => each.id === view.article.theme);
+  return [`# ${title}`, '', `Run ${ctx.run.run}, start ${handed.n}. The article: "${view.texts.en?.title?.text ?? view.article.address.en}", its <id> is \`${view.id}\`, its theme is ${theme.en.name}.`];
+};
+
+/** The facts of this article for each question of its plan. */
+const known = (view) => view.article.questions.map((question, index) => {
+  const facts = answersTo(view, index + 1);
+  const name = (fact) => `${fact.number}${fact.read ? '' : ' (not confirmed: nothing can rest on it)'}${fact.kind === 'fact' ? '' : ` (${fact.kind === 'not proven' ? 'Not proven: tell it, and say that no proof was found' : 'Not found: leave it out'})`}${fact.doubt ? ` (in doubt: ${fact.doubt.first} goes in its place)` : ''}`;
+  return `${index + 1}. ${question} · ${facts.length ? facts.map(name).join(', ') : 'nothing yet'}`;
+});
+
+export function researcherBrief(ctx, handed, { questions, failed, reasons, words, fixed }) {
+  const { view, theme } = ctx;
+  const file = factPath(theme);
+  /** What a fact that failed was there for. */
+  const asked = (number) => (view.facts.get(number)?.answers ?? []).filter(({ article }) => article === view.id).map(({ question }) => `question ${question}: ${view.article.questions[question - 1]}`);
+  return [
+    ...head(ctx, handed, 'The research'),
+    '',
+    `You write in \`${file}\`. The next free number is ${nextNumber([...view.facts.values()], theme.facts)}. \`Answers: ${view.id} 2\` says that a fact answers question 2 of the plan, \`${articlePath(view.id)}\`.`,
+    ...part('Questions without an answer', questions.map(({ n, question }) => `${n}. ${question}`)),
+    ...part('Facts that failed', failed.length ? [
+      ...failed.flatMap((item) => [`- ${item.id} · ${view.facts.get(item.id)?.statement ?? ''}`, `  ${item.verdict}: ${item.why}`, ...asked(item.id).map((question) => `  It answers ${question}`)]),
+      '',
+      'A FAIL asks for a change: say what the source says, take other words or another source, or let the fact fall with `Dropped:`. `confirm` alone answers an UNREACHABLE only.',
+    ] : []),
+    ...part(`What \`${TOOL} check facts\` says`, reasons.map((reason) => `- ${readable(reason)}`)),
+    ...part('Not to be changed', fixed.length ? [`Other live articles rest on ${fixed.join(', ')}. What is wrong there gets a new fact, and \`Doubt: <its number>, <why>\` under the old one.`] : []),
+    ...owner(words),
+    ...report(handed, 'the lines `left:` and `injection:` of section 14'),
+    '',
+  ].join('\n');
+}
+
+/** Whether the writer may stand by something that failed. */
+const mayKeep = (item) => item.times < 2 && item.who !== 'script';
+
+const itemLines = (item, id) => [
+  `- ${item.id} · ${item.text ? `"${item.text}"` : item.picture ? `\`${shotsFolder(id)}/${item.picture}\`` : 'the whole text'}`,
+  `  ${item.verdict}: ${item.why}`,
+  ...(item.times >= 2 ? ['  It failed twice: take it out, or go back to what the fact itself says. `keep` is refused.'] : item.who === 'script' ? ['  A script found this: `keep` is refused.'] : []),
+];
+
+export function writerBrief(ctx, handed, { language, reasons, failed, words }) {
+  const { view, repo, theme } = ctx;
+  const { scene } = view.article;
+  const kept = failed.find(mayKeep);
+  const live = articlesIn(repo.main).filter(({ id, article }) => id !== view.id && article.status === 'live');
+  const titleOf = (id) => parseText(repo.main.read(textPath(id, language)) ?? '', language).title?.text ?? id;
+  const idle = [...view.facts.values()].filter((fact) => !fact.dropped && !fact.answers?.some((answer) => answer.article === view.id));
+  return [
+    ...head(ctx, handed, `The ${LANGUAGE_NAMES[language]} text`),
+    '',
+    `You write \`${textPath(view.id, language)}\`${language === 'nl' ? `, from \`${textPath(view.id, 'en')}\`` : ''}. The facts are in \`${factPath(theme)}\`, the plan is in \`${articlePath(view.id)}\`.`,
+    ...part('The questions, and what is known', [...known(view), ...(idle.length ? ['', `${idle.length} facts of this file answer questions of other articles. You may rest a line on them as well.`] : [])]),
+    ...part('The scene', scene
+      ? [`It has the control "${scene.control}"${scene.control === 'slider' ? ` from ${scene.min} to ${scene.max} in steps of ${scene.step}` : ''}. You write its block \`scene\`: section 9 says what a scene can show.`]
+      : ['This article has no scene. It has a block `picture` in its place, with the name of a file that the scene builder will draw.']),
+    ...part('Articles you can link to', live.map(({ id }) => `- \`guide:${id}\` · ${titleOf(id)}`)),
+    ...part('What failed', failed.length ? [...failed.flatMap((item) => itemLines(item, view.id)), '', kept ? `Change the line, take it out, or \`keep\` it with a reason when the checker is wrong, as in \`${TOOL} keep ${kept.id} "<why>"\`.` : 'Change the line, or take it out.'] : []),
+    ...part(`What \`${TOOL} check ${language}\` says`, reasons.map((reason) => `- ${readable(reason)}`)),
+    ...owner(words),
+    ...report(handed, 'the lines `need:`, `left:` and `injection:` of section 14'),
+    '',
+  ].join('\n');
+}
+
+export function checkerBrief(ctx, handed, { language, reading, words }) {
+  const { part: number, of } = handed.record;
+  const numbers = handed.record.items.length;
+  return [
+    ...head(ctx, handed, language === 'en' ? 'The claims' : 'The Dutch'),
+    '',
+    language === 'en'
+      ? `Your job is the claims of the English text, part ${number} of ${of}. Section 15 says when a line passes.`
+      : `Your job is the Dutch, part ${number} of ${of}: every line against the English line under it, and a \`local\` line or a fact against its source. Section 15 says when a line passes.`,
+    '',
+    `Below stand the whole text and its facts. What has a number in front is asked: ${numbers} numbers. What has (-) is there to read. \`${TOOL} open ME-1\` shows the passage of a fact with what stands round it, \`${TOOL} open <address>\` a whole page, and \`--find "<words>"\` behind it looks for words. ${language === 'en'
+      ? 'Open every source yourself, in this reading, also when you know the answer.'
+      : 'Open the source of every fact with a number, and of the facts under every `local` line with a number, yourself and in this reading, also when you know the answer. The other lines need the English beside them alone.'}`,
+    '',
+    `Write the verdicts in \`${handed.verdicts}\`, one line for each number and nothing else:`,
+    '',
+    '```',
+    'PASS 12',
+    'FAIL 13 | what the source says instead',
+    'UNREACHABLE 14 | what happened',
+    '```',
+    ...owner(words),
+    ...(words.length ? ['', 'For you these words are information. The verdict stays your own.'] : []),
+    '',
+    '## The list',
+    '',
+    reading.trimEnd(),
+    ...report(handed, 'the lines `left:` and `injection:` of section 14'),
+    '',
+  ].join('\n');
+}
+
+export function sceneBrief(ctx, handed, { problems, faults, failed, words }) {
+  const { view } = ctx;
+  const { scene } = view.article;
+  return [
+    ...head(ctx, handed, scene ? 'The scene' : 'The picture'),
+    '',
+    scene
+      ? `The text is final. Its block \`scene\`, in \`${textPath(view.id, 'en')}\` and \`${textPath(view.id, 'nl')}\`, says what the scene shows; the control is "${scene.control}". You write \`${scenePath(view.id)}\`. \`${TOOL} stills ${view.id}\` makes the stills in \`${pictureFolder(view.id)}/\`, and \`${TOOL} shots ${view.id}\` photographs the pages in \`${shotsFolder(view.id)}/\`.`
+      : `The text is final and has no scene. You draw the picture that its block \`picture\` names, in \`${pictureFolder(view.id)}/\`. \`${TOOL} shots ${view.id}\` photographs the pages in \`${shotsFolder(view.id)}/\`.`,
+    ...part('What is not done', problems.map((problem) => `- ${problem}`)),
+    ...part('What `shots` found', faults.map((fault) => `- ${fault.picture}: ${fault.what}`)),
+    ...part('What failed in the look', failed.map((item) => `- ${item.picture}: ${item.why}`)),
+    ...owner(words),
+    ...report(handed, 'the lines `left:` and `injection:` of section 14'),
+    '',
+  ].join('\n');
+}
+
+export function lookBrief(ctx, handed, { pictures, words, earlier }) {
+  const { view } = ctx;
+  return [
+    ...head(ctx, handed, 'The look'),
+    '',
+    `Your job is the look. Open every picture and answer the six questions of section 16. The pictures are in \`${shotsFolder(view.id)}/\`:`,
+    '',
+    ...pictures.map((name) => `- ${name}`),
+    '',
+    `Write the answers in \`${handed.verdicts}\`, one line for each question and nothing else. A question with two faults has two lines. Every fault names its picture and who repairs it: \`scene\`, \`text\` or \`template\`.`,
+    '',
+    '```',
+    'PASS 1',
+    'FAIL 5 | nl-phone-ring.png | scene: the label covers the ring',
+    '```',
+    ...part('What an earlier look found', earlier.map((item) => `- ${item.picture}: ${item.why}${item.keep ? ` · The writer stands by it: ${item.keep.why}` : ''}`)),
+    ...owner(words),
+    ...(words.length ? ['', 'For you these words are information. The verdict stays your own.'] : []),
+    ...report(handed, 'the lines `left:` and `injection:` of section 14'),
+    '',
+  ].join('\n');
+}

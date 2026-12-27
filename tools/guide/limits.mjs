@@ -1,0 +1,50 @@
+// The numbers of the Ring guide (docs/design/ring-guide.md, sections 6, 7, 15 and 19). All of them but the
+// three rounds are starting values: they are tuned here, and in the document.
+
+const DAY = 86_400_000;
+const HOUR = 3_600_000;
+
+export const LIMITS = {
+  // A text (D166, section 7).
+  words: { least: 700, most: 1200 },
+  answer: { least: 2, most: 3 },
+  sections: { least: 3, most: 5 },
+  questions: { least: 6, most: 10 },
+  linksToApp: 1,
+  /** So many words in a row may a line share with the words of its source: those never stand on a page (section 21). */
+  shared: 10,
+
+  // A fact (section 6).
+  quote: 60,
+  /** A fact is read again on the branch of an article once it is older than this. */
+  fresh: 90 * DAY,
+  fetch: 20_000_000,
+
+  // One change (section 19).
+  newFacts: 40,
+  pictures: 4,
+  picture: 150_000,
+
+  // The check (section 15).
+  part: 80,
+  opened: 0.5,
+  /** With fewer sources than this on a list, the half of them says nothing about the connection. */
+  few: 3,
+
+  // The route (section 19).
+  rounds: 3,
+  uncounted: 2,
+  looks: 3,
+  researcher: 6,
+  inRow: 4,
+  idle: 2,
+  tries: 5,
+  wakes: 3,
+  wakeApart: HOUR,
+  work: 48 * HOUR,
+  gap: 2 * HOUR,
+  live: 12 * HOUR,
+  /** So many lines of a report are read, and so many characters of each. */
+  report: 40,
+  said: 500,
+};

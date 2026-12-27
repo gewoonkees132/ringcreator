@@ -1,0 +1,37 @@
+{
+  "site": "https://ring-creator.com",
+  "themes": [
+    {
+      "id": "making",
+      "facts": "MA",
+      "en": { "name": "How rings are made", "address": "how-rings-are-made" },
+      "nl": { "name": "Hoe ringen gemaakt worden", "address": "hoe-ringen-gemaakt-worden" }
+    },
+    {
+      "id": "metals",
+      "facts": "ME",
+      "en": { "name": "Metals", "address": "metals" },
+      "nl": { "name": "Metalen", "address": "metalen" }
+    },
+    {
+      "id": "size",
+      "facts": "SI",
+      "en": { "name": "Size and fit", "address": "size-and-fit" },
+      "nl": { "name": "Maat en pasvorm", "address": "maat-en-pasvorm" }
+    },
+    {
+      "id": "history",
+      "facts": "HI",
+      "en": { "name": "History and customs", "address": "history-and-customs" },
+      "nl": { "name": "Geschiedenis en gebruiken", "address": "geschiedenis-en-gebruiken" }
+    },
+    {
+      "id": "choosing",
+      "facts": "CH",
+      "en": { "name": "Choosing and wearing", "address": "choosing-and-wearing" },
+      "nl": { "name": "Kiezen en dragen", "address": "kiezen-en-dragen" }
+    }
+  ],
+  "how": { "en": "how-we-make-these-articles", "nl": "hoe-we-deze-artikelen-maken" },
+  "design": false
+}
