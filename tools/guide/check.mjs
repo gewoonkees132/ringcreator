@@ -7,7 +7,7 @@ import { ADDRESS, HTML, INVISIBLE, LANGUAGES, LANGUAGE_NAMES, moneyIn, NAME_ENDI
 import { LIMITS } from './limits.mjs';
 import { numberWord } from './numbers.mjs';
 import { factSum, readSum } from './sums.mjs';
-import { figuresApart, firstFigure, linksIn, plain, sentencesOf, wordsIn } from './text.mjs';
+import { figuresApart, firstFigure, laidOut, linksIn, plain, sentencesOf, wordsIn } from './text.mjs';
 
 const DAY = 86_400_000;
 const STRENGTHS = ['first-hand', 'second-hand', 'seller'];
@@ -34,7 +34,7 @@ function checkFact(fact, numbers) {
   const reasons = [];
   if (fact.dropped) {
     if (!isDate(fact.dropped.first) || !fact.dropped.why) reasons.push('is "Dropped: <date>, <why>"');
-    return reasons;
+    return [...reasons, ...(fact.words === null ? [] : checkWords(fact.words))];
   }
   if (!fact.statement) reasons.push('says nothing in its heading');
   if (fact.kind !== 'not found') {
@@ -52,8 +52,8 @@ function checkFact(fact, numbers) {
       if (!isAddress(place.address)) reasons.push(`has "${place.address}" under Searched, which is no address`);
       else if (!place.note) reasons.push(`has ${place.address} under Searched without what was looked for: "<address> · <what was looked for>"`);
     }
-    const quoted = ['Words', 'Source', 'Link', 'Opens at', 'Holds for', 'Strength'].filter((name) => name in fact.fields);
-    if (fact.kind === 'not found' && quoted.length) reasons.push(`has ${quoted.join(', ')}, and nothing was found: a "Not found" has the places that were searched alone`);
+    const other = ['Words', 'Source', 'Link', 'Opens at', 'Holds for', 'Strength'].filter((name) => name in fact.fields);
+    if (fact.kind === 'not found' && other.length) reasons.push(`has ${other.join(', ')}, and nothing was found: a "Not found" has the places that were searched alone`);
   } else if ('Searched' in fact.fields) {
     reasons.push('has a Searched, which is for "Not proven" and "Not found"');
   }
@@ -68,16 +68,22 @@ function checkFact(fact, numbers) {
   return reasons;
 }
 
-/** The facts that live articles rest on: number to the names of those articles, without the one named. */
-function usedElsewhere(files, article) {
+/**
+ * The facts of a theme that live articles have their PASS for: number to the names of those articles, without the one named. What was
+ * not found for an article is judged with it, though none of its lines says so.
+ */
+export function usedElsewhere(files, { article, theme }) {
   const used = new Map();
-  for (const other of articlesIn(files)) {
-    if (other.id === article || other.article.status !== 'live') continue;
+  const note = (number, id) => used.set(number, new Set([...(used.get(number) ?? []), id]));
+  const others = articlesIn(files).filter((other) => other.id !== article && other.article.status === 'live').map(({ id }) => id);
+  for (const id of others) {
     for (const language of ['en', 'nl']) {
-      const source = files.read(textPath(other.id, language));
-      if (source === null) continue;
-      for (const number of factsUnder(parseText(source, language).lines)) used.set(number, new Set([...(used.get(number) ?? []), other.id]));
+      const source = files.read(textPath(id, language));
+      if (source !== null) for (const number of factsUnder(parseText(source, language).lines)) note(number, id);
     }
+  }
+  for (const fact of readFacts(files.read(factPath(theme)) ?? '').facts) {
+    if (fact.kind === 'not found' && !fact.dropped) for (const { article: id } of fact.answers ?? []) if (others.includes(id)) note(fact.number, id);
   }
   return used;
 }
@@ -85,7 +91,7 @@ function usedElsewhere(files, article) {
 /**
  * Holds a fact file against section 6.
  * @param {{ source: string, theme: object, today: string, main?: object, article?: string, questions?: number, confirmed?: Record<string, string> }} what
- *   `main` is the state of `main`; `article` is the one whose run this is, with so many `questions` in its plan; `confirmed` is what `confirm` noted in that run
+ *   `main` is the state of `main`; `article` is the one whose run this is, with so many `questions` in its plan, and null in a recheck; `confirmed` is what `confirm` noted in the run
  * @returns {{ file: string, at: number, what: string }[]}
  */
 export function checkFacts({ source, theme, today, main = null, article = null, questions = null, confirmed = null }) {
@@ -111,13 +117,13 @@ export function checkFacts({ source, theme, today, main = null, article = null, 
   }
   if (!main) return reasons;
 
+  // What one change brings: a run of an article, or a recheck of a theme.
   const before = new Map(readFacts(main.read(file) ?? '').facts.map((fact) => [fact.number, fact]));
   for (const number of before.keys()) if (!numbers.has(number)) say(1, `${number} is gone: numbers stay. A fact that falls keeps its heading and gets "Dropped: <date>, <why>"`);
-  if (!article) return reasons;
-
   const added = facts.filter((fact) => !before.has(fact.number));
   if (added.length > LIMITS.newFacts) say(added[LIMITS.newFacts].at, `there are ${added.length} new facts, and one change brings at most ${LIMITS.newFacts}`);
-  for (const [number, articles] of usedElsewhere(main, article)) {
+  // A recheck may correct what other articles rest on: it checks them all again.
+  if (article) for (const [number, articles] of usedElsewhere(main, { article, theme })) {
     const [was, is] = [before.get(number), numbers.get(number)];
     if (was && is && (factSum(was) !== factSum(is) || (is.dropped && !was.dropped))) {
       say(is.at, `${number} was changed, and the live article ${[...articles].join(', ')} rests on it: put it back, write a new fact, and put "Doubt: <the new number>, <why>" under this one`);
@@ -171,6 +177,8 @@ const BESIDE = new Set(['title', 'description', 'alt', 'source']);
 /** The words of a text as they are counted: what stands between two spaces, without what stands round it. */
 const bare = (text) => plain(text).toLowerCase().replace(/[‘’]/g, "'").replace(/[‐‑–]/g, '-').split(/\s+/).map((word) => word.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')).filter(Boolean);
 const spoken = (line) => `${line.name ? `${line.name} ` : ''}${line.text}`;
+/** A line as a reason names it. */
+export const quoted = (line) => { const text = `${line.name ? `${line.name} | ` : ''}${line.text}`; return `"${text.length > 70 ? `${text.slice(0, 67)}…` : text}"`; };
 
 /** Every stretch of words that is one longer than a text may share with a source. */
 const stretchesOf = (words) => words.slice(LIMITS.shared).map((_, from) => words.slice(from, from + LIMITS.shared + 1).join(' '));
@@ -205,12 +213,11 @@ function checkText(view, language, { guide, files, main, today, own }) {
   const reasons = text.problems.map((problem) => ({ file, ...problem }));
   const say = (at, what) => reasons.push({ file, at, what });
   const { lines, blocks } = text;
-  const quote = (line) => { const text = `${line.name ? `${line.name} | ` : ''}${line.text}`; return `"${text.length > 70 ? `${text.slice(0, 67)}…` : text}"`; };
 
   files.read(file).replace(/\r\n?/g, '\n').split('\n').forEach((content, index) => {
     if (INVISIBLE.test(content)) say(index + 1, 'there is an invisible or direction-changing character in this line');
     if (HTML.test(content)) say(index + 1, `HTML has no place in a text: "${content.match(HTML)[0]}"`);
-    if (ADDRESS.test(content)) say(index + 1, `an address is not written out in a text: "${content.match(ADDRESS)[0]}"`);
+    if (ADDRESS.test(content)) say(index + 1, `an address is not written out in a text: "${content.slice(content.search(ADDRESS)).match(/^\S+/)[0]}"`);
   });
 
   // What an article is made of.
@@ -244,6 +251,12 @@ function checkText(view, language, { guide, files, main, today, own }) {
     }
   }
   for (const block of blocks.filter((each) => each.type === 'picture')) checkPicture(block);
+  // On the page: what stands behind the scene in the text stands under the heading before it there.
+  const { sections: inSections, questions } = laidOut(text);
+  for (const list of [inSections, questions?.blocks ?? []]) {
+    list.forEach((block, index) => { if (block.type === 'heading' && (list[index + 1] ?? block).type === 'heading') say(block.at, `there is nothing under the heading ${quoted(block.lines[0])}`); });
+  }
+  for (const block of blocks) if (['local', 'questions'].includes(block.type) && !block.blocks.length) say(block.at, `there is nothing in the block "${block.type}"`);
 
   function checkPicture(block) {
     const row = (key) => block.rows.find((each) => each.key === key);
@@ -270,14 +283,14 @@ function checkText(view, language, { guide, files, main, today, own }) {
     const { mark } = line;
     const said = plain(spoken(line));
     const money = moneyIn(said, language);
-    if (money) say(line.at, `there is an amount of money ("${money}") in ${quote(line)}: prices never stand in a text`);
+    if (money) say(line.at, `there is an amount of money ("${money}") in ${quoted(line)}: prices never stand in a text`);
     const stretch = stretchesOf(bare(spoken(line))).find((each) => copied.has(each));
     if (stretch) say(line.at, `"${stretch} …" stands in the words of ${copied.get(stretch)}: those stay in the fact file, so say it in your own words`);
     if (!mark) {
       const found = claimIn(line, language);
       // "A ring of 14 kar. Gold": a word that is cut short takes the end of the sentence with it.
       const cut = line.kind === 'sentence' && lines[index + 1]?.kind === 'sentence' && lines[index + 1].mark && line.text.match(/(?<!\p{L})(\p{L}{1,3})\.$/u)?.[1];
-      if (found) say(line.at, `"${found}" stands in a line without a mark: ${quote(line)}. Name the fact it rests on, or take it out${cut ? `. When the sentence goes on behind "${cut}.", write the word out` : ''}`);
+      if (found) say(line.at, `"${found}" stands in a line without a mark: ${quoted(line)}. Name the fact it rests on, or take it out${cut ? `. When the sentence goes on behind "${cut}.", write the word out` : ''}`);
       return;
     }
     if (mark.sum !== null) { const wrong = checkSum(mark.sum); if (wrong) say(line.at, wrong); }
@@ -301,9 +314,9 @@ function checkText(view, language, { guide, files, main, today, own }) {
       return;
     }
     if (borrowed && !rules.whose.test(said) && !isNamed(publisherOf(borrowed), said)) {
-      say(line.at, `${borrowed.number} is second-hand and nothing else backs it, so the line says whose it is ("${rules.whoseWords} …", or the name of ${publisherOf(borrowed)}): ${quote(line)}`);
+      say(line.at, `${borrowed.number} is second-hand and nothing else backs it, so the line says whose it is ("${rules.whoseWords} …", or the name of ${publisherOf(borrowed)}): ${quoted(line)}`);
     }
-    for (const fact of sellers) if (!isNamed(publisherOf(fact), said)) say(line.at, `${fact.number} is of a seller, so the line names it (${publisherOf(fact).replace(NAME_ENDING, '')}): ${quote(line)}`);
+    for (const fact of sellers) if (!isNamed(publisherOf(fact), said)) say(line.at, `${fact.number} is of a seller, so the line names it (${publisherOf(fact).replace(NAME_ENDING, '')}): ${quoted(line)}`);
   });
   if (prefixes.size > 1) say(1, `the marks come from two fact files (${[...prefixes].map((prefix) => `${prefix}-`).join(', ')}): an article rests on one`);
   for (const prefix of prefixes) {

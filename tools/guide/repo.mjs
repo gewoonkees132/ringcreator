@@ -4,14 +4,22 @@
 // Paths are those of the repository, with a slash. `.scratch/` is never a change: what is in there stays here.
 
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmdirSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { isMade } from './runs.mjs';
 
-const MAIN = 'refs/remotes/origin/main';
+/** GitHub, or the line to it, did not answer as it should: that is a reason to try again later, and no fault of the tool. */
+export class NoAnswer extends Error {}
+
 const FETCH = 90_000;
+/** No command of git here holds its lock so long: one that is older was left behind by a git that was cut off. */
+const LEFT_BEHIND = 60_000;
+/** The tree of a repository in which nothing stands yet. */
+const NOTHING = '4b825dc642cb6eb9a060e54bf8d69288fbee4904';
 /** What the guide reads of a commit is mostly this, so it is fetched in one go. */
 const TOGETHER = /^docs\/(?:guide|research\/guide)\//;
+/** Where this tool makes a worktree, in the checkout that asked for it. */
+const WORKTREES = '.scratch/guide/worktrees';
 /** A list of paths goes to git over its input: a command line has a longest length. */
 const PATHS = ['--pathspec-from-file=-', '--pathspec-file-nul'];
 
@@ -22,25 +30,43 @@ function environment() {
   return env;
 }
 
-/** Runs git, and throws with its reason when it ends with another code than it may. */
+/** Runs git, and throws with its reason when it ends with another code than it may. Without `codes` it may end with any. */
 function git(root, args, { input, encoding = 'utf8', timeout, codes = [0] } = {}) {
   const done = spawnSync('git', ['--literal-pathspecs', ...args], { cwd: root, input: input === undefined ? undefined : Buffer.from(input), encoding, timeout, env: environment(), maxBuffer: 1_000_000_000, windowsHide: true });
   if (done.error) throw new Error(`git ${args[0]} did not run: ${done.error.code === 'ETIMEDOUT' ? `no answer after ${timeout / 1_000} seconds` : done.error.message}`);
-  if (!codes.includes(done.status)) throw new Error(`git ${args[0]}: ${`${done.stderr}`.trim() || `${done.stdout}`.trim() || `it ended with ${done.status}`}`);
+  if (codes && !codes.includes(done.status)) throw new Error(`git ${args[0]}: ${`${done.stderr}`.trim() || `${done.stdout}`.trim() || `it ended with ${done.status}`}`);
   return done;
 }
 
 const split = (text) => text.split('\0').filter(Boolean);
+const pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 
 /** Another program, such as a virus scanner, can hold a file for a moment on Windows. */
 function patiently(act) {
   for (let tries = 0; ; tries += 1) {
     try { return act(); } catch (error) {
       if (tries >= 20 || !['EPERM', 'EACCES', 'EBUSY'].includes(error.code)) throw error;
-      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
+      pause(50);
     }
   }
 }
+
+/** Waits until no other git is at work on the files of this checkout, and takes a lock away that one has left behind. */
+function unlock(root) {
+  const lock = resolve(root, git(root, ['rev-parse', '--git-path', 'index.lock']).stdout.trim());
+  for (;;) {
+    const since = statSync(lock, { throwIfNoEntry: false })?.mtimeMs;
+    if (since === undefined) return;
+    if (Date.now() - since > LEFT_BEHIND) { rmSync(lock, { force: true }); return; }
+    pause(100);
+  }
+}
+
+/** Whether a worktree was made by this tool. */
+const isOurs = (path) => path.replaceAll('\\', '/').includes(`/${WORKTREES}/`);
+/** One of ours gets its `.scratch` once it is whole, and loses that first. Without it git was cut off while it filled the folder, or while it was taken away. */
+const isWhole = (path) => ['.git', '.scratch'].every((name) => existsSync(join(path, name)));
+const clear = (path) => rmSync(path, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
 
 const readers = (readBytes) => ({ readBytes, read: (path) => readBytes(path)?.toString('utf8') ?? null });
 
@@ -87,18 +113,36 @@ function filesOfCommit(root, ref) {
 /**
  * The checkout in a folder, with its git.
  * @param {string} root
+ * @param {{ main?: string }} [options] another branch in the place of `main`, for a trial and for a pull request that goes to one
  * @returns `read`, `readBytes`, `exists`, `list`, `write`, `append` and `remove` work on the files as they are; `main` reads those of
  *   `origin/main` as last fetched; the rest is said where it stands
  */
-export function gitRepo(root) {
+export function gitRepo(root, { main: name = 'main' } = {}) {
+  // Git would take the checkout around it, and the tool would work on that one.
+  if (!existsSync(join(root, '.git'))) throw new Error(`${root} is no checkout`);
+  const MAIN = `refs/remotes/origin/${name}`;
   const at = (path) => join(root, path);
   const branch = git(root, ['symbolic-ref', '--short', '-q', 'HEAD'], { codes: [0, 1] }).stdout.trim() || null;
-  const main = filesOfCommit(root, MAIN);
+  const overTheLine = (args, options) => { try { return git(root, args, { timeout: FETCH, ...options }); } catch (error) { throw new NoAnswer(error.message); } };
+  const main = { ...filesOfCommit(root, MAIN), commit: () => git(root, ['rev-parse', MAIN]).stdout.trim() };
+  /** Where a branch is checked out: null when it is nowhere, and undefined when there is no such branch. */
+  const folderOf = (other) => {
+    const [line] = git(root, ['for-each-ref', '--format=%(refname)%09%(worktreepath)', `refs/heads/${other}`]).stdout.split('\n').filter(Boolean);
+    return line === undefined ? undefined : line.split('\t')[1] || null;
+  };
+  /** Takes away a worktree, also one of which only a part is there or that git has locked. */
+  const dismiss = (path) => {
+    clear(join(path, '.scratch'));
+    clear(path);
+    git(root, ['worktree', 'remove', '--force', '--force', path]);
+  };
 
   return {
     branch,
     ...filesOnDisk(root),
     main,
+    /** The branch that stands in the place of `main`: that is where a run goes. */
+    onto: name,
 
     /** A file is there as a whole or as it was, also when the tool is cut off here. */
     write(path, content) {
@@ -122,7 +166,7 @@ export function gitRepo(root) {
     fetch() {
       for (let tries = 0; ; tries += 1) {
         try {
-          git(root, ['fetch', '--quiet', '--no-tags', '--no-auto-maintenance', 'origin', `+refs/heads/main:${MAIN}`], { timeout: FETCH });
+          git(root, ['fetch', '--quiet', '--no-tags', '--no-auto-maintenance', 'origin', `+refs/heads/${name}:${MAIN}`], { timeout: FETCH });
           main.forget();
           return { ok: true };
         } catch (error) {
@@ -152,31 +196,101 @@ export function gitRepo(root) {
       for (const path of fresh) patiently(() => rmSync(at(path), { recursive: true, force: true }));
     },
 
+    /** Puts right what a broken turn has left: a lock of git goes, and an open merge is undone. Says whether there was one: `bringMain` does it again as a whole. What stands beside it stays. */
+    settle() {
+      unlock(root);
+      const isOpen = git(root, ['rev-parse', '--verify', '--quiet', 'MERGE_HEAD'], { codes: [0, 1] }).status === 0;
+      if (isOpen) git(root, ['merge', '--abort']);
+      return isOpen;
+    },
+
     /**
      * Merges `main` as it was last fetched. What `npm run guide` makes is taken from `main`, because it is made
      * anew anyway. With any other conflict everything stays as it was.
+     * @param {{ remade?: (path: string) => boolean, kept?: (path: string) => boolean }} [options] what else is made anew, and of which files
+     *   the version of this branch stays
      * @returns {{ moved: boolean, conflicts: string[], tool: boolean }} `tool` says that the tool itself is another one now
      */
-    bringMain() {
+    bringMain({ remade = isMade, kept = () => false } = {}) {
       if (git(root, ['merge-base', '--is-ancestor', MAIN, 'HEAD'], { codes: [0, 1] }).status === 0) return { moved: false, conflicts: [], tool: false };
       const before = git(root, ['rev-parse', 'HEAD']).stdout.trim();
       const merge = git(root, ['merge', '--quiet', '--no-edit', '--ff', MAIN], { codes: [0, 1, 2, 128] });
       if (merge.status !== 0) {
         const conflicts = [...new Set(split(git(root, ['diff', '--name-only', '--diff-filter=U', '-z']).stdout))].sort();
         if (!conflicts.length) throw new Error(`main cannot be merged: ${(merge.stderr || merge.stdout).trim()}`);
-        const own = conflicts.filter((path) => !isMade(path));
+        const own = conflicts.filter((path) => !remade(path) && !kept(path));
         if (own.length) {
           git(root, ['merge', '--abort']);
           return { moved: true, conflicts: own, tool: false };
         }
-        const theirs = filesOfCommit(root, MAIN);
-        const [there, gone] = [conflicts.filter((path) => theirs.exists(path)), conflicts.filter((path) => !theirs.exists(path))];
-        if (there.length) git(root, ['checkout', MAIN, ...PATHS], { input: there.join('\0') });
-        if (gone.length) git(root, ['rm', '--quiet', '--force', ...PATHS], { input: gone.join('\0') });
+        /** Ends the conflict in these files with the version that one side has, also when that side has none. */
+        const take = (side, paths) => {
+          const files = filesOfCommit(root, side);
+          const [there, gone] = [paths.filter((path) => files.exists(path)), paths.filter((path) => !files.exists(path))];
+          if (there.length) git(root, ['checkout', side, ...PATHS], { input: there.join('\0') });
+          if (gone.length) git(root, ['rm', '--quiet', '--force', ...PATHS], { input: gone.join('\0') });
+        };
+        take('HEAD', conflicts.filter(kept));
+        take(MAIN, conflicts.filter((path) => !kept(path)));
         git(root, ['commit', '--quiet', '--no-edit', '--cleanup=strip']);
       }
       const tool = split(git(root, ['diff', '--name-only', '-z', before, 'HEAD', '--', 'tools/guide.mjs', 'tools/guide']).stdout);
       return { moved: true, conflicts: [], tool: tool.length > 0 };
+    },
+
+    /**
+     * What a commit brings: its files, which of them the branch changed since it last took `main` in, and whether that was the newest one.
+     * @returns {{ files: object, changed: { path: string, mode: string }[], hasMain: boolean }|null} null when there is no such commit here;
+     *   `mode` is that of git: 100644 for an ordinary file, 000000 for one that is gone
+     */
+    change(commit = 'HEAD') {
+      const own = git(root, ['rev-parse', '--verify', '--quiet', '--end-of-options', `${commit}^{commit}`], { codes: [0, 1, 128] }).stdout.trim();
+      if (!own) return null;
+      const base = git(root, ['merge-base', MAIN, own], { codes: [0, 1] }).stdout.trim();
+      const entries = split(git(root, ['diff-tree', '-r', '-z', '--no-renames', base || NOTHING, own]).stdout);
+      const changed = Array.from({ length: entries.length / 2 }, (_, index) => ({ path: entries[2 * index + 1], mode: entries[2 * index].split(' ')[1] }));
+      return { files: filesOfCommit(root, own), changed, hasMain: base === git(root, ['rev-parse', MAIN]).stdout.trim() };
+    },
+
+    /** The commit that is checked out. */
+    head: () => git(root, ['rev-parse', 'HEAD']).stdout.trim(),
+
+    /** The commit on which a branch of GitHub stands, and null when it is not there. */
+    headOf: (other) => overTheLine(['ls-remote', 'origin', `refs/heads/${other}`]).stdout.split('\t')[0] || null,
+
+    /**
+     * Brings a branch of GitHub to the commit that is checked out, never by force.
+     * @returns {{ ok: boolean, isBehind?: boolean, why?: string }} `isBehind` says that the branch there has something that is not in this commit
+     */
+    push(other) {
+      const { status, stdout, stderr } = overTheLine(['push', '--porcelain', 'origin', `HEAD:refs/heads/${other}`], { codes: null });
+      if (status === 0) return { ok: true };
+      // What GitHub itself says stands behind "remote:". The rest is what git makes of it.
+      const said = [...stderr.matchAll(/^remote: *(.*\S) *$/gm)].map(([, text]) => text).filter((text) => /\w/.test(text));
+      return { ok: false, isBehind: /\[rejected\]/.test(stdout), why: (said.length ? said : [(stdout.match(/^!.*$/m)?.[0] ?? stderr.trim().split('\n')[0]).trim()]).join(' ') };
+    },
+
+    /**
+     * The worktree in which a branch is checked out, or a new one when there is none. A branch that is not there yet begins at `main` as it was last fetched.
+     * @returns {{ path: string, files: object }}
+     */
+    openWorktree(other) {
+      const there = folderOf(other);
+      if (there && existsSync(there) && (!isOurs(there) || isWhole(there))) return { path: there, files: filesOnDisk(there) };
+      if (there) dismiss(there); // maybe in another checkout than this one
+      const path = at(`${WORKTREES}/${other.split('/').at(-1)}`);
+      clear(path);
+      // With --force also when git still thinks of a folder that is gone, and twice when it has locked that.
+      git(root, ['worktree', 'add', '--quiet', '--force', '--force', ...(there === undefined ? ['--no-track', '-b', other, path, MAIN] : [path, other])]);
+      mkdirSync(join(path, '.scratch'), { recursive: true });
+      return { path, files: filesOnDisk(path) };
+    },
+    /** Takes away a worktree that `openWorktree` made, and its branch. One that somebody made in another place stays as it is. */
+    closeWorktree(other) {
+      const path = folderOf(other);
+      if (!path || !isOurs(path)) return;
+      dismiss(path);
+      git(root, ['branch', '-D', other]);
     },
 
     /** The other branches of runs on this computer, `{ branch, files }` each: as they are in their worktree, or else in their last commit. */

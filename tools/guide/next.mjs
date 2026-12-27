@@ -4,16 +4,17 @@
 // Nothing is remembered but the files, so a run goes on from any stop. Git, the clock, the web and chance come
 // in from outside: the tests play the whole route without them.
 
-import { articlePath, articlesIn, checkPath, factsUnder, parseText, readArticle, readJson, textPath } from './article.mjs';
-import { answersTo, checkArticle, checkPlan, readable } from './check.mjs';
+import { articlePath, articlesIn, checkPath, factsUnder, readArticle, readJson, textPath, withStatus } from './article.mjs';
+import { answersTo, checkArticle, checkPlan, readable, usedElsewhere } from './check.mjs';
 import { factReasons, readLog } from './commands.mjs';
 import { checkerBrief, lookBrief, researcherBrief, sceneBrief, writerBrief } from './briefs.mjs';
 import { dayOf, daysBetween, factPath } from './facts.mjs';
+import { gapsBetween } from './gaps.mjs';
 import { INVISIBLES } from './language.mjs';
 import { LIMITS } from './limits.mjs';
 import { hasOlderRings, lookSum, pictureFolder, readShots, scenePath, sceneProblems, shotsFolder, writeCheck } from './look.mjs';
 import { deal, hasPass, itemsOf, judge, makeReading, missing, placeOf } from './reading.mjs';
-import { anew, barren, holders, mayChange, newRun, runOf, runPath, scratchOf, tick, wake } from './runs.mjs';
+import { anew, backOf, barren, holders, mayChange, newRun, runHere, runOf, runPath, scratchOf, tick, toolOf, wake, withdrawalOf } from './runs.mjs';
 import { confirmFacts } from './sources.mjs';
 import { digest } from './sums.mjs';
 
@@ -27,17 +28,17 @@ const NAMES = { en: 'English', nl: 'Dutch' };
 /** What may take minutes, and how many. */
 const MINUTES = { stills: 2, shots: 10, land: 10, live: 10 };
 const DAY = 86_400_000;
-const TOOL = 'node tools/guide.mjs';
 
-// ── What `next` works with ──────────────────────────────────────────────────
+// ── What `next` works with, and `land` too ─────────────────────────────────
 
-function contextOf({ repo, name, now, random, web }) {
+export function contextOf({ repo, name, now, random, web }) {
   const guide = readJson(repo, 'docs/guide/guide.json');
   const { id } = name;
   const paths = [articlePath(id), textPath(id, 'en'), textPath(id, 'nl'), ...guide.themes.map(factPath)];
   let read = null;
   return {
     repo, name, now, random, web, guide, id,
+    tool: toolOf(repo),
     today: dayOf(now),
     said: [],
     run: null,
@@ -53,14 +54,28 @@ function contextOf({ repo, name, now, random, web }) {
   };
 }
 
-const save = ({ repo, run }) => repo.write(runPath(run.run), `${JSON.stringify(run, null, 2)}\n`);
+/** What stands between double quotes in a command: a shell does nothing with it. */
+export const quotable = (text) => text.replace(/["`$\\]/g, "'").replace(/\s+/g, ' ');
+/** The command with which the run of a branch goes on: its route, or the same command again for one that takes an article back. */
+export const onward = ({ name, id, run, tool }) => (name.kind === 'withdraw' ? `${tool} withdraw ${id} "${quotable(run?.why ?? '<why>')}"` : `${tool} next`);
+/** The wake-up of a thread that takes an article back. By these words the tool knows the command again once it is over (section 18). */
+export const wakeUp = (ctx) => `make a wake-up with \`schedule_task\` that runs \`${onward(ctx)}\`, when this thread has none with these very words`;
+/** What a thread does while nothing can be done. One that takes an article back may have no wake-up, and a mistake stands on the site meanwhile. */
+export const rest = (ctx) => (ctx.name.kind === 'withdraw' ? `Tell the owner what holds it back, ${wakeUp(ctx)}, and end your turn.` : 'End your turn. The wake-up of this thread goes on from here.');
+/** Why an article was taken back, as the run says that did it. */
+export const because = (back) => (back?.why ? `, because ${back.why}` : '');
+
+/** A turn can break off while it takes `main` in. */
+export const settle = ({ repo, said }) => { if (repo.settle()) said.push('A merge with main stood open here. It was undone, and is done again as a whole.'); };
+
+export const save = ({ repo, run }) => repo.write(runPath(run.run), `${JSON.stringify(run, null, 2)}\n`);
 const stamp = (now) => now.toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '-');
 
 const WORK = [[/\/article\.json$/, 'the plan'], [/^docs\/research\//, 'the facts'], [/\/en\.md$/, 'the English text'], [/\/nl\.md$/, 'the Dutch text'],
   [/^guide\/(?:scenes|pictures)\//, 'the scene and its pictures'], [/\/check\.json$/, 'what passed its check']];
 
 /** Commits what changed on the list of this branch, and puts the rest aside. The notes of the run go along; alone they are no reason. */
-function commit(ctx, { notes = null } = {}) {
+export function commit(ctx, { notes = null } = {}) {
   const { repo, run, name } = ctx;
   const changes = repo.changes();
   const isOurs = (path) => mayChange(path, { ...name, theme: run.theme });
@@ -75,7 +90,7 @@ function commit(ctx, { notes = null } = {}) {
   if (work.length) run.commits += 1;
   save(ctx);
   const what = [...new Set(work.map((path) => WORK.find(([pattern]) => pattern.test(path))?.[1] ?? 'what the tool made'))];
-  const list = what.length > 1 ? `${what.slice(0, -1).join(', ')} and ${what.at(-1)}` : what[0];
+  const list = name.kind === 'withdraw' ? `${name.id} is taken back${because(run)}` : what.length > 1 ? `${what.slice(0, -1).join(', ')} and ${what.at(-1)}` : what[0];
   repo.commit([...work, runPath(run.run)], `Ring guide, ${run.run}: ${[list, notes].filter(Boolean).join('; ')}`);
 }
 
@@ -86,22 +101,11 @@ const countOf = (list, name) => list.filter((each) => each === name).length;
 /** Which line came in the place of which other one: the names that both lists have are the fixed points. A line that only moved is still itself. */
 export function followed(old, now) {
   const isFewer = (name, before, after) => countOf(after, name) < countOf(before, name);
-  const length = Array.from({ length: old.length + 1 }, () => new Array(now.length + 1).fill(0));
-  for (let one = old.length - 1; one >= 0; one -= 1) for (let two = now.length - 1; two >= 0; two -= 1) length[one][two] = old[one] === now[two] ? length[one + 1][two + 1] + 1 : Math.max(length[one + 1][two], length[one][two + 1]);
   const pairs = new Map();
-  let [one, two] = [0, 0];
-  let [gone, come] = [[], []];
-  const close = () => {
-    const fresh = come.filter((name) => isFewer(name, now, old));
-    gone.filter((name) => isFewer(name, old, now)).forEach((name, index) => { if (fresh[index]) pairs.set(name, fresh[index]); });
-    [gone, come] = [[], []];
-  };
-  while (one < old.length || two < now.length) {
-    if (one < old.length && two < now.length && old[one] === now[two]) { close(); one += 1; two += 1; }
-    else if (two >= now.length || (one < old.length && length[one + 1][two] >= length[one][two + 1])) { gone.push(old[one]); one += 1; }
-    else { come.push(now[two]); two += 1; }
+  for (const { gone, come } of gapsBetween(old, now)) {
+    const fresh = come.map((at) => now[at]).filter((name) => isFewer(name, now, old));
+    gone.map((at) => old[at]).filter((name) => isFewer(name, old, now)).forEach((name, index) => { if (fresh[index]) pairs.set(name, fresh[index]); });
   }
-  close();
   return pairs;
 }
 
@@ -362,7 +366,7 @@ function takeIn(ctx) {
 
 // ── What `next` answers ─────────────────────────────────────────────────────
 
-const answer = (ctx, kind, step, lines, more = {}) => ({ kind, step, ...more, lines: [...ctx.said, ...lines] });
+export const answer = (ctx, kind, step, lines, more = {}) => ({ kind, step, ...more, lines: [...ctx.said, ...lines] });
 
 /** What the agents left and what pages asked of them, for the last message. */
 const leftovers = (run) => [
@@ -382,7 +386,7 @@ function stopped(ctx) {
   const items = run.failed.filter((item) => item.kind === 'fact' ? !answerOf(ctx, item) : true);
   return answer(ctx, 'stopped', null, [
     `The run ${run.run} is stopped: ${run.why}.`,
-    ...(run.reasons?.length ? ['', 'What `check` still says:', ...run.reasons.map((reason) => `- ${reason}`)] : []),
+    ...(run.reasons?.length ? ['', 'What the tool still says:', ...run.reasons.map((reason) => `- ${reason}`)] : []),
     ...(items.length ? ['', 'What is left, and what both sides say:', ...items.flatMap((item) => {
       const said = answerOf(ctx, item);
       return [`- ${item.id}${item.text ? ` "${item.text}"` : item.picture ? ` ${item.picture}` : ''}`, `  the checker: ${item.verdict}, ${item.why}${item.times > 1 ? ` (${item.times} times)` : ''}`, ...(item.argued ?? []).map((why) => `  the writer, before that: ${why}`), ...(said ? [`  ${said}`] : [])];
@@ -391,13 +395,13 @@ function stopped(ctx) {
     '',
     'Now: delete the wake-up of this thread, send one PushNotification, and end with a message that has all of the above and your recommendation.',
     'Only the answer of the owner moves this run:',
-    `  ${TOOL} next --resume <step> "<the owner's words>"`,
-    `  ${TOOL} next --give-up "<the owner's words>"`,
+    `  ${ctx.tool} next --resume <step> "<the owner's words>"`,
+    `  ${ctx.tool} next --give-up "<the owner's words>"`,
   ]);
 }
 
 /** Ends the run for now: the reason goes into the run file, and that file is committed so that other threads see it. */
-function stop(ctx, why, reasons = []) {
+export function stop(ctx, why, reasons = []) {
   Object.assign(ctx.run, { state: 'stopped', why, reasons, round: null, handed: null });
   commit(ctx, { notes: `it stopped, because ${why}` });
   return stopped(ctx);
@@ -406,28 +410,36 @@ function stop(ctx, why, reasons = []) {
 const over = (ctx) => answer(ctx, 'over', null, [`The run ${ctx.run.run} was given up: ${ctx.run.why}.`, 'It is over. Delete the wake-up of this thread. The branch stays.']);
 
 /** Nothing can be done now. The next wake-up tries again, three times at most. */
-function sleep(ctx, step, why) {
-  if (barren(ctx.run) >= LIMITS.wakes) return stop(ctx, `${why}, and three wake-ups brought no new commit`);
+export function sleep(ctx, step, why) {
+  if (barren(ctx.run) >= LIMITS.wakes) return stop(ctx, `${why}, and three wake-ups brought no new commit`, ctx.run.reasons);
   save(ctx);
-  return answer(ctx, 'wake', step, [`The run waits: ${why}.`, 'End your turn. The wake-up of this thread goes on from here.']);
+  return answer(ctx, 'wake', step, [`The run waits: ${why}.`, rest(ctx)]);
 }
 
 function hasMerged(ctx, { stop: isStop, resume: isResume, giveUp: isGivenUp }) {
-  const { repo, id, name, guide, said } = ctx;
+  const { repo, id, name, guide, said, tool } = ctx;
   const isOrder = [isStop, isResume, isGivenUp].some((order) => order !== undefined);
   const run = readJson(repo, runPath(name.run)) ?? readJson(repo.main, runPath(name.run)) ?? { readings: [], left: [], injection: [] };
-  const { address } = readJson(repo.main, articlePath(id)) ?? readJson(repo, articlePath(id));
-  return { kind: 'command', step: 11, command: 'live', lines: [
+  const { address, status } = readJson(repo.main, articlePath(id)) ?? readJson(repo, articlePath(id));
+  const tell = (kind, more, before, now) => ({ kind, step: 11, ...more, lines: [
     ...said,
-    ...(isOrder ? [`Your order was not noted: this run has merged, and nothing is written in it any more. If the article is wrong, \`${TOOL} withdraw ${id} "<why>"\` takes it back.`, ''] : []),
-    `The article is on main. Run \`${TOOL} live\` (up to ${MINUTES.live} minutes): it looks whether the pages are live and right.`,
-    'When it says they are, the run is over: delete the wake-up of this thread, and end with a message that has all of this:',
+    ...(isOrder ? [`Your order was not noted: this run has merged, and nothing is written in it any more. If the article is wrong, \`${tool} withdraw ${id} "<why>"\` takes it back.`, ''] : []),
+    before,
+    `${now}: delete the wake-up of this thread, and end with a message that has all of this:`,
     '',
     `- ${guide.site}/en/guide/${address.en}/`,
     `- ${guide.site}/nl/gids/${address.nl}/`,
     ...(run.readings.length ? ['', 'What the readings found:', ...found(run)] : []),
     ...leftovers(run),
-  ] };
+  ] });
+  const going = withdrawalOf(repo, id);
+  if (going) {
+    const withdrawal = { name: runOf(going.branch), id, run: readJson(going.files, runPath(runOf(going.branch).run)), tool };
+    const command = onward(withdrawal);
+    return tell('command', { command: command.slice(tool.length + 1) }, `${id} is being taken back${because(withdrawal.run)}. Run \`${command}\` (up to ${MINUTES.live} minutes): it goes on with that.`, 'When it says that this is done, the run is over');
+  }
+  if (status !== 'live') return tell('over', {}, `${id} was taken back${because(backOf(repo.main, id))}.`, 'The run is over');
+  return tell('command', { command: 'live' }, `The article is on main. Run \`${tool} live\` (up to ${MINUTES.live} minutes): it looks whether the pages are live and right.`, 'When it says they are, the run is over');
 }
 
 // ── Handing out ─────────────────────────────────────────────────────────────
@@ -466,23 +478,24 @@ function hand(ctx, step, { brief, reasons = [], more = {} }) {
     '',
     `Read \`${handed.brief}\` and do what it asks.`,
     '',
-    `When it is done, run \`${TOOL} next\`.`,
+    `When it is done, run \`${ctx.tool} next\`.`,
   ], { agent, brief: handed.brief });
 }
 
 /** Names a command that the lead runs. */
 function command(ctx, step, what) {
-  const { run } = ctx;
+  const { repo, run, tool } = ctx;
   if (run.worked >= LIMITS.work) return stop(ctx, 'it has worked for 48 hours');
   const [name] = what.split(' ');
-  if (name === 'land' && run.counts.tries >= LIMITS.tries) return sleep(ctx, step, `it tried to merge ${LIMITS.tries} times`);
+  // The last try may still be with GitHub: that one is seen through.
+  if (name === 'land' && run.counts.tries >= LIMITS.tries && run.pushed !== repo.head()) return sleep(ctx, step, `it tried to merge ${LIMITS.tries} times`);
   if (name !== 'land') {
     if (run.counts.idle >= LIMITS.idle) return sleep(ctx, step, `\`${what}\` was named twice, and it brought nothing`);
     run.handed = { step, command: what, at: ctx.now.toISOString(), before: workOf(ctx) };
   }
   run.steps.push({ at: ctx.now.toISOString(), step, command: what });
   save(ctx);
-  return answer(ctx, 'command', step, [`Step ${step} of 11, ${STEPS[step]}.`, `Run \`${TOOL} ${what}\` (up to ${MINUTES[name]} minutes), and then \`${TOOL} next\`.`], { command: what });
+  return answer(ctx, 'command', step, [`Step ${step} of 11, ${STEPS[step]}.`, `Run \`${tool} ${what}\` (up to ${MINUTES[name]} minutes), and then \`${tool} next\`.`], { command: what });
 }
 
 // ── The steps ───────────────────────────────────────────────────────────────
@@ -496,8 +509,10 @@ function planProblems(ctx) {
   const taken = Object.fromEntries(['en', 'nl'].map((language) => [language, others.map(({ article: each }) => each?.address?.[language]).filter(Boolean)]));
   const library = { designs: readJson(repo, 'library/designs.json'), facts: readJson(repo, 'library/facts.json') };
   const problems = checkPlan({ id, article, guide, library: library.designs && library.facts ? library : null, taken, before: run.questions ?? before?.questions ?? [], asked: run.asked }).map(({ what }) => what);
+  if (article?.status === 'withdrawn') problems.push('its status is "withdrawn", and a run brings a live article: `withdraw` takes one back');
   if (article && before) {
-    if (!run.questions && !(article.questions?.length > before.questions.length)) problems.push('this article is on main already: a later run begins with the question it is for, at the end of "questions"');
+    const isForSomethingElse = run.back || (article.scene && hasOlderRings(repo, ctx.check));
+    if (!run.questions && !isForSomethingElse && !(article.questions?.length > before.questions.length)) problems.push('this article is on main already: a later run begins with the question it is for, at the end of "questions"');
     if (JSON.stringify(article.address) !== JSON.stringify(before.address)) problems.push(`an address that is live never changes: this one keeps "${before.address.en}" and "${before.address.nl}"`);
   }
   return problems;
@@ -539,11 +554,7 @@ function research(ctx) {
   const reasons = factReasons({ repo, theme, run, id, today });
   const words = wordsFor(run, 2);
   if (!questions.length && !failed.length && !reasons.length && !words.length) return null;
-  const live = new Set(articlesIn(repo.main).filter((other) => other.id !== id && other.article.status === 'live').flatMap((other) => ['en', 'nl'].flatMap((language) => {
-    const source = repo.main.read(textPath(other.id, language));
-    return source === null ? [] : [...factsUnder(parseText(source, language).lines)];
-  })));
-  const fixed = [...live].filter((number) => view.facts.has(number));
+  const fixed = [...usedElsewhere(repo.main, { article: id, theme }).keys()].filter((number) => view.facts.has(number));
   return hand(ctx, 2, { reasons: [...reasons.map(readable), ...questions.map(({ n, question }) => `question ${n} has no answer: ${question}`)], brief: (handed) => researcherBrief({ ...plain(ctx), view, theme }, handed, { questions, failed, reasons, words, fixed }) });
 }
 
@@ -618,9 +629,25 @@ function waiting(ctx, step) {
   save(ctx);
   return answer(ctx, 'waits', waits.step, [
     `The run waits before step ${waits.step}, ${STEPS[waits.step]}, for ${waits.whom}. No limit counts.`,
-    `Delete the wake-up of this thread, and end with that. When the build thread says that ${waits.whom} is there, take the entry "${waits.step}" out of \`waits\` in ${articlePath(ctx.id)}, make a new wake-up and run \`${TOOL} next\`.`,
+    `Delete the wake-up of this thread, and end with that. When the build thread says that ${waits.whom} is there, take the entry "${waits.step}" out of \`waits\` in ${articlePath(ctx.id)}, make a new wake-up and run \`${ctx.tool} next\`.`,
   ]);
 }
+
+/**
+ * An article that was taken back can be brought back. Something in it may not be right, so nothing that was read or seen before counts.
+ * When it happens to a run that is under way, the owner says first whether that goes on.
+ */
+function bringBack(ctx) {
+  const { repo, run, id } = ctx;
+  if (run.back || readJson(repo.main, articlePath(id))?.status !== 'withdrawn') return null;
+  run.back = true;
+  repo.write(checkPath(id), writeCheck({ stills: ctx.check.stills }));
+  if (readJson(repo, articlePath(id))) repo.write(articlePath(id), withStatus(repo.read(articlePath(id)), 'live'));
+  return run.steps.length ? stop(ctx, `the article was taken back on main while this run was under way${because(backOf(repo.main, id))}`) : null;
+}
+
+/** That its article was taken back is no conflict with the plan of a run: the plan stays as the run has it, and `bringBack` sees to the rest. */
+export const planOfRun = ({ repo, id }) => (path) => path === articlePath(id) && readJson(repo.main, path)?.status === 'withdrawn';
 
 /** Finds the first step that is not done, and gives it out. */
 async function route(ctx) {
@@ -637,7 +664,7 @@ async function route(ctx) {
       run.handed = { step: 1, at: ctx.now.toISOString(), before: workOf(ctx) };
       run.steps.push({ at: ctx.now.toISOString(), step: 1 });
       save(ctx);
-      return answer(ctx, 'lead', 1, [`Step 1 of 11, the plan. It is yours: \`${articlePath(ctx.id)}\` (sections 5 and 7).`, ...problems.map((problem) => `- ${problem}`), `Then run \`${TOOL} next\`.`]);
+      return answer(ctx, 'lead', 1, [`Step 1 of 11, the plan. It is yours: \`${articlePath(ctx.id)}\` (sections 5 and 7).`, ...problems.map((problem) => `- ${problem}`), `Then run \`${ctx.tool} next\`.`]);
     }
     const theme = ctx.view.theme.id;
     if (run.theme !== theme) {
@@ -722,14 +749,15 @@ function resume(ctx, { resume: step, words }) {
  *   itself has changed; `wrong` when the call was wrong
  */
 export async function next({ repo, options = {}, now, random, web }) {
-  const name = runOf(repo.branch);
+  const { name, why: unfit } = runHere(repo, 'next');
   const refuse = (...lines) => ({ kind: 'wrong', step: null, lines });
-  if (!name) return refuse(`\`next\` works on the branch of a run, guide/<id>, and this is ${repo.branch || 'no branch'}`);
-  if (name.kind !== 'article') return refuse(`The route of ${repo.branch} is not built yet: step ${name.kind === 'recheck' ? 9 : 6} of section 25`);
+  if (unfit) return refuse(unfit);
+  if (name.kind === 'withdraw') return refuse(`${repo.branch} takes ${name.id} back, and that has no route: \`${onward({ name, id: name.id, run: readJson(repo, runPath(name.run)), tool: toolOf(repo) })}\` goes on with it`);
   const bad = wrongOrder(options);
   if (bad) return refuse(bad);
 
   const ctx = contextOf({ repo, name, now, random, web });
+  settle(ctx);
   const net = repo.fetch();
   ctx.isOnline = net.ok;
   if (!net.ok) ctx.said.push(`GitHub was not reached (${net.why}), so this goes by the last known main.`);
@@ -767,9 +795,9 @@ export async function next({ repo, options = {}, now, random, web }) {
     wake(run, now);
   }
   if (net.ok) {
-    const { conflicts, tool } = repo.bringMain();
+    const { conflicts, tool } = repo.bringMain({ kept: planOfRun(ctx) });
     if (conflicts.length) return stop(ctx, `main and this run both changed ${conflicts.join(', ')}`);
     if (tool) { save(ctx); return answer(ctx, 'again', null, ['The tool itself has changed on main, so it starts anew.']); }
   }
-  return route(ctx);
+  return bringBack(ctx) ?? route(ctx);
 }

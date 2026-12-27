@@ -33,7 +33,7 @@ export function makeRepository() {
   const [origin, work] = ['origin.git', 'work'].map((name) => join(folder, name));
   const settings = join(folder, 'gitconfig');
   Object.assign(process.env, { GIT_CONFIG_GLOBAL: settings, GIT_CONFIG_NOSYSTEM: '1' });
-  writeFileSync(settings, '[user]\n\tname = Test\n\temail = test@example.org\n[init]\n\tdefaultBranch = main\n[core]\n\tautocrlf = false\n');
+  writeFileSync(settings, '[user]\n\tname = Test\n\temail = test@example.org\n[init]\n\tdefaultBranch = main\n[core]\n\tautocrlf = false\n[receive]\n\tdenyCurrentBranch = ignore\n');
   git(folder, 'init', '-q', '--bare', origin);
   git(folder, 'clone', '-q', origin, work);
   put(work, { ...COMMON, '.gitignore': '.scratch/\n', 'library/x.json': '1\n' });
@@ -51,6 +51,7 @@ export function makeRepository() {
       // A worktree of the bare repository itself: what is committed there stands on its `main` at once.
       const other = join(folder, 'other');
       if (!existsSync(other)) git(origin, 'worktree', 'add', '-q', other, 'main');
+      git(other, 'reset', '-q', '--hard'); // a push moved `main`, and not the files here
       for (const [path, content] of Object.entries(files)) if (content === null) rmSync(join(other, path)); else put(other, { [path]: content });
       git(other, 'add', '-A');
       git(other, 'commit', '-qm', message);

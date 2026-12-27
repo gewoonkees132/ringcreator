@@ -11,7 +11,7 @@ import { articlesIn, checkPath, readArticle, readHow, readJson } from '../tools/
 import { checkCommand } from '../tools/guide/commands.mjs';
 import { dayOf, factPath } from '../tools/guide/facts.mjs';
 import { LIMITS } from '../tools/guide/limits.mjs';
-import { moduleProblems, picturesOf } from '../tools/guide/look.mjs';
+import { moduleProblems, pictureProblems, scenePath } from '../tools/guide/look.mjs';
 import { outOfDate } from '../tools/guide/make.mjs';
 import { pagesOf } from '../tools/guide/pages.mjs';
 import { missing } from '../tools/guide/reading.mjs';
@@ -85,11 +85,8 @@ test('nothing on a page is what the content security policy refuses, every link 
 test('the scene of a live article may stand on the page, and its pictures are light enough', () => {
   for (const { id, article } of articlesIn(files)) {
     if (article.status !== 'live') continue;
-    if (article.scene) assert.deepEqual(moduleProblems(files, id), [], id);
-    for (const path of picturesOf(readArticle(id, files, guide))) {
-      const most = /\/[A-Z]{2}-\d+\.webp$/.test(path) ? LIMITS.picture : /\.webp$/.test(path) ? LIMITS.still : Infinity;
-      assert.ok(files.readBytes(path).length <= most, `${path} is ${files.readBytes(path).length} bytes, and at most ${most}`);
-    }
+    if (article.scene || files.exists(scenePath(id))) assert.deepEqual(moduleProblems(files, id), [], id);
+    assert.deepEqual(pictureProblems(readArticle(id, files, guide), files), [], id);
   }
 });
 

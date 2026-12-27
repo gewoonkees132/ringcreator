@@ -8,8 +8,8 @@ import { factPath, nextNumber } from './facts.mjs';
 import { LANGUAGE_NAMES } from './language.mjs';
 import { LIMITS } from './limits.mjs';
 import { pictureFolder, scenePath, shotsFolder } from './look.mjs';
+import { toolOf } from './runs.mjs';
 
-const TOOL = 'node tools/guide.mjs';
 const part = (title, lines) => (lines.length ? ['', `## ${title}`, '', ...lines] : []);
 
 /** The words of the owner, as they are. */
@@ -47,7 +47,7 @@ export function researcherBrief(ctx, handed, { questions, failed, reasons, words
       '',
       'A FAIL asks for a change: say what the source says, take other words or another source, or let the fact fall with `Dropped:`. `confirm` alone answers an UNREACHABLE only.',
     ] : []),
-    ...part(`What \`${TOOL} check facts\` says`, reasons.map((reason) => `- ${readable(reason)}`)),
+    ...part(`What \`${toolOf(ctx.repo)} check facts\` says`, reasons.map((reason) => `- ${readable(reason)}`)),
     ...part('Not to be changed', fixed.length ? [`Other live articles rest on ${fixed.join(', ')}. What is wrong there gets a new fact, and \`Doubt: <its number>, <why>\` under the old one.`] : []),
     ...owner(words),
     ...report(handed, 'the lines `left:` and `injection:` of section 14'),
@@ -67,6 +67,7 @@ const itemLines = (item, id) => [
 export function writerBrief(ctx, handed, { language, reasons, failed, words }) {
   const { view, repo, theme } = ctx;
   const { scene } = view.article;
+  const tool = toolOf(repo);
   const kept = failed.find(mayKeep);
   const live = articlesIn(repo.main).filter(({ id, article }) => id !== view.id && article.status === 'live');
   const titleOf = (id) => parseText(repo.main.read(textPath(id, language)) ?? '', language).title?.text ?? id;
@@ -80,8 +81,8 @@ export function writerBrief(ctx, handed, { language, reasons, failed, words }) {
       ? [`It has the control "${scene.control}"${scene.control === 'slider' ? ` from ${scene.min} to ${scene.max} in steps of ${scene.step}` : ''}. You write its block \`scene\`: section 9 says what a scene can show.`]
       : ['This article has no scene. It has a block `picture` in its place, with the name of a file that the scene builder will draw.']),
     ...part('Articles you can link to', live.map(({ id }) => `- \`guide:${id}\` · ${titleOf(id)}`)),
-    ...part('What failed', failed.length ? [...failed.flatMap((item) => itemLines(item, view.id)), '', kept ? `Change the line, take it out, or \`keep\` it with a reason when the checker is wrong, as in \`${TOOL} keep ${kept.id} "<why>"\`.` : 'Change the line, or take it out.'] : []),
-    ...part(`What \`${TOOL} check ${language}\` says`, reasons.map((reason) => `- ${readable(reason)}`)),
+    ...part('What failed', failed.length ? [...failed.flatMap((item) => itemLines(item, view.id)), '', kept ? `Change the line, take it out, or \`keep\` it with a reason when the checker is wrong, as in \`${tool} keep ${kept.id} "<why>"\`.` : 'Change the line, or take it out.'] : []),
+    ...part(`What \`${tool} check ${language}\` says`, reasons.map((reason) => `- ${readable(reason)}`)),
     ...owner(words),
     ...report(handed, 'the lines `need:`, `left:` and `injection:` of section 14'),
     '',
@@ -90,6 +91,7 @@ export function writerBrief(ctx, handed, { language, reasons, failed, words }) {
 
 export function checkerBrief(ctx, handed, { language, reading, words }) {
   const { part: number, of } = handed.record;
+  const tool = toolOf(ctx.repo);
   const numbers = handed.record.items.length;
   return [
     ...head(ctx, handed, language === 'en' ? 'The claims' : 'The Dutch'),
@@ -98,7 +100,7 @@ export function checkerBrief(ctx, handed, { language, reading, words }) {
       ? `Your job is the claims of the English text, part ${number} of ${of}. Section 15 says when a line passes.`
       : `Your job is the Dutch, part ${number} of ${of}: every line against the English line under it, and a \`local\` line or a fact against its source. Section 15 says when a line passes.`,
     '',
-    `Below stand the whole text and its facts. What has a number in front is asked: ${numbers} numbers. What has (-) is there to read. \`${TOOL} open ME-1\` shows the passage of a fact with what stands round it, \`${TOOL} open <address>\` a whole page, and \`--find "<words>"\` behind it looks for words. ${language === 'en'
+    `Below stand the whole text and its facts. What has a number in front is asked: ${numbers} numbers. What has (-) is there to read. \`${tool} open ME-1\` shows the passage of a fact with what stands round it, \`${tool} open <address>\` a whole page, and \`--find "<words>"\` behind it looks for words. ${language === 'en'
       ? 'Open every source yourself, in this reading, also when you know the answer.'
       : 'Open the source of every fact with a number, and of the facts under every `local` line with a number, yourself and in this reading, also when you know the answer. The other lines need the English beside them alone.'}`,
     '',
@@ -123,12 +125,13 @@ export function checkerBrief(ctx, handed, { language, reading, words }) {
 export function sceneBrief(ctx, handed, { problems, faults, failed, words }) {
   const { view } = ctx;
   const { scene } = view.article;
+  const tool = toolOf(ctx.repo);
   return [
     ...head(ctx, handed, scene ? 'The scene' : 'The picture'),
     '',
     scene
-      ? `The text is final. Its block \`scene\`, in \`${textPath(view.id, 'en')}\` and \`${textPath(view.id, 'nl')}\`, says what the scene shows; the control is "${scene.control}". You write \`${scenePath(view.id)}\`. \`${TOOL} stills ${view.id}\` makes the stills in \`${pictureFolder(view.id)}/\`, and \`${TOOL} shots ${view.id}\` photographs the pages in \`${shotsFolder(view.id)}/\`.`
-      : `The text is final and has no scene. You draw the picture that its block \`picture\` names, in \`${pictureFolder(view.id)}/\`. \`${TOOL} shots ${view.id}\` photographs the pages in \`${shotsFolder(view.id)}/\`.`,
+      ? `The text is final. Its block \`scene\`, in \`${textPath(view.id, 'en')}\` and \`${textPath(view.id, 'nl')}\`, says what the scene shows; the control is "${scene.control}". You write \`${scenePath(view.id)}\`. \`${tool} stills ${view.id}\` makes the stills in \`${pictureFolder(view.id)}/\`, and \`${tool} shots ${view.id}\` photographs the pages in \`${shotsFolder(view.id)}/\`.`
+      : `The text is final and has no scene. You draw the picture that its block \`picture\` names, in \`${pictureFolder(view.id)}/\`. \`${tool} shots ${view.id}\` photographs the pages in \`${shotsFolder(view.id)}/\`.`,
     ...part('What is not done', problems.map((problem) => `- ${problem}`)),
     ...part('What `shots` found', faults.map((fault) => `- ${fault.picture}: ${fault.what}`)),
     ...part('What failed in the look', failed.map((item) => `- ${item.picture}: ${item.why}`)),

@@ -6,7 +6,7 @@ import { next } from '../../tools/guide/next.mjs';
 import { confirmCommand, keepCommand, openCommand } from '../../tools/guide/commands.mjs';
 import { noteShots, noteStills } from '../../tools/guide/look.mjs';
 import { readText } from '../../tools/guide/text.mjs';
-import { factFile, factsFor, goodText, memoryRepo, numbered, plan, randomFrom, GUIDE, HOW } from './guide.js';
+import { factFile, factsFor, goodText, memoryRepo, numbered, plan, randomFrom, stills, GUIDE, HOW } from './guide.js';
 
 export const COMMON = {
   'docs/guide/guide.json': JSON.stringify(GUIDE),
@@ -139,7 +139,7 @@ export class Thread {
 
   /** What `stills` makes. */
   stills(of) {
-    for (const name of ['laptop.webp', 'phone.webp', 'share.jpg']) this.repo.write(`guide/pictures/gold/${name}`, `${name} of ${of}`);
+    for (const [path, picture] of Object.entries(stills('gold'))) this.repo.write(path, Buffer.concat([picture, Buffer.from(of)]));
     noteStills({ repo: this.repo, id: 'gold' });
     return this;
   }

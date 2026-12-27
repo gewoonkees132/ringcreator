@@ -1,0 +1,44 @@
+name: Guide
+
+# The gate of the Ring guide (docs/design/ring-guide.md, section 17): may this change go to main
+# without a person? The event is pull_request_target, so the workflow, the tool and the rules are
+# those of main, whatever the change says. The change is read out of git as data, file by file:
+# nothing of it is checked out or run, and the token can only read. Only the owner changes this file.
+on: pull_request_target
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    name: guide gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      # Third-party actions are pinned to full commit SHAs.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: package.json
+
+      - name: Fetch the change as data
+        env:
+          CHANGE: ${{ github.event.pull_request.head.sha }}
+        run: git fetch --quiet --no-tags origin "$CHANGE"
+
+      # A change from a copy of this repository is nobody's run, whatever its branch is called.
+      - name: The gate
+        env:
+          GUIDE_MAIN: ${{ github.base_ref }}
+          BRANCH: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.head_ref || 'a fork' }}
+          CHANGE: ${{ github.event.pull_request.head.sha }}
+        run: node tools/guide.mjs gate "$BRANCH" "$CHANGE"

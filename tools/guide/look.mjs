@@ -49,6 +49,10 @@ export const ringSum = (files) => `1:${digest(['rings', RINGS.code.map((path) =>
 export const lookSum = (view, files) => `1:${digest(['look', ['en', 'nl'].map((language) => (view.texts[language] ? view.wholeSum(language) : null)), sceneSum(view, files),
   files.list(pictureFolder(view.id)).map((name) => [name, bytes(files, `${pictureFolder(view.id)}/${name}`)]), TEMPLATE.map((path) => bytes(files, path))])}`;
 
+/** What an article shows, whatever the template around it: when this is the same, nobody has to look again. */
+export const shownSum = (view, files) => digest([['en', 'nl'].map((language) => (view.texts[language] ? view.wholeSum(language) : null)), sceneSum(view, files),
+  files.list(pictureFolder(view.id)).map((name) => [name, bytes(files, `${pictureFolder(view.id)}/${name}`)])]);
+
 /** What a scene gets from its block in the text: the keys of its positions, and its figures. */
 export function sceneData(block) {
   const rows = (kind) => block.rows.filter((row) => row.kind === kind);
@@ -57,10 +61,28 @@ export function sceneData(block) {
 
 /** The files that the `picture` blocks of the texts name. */
 const named = (view) => [...new Set(rowsOf(view, 'picture').flat().filter((row) => row.kind === 'file').map((row) => row.text))];
-/** The same without those of a museum: `picture` fetches these. */
-const drawings = (view) => named(view).filter((name) => !/^[A-Z]{2}-\d+\.webp$/.test(name));
+/** A picture that `picture` fetched from a museum: it carries the number of the fact with its licence. */
+const isOfMuseum = (name) => /^[A-Z]{2}-\d+\.webp$/.test(name);
+const drawings = (view) => named(view).filter((name) => !isOfMuseum(name));
 /** Every picture that the pages of an article show. */
 export const picturesOf = (view) => [...(view.article.scene ? STILLS : []), ...named(view)].map((name) => `${pictureFolder(view.id)}/${name}`);
+
+/** What stands in the folder of an article and may not go on the site with it: what is too heavy, too many, or on no page (sections 9 and 19). */
+export function pictureProblems(view, files) {
+  const folder = pictureFolder(view.id);
+  const names = files.list(folder);
+  const shown = picturesOf(view);
+  const museum = names.filter(isOfMuseum);
+  return [
+    ...(museum.length > LIMITS.pictures ? [`there are ${museum.length} museum pictures in ${folder}/, and at most ${LIMITS.pictures}`] : []),
+    ...names.map((name) => `${folder}/${name}`).filter((path) => !shown.includes(path)).map((path) => `${path} is on no page: take it away`),
+    ...names.flatMap((name) => {
+      const size = files.readBytes(`${folder}/${name}`)?.length ?? 0;
+      const most = isOfMuseum(name) || name === 'share.jpg' ? LIMITS.picture : LIMITS.still;
+      return size > most ? [`${folder}/${name} is ${Math.ceil(size / 1_000)} KB, and at most ${most / 1_000} KB`] : [];
+    }),
+  ];
+}
 
 /** What a scene gets from the stage and nowhere else, or has no business with: it goes live without a person who read it. */
 const OUTSIDE = ['document', 'window', 'globalThis', 'self', 'location', 'history', 'screen', 'navigator', 'performance', 'crypto', 'console', 'localStorage', 'sessionStorage', 'indexedDB', 'caches',
@@ -96,8 +118,10 @@ export function sceneProblems(view, files, check) {
   const problems = [];
   const has = (name) => files.exists(`${pictureFolder(view.id)}/${name}`);
   for (const name of drawings(view)) if (!has(name)) problems.push(`the text has a picture ${name}, and it is not in ${pictureFolder(view.id)}/`);
+  if (view.article) problems.push(...pictureProblems(view, files));
+  // Without a scene on the page a picture may be made with a module all the same, and that stands on the site too.
+  if (view.article?.scene || files.exists(scenePath(view.id))) problems.push(...moduleProblems(files, view.id));
   if (!view.article?.scene) return problems;
-  problems.push(...moduleProblems(files, view.id));
   const missing = STILLS.filter((name) => !has(name));
   if (missing.length) problems.push(`the stills ${missing.join(', ')} are not there: \`stills ${view.id}\` makes them`);
   else if (check?.stills?.scene !== sceneSum(view, files)) problems.push(`the stills are of another scene or other figures: \`stills ${view.id}\` makes them anew`);

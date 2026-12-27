@@ -112,7 +112,7 @@ function wordsOf(text) {
  */
 export function moneyIn(text, language) {
   const symbol = text.match(/\p{Sc}\s?[\d.,]*|\d[.,][-–—](?!\d)/u);
-  if (symbol) return symbol[0].trim();
+  if (symbol) return symbol[0].replace(/[\s.,]+$/, '');
   const { currency, weight, price, weighs, coin, vague, many, between, about, goesOn, year } = LANGUAGES[language].money;
   const list = wordsOf(text);
   const isAmount = (word) => /^\d/.test(word) || vague.test(word) || (word.toLowerCase() !== 'een' && numbersIn(word, language).length > 0);
