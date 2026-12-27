@@ -1,0 +1,70 @@
+{
+  "run": "iron",
+  "article": "iron",
+  "theme": null,
+  "state": "open",
+  "why": null,
+  "began": "2026-12-27T08:00:00.000Z",
+  "last": "2026-12-27T08:00:00.000Z",
+  "worked": 0,
+  "commits": 0,
+  "counts": {
+    "rounds": {
+      "en": 0,
+      "nl": 0
+    },
+    "uncounted": 0,
+    "looks": 0,
+    "researcher": 0,
+    "starts": {},
+    "idle": 0,
+    "tries": 0
+  },
+  "wakes": [],
+  "waits": null,
+  "questions": null,
+  "asked": 0,
+  "back": false,
+  "pushed": null,
+  "renewed": {},
+  "told": [],
+  "confirmed": {
+    "MA-1": {
+      "sum": "eeb73b6621269646",
+      "at": "2026-12-27T08:00:00.000Z"
+    },
+    "MA-2": {
+      "sum": "3ca2ee6c8a9425e7",
+      "at": "2026-12-27T08:00:00.000Z"
+    },
+    "MA-3": {
+      "sum": "23a3845631151191",
+      "at": "2026-12-27T08:00:00.000Z"
+    },
+    "MA-4": {
+      "sum": "c54724b00c0cad74",
+      "at": "2026-12-27T08:00:00.000Z"
+    },
+    "MA-5": {
+      "sum": "13f9c93681d0cd25",
+      "at": "2026-12-27T08:00:00.000Z"
+    },
+    "MA-6": {
+      "sum": "9d0d3b650ea549b1",
+      "at": "2026-12-27T08:00:00.000Z"
+    }
+  },
+  "failed": [],
+  "judged": [],
+  "rounds": 0,
+  "round": null,
+  "lines": {},
+  "handed": null,
+  "handouts": 0,
+  "steps": [],
+  "readings": [],
+  "left": [],
+  "injection": [],
+  "owner": [],
+  "words": []
+}
