@@ -19,8 +19,5 @@
     "Where does the colour come from?",
     "What does the stamp say?",
     "Can it be polished?"
-  ],
-  "waits": {
-    "9": "the owner"
-  }
+  ]
 }

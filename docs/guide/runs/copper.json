@@ -1,13 +1,13 @@
 {
   "run": "copper",
   "article": "copper",
-  "theme": null,
+  "theme": "choosing",
   "state": "open",
   "why": null,
   "began": "2026-12-27T08:00:00.000Z",
-  "last": "2026-12-27T08:00:00.000Z",
-  "worked": 0,
-  "commits": 0,
+  "last": "2026-12-27T20:41:01.435Z",
+  "worked": 7212017,
+  "commits": 1,
   "counts": {
     "rounds": {
       "en": 0,
@@ -21,8 +21,19 @@
     "tries": 0
   },
   "wakes": [],
-  "waits": null,
-  "questions": null,
+  "waits": {
+    "step": 9,
+    "whom": "the owner",
+    "since": "2026-12-27T20:40:36.172Z"
+  },
+  "questions": [
+    "How much gold is in it?",
+    "Does it bend?",
+    "Which one scratches sooner?",
+    "Where does the colour come from?",
+    "What does the stamp say?",
+    "Can it be polished?"
+  ],
   "asked": 0,
   "back": false,
   "pushed": null,
@@ -85,7 +96,13 @@
   "lines": {},
   "handed": null,
   "handouts": 0,
-  "steps": [],
+  "steps": [
+    {
+      "at": "2026-12-27T20:40:24.155Z",
+      "step": 7,
+      "command": "shots copper"
+    }
+  ],
   "readings": [],
   "left": [],
   "injection": [],
