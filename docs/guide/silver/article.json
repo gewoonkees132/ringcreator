@@ -1,0 +1,23 @@
+{
+  "theme": "size",
+  "status": "live",
+  "address": {
+    "en": "trial-silver",
+    "nl": "proef-zilver"
+  },
+  "design": "classic",
+  "facts": [
+    "metal.gold-yellow-14k"
+  ],
+  "scene": {
+    "control": "switch"
+  },
+  "questions": [
+    "How much gold is in it?",
+    "Does it bend?",
+    "Which one scratches sooner?",
+    "Where does the colour come from?",
+    "What does the stamp say?",
+    "Can it be polished?"
+  ]
+}
