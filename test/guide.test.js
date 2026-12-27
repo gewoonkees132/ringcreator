@@ -1,17 +1,22 @@
-// The Ring guide as it stands in this repository (docs/design/ring-guide.md, sections 5, 7, 11, 14 and 15): the
-// themes, the facts, the articles and what passed its check, and the agents that make them. It uses the functions
-// of the tool itself, without network or browser.
+// The Ring guide as it stands in this repository (docs/design/ring-guide.md, sections 5, 7, 8, 11, 14 and 15): the
+// themes, the facts, the articles and what passed its check, their pages, and the agents that make them. It uses the
+// functions of the tool itself, without network or browser.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { articlesIn, checkPath, readArticle, readJson } from '../tools/guide/article.mjs';
+import { articlesIn, checkPath, readArticle, readHow, readJson } from '../tools/guide/article.mjs';
 import { checkCommand } from '../tools/guide/commands.mjs';
-import { factPath } from '../tools/guide/facts.mjs';
+import { dayOf, factPath } from '../tools/guide/facts.mjs';
+import { LIMITS } from '../tools/guide/limits.mjs';
+import { outOfDate } from '../tools/guide/make.mjs';
+import { pagesOf } from '../tools/guide/pages.mjs';
 import { missing } from '../tools/guide/reading.mjs';
 import { filesOnDisk } from '../tools/guide/repo.mjs';
+import { weightOf } from '../tools/guide/weight.mjs';
+import { inTheClear, strayLinks } from './helpers/guide.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (path) => readFileSync(resolve(root, path), 'utf8');
@@ -56,6 +61,72 @@ test('every line of a live article, and every fact under it, has its PASS', () =
       assert.ok(view.texts[language], `${id} has no ${language}.md`);
       assert.deepEqual(missing(view, check, language).map((item) => item.line?.text ?? item.id), [], `${id}, ${language}`);
     }
+  }
+});
+
+// ── The pages (section 8) ───────────────────────────────────────────────────
+
+test('what `npm run guide` makes is up to date, and nothing keeps it from being made', () => {
+  const { changed, gone, open } = outOfDate(files, dayOf(new Date()));
+  assert.deepEqual({ changed: [...changed.keys()], gone, open }, { changed: [], gone: [], open: [] }, 'run `npm run guide`');
+});
+
+test('nothing on a page is what the content security policy refuses, every link leads somewhere, and no page is too heavy', () => {
+  const pages = new Map([...pagesOf(files)].filter(([path]) => path.endsWith('.html')));
+  const sources = guide.themes.flatMap((theme) => [...read(factPath(theme)).matchAll(/^- Link: (.*)$/gm)].map((match) => match[1].trim()));
+  assert.deepEqual(strayLinks(pages, sources), []);
+  for (const [path, html] of pages) {
+    assert.deepEqual(inTheClear(html), [], path);
+    assert.ok(weightOf(path, html, files) <= LIMITS.page, `${path} is ${weightOf(path, html, files)} bytes, and at most ${LIMITS.page}`);
+  }
+});
+
+test('the template has the same words in both languages, with the same places to fill in', () => {
+  const { en, nl } = guide.words;
+  assert.deepEqual(Object.keys(nl), Object.keys(en));
+  assert.deepEqual([en.months.length, nl.months.length], [12, 12]);
+  const places = (text) => [...text.matchAll(/\{\w+\}/g)].map(([place]) => place).sort();
+  for (const [key, text] of Object.entries(en)) {
+    if (key === 'months') continue;
+    assert.ok(text.trim() && nl[key].trim(), key);
+    assert.deepEqual(places(nl[key]), places(text), key);
+  }
+  // D159, D181 and section 8, in the words of the document.
+  assert.deepEqual([en.guide, nl.guide, en.how], ['Ring guide', 'Ringengids', 'How we make these articles']);
+  assert.ok(design.includes(`"${en.checked.replace('{date}', '28 December 2026')}"`) && design.includes(`"${en.back}"`));
+});
+
+test('"How we make these articles" says what D181 asks for, in both languages, and claims no person behind it', () => {
+  const [en, nl] = ['en', 'nl'].map((language) => readHow(files, language));
+  for (const text of [en, nl]) assert.deepEqual(text.problems, []);
+  assert.deepEqual([en.title.text, nl.title.text], [guide.words.en.how, guide.words.nl.how]);
+  const shape = (text) => text.blocks.map((block) => [block.type, block.level ?? null, block.items?.length ?? null]);
+  assert.deepEqual(shape(nl), shape(en));
+  const said = (text) => text.lines.map((line) => line.text).join(' ');
+  assert.match(said(en), /are written with AI\. A second AI[^.]* checks every claim against its source/);
+  assert.match(said(nl), /zijn geschreven met AI\. Een tweede AI[^.]* legt elke bewering naast haar bron/);
+  for (const text of [en, nl]) assert.equal([...said(text).matchAll(/\]\(issues\)/g)].length, 1);
+  assert.match(guide.issues, /^https:\/\/github\.com\/[\w-]+\/ringcreator\/issues$/);
+  assert.doesNotMatch(said(en), /\b(?:person|people|human|owner|editor|approv\w+|sign\w* off)\b/i);
+  assert.doesNotMatch(said(nl), /\b(?:persoon|mens\w*|eigenaar|redact\w+|goedgekeurd\w*|goedkeur\w*)\b/i);
+});
+
+test('the pages have the colours and the font of the app, light only, without the font that one foreign letter would bring', () => {
+  const [app, own] = [read('app.css'), read('guide/guide.css')];
+  const colours = (css) => new Map([...css.matchAll(/^\s*(--[\w-]+): (#[0-9A-F]{6});/gm)].map((match) => [match[1], match[2]]));
+  assert.ok(colours(own).size >= 9);
+  for (const [name, colour] of colours(own)) assert.equal(colour, colours(app).get(name), name);
+  // A colour without a name is one that the app uses, too.
+  for (const [colour] of own.matchAll(/#[0-9A-F]{3,8}\b/gi)) assert.ok(app.includes(colour), colour);
+  assert.doesNotMatch(own, /prefers-color-scheme|color-scheme/);
+  const fonts = [...own.matchAll(/@font-face \{([\s\S]*?)\}/g)].map((match) => match[1]);
+  assert.deepEqual(fonts.map((rule) => rule.match(/font-family: '(\w+)'/)[1]), ['Inter', 'Inter']);
+  // Ł is U+0141. Of the files of the app the pages ask for those without it.
+  for (const rule of fonts) {
+    const [, path] = rule.match(/url\('\.\.\/(vendor\/[^']+)'\)/);
+    assert.ok(app.includes(path) && files.exists(path), path);
+    const ranges = [...rule.matchAll(/U\+([0-9A-F]+)(?:-([0-9A-F]+))?/g)].map(([, from, to = from]) => [parseInt(from, 16), parseInt(to, 16)]);
+    assert.ok(ranges.length > 10 && !ranges.some(([from, to]) => from <= 0x141 && to >= 0x141), path);
   }
 });
 

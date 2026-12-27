@@ -1,8 +1,8 @@
 // The commands of the agents of the Ring guide (docs/design/ring-guide.md, sections 11, 14 and 21): `open`,
 // `confirm`, `check` and `keep`. Each gives `{ ok, lines }`: whether it is good, and what is printed.
 
-import { articlePath, articlesIn, readArticle, readJson, textPath } from './article.mjs';
-import { checkArticle, checkFacts, checkPlan, readable } from './check.mjs';
+import { articlePath, readArticle, readJson, textPath } from './article.mjs';
+import { checkAll, checkArticle, checkFacts, readable } from './check.mjs';
 import { addressOf, dayOf, factPath, pageOf, readFacts, themeOfNumber } from './facts.mjs';
 import { runOf, runPath, scratchOf } from './runs.mjs';
 import { confirmFacts, findWords, openSource, passage, placesOf } from './sources.mjs';
@@ -160,14 +160,8 @@ export function checkCommand({ repo, what = null, now }) {
       reasons.push(...said.filter((reason) => !what || reason.file === textPath(id, what)));
     }
   } else {
-    if (!what || what === 'facts') for (const theme of guide.themes) if (repo.exists(factPath(theme))) reasons.push(...checkFacts({ source: repo.read(factPath(theme)), theme, today }));
-    const articles = what === 'facts' ? [] : articlesIn(repo);
-    for (const { id, article } of articles) {
-      const others = articles.filter((other) => other.id !== id);
-      const taken = Object.fromEntries(['en', 'nl'].map((language) => [language, others.map((other) => other.article.address?.[language])]));
-      const said = [...checkPlan({ id, article, guide, library: null, taken }), ...checkArticle({ id, files: repo, guide, today })];
-      reasons.push(...said.filter((reason) => !what || reason.file === textPath(id, what)));
-    }
+    const asked = ({ file }) => !what || (what === 'facts' ? file.startsWith('docs/research/') : file.endsWith(`/${what}.md`));
+    reasons.push(...checkAll({ files: repo, guide, today }).filter(asked));
   }
   return { ok: !reasons.length, lines: reasons.length ? reasons.map(readable) : ['Everything keeps the rules'] };
 }

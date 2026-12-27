@@ -14,10 +14,10 @@ export function readJson(files, path) {
   try { return JSON.parse(files.read(path)); } catch { return null; }
 }
 
-/** The articles that these files hold: `[{ id, article }]`. */
-export const articlesIn = (files) => files.list('docs/guide')
-  .map((id) => ({ id, article: files.exists(articlePath(id)) ? readJson(files, articlePath(id)) : null }))
-  .filter(({ article }) => article);
+/** The plans that these files hold: `[{ id, article }]`. Of a plan that cannot be read `article` is null. */
+export const plansIn = (files) => files.list('docs/guide').filter((id) => files.exists(articlePath(id))).map((id) => ({ id, article: readJson(files, articlePath(id)) }));
+/** The articles that these files hold, without the ones whose plan cannot be read. */
+export const articlesIn = (files) => plansIn(files).filter(({ article }) => article);
 
 // A text or a fact file is read many times over in one run of the tool: the answer depends on nothing but its bytes.
 const kept = new Map();
@@ -30,6 +30,10 @@ function keep(key, make) {
 }
 export const parseText = (source, language) => keep(`${language}\n${source}`, () => readText(source, language));
 export const parseFacts = (source) => keep(`facts\n${source}`, () => readFacts(source));
+
+export const howPath = (language) => `docs/guide/how.${language}.md`;
+/** The text of "How we make these articles" (D181), without facts and with a link of its own; null when it is not there. */
+export const readHow = (files, language) => { const source = files.read(howPath(language)); return source === null ? null : readText(source, language, { issues: true }); };
 
 export const factsUnder = (lines) => new Set(lines.flatMap((line) => line.mark?.facts ?? []));
 

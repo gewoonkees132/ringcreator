@@ -18,7 +18,12 @@ export const LIMITS = {
   quote: 60,
   /** A fact is read again on the branch of an article once it is older than this. */
   fresh: 90 * DAY,
+  /** The yearly check should have come by long ago: `npm run guide` names such a fact (section 20). */
+  old: 400 * DAY,
   fetch: 20_000_000,
+
+  /** Page, style, script, fonts and first picture together, as they are sent (section 8). */
+  page: 170_000,
 
   // One change (section 19).
   newFacts: 60,

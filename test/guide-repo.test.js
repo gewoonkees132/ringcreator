@@ -29,9 +29,21 @@ test('it reads and writes the files of its checkout, and reads main without chec
   assert.equal(repo.main.read('library/x.json'), '1\n');
   assert.equal(repo.main.read('docs/guide/guide.json'), COMMON['docs/guide/guide.json']);
   assert.equal(repo.main.read('docs/guide/gold/en.md'), null);
-  assert.deepEqual(repo.main.list('docs/guide'), ['guide.json']);
+  assert.deepEqual(repo.main.list('docs/guide'), ['guide.json', 'how.en.md', 'how.nl.md']);
   assert.ok(repo.main.exists('library/x.json') && !repo.main.exists('docs/guide/gold/en.md'));
   assert.deepEqual(repo.changes(), ['docs/guide/gold/en.md'], '.scratch is no change');
+});
+
+test('a file that is taken away takes the folders with it that it leaves empty, and no others', () => {
+  const repo = gitRepo(work);
+  put(work, { 'en/guide/one/index.html': 'x', 'en/guide/two/index.html': 'y' });
+  repo.remove('en/guide/one/index.html');
+  assert.deepEqual(repo.list('en/guide'), ['two']);
+  repo.remove('en/guide/two/index.html');
+  assert.equal(repo.exists('en'), false);
+  assert.ok(repo.exists('docs/guide/guide.json'));
+  // What is not there is gone already.
+  repo.remove('en/guide/two/index.html');
 });
 
 test('it commits the files it is told to and no others, with a plain message', () => {

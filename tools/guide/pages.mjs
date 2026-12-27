@@ -1,0 +1,438 @@
+// The pages of the Ring guide (docs/design/ring-guide.md, section 8): everything that `npm run guide` makes of the
+// articles, as text. It reads the files of the guide and nothing else, neither the clock nor the app, so the same
+// sources always give the same bytes. It counts on articles that keep the rules: make.mjs looks at that first.
+// How a page looks is up to guide/guide.css.
+
+import { articlesIn, checkPath, factsUnder, readArticle, readHow, readJson } from './article.mjs';
+import { documentOf, publisherOf } from './facts.mjs';
+import { pictureFolder } from './look.mjs';
+import { itemsOf } from './reading.mjs';
+import { linesOf } from './sums.mjs';
+import { LINK, allBlocks, plain } from './text.mjs';
+
+const LANGUAGES = ['en', 'nl'];
+const FOLDERS = { en: 'en/guide', nl: 'nl/gids' };
+/** From this width on a page has the layout of a laptop, and the picture that belongs to it. */
+const WIDE = '(min-width: 900px)';
+/** So many articles to read next, and so many for a theme to have a page of its own (D162, D166). */
+const THREE = 3;
+
+/** The address of a page of the guide on the site; without a name that of the overview. */
+export const placeOf = (language, name = '') => `/${FOLDERS[language]}/${name ? `${name}/` : ''}`;
+const fileOf = (place) => `${place.slice(1)}index.html`;
+
+const fill = (pattern, values) => pattern.replace(/\{(\w+)\}/g, (_, name) => values[name]);
+const dayIn = (day, { months }) => `${Number(day.slice(8))} ${months[Number(day.slice(5, 7)) - 1]} ${day.slice(0, 4)}`;
+
+// ── From a text to HTML ─────────────────────────────────────────────────────
+
+const SIGNS = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
+const escape = (text) => String(text).replace(/[&<>"]/g, (sign) => SIGNS[sign]);
+
+/**
+ * The size of a picture, from its first bytes: with it on the page the picture has its place before it is loaded.
+ * @param {Buffer|null} bytes WebP, JPEG or SVG
+ * @returns {{ width: number, height: number } | null}
+ */
+export function sizeOf(bytes) {
+  if (!bytes) return null;
+  if (bytes.toString('latin1', 8, 12) === 'WEBP') {
+    const kind = bytes.toString('latin1', 12, 16);
+    if (kind === 'VP8 ') return { width: bytes.readUInt16LE(26) & 0x3FFF, height: bytes.readUInt16LE(28) & 0x3FFF };
+    if (kind === 'VP8L') { const both = bytes.readUInt32LE(21); return { width: (both & 0x3FFF) + 1, height: ((both >>> 14) & 0x3FFF) + 1 }; }
+    if (kind === 'VP8X') return { width: bytes.readUIntLE(24, 3) + 1, height: bytes.readUIntLE(27, 3) + 1 };
+  }
+  if (bytes[0] === 0xFF && bytes[1] === 0xD8) {
+    // Each part names its length. The head of the frame, FF C0 to FF C2, holds the height and the width.
+    for (let at = 2; at + 9 <= bytes.length && bytes[at] === 0xFF; at += 2 + bytes.readUInt16BE(at + 2)) {
+      if (bytes[at + 1] >= 0xC0 && bytes[at + 1] <= 0xC2) return { width: bytes.readUInt16BE(at + 7), height: bytes.readUInt16BE(at + 5) };
+    }
+  }
+  const box = bytes.toString('utf8', 0, 2_000).match(/<svg\b[^>]*\bviewBox="[-\d.]+ [-\d.]+ ([\d.]+) ([\d.]+)"/);
+  return box && { width: Number(box[1]), height: Number(box[2]) };
+}
+
+/** Turns the lines and blocks of one text into HTML. `leads` says where a link goes, `numbers` which sources a line has. */
+function writer({ words, leads, numbers }) {
+  const inline = (text) => escape(text)
+    .replace(LINK, (_, inside, target) => `<a href="${escape(leads(target))}">${inside}</a>`)
+    .replace(/\*([^*]+)\*/g, '<em>$1</em>');
+  const refs = (line) => {
+    const own = numbers(line);
+    return own.length ? `<sup class="refs">${own.map((number) => `<a href="#source-${number}" aria-label="${escape(fill(words.source, { number }))}">${number}</a>`).join(' ')}</sup>` : '';
+  };
+  const whole = (line) => `${inline(line.text)}${refs(line)}`;
+  /** Lines in a row on the same sources show their numbers once, behind the last of them. */
+  const run = (lines) => lines.map((line, index) => {
+    const after = lines[index + 1];
+    return after && numbers(line).join() === numbers(after).join() ? inline(line.text) : whole(line);
+  }).join(' ');
+
+  function table({ rows: [head, ...rows] }) {
+    const cells = ({ cells: own, line }, tag) => own.map((cell, index) => tag(index, `${inline(cell)}${index === own.length - 1 ? refs(line) : ''}`)).join('');
+    return `<div class="table"><table>
+<thead><tr>${cells(head, (_, inside) => (inside ? `<th scope="col">${inside}</th>` : '<td></td>'))}</tr></thead>
+<tbody>
+${rows.map((row) => `<tr>${cells(row, (index, inside) => (index ? `<td>${inside}</td>` : `<th scope="row">${inside}</th>`))}</tr>`).join('\n')}
+</tbody>
+</table></div>`;
+  }
+
+  const block = (each) => {
+    if (each.type === 'heading') return `<h${each.level}>${whole(each.lines[0])}</h${each.level}>`;
+    if (each.type === 'paragraph') return `<p>${run(each.lines)}</p>`;
+    if (each.type === 'list') { const tag = each.ordered ? 'ol' : 'ul'; return `<${tag}>\n${each.items.map((item) => `<li>${run(item)}</li>`).join('\n')}\n</${tag}>`; }
+    if (each.type === 'table') return table(each);
+    return each.blocks.map(block).join('\n');
+  };
+  return { inline, whole, block };
+}
+
+/**
+ * The blocks of a text in the order of the page (D166): the answer, the scene or the first picture, the sections, and
+ * the follow-up questions. What only one language has stands between the sections like the rest.
+ */
+function laidOut({ blocks }) {
+  const only = (type) => blocks.find((block) => block.type === type) ?? null;
+  const [answer, questions, sources] = ['answer', 'questions', 'sources'].map(only);
+  const scene = only('scene') ?? only('picture');
+  const sections = blocks.filter((block) => ![answer, scene, questions, sources].includes(block)).flatMap((block) => (block.type === 'local' ? block.blocks : [block]));
+  return { answer, scene, body: [...sections, ...(questions ? [questions] : [])], sources };
+}
+
+/** A section of a page: its heading, and what belongs to it. The stylesheet puts the one beside the other. */
+const sectionOf = (head, ...rest) => `<section>\n${head ? `${head}\n` : ''}<div class="text">\n${rest.join('\n')}\n</div>\n</section>`;
+
+/** These blocks as sections, each from one heading to the next. What stands before the first has a section without a heading. */
+function sectionsOf(blocks, { words, write, picture = () => '' }) {
+  const sections = [];
+  for (const block of blocks) {
+    const isHead = block.type === 'heading' && block.level === 2;
+    if (isHead || block.type === 'questions') sections.push([isHead ? write.block(block) : `<h2>${escape(words.questions)}</h2>`]);
+    else if (!sections.length) sections.push([null]);
+    if (!isHead) sections.at(-1).push(block.type === 'picture' ? picture(block) : write.block(block));
+  }
+  return sections.map((each) => sectionOf(...each)).join('\n');
+}
+
+const rowOf = (block, key) => block.rows.find((row) => row.key === key) ?? null;
+const sized = ({ width, height }) => ` width="${width}" height="${height}"`;
+
+/** The scene as it is without the 3D: its picture, and all its positions as a list. Its figures and labels wait for guide/page.js. */
+function sceneOf(block, { id, article, files, write }) {
+  const picture = (name) => `${pictureFolder(id)}/${name}.webp`;
+  const size = (name) => sized(sizeOf(files.readBytes(picture(name))));
+  const rows = (kind) => block.rows.filter((row) => row.kind === kind);
+  const figures = Object.fromEntries(rows('figure').map((row) => [row.key, Number(row.text.replace(',', '.'))]));
+  const note = rowOf(block, 'note');
+  return `<figure class="scene" data-scene="${id}" data-control="${escape(JSON.stringify(article.scene))}" data-figures="${escape(JSON.stringify(figures))}">
+<div class="stage">
+<picture><source media="${WIDE}" srcset="/${picture('laptop')}"${size('laptop')}><img src="/${picture('phone')}" alt="${escape(plain(rowOf(block, 'alt')?.text ?? ''))}"${size('phone')}></picture>
+${rows('label').map((row) => `<span data-label="${escape(row.key.slice('label-'.length))}" hidden>${write.inline(row.text)}</span>`).join('\n')}
+</div>
+<figcaption>
+<ul class="positions">
+${rows('position').map((row) => `<li data-position="${escape(row.key)}"><b>${write.inline(row.name)}</b> ${write.whole(row)}</li>`).join('\n')}
+</ul>
+${note ? `<p class="note">${write.whole(note)}</p>\n` : ''}</figcaption>
+</figure>`;
+}
+
+function pictureOf(block, { id, files, write }, { first = false } = {}) {
+  const path = `${pictureFolder(id)}/${block.file}`;
+  const under = ['caption', 'credit'].map((key) => rowOf(block, key)).filter(Boolean).map((row) => `<span class="${row.key}">${write.whole(row)}</span>`);
+  return `<figure class="picture">
+<img src="/${path}" alt="${escape(plain(rowOf(block, 'alt')?.text ?? ''))}"${sized(sizeOf(files.readBytes(path)))}${first ? '' : ' loading="lazy"'}>
+${under.length ? `<figcaption>${under.join(' ')}</figcaption>\n` : ''}</figure>`;
+}
+
+// ── Sources ─────────────────────────────────────────────────────────────────
+
+/** The lines that show their numbers on the page. */
+const SHOWN = new Set(['title', 'sentence', 'heading', 'row', 'position', 'note', 'caption', 'credit']);
+/** The rows of a scene or a picture stand on the page in this order, whatever it is in the text. */
+const ROWS = ['position', 'note', 'caption', 'credit'];
+const asShown = (block) => (['scene', 'picture'].includes(block.type) ? linesOf(block).toSorted((one, other) => ROWS.indexOf(one.kind) - ROWS.indexOf(other.kind)) : linesOf(block));
+
+/** The documents under a text, in the order in which the page first shows them; what no line shows comes last. */
+function documentsOf(view, language) {
+  const text = view.texts[language];
+  const { answer, scene, body } = laidOut(text);
+  const inOrder = allBlocks([answer, scene, ...body]).flatMap(asShown);
+  const lines = [text.title, ...inOrder.filter((line) => SHOWN.has(line.kind)), text.description, ...inOrder];
+  return [...new Set([...factsUnder(lines)].map((number) => documentOf(view.facts.get(number))))];
+}
+
+/** The name of a document: what the names of these facts begin with together, up to a place where a part of each ends. */
+function nameOf(facts) {
+  const names = facts.map((fact) => fact.source.split(' · ').slice(0, -1).join(' · '));
+  const [first] = names;
+  let same = 0;
+  while (same < first.length && names.every((name) => name[same] === first[same])) same += 1;
+  while (same && !names.every((name) => /^(?:$|[,:]| \()/.test(name.slice(same)))) same -= 1;
+  return same ? first.slice(0, same) : first;
+}
+
+function sourcesOf(view, language, documents, { words, write }) {
+  const text = view.texts[language];
+  const used = [...factsUnder(text.lines)].map((number) => view.facts.get(number));
+  const { sources } = laidOut(text);
+  const items = documents.map((name, index) => {
+    const facts = used.filter((fact) => documentOf(fact) === name);
+    const row = sources.rows.find((each) => documentOf(view.facts.get(each.key)) === name);
+    return `<li id="source-${index + 1}"><a href="${escape(facts[0].link)}">${escape(nameOf(facts))}</a> · ${escape(publisherOf(facts[0]))} <span class="shows">${write.inline(row.text)}</span></li>`;
+  });
+  return `<section class="sources">\n<h2>${escape(words.sources)}</h2>\n<ol>\n${items.join('\n')}\n</ol>\n</section>`;
+}
+
+// ── The frame of every page ─────────────────────────────────────────────────
+
+const MARK = '<svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="10" cy="13" r="6.5"/><circle cx="16" cy="13" r="6.5"/></svg>';
+const ARROW = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg>';
+const NAMES = { en: 'English', nl: 'Nederlands' };
+
+/**
+ * A whole page.
+ * @param {object} guide
+ * @param {{ language: string, places: { en: string, nl: string }, title: string, about: string, main: string, name?: string,
+ *   type?: string, picture?: string, hidden?: boolean }} page `name` is the title for a tab, where it is another one
+ */
+function frame(guide, { language, places, title, about, main, name = title, type = 'website', picture = '/ui/stills/share.jpg', hidden = false }) {
+  const words = guide.words[language];
+  const site = (place) => `${guide.site}${place}`;
+  const languages = LANGUAGES.map((each) => (each === language ? `<b lang="${each}">${each.toUpperCase()}</b>` : `<a href="${places[each]}" lang="${each}" hreflang="${each}" aria-label="${NAMES[each]}">${each.toUpperCase()}</a>`));
+  return `<!doctype html>
+<html lang="${language}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${escape(name)} · Ringcreator</title>
+<meta name="description" content="${escape(about)}">
+${hidden ? '<meta name="robots" content="noindex">\n' : ''}<link rel="canonical" href="${site(places[language])}">
+${LANGUAGES.map((each) => `<link rel="alternate" hreflang="${each}" href="${site(places[each])}">`).join('\n')}
+<link rel="alternate" hreflang="x-default" href="${site(places.en)}">
+<meta property="og:type" content="${type}">
+<meta property="og:site_name" content="Ringcreator">
+<meta property="og:title" content="${escape(title)}">
+<meta property="og:description" content="${escape(about)}">
+<meta property="og:url" content="${site(places[language])}">
+<meta property="og:image" content="${site(picture)}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/vendor/inter-4.1/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/guide/guide.css">
+</head>
+<body>
+<header class="top">
+<a class="name" href="/">${MARK}Ringcreator</a>
+<a class="guide" href="${placeOf(language)}">${escape(words.guide)}</a>
+<nav class="languages" aria-label="${escape(words.language)}">${languages.join(' <span aria-hidden="true">·</span> ')}</nav>
+</header>
+<main>
+${main}
+</main>
+</body>
+</html>
+`;
+}
+
+const pathOf = (words, ...steps) => `<nav class="path" aria-label="${escape(words.path)}">${steps.map(({ name, place }) => `<a href="${place}">${escape(name)}</a>`).join(' <span aria-hidden="true">›</span> ')}</nav>`;
+
+// ── The articles ────────────────────────────────────────────────────────────
+
+/** The day on which the last line of an article passed its check. */
+function passedOn(view, files) {
+  const check = readJson(files, checkPath(view.id));
+  return LANGUAGES.filter((language) => view.texts[language]).flatMap((language) => itemsOf(view, language).filter((item) => item.kind === 'line').map((item) => check?.[language]?.[item.sum])).filter(Boolean).sort().at(-1) ?? null;
+}
+
+/** The picture that stands for an article in a list. */
+function smallOf({ view, files }, { first = false } = {}) {
+  const path = `${pictureFolder(view.id)}/${view.article.scene ? 'phone.webp' : laidOut(view.texts.en).scene.file}`;
+  return `<img src="/${path}" alt=""${sized(sizeOf(files.readBytes(path)))}${first ? '' : ' loading="lazy"'}>`;
+}
+
+/** Where a link in a text goes, from a page in this language. */
+const leadsTo = (language, places, { app, issues }) => (target) => ({ app, issues })[target] ?? places.get(target.slice('guide:'.length))[language];
+
+const linkTo = (each, language, under, options) => `<li><a href="${each.places[language]}">${smallOf(each, options)}<span class="words"><span class="title">${escape(plain(each.view.texts[language].title.text))}</span> <span class="under">${under}</span></span></a></li>`;
+
+/** The page of an article. The order is that of D166. */
+function articlePage(each, language, { guide, live, places }) {
+  const { view, files } = each;
+  const { id, article } = view;
+  const words = guide.words[language];
+  const text = view.texts[language];
+  const documents = documentsOf(view, language);
+  const app = guide.design ? `/?design=${encodeURIComponent(article.design)}&language=${language}` : '/';
+  const write = writer({
+    words,
+    leads: leadsTo(language, places, { app }),
+    numbers: (line) => [...new Set((line.mark?.facts ?? []).map((number) => documents.indexOf(documentOf(view.facts.get(number))) + 1))].sort((one, other) => one - other),
+  });
+  const context = { id, article, files, write };
+  const { answer, scene, body } = laidOut(text);
+
+  // Themes in turn from this one on, and in each the newest first.
+  const at = guide.themes.findIndex((theme) => theme.id === article.theme);
+  const far = (other) => (guide.themes.findIndex((theme) => theme.id === other.view.article.theme) - at + guide.themes.length) % guide.themes.length;
+  const next = live.filter((other) => other !== each).sort((one, other) => far(one) - far(other)).slice(0, THREE);
+  const [read] = [...factsUnder(LANGUAGES.flatMap((name) => view.texts[name].lines))].map((number) => view.facts.get(number).read).sort();
+
+  return frame(guide, {
+    language,
+    places: each.places,
+    title: plain(text.title.text),
+    about: plain(text.description.text),
+    type: 'article',
+    ...(article.scene ? { picture: `/${pictureFolder(id)}/share.jpg` } : {}),
+    main: `<article>
+<div class="opening with-scene">
+${pathOf(words, { name: words.guide, place: placeOf(language) }, { name: each.theme[language].name, place: each.theme.places[language] })}
+<h1>${write.whole(text.title)}</h1>
+<div class="answer">
+${write.block(answer)}
+</div>
+${scene.type === 'scene' ? sceneOf(scene, context) : pictureOf(scene, context, { first: true })}
+<p class="checked"><span>${escape(fill(words.checked, { date: dayIn(read, words) }))}</span> <a href="${placeOf(language, guide.how[language])}">${escape(words.how)}</a></p>
+</div>
+${sectionsOf(body, { words, write, picture: (block) => pictureOf(block, context) })}
+</article>
+<aside class="to-app">
+<div>
+<p>${escape(words.invite)}</p>
+<a class="button" href="${escape(app)}">${escape(words.button)}${ARROW}</a>
+</div>
+<img src="/ui/stills/laptop.webp" alt="" loading="lazy">
+</aside>
+${next.length ? `<section class="next">\n<h2>${escape(words.next)}</h2>\n<ul class="articles">\n${next.map((other) => linkTo(other, language, escape(other.theme[language].name))).join('\n')}\n</ul>\n</section>\n` : ''}${sourcesOf(view, language, documents, { words, write })}`,
+  });
+}
+
+/** What stands at the address of an article that was taken back. */
+function backPage(each, language, { guide }) {
+  const words = guide.words[language];
+  const title = each.view.texts[language]?.title ? plain(each.view.texts[language].title.text) : words.guide;
+  return frame(guide, {
+    language, places: each.places, title, about: words.back, hidden: true,
+    main: `<div class="opening">
+${pathOf(words, { name: words.guide, place: placeOf(language) })}
+<h1>${escape(title)}</h1>
+<div class="answer">
+<p>${escape(words.back)}</p>
+<p class="all"><a href="${placeOf(language)}">${escape(words.all)}</a></p>
+</div>
+</div>`,
+  });
+}
+
+// ── The lists ───────────────────────────────────────────────────────────────
+
+/** `first` is for the list whose first picture a visitor sees at once. */
+const listOf = (articles, language, { first }) => `<ul class="articles">\n${articles.map((each, index) => linkTo(each, language, escape(plain(each.view.texts[language].description.text)), { first: first && !index })).join('\n')}\n</ul>`;
+
+function overviewPage(language, { guide, live }) {
+  const words = guide.words[language];
+  const themes = guide.themes.map((theme) => ({ theme, own: live.filter((each) => each.view.article.theme === theme.id) })).filter(({ own }) => own.length);
+  const sections = themes.map(({ theme, own }, index) => {
+    const { name, address } = theme[language];
+    const place = own[0].theme.places[language];
+    return `<section id="${address}">\n<h2>${place.includes('#') ? escape(name) : `<a href="${place}">${escape(name)}</a>`}</h2>\n${listOf(own, language, { first: !index })}\n</section>`;
+  });
+  return frame(guide, {
+    language, places: { en: placeOf('en'), nl: placeOf('nl') }, title: words.guide, about: words.about,
+    main: `<div class="opening">
+<h1>${escape(words.guide)}</h1>
+<div class="answer">
+<p>${escape(words.about)}</p>
+</div>
+<p class="checked"><a href="${placeOf(language, guide.how[language])}">${escape(words.how)}</a></p>
+</div>
+${sections.join('\n') || `<p>${escape(words.none)}</p>`}`,
+  });
+}
+
+function themePage(theme, language, { guide, live }) {
+  const words = guide.words[language];
+  const { name } = theme[language];
+  const own = live.filter((each) => each.view.article.theme === theme.id);
+  return frame(guide, {
+    language, places: theme.places, title: name, about: fill(words.theme, { theme: name }), name: `${name} · ${words.guide}`,
+    main: `<div class="opening">
+${pathOf(words, { name: words.guide, place: placeOf(language) })}
+<h1>${escape(name)}</h1>
+</div>
+${own.length ? listOf(own, language, { first: true }) : `<p>${escape(words.none)}</p>`}`,
+  });
+}
+
+/** "How we make these articles" (D181): a text of its own, without facts. */
+function howPage(language, { guide, files, places }) {
+  const words = guide.words[language];
+  const text = readHow(files, language);
+  const first = text.blocks.findIndex((block) => block.type === 'heading');
+  const lead = first < 0 ? text.blocks : text.blocks.slice(0, first);
+  const write = writer({ words, leads: leadsTo(language, places, { app: '/', issues: guide.issues }), numbers: () => [] });
+  return frame(guide, {
+    language, places: { en: placeOf('en', guide.how.en), nl: placeOf('nl', guide.how.nl) }, title: plain(text.title.text), about: plain(text.description.text),
+    main: `<article>
+<div class="opening">
+${pathOf(words, { name: words.guide, place: placeOf(language) })}
+<h1>${write.whole(text.title)}</h1>
+${lead.length ? `<div class="answer">\n${lead.map(write.block).join('\n')}\n</div>\n` : ''}</div>
+${sectionsOf(text.blocks.slice(lead.length), { words, write })}
+</article>`,
+  });
+}
+
+// ── Everything ──────────────────────────────────────────────────────────────
+
+/**
+ * Everything that is made of these files.
+ * @param {{ read: (path: string) => string|null, readBytes: (path: string) => Buffer|null, exists: (path: string) => boolean, list: (folder: string) => string[] }} files
+ * @returns {Map<string, string>} the text of every file under its path
+ */
+export function pagesOf(files) {
+  const guide = readJson(files, 'docs/guide/guide.json');
+  const made = new Map();
+  const all = articlesIn(files).map(({ id, article }) => {
+    const view = readArticle(id, files, guide);
+    return { view, files, places: Object.fromEntries(LANGUAGES.map((language) => [language, placeOf(language, article.address[language])])), day: passedOn(view, files) };
+  });
+
+  // The newest first; what passed on the same day stands by its name.
+  const newest = (one, other) => (other.day ?? '').localeCompare(one.day ?? '') || (one.view.id < other.view.id ? -1 : 1);
+  const live = all.filter((each) => each.view.article.status === 'live').sort(newest);
+  const themes = guide.themes.map((theme) => {
+    // An article counts also when it was taken back, or began here and has moved since, so that this page never disappears.
+    const own = all.filter(({ view }) => [view.article.theme, view.theme?.id].includes(theme.id)).length >= THREE;
+    return { ...theme, own, places: Object.fromEntries(LANGUAGES.map((language) => [language, own ? placeOf(language, theme[language].address) : `${placeOf(language)}#${theme[language].address}`])) };
+  });
+  for (const each of all) each.theme = themes.find((theme) => theme.id === each.view.article.theme);
+
+  const context = { guide, files, live, places: new Map(all.map((each) => [each.view.id, each.places])) };
+  const listed = [];
+  const add = (place, content, day = undefined) => { made.set(fileOf(place), content); if (day !== undefined) listed.push({ place, day }); };
+  if (all.length) {
+    for (const language of LANGUAGES) {
+      add(placeOf(language), overviewPage(language, context), null);
+      for (const theme of themes) if (theme.own) add(theme.places[language], themePage(theme, language, context), null);
+      for (const each of live) add(each.places[language], articlePage(each, language, context), each.day);
+      for (const each of all) if (!live.includes(each)) add(each.places[language], backPage(each, language, context));
+      add(placeOf(language, guide.how[language]), howPage(language, context), null);
+    }
+  }
+
+  // In the order of the themes, the newest first: the first article that names a note of the app has it.
+  const links = {};
+  for (const theme of guide.themes) for (const { view, places } of live.filter((each) => each.view.article.theme === theme.id)) for (const note of view.article.facts ?? []) links[note] ??= places;
+  made.set('guide/links.json', `${JSON.stringify(Object.fromEntries(Object.entries(links).sort(([one], [other]) => (one < other ? -1 : 1))), null, 2)}\n`);
+  made.set('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${[{ place: '/', day: null }, ...listed].map(({ place, day }) => `  <url><loc>${guide.site}${place}</loc>${day ? `<lastmod>${day}</lastmod>` : ''}</url>`).join('\n')}
+</urlset>
+`);
+  return made;
+}

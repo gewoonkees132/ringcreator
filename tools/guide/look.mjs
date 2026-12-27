@@ -29,8 +29,12 @@ export const sceneSum = (view, files) => `1:${digest(['scene', view.article?.sce
 export const lookSum = (view, files) => `1:${digest(['look', ['en', 'nl'].map((language) => (view.texts[language] ? view.wholeSum(language) : null)), sceneSum(view, files),
   files.list(pictureFolder(view.id)).map((name) => [name, bytes(files, `${pictureFolder(view.id)}/${name}`)]), TEMPLATE.map((path) => bytes(files, path))])}`;
 
-/** The files that the `picture` blocks of the texts name, without those of a museum: `picture` fetches these. */
-const drawings = (view) => [...new Set(rowsOf(view, 'picture').flat().filter((row) => row.kind === 'file' && !/^[A-Z]{2}-\d+\.webp$/.test(row.text)).map((row) => row.text))];
+/** The files that the `picture` blocks of the texts name. */
+const named = (view) => [...new Set(rowsOf(view, 'picture').flat().filter((row) => row.kind === 'file').map((row) => row.text))];
+/** The same without those of a museum: `picture` fetches these. */
+const drawings = (view) => named(view).filter((name) => !/^[A-Z]{2}-\d+\.webp$/.test(name));
+/** Every picture that the pages of an article show. */
+export const picturesOf = (view) => [...(view.article.scene ? STILLS : []), ...named(view)].map((name) => `${pictureFolder(view.id)}/${name}`);
 
 /** What the scene builder still has to make. */
 export function sceneProblems(view, files, check) {

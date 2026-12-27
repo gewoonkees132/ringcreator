@@ -103,12 +103,13 @@ test('a shared link has a picture: a JPEG of 1200 × 630, by its full address', 
   assert.deepEqual([content('property', 'og:image:width'), content('property', 'og:image:height')], ['1200', '630']);
 });
 
-test('robots.txt keeps no one out and names the sitemap, which lists the page', () => {
+test('robots.txt keeps no one out and names the sitemap, which lists the page first', () => {
   const robots = read('robots.txt');
   assert.match(robots, /^User-agent: \*\nAllow: \/$/m);
   assert.doesNotMatch(robots, /^Disallow: \S/m);
   assert.ok(robots.includes(`Sitemap: ${SITE}sitemap.xml\n`));
-  assert.deepEqual([...read('sitemap.xml').matchAll(/<loc>([^<]*)<\/loc>/g)].map((match) => match[1]), [SITE]);
+  // The rest of it is of the Ring guide, and test/guide.test.js knows what belongs there.
+  assert.equal(read('sitemap.xml').match(/<loc>([^<]*)<\/loc>/)[1], SITE);
 });
 
 // ── The first still ─────────────────────────────────────────────────────────
