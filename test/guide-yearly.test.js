@@ -24,7 +24,7 @@ test('what stands there word for word gets a new date without an agent, and the 
   for (const id of ['gold', 'silver']) for (const name of ['en.md', 'nl.md', 'check.json']) assert.equal(run.read(`docs/guide/${id}/${name}`), LIVE[`docs/guide/${id}/${name}`]);
   assert.deepEqual(run.gate(), []);
   // The date on a page is that of the source that was read longest ago.
-  assert.match(run.read('en/guide/gold-rings/index.html'), /27 September 2027/);
+  assert.match(run.read('en/guide/gold-rings/index.html'), /27\u00a0September 2027/);
 });
 
 test('a source that was read in the last 30 days is not opened again', async () => {

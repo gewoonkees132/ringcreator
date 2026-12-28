@@ -32,6 +32,8 @@ export const LIMITS = {
 
   // One change (section 19).
   newFacts: 120,
+  /** With more than ten questions, so many for each of them: what the owner asks on the way brings room of its own. */
+  factsPerQuestion: 12,
   pictures: 4,
   picture: 150_000,
   /** The module of a scene, a still of it, and the steps of a slider: `shots` looks at every one. */

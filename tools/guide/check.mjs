@@ -124,7 +124,8 @@ export function checkFacts({ source, theme, today, main = null, article = null, 
   const before = new Map(readFacts(main.read(file) ?? '').facts.map((fact) => [fact.number, fact]));
   for (const number of before.keys()) if (!numbers.has(number)) say(1, `${number} is gone: numbers stay. A fact that falls keeps its heading and gets "Dropped: <date>, <why>"`);
   const added = facts.filter((fact) => !before.has(fact.number));
-  if (added.length > LIMITS.newFacts) say(added[LIMITS.newFacts].at, `there are ${added.length} new facts, and one change brings at most ${LIMITS.newFacts}`);
+  const most = Math.max(LIMITS.newFacts, LIMITS.factsPerQuestion * questions);
+  if (added.length > most) say(added[most].at, `there are ${added.length} new facts, and one change brings at most ${most}`);
   // A recheck may correct what other articles rest on: it checks them all again.
   if (article) for (const [number, articles] of usedElsewhere(main, { article, theme })) {
     const [was, is] = [before.get(number), numbers.get(number)];

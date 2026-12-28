@@ -338,12 +338,39 @@ test('in a table a short bracket stays whole, and so does a short cell where the
   // Of 20 characters a cell is short, and of 21 not any more. Of 10 with its brackets a bracket is.
   assert.deepEqual(cells('Four words of twenty | This is of twenty-one', '---|---', 'a (ten long) | a (eleven ch) [ME-1]'), ['<Four words of twenty>', 'This is of twenty-one', '<a (ten~long)>', '<a (eleven ch)>']);
   // The room is 64 characters: here 20 and 20, and 18 with three source numbers, which count for two each. With one more nothing is held.
+  // The names of the rows still are, because beside the longest words of the others, 6 and 8 and the 6 of the numbers, there is room.
   const three = (last) => cells(`Four words of twenty | Four words of twenty | ${last} [ME-1, ME-2, ME-3]`, '---|---|---', 'a b | c | d');
   assert.deepEqual(three('eighteen and marks'), ['<Four words of twenty>', '<Four words of twenty>', '<eighteen and marks>', '<a b>', 'c', 'd']);
-  assert.deepEqual(three('these nineteen long'), ['Four words of twenty', 'Four words of twenty', 'these nineteen long', 'a b', 'c', 'd']);
+  assert.deepEqual(three('these nineteen long'), ['<Four words of twenty>', 'Four words of twenty', 'these nineteen long', '<a b>', 'c', 'd']);
+  // 20 and 44 are 64: with a word of 45 beside them the names break too.
+  const names = (word) => cells(`Four words of twenty | ${word} is long`, '---|---', 'a b | c [ME-1]');
+  assert.deepEqual([44, 45].map((count) => names('x'.repeat(count)).filter((cell) => /^<?(?:Four|a b)/.test(cell))), [['<Four words of twenty>', '<a b>'], ['Four words of twenty', 'a b']]);
   // Of a cell that may break the longest word counts: 30 and 14 and 20 are 64 again.
   const long = (word) => cells(`${word} is long | fourteen of it | Four words of twenty`, '---|---|---', 'a | b | c')[1];
   assert.deepEqual([30, 31].map((count) => long('x'.repeat(count))), ['<fourteen of it>', 'fourteen of it']);
+  // Of a row of nine source numbers three stay with the word, and six are never parted: 18 and 6, and 12 and 12, are 24, beside 20 and 20.
+  const last = (words, count) => cells('Four words of twenty | Four words of twenty | x', '---|---|---', `a | b | ${words} [${Array.from({ length: count }, (_, index) => `ME-${index + 1}`).join(', ')}]`)[1];
+  assert.deepEqual([last('eighteen and marks', 9), last('these nineteen long', 9), last('twelve in it', 6), last('thirteen here', 6)], ['<Four words of twenty>', 'Four words of twenty', '<Four words of twenty>', 'Four words of twenty']);
+  // After the first three the next five of eight stay together, and take ten characters, also under a word of one: 20 and 34 and 10 are 64.
+  const five = (first) => cells(`Four words of twenty | ${first} | x`, '---|---|---', `a | b | 9 [${Array.from({ length: 8 }, (_, index) => `ME-${index + 1}`).join(', ')}]`)[0];
+  assert.deepEqual([34, 35].map((count) => five('x'.repeat(count))), ['<Four words of twenty>', 'Four words of twenty']);
+});
+
+test('a figure stays with the unit behind it, and a day with its month, wherever a text runs on; in the title and in a table the room decides', () => {
+  const held = (text) => text.replaceAll('~', '\u00a0');
+  const change = (text, language) => text
+    .replace(/^title: .*$/m, language === 'en' ? 'title: Is 14 karat gold hard?' : 'title: Is 14 karaat goud hard?')
+    .replace(/(It holds|Er zit) 58[.,]5%[^.]*\./, language === 'en' ? 'A 14 karat ring of 1.5 mm holds 58.5 percent gold, 3 grams, in 24 parts, at 120 HV, since 1 July 2020 and for 5 couples.' : 'Een ring van 14 karaat van 1,5 mm heeft 58,5 procent goud, 3 gram, in 24 delen, bij 120 HV, sinds 1 juli 2020 en voor 5 stellen.')
+    .replace(/^\| (?:Stamp|Stempel) .*$/m, language === 'en' ? '| 9 karat | 37.5 percent | 1 July [ME-7] |' : '| 9 karaat | 37,5 procent | 1 juli [ME-7] |')
+    .replace(/^(note: )[^[]*/m, language === 'en' ? '$1In 18 karat it is paler. ' : '$1In 18 karaat is het bleker. ');
+  const [en, nl] = ['en', 'nl'].map((language) => { const { en: one, nl: other } = both(change); return made(article('gold', { en: one, nl: other }), STAMP).get(language === 'en' ? 'en/guide/gold-en/index.html' : 'nl/gids/gold-nl/index.html'); });
+  assert.ok(en.includes(held('A 14~karat ring of 1.5~mm holds 58.5~percent gold, 3~grams, in 24~parts, at 120~HV, since 1~July 2020 and for 5 couples.')), inside(en, '<div class="answer"'));
+  assert.ok(nl.includes(held('Een ring van 14~karaat van 1,5~mm heeft 58,5~procent goud, 3~gram, in 24~delen, bij 120~HV, sinds 1~juli 2020 en voor 5 stellen.')), inside(nl, '<div class="answer"'));
+  assert.ok(en.includes(held('In 18~karat it is paler.')) && nl.includes(held('In 18~karaat is het bleker.')));
+  assert.match(en, /<h1>Is 14 karat gold hard\?/);
+  assert.deepEqual(rowsIn(en)[1].map((cell) => cell.replace(/<sup[\s\S]*/, '')), ['9 karat', '37.5 percent', '1 July']);
+  // The day on the page has its month beside it as well.
+  assert.ok(en.includes(held('on 19~December 2026')) && nl.includes(held('op 19~december 2026')), seen(inside(en, '<p class="checked"')));
 });
 
 test('without the 3D the positions of the scene stand below its picture as a list, with the note', () => {
@@ -534,8 +561,8 @@ test('in a table of at most six rows a ring is 48 px and stands in a high row, a
 });
 
 test('a drawing takes its room in the 64 characters of a table: a ring 8 of them, or 5 in a longer one, a bar 12 at the least, and a dot 2', () => {
-  /** Whether the short cells stay on one line, with one or two cells of 20 characters before the drawn one. */
-  const isWhole = (rows) => withTable(rows).includes(' class="whole">Four words of twenty');
+  /** Whether the short cells stay on one line, with one or two cells of 20 characters before the drawn one: that of the second column, because the first has the names. */
+  const isWhole = (rows, cell = 'td') => withTable(rows).includes(`<${cell} class="whole">Four words of twenty`);
   const row = (last) => `Four words of twenty | Four words of twenty | ${last}`;
   const filled = (count, last) => Array.from({ length: count }, () => row(last));
   // 20 and 20, and 14 with a source number (2) and the ring (8) are 64. With one more nothing is held.
@@ -545,7 +572,7 @@ test('a drawing takes its room in the 64 characters of a table: a ring 8 of them
   const bars = (first) => isWhole([`${first} | Four words of twenty | a | b`, '---|---|bar 0-9|bar 0-9', `${first} | Four words of twenty | 5 | 6 [ME-1]`]);
   assert.deepEqual([bars('Four words of twenty'), bars('twenty-one-letters-xx')], [true, false]);
   // The heads of the parts have their dots: 20 and the ring of the row (8), and twice 16 and 2, are 64.
-  const parts = (head) => isWhole([`Four words of twenty | ${head} | sixteen-letters.`, '---|part gold|part silver', 'Four words of twenty | 75 | 25 [ME-1]']);
+  const parts = (head) => isWhole([`Four words of twenty | ${head} | sixteen-letters.`, '---|part gold|part silver', 'Four words of twenty | 75 | 25 [ME-1]'], 'th scope="col"');
   assert.deepEqual([parts('sixteen-letters.'), parts('seventeen-letters')], [true, false]);
 });
 
@@ -597,15 +624,17 @@ test('the numbers follow the page: what a scene says stands above its note, and 
 test('a source has its name with its address, who publishes it, and what it shows', () => {
   const rows = every(inside(page(), '<section class="sources"'), /<li[^>]*>([\s\S]*?)<\/li>/g);
   assert.equal(seen(rows[0]), 'Alloys of gold · The refiner <Oro & Sons> What is mixed with gold.');
+  // The dot stays with the name, so that no line begins with it.
+  assert.ok(rows[0].includes('Alloys of gold</a>\u00a0· The refiner'), rows[0]);
   // Two facts of one law: the name is what their names begin with together.
   assert.equal(seen(rows[1]), 'Law on Hallmarks 2019 · The government What the stamp stands for.');
   assert.deepEqual(hrefs(rows[1]), ['https://www.example.org/law#one']);
 });
 
 test('the name of a document ends where a part of it ends, in every name of its facts', () => {
-  const name = (one, other) => {
+  const name = (one, other = one, language = 'en') => {
     const facts = FACTS.replace('Law on Hallmarks 2019, article 1 ·', `${one} ·`).replace('Law on Hallmarks 2019, article 7 ·', `${other} ·`);
-    const [, second] = every(inside(page('en', { 'docs/research/guide/metals.md': facts }), '<section class="sources"'), /<li[^>]*>[\s\S]*?<a [^>]*>([\s\S]*?)<\/a>/g);
+    const [, second] = every(inside(page(language, { 'docs/research/guide/metals.md': facts }), '<section class="sources"'), /<li[^>]*>[\s\S]*?<a [^>]*>([\s\S]*?)<\/a>/g);
     return second;
   };
   // Not "article 1", which would be wrong for the second fact.
@@ -613,9 +642,14 @@ test('the name of a document ends where a part of it ends, in every name of its 
   assert.equal(name('Fibel, table of alloys, row 1: hardness', 'Fibel, table of alloys, row 2'), 'Fibel, table of alloys');
   assert.equal(name('About gold', 'About gold, the table'), 'About gold');
   assert.equal(name('About gold (2019)', 'About gold: the table'), 'About gold');
-  assert.equal(name('Ring rolling', 'Ring rolling'), 'Ring rolling');
+  assert.equal(name('Ring rolling'), 'Ring rolling');
   // Where they share no whole part, it is the first of them.
   assert.equal(name('Gold weighs more', 'Gold wears less'), 'Gold weighs more');
+  // Of more than 120 characters it ends at its colon. The words before it here are 30 with their space.
+  const long = (count) => `Stock list 2023, rows 1 to 3: ${'x'.repeat(count - 30)}`;
+  assert.deepEqual([long(120), long(121)].map((each) => name(each)), [long(120), 'Stock list 2023, rows 1 to 3']);
+  // The names of the facts are in English, also on the Dutch page, and there too a day stays with its month.
+  for (const language of ['en', 'nl']) assert.equal(name('Profile, 21 July 2019', 'Profile, 21 July 2019', language), 'Profile, 21\u00a0July 2019');
 });
 
 test('a document that only the description or the alt text rests on comes last in the list', () => {

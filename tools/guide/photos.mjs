@@ -7,7 +7,7 @@ import { articlesIn, readArticle, readJson, textPath } from './article.mjs';
 import { readable } from './check.mjs';
 import { dayOf } from './facts.mjs';
 import { LIMITS } from './limits.mjs';
-import { drawingProblems, hasModule, makesStills, moduleProblems, noteRefusal, noteShots, noteStills, pictureFolder, picturesIn3D, sceneData, scenePath, shotsFolder } from './look.mjs';
+import { GROUND, drawingProblems, hasModule, makesStills, moduleProblems, noteRefusal, noteShots, noteStills, pictureFolder, picturesIn3D, sceneData, scenePath, shotsFolder } from './look.mjs';
 import { openIn } from './make.mjs';
 import { pagesOf, placeOf } from './pages.mjs';
 import { allBlocks } from './text.mjs';
@@ -40,13 +40,12 @@ const sceneBlock = (view) => allBlocks(view.texts.en?.blocks ?? []).find((block)
 
 /** The largest size at which a picture stands on the page, and the pixels of the screen it is meant for. */
 const SHAPES = [
-  { name: 'laptop.webp', type: 'image/webp', width: 644, height: 368, ratio: 2, most: LIMITS.still },
-  { name: 'phone.webp', type: 'image/webp', width: 420, height: 240, ratio: 2.625, most: LIMITS.still },
-  // Whoever shows a shared link puts it on a ground of its own: this one brings that of the page along.
-  { name: 'share.jpg', type: 'image/jpeg', width: 1200, height: 630, ratio: 1, behind: '#FDFCFA', most: LIMITS.picture },
+  { name: 'laptop.webp', type: 'image/webp', width: 644, height: 368, ratio: 2, behind: GROUND, most: LIMITS.still },
+  { name: 'phone.webp', type: 'image/webp', width: 420, height: 240, ratio: 2.625, behind: GROUND, most: LIMITS.still },
+  { name: 'share.jpg', type: 'image/jpeg', width: 1200, height: 630, ratio: 1, behind: GROUND, most: LIMITS.picture },
 ];
 /** A picture in 3D is as wide as the text on a laptop, for a sharp screen. How high it is, its module says. */
-const IN_3D = { type: 'image/webp', width: 660, ratio: 2, shape: LIMITS.shape, most: LIMITS.still };
+const IN_3D = { type: 'image/webp', width: 660, ratio: 2, behind: GROUND, shape: LIMITS.shape, most: LIMITS.still };
 const QUALITIES = [0.9, 0.85, 0.8, 0.75, 0.7, 0.65, 0.6, 0.55, 0.5];
 
 /**
@@ -95,12 +94,16 @@ const LAPTOP = LAYOUTS.laptop;
 /** The review phone. Twice as sharp as the page is enough to look at, and keeps the pictures small. */
 const PHONE = { ...LAYOUTS.phone, deviceScaleFactor: 2 };
 const SMALL = { width: 320, height: 640, deviceScaleFactor: 2, mobile: true };
+/** The narrowest of the usual phones. From here on a table has to have room: on a smaller screen it slides sideways. */
+const NARROW = { width: 360, height: 800, deviceScaleFactor: 2, mobile: true };
 
-/** What is asked for each language. A page without a scene has only the first three, and no positions. */
+/** What is asked for each language. A page without a scene has only the first four, and no positions. */
 const ORDERS = [
   { name: 'laptop', screen: LAPTOP, takes: ['positions', 'page'] },
   { name: 'phone', screen: PHONE, takes: ['positions', 'sheet'] },
   { name: 'small', screen: SMALL, takes: ['sheet'] },
+  // It looks like the phone, or like the small screen, so there is no picture of it.
+  { name: 'narrow', screen: NARROW, takes: [] },
   { name: 'phone-without-javascript', screen: PHONE, without: 'javascript', takes: ['window'] },
   { name: 'laptop-without-3d', screen: LAPTOP, without: '3d', takes: ['window'] },
   // It looks like the one without JavaScript, so there is no picture of it.
@@ -108,7 +111,7 @@ const ORDERS = [
 ];
 const WITHOUT = { javascript: 'without JavaScript', '3d': 'without 3D', data: 'while the browser saves data' };
 
-/** Letters have room round them: so much of a label may lie outside, or over another one. */
+/** Letters have room round them: so much of a label may lie outside, or over another one, and so much of a table outside its room. */
 const SPARE = 1;
 
 /** What is wrong with the labels of one position. */
@@ -128,13 +131,13 @@ function named(positions) {
 
 /**
  * What is wrong with what Chrome saw of one page.
- * @returns {{ picture: string, who: 'scene'|'template', what: string }[]}
+ * @returns {{ picture: string, who: 'scene'|'text'|'template', what: string }[]}
  */
 function faultsIn({ order, sight, id }) {
   const { name, screen, without, moves } = order;
   const file = (own) => `${own}.png`;
-  // Every fault names a picture that shows it, and there is none of a page that saves data.
-  const [first = file(name.replace(/saving-data$/, 'without-javascript'))] = sight.pictures.map((picture) => file(picture.name));
+  // Every fault names a picture that shows it, and there is none of a page that saves data, or of the narrowest phone.
+  const [first = file(name.replace(/saving-data$/, 'without-javascript').replace(/narrow$/, 'small-page-1'))] = sight.pictures.map((picture) => file(picture.name));
   const faults = [];
   const say = (picture, who, what) => faults.push({ picture, who, what });
   /** The stage and the page have run other scenes. So what goes wrong while this one runs is looked for in this one. */
@@ -147,6 +150,10 @@ function faultsIn({ order, sight, id }) {
   const why = problems.length ? `: ${problems.join(' ')}` : '';
 
   if (sight.wide > screen.width) say(first, 'template', `the page is ${sight.wide} px wide, and the window ${screen.width}`);
+  const whole = sight.pictures.map((picture) => file(picture.name)).find((each) => /-page-\d+\.png$/.test(each)) ?? first;
+  for (const { head, wider } of screen.width < NARROW.width || without ? [] : sight.tables) {
+    if (wider > SPARE) say(whole, 'text', `the table "${head}" is ${wider} px wider than its room on a screen of ${screen.width} px, so that its last column is cut off: shorter words in its head or its cells, or a column less`);
+  }
   // The first problem is the cause, and what comes after it follows from that.
   if (moves && !without && !sight.scene) say(first, whose(problems[0] ?? ''), `the scene did not start within ten seconds${why}`);
   else if ((sight.scene?.stopped ?? null) !== null) say(first, whose(problems[0] ?? ''), `the scene stopped in the position ${sight.scene.stopped}${why}`);

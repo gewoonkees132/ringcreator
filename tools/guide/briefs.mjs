@@ -261,7 +261,7 @@ export function lookBrief(ctx, handed, { pictures, words, earlier }) {
   return [
     ...head(ctx, handed, 'The look'),
     '',
-    `Your job is the look. Open every picture and answer the six questions of section 16. The pictures are in \`${shotsFolder(view.id)}/\`:`,
+    `Your job is the look. \`en.md\` and \`nl.md\` stay closed until your verdicts are written: judge what the pictures say by themselves. Open every one of them and answer the six questions of section 16. They are in \`${shotsFolder(view.id)}/\`:`,
     '',
     ...pictures.map((name) => `- ${name}`),
     '',

@@ -42,7 +42,7 @@ function cameraOf({ kinds = () => [{ quality: 0.9, bytes: 30_000 }], problems = 
         seen.orders.push(order);
         const live = order.moves && !order.without;
         const seenHere = {
-          problems: [], wide: order.screen.width, asked: ['guide/page.js'], stays: !live,
+          problems: [], wide: order.screen.width, tables: [], asked: ['guide/page.js'], stays: !live,
           scene: live ? { stage: { width: 640, height: 366 }, drawn: 0, positions: ['ring', 'gold'].map((position) => ({ position, labels: [{ words: 'Other metals', left: 10, top: 10, right: 60, bottom: 40 }] })) } : null,
           ...sight(order),
         };
@@ -76,7 +76,8 @@ test('stills makes the three pictures of section 9 with the scene itself, and no
   assert.deepEqual([order.id, order.control, order.keys, order.figures], ['gold', { control: 'switch' }, ['ring', 'gold'], { 'share-14': 58.5 }]);
   // The laptop picture serves a sharp screen too, that of the phone the review phone, and a shared link is 1200 × 630.
   const sizes = Object.fromEntries(order.shapes.map(({ name, width, height, ratio, behind }) => [name, [Math.floor(width * ratio), Math.floor(height * ratio), behind ?? null]]));
-  assert.deepEqual(sizes, { 'laptop.webp': [1288, 736, null], 'phone.webp': [1102, 630, null], 'share.jpg': [1200, 630, '#FDFCFA'] });
+  // They stand on the ground of the page: a transparent one takes half of the file.
+  assert.deepEqual(sizes, { 'laptop.webp': [1288, 736, '#FDFCFA'], 'phone.webp': [1102, 630, '#FDFCFA'], 'share.jpg': [1200, 630, '#FDFCFA'] });
   for (const [name, [width, height]] of Object.entries(sizes)) if (name !== 'share.jpg') assert.ok(Math.abs(width / height - 7 / 4) < 0.002, `${name} has the shape of its place on the page`);
   for (const name of ['laptop.webp', 'phone.webp', 'share.jpg']) assert.equal(repo.readBytes(`guide/pictures/gold/${name}`).length, 30_000, name);
   const { scene, files } = JSON.parse(repo.read('docs/guide/gold/check.json')).stills;
@@ -106,8 +107,8 @@ test('a picture in 3D comes out of the module too: 1320 px wide, as sharp as 40 
   const [order] = camera.seen.stills;
   assert.deepEqual([order.shapes.map(({ name }) => name), order.figures], [['laptop.webp', 'phone.webp', 'share.jpg'], { 'share-14': 58.5 }], 'the scene is what it is without a picture');
   assert.equal(order.pictures.length, 1);
-  const [{ name, picture, figures, width, ratio, shape }] = order.pictures;
-  assert.deepEqual([name, picture, figures, width * ratio, shape], ['colours.webp', 'colours', { limit: 37.5 }, 1320, { least: 1.5, most: 6 }]);
+  const [{ name, picture, figures, width, ratio, behind, shape }] = order.pictures;
+  assert.deepEqual([name, picture, figures, width * ratio, behind, shape], ['colours.webp', 'colours', { limit: 37.5 }, 1320, '#FDFCFA', { least: 1.5, most: 6 }]);
   assert.equal(repo.readBytes('guide/pictures/gold/colours.webp').length, 39_000);
   assert.match(lines.at(-1), /^made guide\/pictures\/gold\/colours\.webp, 39 KB, quality 0\.85$/);
   const { scene, files } = JSON.parse(repo.read('docs/guide/gold/check.json')).stills;
@@ -229,12 +230,14 @@ test('shots photographs what section 16 names, in both languages: the pages, the
   assert.deepEqual(orders.filter(([name]) => name.startsWith('en-')).sort(), [
     ['en-laptop', 'en/guide/which-gold-fits/', 1280, false, null, true],
     ['en-laptop-without-3d', 'en/guide/which-gold-fits/', 1280, false, '3d', true],
+    // The narrowest of the usual phones: measured, and there is no picture of it.
+    ['en-narrow', 'en/guide/which-gold-fits/', 360, true, null, true],
     ['en-phone', 'en/guide/which-gold-fits/', 412, true, null, true],
     ['en-phone-saving-data', 'en/guide/which-gold-fits/', 412, true, 'data', true],
     ['en-phone-without-javascript', 'en/guide/which-gold-fits/', 412, true, 'javascript', true],
     ['en-small', 'en/guide/which-gold-fits/', 320, true, null, true],
   ]);
-  assert.equal(orders.filter(([name, place]) => name.startsWith('nl-') && place === 'nl/gids/welk-goud-past/').length, 6);
+  assert.equal(orders.filter(([name, place]) => name.startsWith('nl-') && place === 'nl/gids/welk-goud-past/').length, 7);
   assert.equal(camera.seen.closed, 1);
 });
 
@@ -323,6 +326,24 @@ test('something that is wider than the window', async () => {
   assert.deepEqual([picture, who], ['en-small-page-1.png', 'template']);
   assert.match(what, /344 px wide, and the window 320/);
   assert.deepEqual(await faultsOf(only('en-small', { wide: 320 })), []);
+});
+
+test('a table that is wider than its room is for the writer, on the laptop and on every phone of 360 px or more', async () => {
+  const tables = [{ head: 'Country | Karat', wider: 0 }, { head: 'Colour | Gold, % | Hardness, in HV', wider: 47 }];
+  const what = (width) => `the table "Colour | Gold, % | Hardness, in HV" is 47 px wider than its room on a screen of ${width} px, so that its last column is cut off: shorter words in its head or its cells, or a column less`;
+  assert.deepEqual(await faultsOf(only('nl-laptop', { tables })), [['nl-laptop-page-1.png', 'text', what(1280)]]);
+  assert.deepEqual(await faultsOf(only('en-phone', { tables })), [['en-phone-page-1.png', 'text', what(412)]]);
+  // Of the narrowest phone there is no picture: on the smallest screen the same table can be seen to be cut.
+  assert.deepEqual(await faultsOf(only('en-narrow', { tables })), [['en-small-page-1.png', 'text', what(360)]]);
+  // There it may slide sideways. And a pixel is no fault anywhere.
+  assert.deepEqual(await faultsOf(only('en-small', { tables })), []);
+  assert.deepEqual(await faultsOf(only('en-narrow', { tables: [{ head: 'Country | Karat', wider: 1 }] })), []);
+});
+
+test('what is wrong on a phone of 360 px alone is told with the picture of the smallest screen', async () => {
+  const scene = { scene: { stage: { width: 360, height: 206 }, drawn: 0, positions: [{ position: 'ring', labels: [] }, { position: 'gold', labels: [{ words: '14 karat', left: 300, top: 10, right: 366, bottom: 30 }] }].map((each) => ({ ...each, isTaken: false })) } };
+  assert.deepEqual(await faultsOf(only('nl-narrow', scene)), [['nl-small-page-1.png', 'scene', 'in the position gold the label "14 karat" stands outside the picture']]);
+  assert.deepEqual((await faultsOf(only('nl-narrow', { wide: 371 }))).map(([picture, who]) => [picture, who]), [['nl-small-page-1.png', 'template']]);
 });
 
 test('a scene that has not started after ten seconds, with what the page said about it', async () => {

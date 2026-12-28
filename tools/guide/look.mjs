@@ -75,9 +75,11 @@ const RINGS = {
     'library/rules.json': ({ suggestion, fits, edge, ridge, outline, lines, relief, mesh, grain }) => [suggestion, fits, edge, ridge, outline, lines, relief, mesh, grain],
   },
 };
-/** The rings of the app as they are now: when they change, a still is older than its scene. */
-export const ringSum = (files) => `1:${digest(['rings', RINGS.code.map((path) => bytes(files, path)),
-  Object.entries(RINGS.data).map(([path, partOf]) => { const data = readJson(files, path); return data && partOf(data); })])}`;
+/** The ground on which every still stands, that of the page (--tent in guide/guide.css): a transparent one takes half of the file. */
+export const GROUND = '#FDFCFA';
+/** The rings of the app as they are now, and the ground they stand on: when these change, a still is older than its scene. */
+export const ringSum = (files, ground = GROUND) => `1:${digest(['rings', RINGS.code.map((path) => bytes(files, path)),
+  Object.entries(RINGS.data).map(([path, partOf]) => { const data = readJson(files, path); return data && partOf(data); }), ground])}`;
 
 /** What is kept of the stills that were made: which scene they are of, which rings of the app, and the files themselves. */
 export const stillsMade = (view, files) => ({ scene: sceneSum(view, files), rings: ringSum(files), files: Object.fromEntries(stillsOf(view).map((name) => [name, bytes(files, `${pictureFolder(view.id)}/${name}`)])) });
