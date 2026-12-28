@@ -3,3 +3,5 @@
 # Left by a local run of wrangler (see the verify skill).
 node_modules/
 .wrangler/
+# Scratch work, and what the checks of test/check.mjs write.
+.scratch/

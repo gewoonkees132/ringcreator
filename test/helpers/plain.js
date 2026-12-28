@@ -3,7 +3,7 @@
 // along the finger, rounded edges included. x runs from the middle of the band, y outward from the
 // smallest inside radius.
 
-/** One curve of the band, from the line through its two corners: its length, its height at x, and the point at a distance from the corner with its slope. */
+/** One curve of the band, from the line through its two corners: its length, its height at x, and the point at a distance from the corner with its slope. Of a ridge also where its slopes stop, `tip`. */
 function curve(half, rise, isRidge) {
   if (isRidge) {
     // "The two slopes run … towards the point V = (0, T + 0.02 mm). They stop where they reach the height T − 0.02 mm."
@@ -12,6 +12,7 @@ function curve(half, rise, isRidge) {
     const length = Math.hypot(half, tip);
     return {
       length,
+      tip: top,
       height: (x) => (x < top ? rise - 0.02 * (x / top) ** 2 : tip * (1 - x / half)),
       on: (s) => [half * (1 - s / length), (tip * s) / length, tip / half],
     };
@@ -46,10 +47,11 @@ function rounded({ height }, half, under, [ex, ey, slope]) {
 
 /**
  * @param {{profile: object, width: number, thickness: number}} ring
- * @returns {{half: number, upper: number, side: number, inside: number, outer: number, inner: number, top: (x: number) => number, bottom: (x: number) => number, tread: (from: number, down: number, under: number) => (x: number) => number}}
+ * @returns {{half: number, upper: number, side: number, inside: number, outer: number, inner: number, over: object, below: object, top: (x: number) => number, bottom: (x: number) => number, tread: (from: number, down: number, under: number) => (x: number) => number}}
  *   `upper` is the height of the upper corner of the side; `outer` and `inner` how far the outside and
- *   the inside corners are rounded; `tread` the outside `down` lower, with a corner that has only `under`
- *   of the side, for a step whose wall stands at `from`
+ *   the inside corners are rounded; `over` and `below` the curves themselves, from corner to corner;
+ *   `tread` the outside `down` lower, with a corner that has only `under` of the side, for a step whose
+ *   wall stands at `from`
  */
 export function plainBand({ profile, width, thickness }, library) {
   const half = width / 2;
@@ -64,7 +66,7 @@ export function plainBand({ profile, width, thickness }, library) {
   const [outside, underside] = [rounded(over, half, outer, over.on(outer)), rounded(below, half, inner, below.on(inner))];
   const top = (x) => upper + outside(x);
   return {
-    half, upper, side, inside, outer, inner,
+    half, upper, side, inside, outer, inner, over, below,
     top,
     bottom: (x) => inside - underside(x),
     tread: (from, down, under) => {

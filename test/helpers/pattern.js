@@ -22,10 +22,11 @@ const near = (value, expected, within, message) => assert.ok(Math.abs(value - ex
  * went from its place on the band straight into the metal, no deeper than it may, and past nothing else. At rest that holds
  * for the grid from which the mesh is made, and then for the mesh itself, whose points lie on the borders of dents and facets and on the
  * feet of beads beside them.
+ * @param {number} [below] mm: how much deeper a point may lie than those beside it where the ways down come together
  * @returns {{around: number, along: number, positions: Float32Array, indices: Uint32Array, taken: number, covered: number}} the mesh as the app has it;
  *   `taken` is how many mm³ the pattern takes away, `covered` how many mm² of the outside carry it
  */
-export function checkPattern(subject, detail, library) {
+export function checkPattern(subject, detail, library, below = 3e-6) {
   const name = `${named(subject)}, ${detail}:`;
   const { type } = subject.surface;
   assert.ok(DEEPEST[type], `${name} no pattern`);
@@ -197,7 +198,7 @@ export function checkPattern(subject, detail, library) {
       least = far;
       height = isStop(w) && isStop(w + 1) ? (ox * dy - oy * dx) / Math.sqrt(long) + bows[w] : 0;
     }
-    if (height < -3e-6) assert.fail(`${name} a point lies ${-height} mm deeper than those beside it that stop short, at ${x}`);
+    if (height < -below) assert.fail(`${name} a point lies ${-height} mm deeper than those beside it that stop short, at ${x}`);
   }
   return { ...followed, taken: checkSolid(followed, wayOut), covered };
 }
