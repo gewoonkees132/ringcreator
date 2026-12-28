@@ -9,7 +9,7 @@ import { sceneSum } from '../tools/guide/look.mjs';
 import { shotsCommand, stillsCommand } from '../tools/guide/photos.mjs';
 import { readArticle } from '../tools/guide/article.mjs';
 import { serve } from '../tools/serve.mjs';
-import { articleFiles, goodText, memoryRepo, plan, stills, webp, GUIDE, HOW, JPEG } from './helpers/guide.js';
+import { articleFiles, goodText, memoryRepo, plan, stills, svg, webp, withPicture, GUIDE, HOW, JPEG } from './helpers/guide.js';
 
 const now = new Date('2026-12-28T09:00:00Z');
 const SCENE = 'guide/scenes/gold.js';
@@ -24,10 +24,10 @@ const repoOf = ({ article, en, nl, files = {} } = {}) => memoryRepo({ main: {
 
 /**
  * A stand-in for Chrome.
- * @param {{ kinds?: (name: string) => object[], still?: object, sight?: (order: object) => object, fails?: string }} [what] what it sees; `fails` is the
- *   word with which a still does not come about
+ * @param {{ kinds?: (name: string) => object[], still?: object, sight?: (order: object) => object, stopped?: string, at?: string, fails?: string }} [what] what it sees;
+ *   `stopped` is the word with which the scene ends, or the picture that `at` names, and `fails` that of Chrome itself
  */
-function cameraOf({ kinds = () => [{ quality: 0.9, bytes: 30_000 }], problems = [], sight = () => ({}), fails = null } = {}) {
+function cameraOf({ kinds = () => [{ quality: 0.9, bytes: 30_000 }], problems = [], sight = () => ({}), stopped = null, at = null, fails = null } = {}) {
   const seen = { stills: [], orders: [], closed: 0, files: null };
   const open = async (files) => {
     seen.files = files;
@@ -35,7 +35,7 @@ function cameraOf({ kinds = () => [{ quality: 0.9, bytes: 30_000 }], problems = 
       async still(order) {
         seen.stills.push(order);
         if (fails) throw new Error(fails);
-        return { problems, pictures: order.shapes.map(({ name }) => ({ name, kinds: kinds(name).map(({ quality, bytes }) => ({ quality, bytes: Buffer.concat([name.endsWith('.jpg') ? JPEG : webp(1288, 736), Buffer.alloc(bytes)]).subarray(0, bytes) })) })) };
+        return { problems, stopped, at, pictures: stopped ? [] : [...order.shapes, ...order.pictures].map(({ name }) => ({ name, kinds: kinds(name).map(({ quality, bytes }) => ({ quality, bytes: Buffer.concat([name.endsWith('.jpg') ? JPEG : webp(1288, 736), Buffer.alloc(bytes)]).subarray(0, bytes) })) })) };
       },
       async photograph(order) {
         seen.orders.push(order);
@@ -89,6 +89,56 @@ test('a still is as sharp as 40 KB allow, and the picture for a shared link has 
   assert.deepEqual(['laptop.webp', 'phone.webp', 'share.jpg'].map((name) => repo.readBytes(`guide/pictures/gold/${name}`).length), [40_000, 40_000, 51_000]);
 });
 
+/** The article `gold` with a picture in 3D in its text, with its scene or without one. */
+const withColours = ({ scene = true, files = {} } = {}) => {
+  const write = (language) => (scene ? withPicture(language) : withPicture(language).replace(/::: scene[\s\S]*?\n:::\n/, ''));
+  return repoOf({ ...(scene ? {} : { article: plan({ scene: undefined }) }), en: write('en'), nl: write('nl'), files });
+};
+
+test('a picture in 3D comes out of the module too: 1320 px wide, as sharp as 40 KB allow, with the figures of its own block', async () => {
+  const repo = withColours();
+  const camera = cameraOf({ kinds: () => [{ quality: 0.9, bytes: 41_000 }, { quality: 0.85, bytes: 39_000 }] });
+  const { ok, lines } = await make(repo, camera);
+  assert.equal(ok, true, lines.join('\n'));
+  const [order] = camera.seen.stills;
+  assert.deepEqual([order.shapes.map(({ name }) => name), order.figures], [['laptop.webp', 'phone.webp', 'share.jpg'], { 'share-14': 58.5 }], 'the scene is what it is without a picture');
+  assert.equal(order.pictures.length, 1);
+  const [{ name, picture, figures, width, ratio, shape }] = order.pictures;
+  assert.deepEqual([name, picture, figures, width * ratio, shape], ['colours.webp', 'colours', { limit: 37.5 }, 1320, { least: 1.5, most: 6 }]);
+  assert.equal(repo.readBytes('guide/pictures/gold/colours.webp').length, 39_000);
+  assert.match(lines.at(-1), /^made guide\/pictures\/gold\/colours\.webp, 39 KB, quality 0\.85$/);
+  assert.equal(JSON.parse(repo.read('docs/guide/gold/check.json')).stills.scene, sceneSum(readArticle('gold', repo, GUIDE), repo));
+});
+
+test('an article without a scene has its pictures in 3D made all the same, and nothing else', async () => {
+  const repo = withColours({ scene: false });
+  for (const name of ['laptop.webp', 'phone.webp', 'share.jpg']) repo.remove(`guide/pictures/gold/${name}`);
+  const camera = cameraOf();
+  const { ok, lines } = await make(repo, camera);
+  assert.equal(ok, true, lines.join('\n'));
+  const [order] = camera.seen.stills;
+  assert.deepEqual([order.control, order.shapes, order.pictures.map(({ name }) => name)], [null, [], ['colours.webp']]);
+  assert.deepEqual(repo.list('guide/pictures/gold'), ['colours.webp']);
+  // It comes out of a module, so that has to be there, and to be good.
+  const without = withColours({ scene: false });
+  without.remove(SCENE);
+  assert.match((await make(without)).lines.join('\n'), /there is no scene in guide\/scenes\/gold\.js/);
+});
+
+test('a picture in 3D that does not come about, or is too heavy, is named, and nothing changes', async () => {
+  for (const [what, pattern] of [
+    [{ stopped: 'TypeError: x is null\n    at Object.build (http://localhost:1/guide/scenes/gold.js:9:5)', at: 'colours.webp' }, /^The picture colours\.webp did not come about: TypeError: x is null at Object\.build \(guide\/scenes\/gold\.js:9:5\)$/],
+    [{ kinds: (name) => [{ quality: 0.5, bytes: name === 'colours.webp' ? 40_001 : 30_000 }] }, /^colours\.webp is 41 KB at the lowest quality, and at most 40 KB: show less in it, or something smoother$/],
+  ]) {
+    const repo = withColours();
+    const before = new Map(repo.state.disk);
+    const { ok, lines } = await make(repo, cameraOf(what));
+    assert.equal(ok, false);
+    assert.match(lines.join('\n'), pattern);
+    assert.deepEqual(repo.state.disk, before);
+  }
+});
+
 test('refused: what is no scene, or what the scene may not do, and then Chrome is not even opened', async () => {
   const refuses = async (repo, pattern, id) => {
     const camera = cameraOf();
@@ -100,7 +150,7 @@ test('refused: what is no scene, or what the scene may not do, and then Chrome i
     assert.deepEqual(repo.state.disk, before);
   };
   await refuses(repoOf(), /no article "silver"/, 'silver');
-  await refuses(repoOf({ article: plan({ scene: undefined }) }), /has no scene/);
+  await refuses(repoOf({ article: plan({ scene: undefined }) }), /"gold" has no scene, and its text names no picture in 3D/);
   const without = repoOf();
   without.remove(SCENE);
   await refuses(without, /there is no scene in guide\/scenes\/gold\.js/);
@@ -118,7 +168,7 @@ test('what a comment says, or a name that only looks like it, is no fault of a s
 
 test('when a scene does not start, reports a problem or cannot be made light enough, every still stays as it was', async () => {
   for (const [what, pattern] of [
-    [{ fails: 'RangeError: The app has no metal "tin"\n    at metal (http://localhost:1/guide/scene.js:9:1)\n    at build (http://localhost:1/guide/scenes/gold.js:3:9)' }, /^The scene did not start: RangeError: The app has no metal "tin" at build \(guide\/scenes\/gold\.js:3:9\)$/],
+    [{ stopped: 'RangeError: The app has no metal "tin"\n    at metal (http://localhost:1/guide/scene.js:9:1)\n    at build (http://localhost:1/guide/scenes/gold.js:3:9)' }, /^The scene did not start: RangeError: The app has no metal "tin" at build \(guide\/scenes\/gold\.js:3:9\)$/],
     [{ problems: ['console.error: The shader is wrong\n\nERROR: 0:1\n'] }, /\nconsole\.error: The shader is wrong ERROR: 0:1$/],
     [{ kinds: () => [{ quality: 0.9, bytes: 90_000 }, { quality: 0.5, bytes: 40_001 }] }, /laptop\.webp.*41 KB.*at most 40 KB/],
   ]) {
@@ -131,6 +181,17 @@ test('when a scene does not start, reports a problem or cannot be made light eno
     assert.deepEqual(repo.state.disk, before);
     assert.equal(camera.seen.closed, 1, 'Chrome is closed all the same');
   }
+});
+
+test('when Chrome itself cannot make the stills, that says nothing of the scene', async () => {
+  const repo = repoOf();
+  const camera = cameraOf({ fails: 'This Chrome has no 3D at the moment' });
+  const before = new Map(repo.state.disk);
+  const { ok, lines } = await make(repo, camera);
+  assert.equal(ok, false);
+  assert.match(lines.join('\n'), /^Chrome could not make the stills, so nothing was changed: This Chrome has no 3D at the moment$/);
+  assert.deepEqual(repo.state.disk, before);
+  assert.equal(camera.seen.closed, 1);
 });
 
 // ── shots ───────────────────────────────────────────────────────────────────
@@ -170,12 +231,28 @@ test('shots sees the pages as they would be made now, and changes nothing but it
 });
 
 test('an article without a scene has its pages photographed, and nothing that is about a scene', async () => {
-  const picture = (language) => goodText(language).replace(/::: scene[\s\S]*?\n:::/, '::: picture\nfile: strip.webp\nalt: A strip. [ME-1]\n:::');
-  const repo = repoOf({ article: plan({ scene: undefined }), en: picture('en'), nl: picture('nl'), files: { 'guide/pictures/gold/strip.webp': webp(1200, 500) } });
-  repo.remove(SCENE);
+  const picture = (language) => goodText(language).replace(/::: scene[\s\S]*?\n:::/, '::: picture\nfile: strip.svg\nalt: A strip. [ME-1]\n:::');
+  const start = (drawing = svg(1200, 500)) => {
+    const repo = repoOf({ article: plan({ scene: undefined }), en: picture('en'), nl: picture('nl'), files: { 'guide/pictures/gold/strip.svg': drawing } });
+    repo.remove(SCENE);
+    return repo;
+  };
+  const repo = start();
   const { ok, lines } = await shoot(repo);
   assert.equal(ok, true, lines.join('\n'));
   assert.deepEqual(shotsIn(repo).pictures.filter((name) => name.startsWith('en-')), ['en-laptop-page-1.png', 'en-laptop-page-2.png', 'en-phone-page-1.png', 'en-small-page-1.png']);
+  // Words in a drawing are read by nobody, so the look does not even begin.
+  const spoken = start(svg(1200, 500, '<text>18 karat</text>'));
+  assert.equal((await shoot(spoken)).ok, false);
+  assert.deepEqual(shotsIn(spoken).faults.map(({ picture: shown, who }) => [shown, who]), [['en-laptop-page-1.png', 'scene']]);
+  assert.match(shotsIn(spoken).faults[0].what, /strip\.svg has `<text>` in it/);
+});
+
+test('a module that makes pictures alone is held against the same rules as one of a scene', async () => {
+  const repo = withColours({ scene: false, files: { 'guide/pictures/gold/colours.webp': webp(1320, 348), [SCENE]: `${MODULE}fetch('/x');\n` } });
+  assert.equal((await shoot(repo)).ok, false);
+  assert.deepEqual(shotsIn(repo).faults.map(({ picture, who }) => [picture, who]), [['en-laptop-page-1.png', 'scene']]);
+  assert.match(shotsIn(repo).faults[0].what, /uses `fetch`/);
 });
 
 test('as long as the pages cannot be made there is nothing to photograph, and shots says why', async () => {

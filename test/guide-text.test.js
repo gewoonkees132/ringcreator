@@ -37,7 +37,7 @@ test('the example of section 7 is read as the document explains it', () => {
   assert.deepEqual(problems, []);
   assert.equal(title.text, '14 or 18 karat gold?');
   assert.deepEqual(description.mark.facts, ['ME-2']);
-  assert.deepEqual(blocks.map((block) => block.type), ['answer', 'scene', 'heading', 'paragraph', 'local', 'questions', 'sources']);
+  assert.deepEqual(blocks.map((block) => block.type), ['answer', 'scene', 'heading', 'paragraph', 'picture', 'paragraph', 'table', 'local', 'questions', 'sources']);
   const scene = blocks[1].rows.map(({ kind, key, name, text }) => ({ kind, key, ...(name ? { name } : {}), text }));
   assert.deepEqual(scene, [
     { kind: 'alt', key: 'alt', text: 'What the still picture shows.' },
@@ -47,6 +47,12 @@ test('the example of section 7 is read as the document explains it', () => {
     { kind: 'position', key: 'gold', name: 'Name of the second position', text: 'The sentence under it.' },
     { kind: 'label', key: 'label-rest', text: 'Other metals' },
   ]);
+  const [picture, table] = [blocks[4], blocks[6]];
+  assert.deepEqual(picture.rows.map(({ kind, text }) => [kind, text]), [
+    ['file', 'colours.webp'], ['alt', 'Two rings side by side, the left one greenish and the right one pink.'], ['under', 'Much silver | Much copper'], ['caption', 'What to see in it.'],
+  ]);
+  assert.deepEqual(table.rows.map(({ cells }) => cells), [['Metal', 'Hardness, in HV'], ['Pure gold', '20 to 30'], ['18 karat gold', 'about 150']]);
+  assert.deepEqual(table.draws, [null, { kind: 'bar', low: 0, high: 200, colour: 'gold', text: 'bar 0-200 gold' }]);
   const sums = lines.filter((line) => line.mark?.sum);
   assert.deepEqual(sums.map((line) => [line.text, line.mark.sum, line.mark.facts]), [['A sum of our own.', '75 / 58.5 = 1.28', ['ME-2', 'ME-3']]]);
   assert.ok(lines.find((line) => line.key === 'note').mark.app);
@@ -58,6 +64,19 @@ test('the example of section 7 passes its own check', () => {
   const facts = [1, 2, 3, 5, 7].map((number) => fact(`ME-${number}`));
   const files = articleFiles('gold', { facts, en: EXAMPLE, nl: null });
   assert.deepEqual(check(files, { language: 'en' }), []);
+});
+
+test('a picture has names and figures, or the reason why there is none', () => {
+  const { blocks: [picture, none], lines, problems } = readText(`title: A?\n\n::: picture\nfile: limits.webp\nalt: Drie ringen.\nunder: Twee |Drie|  Vier [ME-1]\nlimit: 37,5 [ME-2]\ncaption: Wat je ziet.\n:::
+\n::: picture\nnone: Een woord heeft geen vorm.\n:::\n`, 'nl');
+  assert.deepEqual(problems, []);
+  assert.deepEqual(picture.rows.map(({ kind, key, text, mark }) => [kind, key, text, mark?.text ?? null]), [
+    ['file', 'file', 'limits.webp', null], ['alt', 'alt', 'Drie ringen.', null], ['under', 'under', 'Twee | Drie | Vier', 'ME-1'], ['figure', 'limit', '37,5', 'ME-2'], ['caption', 'caption', 'Wat je ziet.', null],
+  ]);
+  assert.equal(none.none, 'Een woord heeft geen vorm.');
+  assert.equal(none.file, undefined);
+  // The name of a file and the reason are no lines: nobody checks them against a source.
+  assert.deepEqual(lines.map(({ kind }) => kind), ['title', 'alt', 'under', 'figure', 'caption']);
 });
 
 test('a paragraph falls apart in its sentences, each with its own mark', () => {
@@ -124,7 +143,9 @@ test('what a block, a heading or a table cannot hold is said, with its place', (
   for (const row of ['ring: The ring |', 'ring: | It is light.', 'ring: The ring | It is light. | It is soft.']) assert.match(inBlock('scene', row), /^4: the position "ring" is a name and a sentence/, row);
   for (const row of ['ring:', ': The ring | It is light.', 'It is light.', 'the ring: Its name | It is light.']) assert.match(inBlock('scene', row), /^4: a line of the block scene is "key: value"/, row);
   assert.match(inBlock('scene', 'alt: A ring.', 'alt: Another ring.'), /^5: "alt" stands twice/);
-  assert.match(inBlock('picture', 'file: ring.webp', 'colour: yellow'), /^5: a picture has file, alt, caption, credit, and no "colour"/);
+  assert.match(inBlock('picture', 'file: ring.webp', 'colour: yellow'), /^5: a picture has file, alt, under, caption, credit and figures as in "limit: 37\.5", and no "colour"/);
+  assert.equal(inBlock('picture', 'file: ring.webp', 'limit: 37.5'), '');
+  assert.match(inBlock('picture', 'file: ring.webp', 'limit: 37.5 parts'), /^5: a picture has .* and no "limit"/);
   assert.match(inBlock('sources', 'gold: What it shows.'), /^4: a source is named by one of its facts/);
   assert.match(inBlock('sources', 'ME-1: What it shows. [ME-1]'), /^4: the line of ME-1 needs no mark/);
   assert.match(problems('Gold is soft.', ':::'), /^4: a block is closed here that was never opened/);
@@ -188,7 +209,7 @@ test('both languages may write a number in their own way, and never another numb
 // ── A good article ──────────────────────────────────────────────────────────
 
 test('a good article passes, also on its own branch', () => {
-  const words = ['en', 'nl'].map((language) => readText(goodText(language), language).lines.filter((line) => !['title', 'description', 'alt', 'source'].includes(line.kind)).reduce((sum, line) => sum + wordsIn(`${line.name ?? ''} ${line.text}`), 0));
+  const words = ['en', 'nl'].map((language) => readText(goodText(language), language).lines.filter((line) => !['title', 'description', 'alt', 'source', 'row'].includes(line.kind)).reduce((sum, line) => sum + wordsIn(`${line.name ?? ''} ${line.text}`), 0));
   assert.ok(words.every((count) => count >= 700 && count <= 1200), `${words}`);
   assert.deepEqual(check(articleFiles()), []);
   assert.deepEqual(check(articleFiles(), { own: true }), []);
@@ -308,8 +329,9 @@ test('a table names the source of its rows once: in its head, or in the sentence
   assert.deepEqual(say(`These limits come from the World Gold Council. [ME-7]\n\n${table()}`), []);
   assert.deepEqual(say(table({ head: 'Gold from, according to the World Gold Council [ME-7]' })), []);
   assert.deepEqual(say(`Deze grenzen komen van de World Gold Council. [ME-7]\n\n${table()}`, { language: 'nl' }), []);
-  // On its own branch six rows are no six lines that say whose their claim is: the sentence is one.
-  assert.deepEqual(say(`These limits come from the World Gold Council. [ME-7]\n\n${table()}`, { own: true }), []);
+  // On its own branch six rows are no six lines that say whose their claim is: the sentence is one. What belongs with the table in 3D may stand between the two.
+  const none = '::: picture\nnone: A limit in a law has no shape.\n:::';
+  assert.deepEqual(say(`These limits come from the World Gold Council. [ME-7]\n\n${none}\n\n${table()}`, { own: true }), []);
   // It has to be the name of this source, and to stand right before the table.
   refuses(say(`According to somebody else these are the limits. [ME-1]\n\n${table()}`), /ME-7 is second-hand/);
   refuses(say(`These limits come from the World Gold Council. [ME-7]\n\nGold is soft. [ME-1]\n\n${table()}`), /ME-7 is second-hand/);
@@ -337,6 +359,56 @@ test('refused: a table with an empty cell, but for the first of its head', () =>
   refuses(addTo('en', '| Country | Gold from | Good to know |\n|---|---|---|\n| France | 9 karat | [ME-1] |'), /empty cell.*France/);
   refuses(addTo('en', '| Country | |\n|---|---|\n| France | 9 karat [ME-1] |'), /empty cell.*Country/);
   refuses(addTo('nl', '| Land | Goud vanaf |\n|---|---|\n| | 9 karaat [ME-1] |'), /empty cell/);
+});
+
+test('refused: a table that cannot draw what its second line asks', () => {
+  // Which these are stands in guide-drawn.test.js, one by one. Here: each table of a text is held against them, wherever it stands.
+  const hardness = (second, row) => `| Metal | Hardness |\n|---|${second}|\n| Gold | ${row} [ME-1] |`;
+  assert.deepEqual(addTo('en', hardness('bar 0-200 gold', '130 to 180')), []);
+  assert.deepEqual(addTo('nl', hardness('bar 0-200 gold', '130 tot 180')), []);
+  refuses(addTo('en', hardness('bar 0-200 gold', '130 or 180')), /"130 or 180" has two figures and is no range.*in the row "Gold \| 130 or 180"/);
+  refuses(addTo('en', hardness('bar 0-900 gold', '130 to 180')), /nothing under "Hardness" comes into the upper half/);
+  refuses(addTo('en', hardness('line 0-200', '130 to 180')), /"line 0-200" does not say how a column is shown/);
+  const asked = (table) => withText('en', (text) => text.replace(/(::: questions\n### [^\n]*\n)/, `$1${table}\n\n`), { language: 'en' });
+  assert.deepEqual(asked(hardness('bar 0-200 gold', '130 to 180')), []);
+  refuses(asked(hardness('bar 0-200 gold', '130 to 280')), /"130 to 280" lies outside the scale of 0 to 200/);
+  refuses(withText('nl', (text) => text.replace('\n::: questions', `\n::: local\n${hardness('bar 0-200 gold', 'honderddertig')}\n:::\n\n::: questions`), { language: 'nl' }), /"honderddertig" is a number in words/);
+});
+
+test('refused: a picture with the name of a still, a reason that does not stand alone, names or figures with a picture that is not in 3D', () => {
+  const picture = (...rows) => addTo('en', `\n::: picture\n${rows.join('\n')}\n:::\n`);
+  const whole = ['file: colours.webp', 'alt: Rings side by side.'];
+  assert.deepEqual(picture(...whole, 'under: Much silver | Much copper', 'limit: 37.5 [ME-1]', 'caption: The rings lie side by side.'), []);
+  for (const name of ['laptop.webp', 'phone.webp']) refuses(picture(`file: ${name}`, whole[1]), new RegExp(`${name} is a still of the scene`));
+  assert.deepEqual(picture('none: The table explains words, and a word has no shape.'), []);
+  refuses(picture('none: A word has no shape.', ...whole), /"none" stands alone/);
+  refuses(picture('none: A word has no shape.', whole[1]), /"none" stands alone/);
+  // A picture in 3D is a .webp that did not come from a museum: a drawing gets no figures, and names would not stand under its things.
+  refuses(picture('file: strip.svg', whole[1], 'under: Much silver | Much copper'), /names under a picture are for one in 3D/);
+  refuses(picture('file: strip.svg', whole[1], 'limit: 37.5 [ME-1]'), /figures are for a picture in 3D/);
+  refuses(picture(...whole, 'under: Silver'), /under a picture stand 2 to 5 names, and here 1/);
+  refuses(picture(...whole, 'under: a | b | c | d | e | f'), /under a picture stand 2 to 5 names, and here 6/);
+  assert.deepEqual(picture(...whole, 'under: a | b | c | d | e'), []);
+  refuses(picture(...whole, 'under: Much silver | | Much copper'), /an empty name/);
+  // On the page their sources stand behind the caption, because a name has no room for a number.
+  refuses(picture(...whole, 'under: Much silver | Much copper [ME-1]'), /the sources of these names stand behind the caption on the page, and this picture has none/);
+  refuses(picture(...whole, 'limit: 37.5 [ME-1]'), /the sources of this figure stand behind the caption on the page, and this picture has none/);
+  assert.deepEqual(picture(...whole, 'under: Much silver | Much copper [ME-1]', 'caption: Rings.'), []);
+  assert.deepEqual(picture(...whole, 'under: Much silver | Much copper'), [], 'names that claim nothing need neither');
+  refuses(addTo('en', `\n::: picture\n${whole.join('\n')}\n:::\n\n::: picture\n${whole.join('\n')}\n:::\n`), /colours\.webp stands there twice/);
+});
+
+test('names and figures of a picture say whose they are with its caption', () => {
+  const facts = [...factsFor(), fact('ME-7', { strength: 'second-hand, a newspaper' })];
+  const say = (...rows) => check(articleFiles('gold', { facts, en: add(`\n::: picture\nfile: limits.webp\nalt: Rings side by side.\n${rows.join('\n')}\n:::\n`)(goodText('en')).replace('\nME-1: ', '\nME-7: What it shows.\nME-1: ') }), { language: 'en' });
+  const caption = 'caption: The limits are those of a newspaper, according to its own count. [ME-7]';
+  for (const row of ['limit: 37.5 [ME-7]', 'under: From 9 karat | From 14 karat [ME-7]']) {
+    refuses(say(row), /ME-7 is second-hand.*its caption does not rest on it/);
+    assert.deepEqual(say(row, caption), [], row);
+  }
+  // Without a mark they are claims like any other.
+  refuses(say('limit: 37.5'), /"37\.5" stands in a line without a mark/);
+  refuses(say('under: From 9 karat | From 14 karat'), /"9" stands in a line without a mark/);
 });
 
 test('refused: a sentence on a seller that does not name the seller', () => {
@@ -391,7 +463,7 @@ test('refused: an amount of money', () => {
 
 test('refused: more than 1,200 words, an answer of other than two or three sentences, more than five sections, a second link to the app', () => {
   const filler = (count) => `${Array.from({ length: count }, (_, index) => ['gold', 'ring', 'soft', 'hand'][index % 4]).join(' ')}. [ME-1]`;
-  const before = readText(goodText('en'), 'en').lines.filter((line) => !['title', 'description', 'alt', 'source'].includes(line.kind)).reduce((sum, line) => sum + wordsIn(`${line.name ?? ''} ${line.text}`), 0);
+  const before = readText(goodText('en'), 'en').lines.filter((line) => !['title', 'description', 'alt', 'source', 'row'].includes(line.kind)).reduce((sum, line) => sum + wordsIn(`${line.name ?? ''} ${line.text}`), 0);
   assert.deepEqual(addTo('en', filler(1200 - before)), []);
   refuses(addTo('en', filler(1201 - before)), /1201 words.*at most 1200/);
 
@@ -406,6 +478,20 @@ test('refused: more than 1,200 words, an answer of other than two or three sente
   refuses(withText('en', sections(2), { language: 'en' }), /6 sections.*at most 5/);
   refuses(withText('en', (text) => sections(1)(text).replace('\n::: questions', `\n::: local\n## In the Netherlands\n${good(80)}\n:::\n\n::: questions`), { language: 'en' }), /6 sections.*at most 5/);
   refuses(addTo('en', 'Look [once more](app).'), /2 links to the app/);
+});
+
+test('what stands in a table or with a picture does not count as words', () => {
+  // D210: with 900 words more the text has too many, and a table and a picture of 300 words each change nothing about that.
+  const filler = (count) => `${Array.from({ length: count }, (_, index) => ['gold', 'ring', 'soft', 'hand'][index % 4]).join(' ')}. [ME-1]`;
+  const shown = (words) => `| Ring | What it does |\n|---|---|\n| A ring | ${words} |\n\n::: picture\nfile: colours.webp\nalt: Rings side by side.\nunder: Much silver | Much copper\ncaption: ${words}\n:::\n`;
+  const count = (text) => Number(withText('en', add(text), { language: 'en' }).join().match(/there are (\d+) words/)?.[1]);
+  const words = count(filler(900));
+  assert.ok(words > 1200);
+  assert.equal(count(`${filler(900)}\n\n${shown(filler(300))}`), words);
+  // And they do not make a short text long enough either.
+  const short = (change) => withText('en', (text) => change(text.replace(/\n## [^\n]* c\n[\s\S]*?\n\n/, '\n').replace(/\n## [^\n]* b\n[\s\S]*?\n\n/, '\n')), { own: true, language: 'en' });
+  refuses(short((text) => text), /words.*at least 700/);
+  refuses(short(add(shown(filler(300)))), /words.*at least 700/);
 });
 
 test('refused: HTML, an address that is written out, invisible characters', () => {
@@ -468,6 +554,17 @@ test('refused: Dutch and English that differ in their blocks, their marks or the
   assert.deepEqual(withBoth(add((text) => (/Welk/.test(text) ? 'Goud is zacht. [ME-2, ME-1]' : 'Gold is soft. [ME-1, ME-2]'))), []);
   refuses(withBoth(add((text) => (/Welk/.test(text) ? 'Goud is zacht. [ME-2, ME-3]' : 'Gold is soft. [ME-1, ME-2]'))), /marks/);
   refuses(nl((text) => text.replace('\ngold: ', '\ngoud: ')), /alt, share-14, ring, gold, label-rest.*alt, share-14, ring, goud, label-rest.*the same key/);
+  // A table draws the same in both, and under a picture stand as many names. Why there is no picture stands on no page, so it may differ.
+  const beside = (en, nl) => withBoth(add((text) => (/Welk/.test(text) ? nl : en)));
+  const table = (second) => `| A | B |\n|---|${second}|\n| x | 150 [ME-1] |`;
+  assert.deepEqual(beside(table('bar 0-200 gold'), table('bar 0 – 200 gold')), []);
+  for (const second of ['bar 0-200', 'bar 0-180 gold', 'ring 200 gold', '---']) refuses(beside(table('bar 0-200 gold'), table(second)), /second line of the table is not the same/);
+  const picture = (...rows) => `\n::: picture\n${rows.join('\n')}\n:::\n`;
+  const [whole, names] = [['file: colours.webp', 'alt: X.'], ['under: A | B', 'under: C | D', 'under: C | D | E']];
+  assert.deepEqual(beside(picture(...whole, names[0]), picture(...whole, names[1])), []);
+  refuses(beside(picture(...whole, names[0]), picture(...whole, names[2])), /another number of names/);
+  assert.deepEqual(beside(picture('none: A word has no shape.'), picture('none: Een woord heeft geen vorm.')), []);
+  refuses(beside(picture('none: A word has no shape.'), picture(...whole)), /there the rows are none, and here file, alt/);
   // Two different English lines never become one Dutch line: what a checker says of the one would count for the other.
   refuses(nl((text) => text.replace(sentence('nl', 15), sentence('nl', 9))), /stands here twice.*English/);
   refuses(nl((text) => text.replace('\n::: questions', `\n::: local\n${sentence('nl', 9)} [ME-4]\n:::\n\n::: questions`)), /stands here twice/);
@@ -582,6 +679,49 @@ test('refused on its own branch: fewer than 700 words, fewer than three sections
   assert.deepEqual(still, []);
 });
 
+/** The good text without the tables that it has at its end, and with this in their place. */
+const showing = (...blocks) => (text) => text.replace(/\n::: picture\nnone: [\s\S]*?(?=\n::: questions)/, `\n${blocks.join('\n\n')}\n`);
+
+test('refused on its own branch: a table without something in 3D in its section', () => {
+  const say = (blocks, options = {}) => withText('en', showing(...blocks), { own: true, language: 'en', ...options });
+  const table = '| Metal | Hardness |\n|---|bar 0-200 gold|\n| Gold | 130 to 180 [ME-1] |';
+  const picture = (...rows) => `::: picture\n${rows.join('\n')}\n:::`;
+  const in3D = picture('file: colours.webp', 'alt: Rings side by side.');
+  const none = picture('none: The table explains words, and a word has no shape.');
+  assert.deepEqual(say([in3D, table]), []);
+  assert.deepEqual(say([none, table, table.replace('Gold', 'Silver')]), []);
+  refuses(say([table, table.replace('Gold', 'Silver')]), /^docs\/guide\/gold\/en\.md: this table has nothing in 3D in its section/);
+  assert.equal(say([table, table.replace('Gold', 'Silver')]).length, 2, 'each of them is said');
+  // A drawing is no 3D, and a picture of another section does not help. A section goes from one ## to the next.
+  refuses(say([picture('file: strip.svg', 'alt: A strip.'), table]), /nothing in 3D in its section/);
+  refuses(say([in3D, '## A stamp', table]), /nothing in 3D in its section/);
+  refuses(say([table, '## A stamp', in3D]), /nothing in 3D in its section/);
+  // Every table needs it, also one with words alone; and one that only one language has, or one under a question, needs none: a picture stands in neither.
+  refuses(say([in3D, '## A stamp', '| Stamp | What it says |\n|---|---|\n| A crown | gold [ME-1] |', '## More', table, in3D.replace('colours', 'others')]), /nothing in 3D in its section/);
+  assert.deepEqual(say([in3D, '## A stamp', 'Gold is soft. [ME-1]', `::: local\n${table}\n:::`]), []);
+  const asked = (text) => showing(in3D, in3D.replace('colours', 'others'))(text).replace(/(::: questions\n### [^\n]*\n)/, `$1${table}\n\n`);
+  assert.deepEqual(withText('en', asked, { own: true, language: 'en' }), []);
+  assert.deepEqual(say([table], { own: false }), [], 'an article that is live already may stay as it is');
+});
+
+test('refused on its own branch: fewer than two pictures or tables that draw something in its sections', () => {
+  const say = (blocks, options = {}) => withText('en', showing(...blocks), { own: true, language: 'en', ...options });
+  const picture = (name) => `::: picture\nfile: ${name}\nalt: A ring.\n:::`;
+  const table = (second) => `| Metal | Hardness |\n|---|${second}|\n| Gold | 150 [ME-1] |`;
+  const few = /in the sections.*at least 2/;
+  refuses(say(['Gold is soft. [ME-1]']), few);
+  refuses(say([picture('colours.webp')]), few);
+  // The scene is not in the sections, a table with words alone draws nothing, and neither does the reason why there is no picture.
+  refuses(say([picture('colours.webp'), table('---')]), few);
+  refuses(say(['::: picture\nnone: A word has no shape.\n:::', table('bar 0-200 gold')]), few);
+  for (const two of [[picture('colours.webp'), table('bar 0-200 gold')], [picture('colours.webp'), picture('strip.svg')], [picture('colours.webp'), `::: local\n${table('bar 0-200')}\n:::`]]) assert.deepEqual(say(two), [], two.join());
+  assert.deepEqual(say([picture('colours.webp')], { own: false }), []);
+  // Without a scene the first picture stands in its place, and that is no part of the sections either.
+  const drawn = (...names) => withText('en', (text) => showing(...names.map(picture))(text).replace(/::: scene[\s\S]*?\n:::\n/, ''), { own: true, language: 'en', files: { article: plan({ scene: undefined }) } });
+  refuses(drawn('first.svg', 'colours.webp'), few);
+  assert.deepEqual(drawn('first.svg', 'colours.webp', 'strip.svg'), []);
+});
+
 test('refused on its own branch: a fact that was read more than 90 days ago, a fact with a doubt', () => {
   const day = (days) => new Date(Date.parse(TODAY) - days * 86_400_000).toISOString().slice(0, 10);
   const old = (days, own) => check(articleFiles('gold', { facts: factsFor('gold', { 'ME-2': { read: day(days) } }) }), { own });
@@ -613,7 +753,7 @@ test('refused on its own branch: more than eight sentences that name a source', 
   refuses(say(9, (name) => `The museum of Delft has the ring of ${name}. [ME-10]`), /9 sentences.*at most 8/);
   refuses(say(9, (name, index) => (index % 2 ? museum(name) : `Goud & Zoon made the ring of ${name}. [ME-9]`)), /9 sentences.*at most 8/);
   // The rows of a table are there to be compared, and the description and the scene say whose a figure is because it cannot say so itself.
-  assert.deepEqual(say(9, (name, index) => `${index ? '' : '| Ring | Made by |\n|---|---|\n'}| ${name} | Goud & Zoon [ME-9] |`), []);
+  assert.deepEqual(say(9, (name, index) => `${index ? '' : '\n::: picture\nnone: A name has no shape.\n:::\n\n| Ring | Made by |\n|---|---|\n'}| ${name} | Goud & Zoon [ME-9] |`), []);
   assert.deepEqual(say(8, museum, { change: (text) => text.replace(/(description: )[^\n]*/, '$1According to the museum gold is soft. [ME-7]').replace(/(\nring: [^|]*\| )[^\n]*/, '$1According to the museum gold is soft. [ME-7]') }), []);
   assert.deepEqual(say(9, museum, { own: false }), [], 'a yearly check may take a second source away');
 });

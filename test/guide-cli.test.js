@@ -49,15 +49,23 @@ test('check, keep and status from the command line, with exit code 1 and a reaso
   assert.match(tool(work, 'next', '--give-up', 'never mind').stdout, /given up/);
 });
 
-test('without a command it makes the pages and takes away those of what is gone, and each time a second run has nothing to do', () => {
-  assert.equal(JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).scripts.guide, 'node tools/guide.mjs');
-  const half = tool(work);
+test('without a command it says which there are, and changes nothing: whoever tries it does not make the pages', () => {
+  const before = git(work, 'status', '--porcelain');
+  const { status, stdout, stderr } = tool(work);
+  assert.deepEqual([status, stderr], [0, '']);
+  for (const name of ['make', 'check', 'open', 'confirm', 'picture', 'keep', 'next', 'status', 'stills', 'shots', 'gate', 'land', 'live', 'withdraw']) assert.match(stdout, new RegExp(`^ *${name}\\b`, 'm'), name);
+  assert.deepEqual([git(work, 'status', '--porcelain'), read(work, 'sitemap.xml')], [before, null]);
+});
+
+test('make makes the pages and takes away those of what is gone, and each time a second run has nothing to do', () => {
+  assert.equal(JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).scripts.guide, 'node tools/guide.mjs make');
+  const half = tool(work, 'make');
   assert.equal(half.status, 1);
   assert.match(half.stdout, /^Nothing was made[\s\S]*^docs\/guide\/gold\/nl\.md:1: /m);
   assert.equal(read(work, 'sitemap.xml'), null);
 
   const twice = () => {
-    const [first, second] = [tool(work), tool(work)];
+    const [first, second] = [tool(work, 'make'), tool(work, 'make')];
     assert.equal(first.status, 0, first.stdout + first.stderr);
     assert.equal(second.status, 0, second.stdout + second.stderr);
     assert.match(second.stdout, /^There is nothing to change/);
@@ -73,7 +81,7 @@ test('without a command it makes the pages and takes away those of what is gone,
   assert.equal(existsSync(join(work, 'en/guide/which-gold-fits')), false);
   // An empty folder is no page, whoever left it there.
   mkdirSync(join(work, 'en/guide/left/behind'), { recursive: true });
-  assert.match(tool(work).stdout, /^There is nothing to change/);
+  assert.match(tool(work, 'make').stdout, /^There is nothing to change/);
   rmSync(join(work, 'en/guide/left'), { recursive: true });
   rmSync(join(work, 'docs/guide/gold'), { recursive: true });
   twice();

@@ -7,7 +7,7 @@ import { articlePath, articlesIn, articlesOn, checkPath, readArticle, readJson, 
 import { checkArticle, checkPlan, quoted, readable } from './check.mjs';
 import { factReasons } from './commands.mjs';
 import { dayOf, factPath } from './facts.mjs';
-import { hasOlderRings, lookSum, sceneProblems, shownSum } from './look.mjs';
+import { hasOlderRings, lookSum, makesStills, sceneProblems, shownSum } from './look.mjs';
 import { outOfDate } from './make.mjs';
 import { missing } from './reading.mjs';
 import { changedFacts, strayChanges } from './recheck.mjs';
@@ -39,7 +39,7 @@ function unread(view, check) {
 function unseen(view, files, check) {
   return [
     ...sceneProblems(view, files, check).map((what) => `${view.id}: ${what}`),
-    ...(view.article.scene && hasOlderRings(files, check) ? [`${view.id}: the stills are older than the rings of the app`] : []),
+    ...(makesStills(view) && hasOlderRings(files, check) ? [`${view.id}: the stills are older than the rings of the app`] : []),
     ...(check.look?.[lookSum(view, files)] ? [] : [`${view.id}: the look has no PASS for the texts, the scene, the pictures and the template as they are now`]),
   ];
 }

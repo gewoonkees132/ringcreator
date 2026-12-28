@@ -2,7 +2,7 @@
 // lines on a fact that changed, and what stands there for these alone. Everything else stays as it is on `main`.
 
 import { parseFacts, textPath } from './article.mjs';
-import { quoted } from './check.mjs';
+import { drawnAs, quoted } from './check.mjs';
 import { documentOf } from './facts.mjs';
 import { gapsBetween } from './gaps.mjs';
 import { factSum, linesOf } from './sums.mjs';
@@ -112,5 +112,11 @@ export function strayChanges({ id, before, after, language, changed }) {
     const [ahead, here] = pairs[index];
     if (isTogether(old[ahead], old[at]) !== isTogether(now[here], now[there])) say(now[there].line, `${quoted(now[there].line)} stands in another paragraph or item than on main`);
   });
+
+  // How a table draws its figures is on none of its lines. It follows the rows: a corrected figure may lie outside the scale.
+  for (const [table, was] of new Map(pairs.filter(([at]) => old[at].block.type === 'table').map(([at, there]) => [now[there].block, old[at].block]))) {
+    if (drawnAs(table) === drawnAs(was) || [...old.filter(({ block }) => block === was), ...now.filter(({ block }) => block === table)].some(rests)) continue;
+    say(table.lines[0], `the table draws ${drawnAs(table)} here and ${drawnAs(was)} on main, and none of its rows rests on a fact that changed`);
+  }
   return reasons;
 }

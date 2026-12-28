@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { followed, readReport } from '../tools/guide/next.mjs';
-import { filesOf, memoryRepo, fact, factFile, factsFor, goodText, notFound, plan, sentence, QUESTIONS } from './helpers/guide.js';
+import { filesOf, memoryRepo, fact, factFile, factsFor, goodText, notFound, plan, sentence, svg, withPicture, QUESTIONS } from './helpers/guide.js';
 import { Thread, COMMON, FACTS, PLAN, webOf } from './helpers/guide-run.js';
 import { BACK, backFiles } from './helpers/guide-whole.js';
 
@@ -1104,26 +1104,62 @@ test('a look counts only when all six questions have an answer', async () => {
   assert.equal(thread.run.counts.uncounted, 0);
 });
 
-test('without a scene the picture of the text is what the scene builder makes', async () => {
-  const picture = (text) => text.replace(/::: scene[\s\S]*?\n:::\n/, '::: picture\nfile: drawing.webp\nalt: Two rings. [ME-1]\n:::\n');
+/** A run whose texts are final, up to the scene builder. `en` and `nl` change the good texts, and without `scene` the plan has none. */
+async function upToScene({ scene = true, en, nl }) {
   const thread = new Thread();
   await thread.next();
-  const { scene, ...rest } = plan();
-  thread.repo.write(PLAN, JSON.stringify(rest));
+  if (scene) thread.plan();
+  else { const { scene: none, ...rest } = plan(); thread.repo.write(PLAN, JSON.stringify(rest)); }
   await thread.next();
   await thread.research();
   await thread.next();
-  thread.write('en', picture);
+  thread.write('en', en);
   await thread.next();
   await thread.round();
-  thread.write('nl', (text) => picture(text).replace('Two rings.', 'Twee ringen.'));
+  thread.write('nl', nl);
   await thread.next();
   await thread.round();
-  assert.deepEqual(names(thread.step), ['agent', 7, 'guide-scene']);
-  assert.match(thread.brief, /drawing\.webp/);
-  thread.repo.write('guide/pictures/gold/drawing.webp', 'a drawing');
+  assert.deepEqual(names(thread.step), ['agent', 7, 'guide-scene'], thread.said);
+  return thread;
+}
+
+test('without a scene the picture of the text is what the scene builder makes', async () => {
+  const picture = (words) => (text) => text.replace(/::: scene[\s\S]*?\n:::\n/, `::: picture\nfile: drawing.svg\nalt: ${words} [ME-1]\n:::\n`);
+  const thread = await upToScene({ scene: false, en: picture('Two rings.'), nl: picture('Twee ringen.') });
+  assert.match(thread.brief, /^- `drawing\.svg`, a drawing: Two rings\.$/m);
+  assert.match(thread.brief, /drawing\.svg, and it is not in guide\/pictures\/gold\//);
+  assert.doesNotMatch(thread.brief, /in 3D/);
+  thread.repo.write('guide/pictures/gold/drawing.svg', svg(1288, 736));
   thread.shots().report();
   assert.deepEqual(names(await thread.next()), ['agent', 8, 'guide-checker']);
+});
+
+test('a picture in 3D is for the scene builder too: the brief says what has to stand in it, and its stills belong to the module', async () => {
+  for (const scene of [true, false]) {
+    // Without a scene the picture stands in the place of that.
+    const write = (language) => (text) => { const own = withPicture(language, text); return scene ? own : text.replace(/::: scene[\s\S]*?\n:::/, own.match(/::: picture\nfile: colours[\s\S]*?\n:::/)[0]); };
+    const thread = await upToScene({ scene, en: write('en'), nl: write('nl') });
+    assert.match(thread.brief, /^- `colours\.webp`, in 3D: Rings in a row, from paler to darker\.$/m);
+    assert.match(thread.brief, /^ {2}Under it stand, from left to right: Much silver \| Much copper$/m);
+    assert.match(thread.brief, /^ {2}It gets `limit` = 37\.5$/m);
+    assert.match(thread.brief, /^ {2}Its caption: What copper does to the colour\.$/m);
+    assert.match(thread.brief, /guide\/scenes\/gold\.js/);
+    assert.match(thread.brief, /there is no scene in guide\/scenes\/gold\.js/);
+    assert.match(thread.brief, /the stills .*colours\.webp are not there: `stills gold` makes them/);
+    thread.build();
+    assert.deepEqual(names(await thread.next()), ['agent', 8, 'guide-checker'], thread.said);
+    // The app draws its rings another way by now.
+    thread.repo.state.main.set('library/metals.json', JSON.stringify([{ id: 'gold-yellow-14k', colour: '#FFD700' }]));
+    await thread.next();
+    assert.deepEqual(names(thread.step), ['command', 7, 'stills gold']);
+    thread.stills('the new gold');
+    assert.deepEqual(names(await thread.next()), ['command', 7, 'shots gold']);
+  }
+});
+
+test('whoever looks hears where the text says that 3D has nothing to show', async () => {
+  const thread = await at(8);
+  assert.match(thread.brief, /^- "What it does in daily life d": Here it would tell a reader nothing\.$/m);
 });
 
 // ── Waiting ─────────────────────────────────────────────────────────────────

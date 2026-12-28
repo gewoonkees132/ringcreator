@@ -3,7 +3,7 @@
 
 import { articlePath, articlesIn, checkPath, factsUnder, readArticle, readJson } from './article.mjs';
 import { notesPath } from './live.mjs';
-import { hasOlderRings } from './look.mjs';
+import { hasOlderRings, makesStills } from './look.mjs';
 import { because, STEPS } from './next.mjs';
 import { ago, backOf, runOf, runPath, runsOn, scratchOf } from './runs.mjs';
 
@@ -18,14 +18,15 @@ function linesOfArticle({ id, article }, files, guide) {
     const back = backOf(files, id);
     return [`${id} · taken back${back?.began ? ` on ${back.began.slice(0, 10)}` : ''}${because(back)}`];
   }
-  const checked = lastChecked(readArticle(id, files, guide));
+  const view = readArticle(id, files, guide);
+  const checked = lastChecked(view);
   const lines = [[id, 'live', ...(checked ? [`its sources were last checked on ${checked}`] : []), `${guide.site}/en/guide/${article.address?.en}/`].join(' · ')];
   // The app may drop a design or a note without asking the guide: then a button or a link falls back (section 8).
   const designs = readJson(files, 'library/designs.json')?.designs;
   const notes = readJson(files, 'library/facts.json');
   if (designs && !designs.some((design) => design.id === article.design)) lines.push(`${id} · the app no longer has the starting design "${article.design}": its button goes to the normal Start`);
   for (const name of article.facts ?? []) if (notes && !notes.some((note) => note.id === name)) lines.push(`${id} · the app no longer has the info note "${name}": the link in it fell away`);
-  if (article.scene && hasOlderRings(files, readJson(files, checkPath(id)))) lines.push(`${id} · its stills are older than the rings of the app: a new run makes them anew`);
+  if (makesStills(view) && hasOlderRings(files, readJson(files, checkPath(id)))) lines.push(`${id} · its stills are older than the rings of the app: a new run makes them anew`);
   return lines;
 }
 

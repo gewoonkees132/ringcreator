@@ -27,8 +27,8 @@ export const lineSum = (line, { language, facts, beside = null }) => `1:${digest
 /** The name of a line by its own words and mark, without what its facts say: it stays when a fact is repaired. */
 export const lineId = (line, language) => `${language}:${digest([line.key ?? null, line.name ?? null, line.text, line.mark?.text ?? null]).slice(0, 8)}`;
 
-/** What a block is beside its lines: how high a heading stands, how a list falls apart, which picture it shows. */
-const formOf = (block) => (block.type === 'list' ? [block.ordered, block.items.map((item) => item.length)] : block.level ?? block.file ?? null);
+/** What a block is beside its lines: how high a heading stands, how a list falls apart, which picture it shows or why it has none, and what a table draws. */
+const formOf = (block) => (block.type === 'list' ? [block.ordered, block.items.map((item) => item.length)] : block.level ?? block.file ?? block.none ?? block.draws?.map((draw) => draw?.text ?? null) ?? null);
 
 /** The text as a whole: every line in its place. */
 export const wholeSum = (blocks, sumOf, language) => {
@@ -36,8 +36,8 @@ export const wholeSum = (blocks, sumOf, language) => {
   return `1:${digest(['whole', language, blocks.map(shape)])}`;
 };
 
-/** The lines of one block, as they are read. */
-export const linesOf = (block) => (block.rows ? block.rows.map((row) => row.line ?? row).filter((line) => line.kind !== 'file') : block.lines ?? []);
+/** The lines of one block, as they are read: the name of a file is none, nor is the reason why there is no picture. */
+export const linesOf = (block) => (block.rows ? block.rows.map((row) => row.line ?? row).filter((line) => !['file', 'none'].includes(line.kind)) : block.lines ?? []);
 
 /** Which words were found where, and on which day: what `confirm` notes of a fact, so that nobody writes `Read` by hand. */
 export const readSum = (fact) => digest(['read', fact.words, fact.opens ?? fact.link, fact.searched.map((place) => place.address), fact.read]);

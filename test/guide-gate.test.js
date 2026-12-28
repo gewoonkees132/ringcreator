@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { gateCommand } from '../tools/guide/gate.mjs';
 import { makeCommand } from '../tools/guide/make.mjs';
-import { fact, factFile, factsFor, goodText, memoryRepo, notFound, plan, webp, JPEG } from './helpers/guide.js';
+import { fact, factFile, factsFor, goodText, memoryRepo, notFound, plan, svg, webp, withPicture, JPEG } from './helpers/guide.js';
 import { COMMON, Thread } from './helpers/guide-run.js';
 import { changeText, liveFiles, passAll, runFile, SCENE } from './helpers/guide-whole.js';
 
@@ -180,10 +180,62 @@ test('the status of an article is live: taking one back has a branch of its own'
   refuses(repo, /its status is "withdrawn"/);
 });
 
-test('the sizes of section 19 hold: 90 new facts, a scene of 30 KB, stills of 40 KB, four museum pictures of 150 KB', () => {
+/** An article with a picture in 3D, with a scene on its page or with a drawing in the place of that. */
+function pictured({ scene = true } = {}) {
+  const write = (language) => (scene ? withPicture(language) : withPicture(language).replace(/::: scene[\s\S]*?\n:::/, `::: picture\nfile: drawing.svg\nalt: ${language === 'nl' ? 'Een ring van dichtbij' : 'A ring from nearby'}\n:::`));
+  const files = liveFiles({ ...(scene ? {} : { article: plan({ scene: undefined }) }), en: write('en'), nl: write('nl'), pictures: { 'guide/pictures/gold/colours.webp': webp(1320, 348), ...(scene ? {} : { 'guide/pictures/gold/drawing.svg': svg(1288, 736) }) } });
+  if (!scene) for (const name of ['laptop.webp', 'phone.webp', 'share.jpg']) delete files[`guide/pictures/gold/${name}`];
+  return memoryRepo({ branch: 'guide/gold', main: COMMON, files });
+}
+
+test('a picture in 3D is a still like the others: it is there, of this module and these figures, and of the rings of the app as they are now', () => {
+  for (const scene of [true, false]) {
+    const start = () => pictured({ scene });
+    passes(make(passAll(start())));
+    const gone = start();
+    gone.remove('guide/pictures/gold/colours.webp');
+    refuses(passAll(gone), /the stills colours\.webp are not there: `stills gold` makes them/);
+    /** Everything has its PASS again after a change, but the stills are those of before. */
+    const kept = (change) => {
+      const repo = start();
+      const { stills } = JSON.parse(repo.read(CHECK));
+      change(repo);
+      passAll(repo);
+      json(repo, CHECK, (check) => { check.stills = stills; });
+      return make(repo);
+    };
+    refuses(kept((repo) => { text(repo, EN, (all) => all.replace('limit: 37.5', 'limit: 33.3')); text(repo, NL, (all) => all.replace('limit: 37,5', 'limit: 33,3')); }), /the stills are of another scene, or of other figures or names: `stills gold` makes them anew/);
+    refuses(kept((repo) => repo.write('guide/scenes/gold.js', `${SCENE}// another one\n`)), /the stills are of another scene/);
+    passes(kept((repo) => { text(repo, EN, (all) => all.replace('What copper does', 'What more copper does')); }));
+    const older = start();
+    json(older, CHECK, (check) => { check.stills.rings = '1:0123456789abcdef'; });
+    refuses(older, /the stills are older than the rings of the app/);
+    const none = start();
+    none.remove('guide/scenes/gold.js');
+    refuses(make(passAll(none)), /there is no scene in guide\/scenes\/gold\.js/);
+    const heavy = start();
+    heavy.write('guide/pictures/gold/colours.webp', Buffer.concat([webp(1320, 348), Buffer.alloc(40_001 - 32)]));
+    refuses(make(passAll(heavy)), /guide\/pictures\/gold\/colours\.webp is 41 KB, and at most 40 KB/);
+  }
+});
+
+test('a drawing has nothing but shapes in it: words, code and other files in it nobody would have checked', () => {
+  const drawn = (inside, whole = svg(1288, 736, inside)) => { const repo = pictured({ scene: false }); repo.write('guide/pictures/gold/drawing.svg', whole); return make(passAll(repo)); };
+  passes(drawn('<defs><linearGradient id="a"><stop offset="0" stop-color="#fff"/></linearGradient></defs><g fill="url(#a)"><circle cx="5" cy="5" r="4"/><use href="#b"/></g><!-- a ring -->'));
+  passes(drawn('', `<?xml version="1.0" encoding="UTF-8"?>\n${svg(1288, 736)}`));
+  for (const [inside, what] of [
+    ['<text x="1" y="1">18 karat</text>', '<text>'], ['<title>A ring</title>', '<title>'], ['<style>path{fill:red}</style>', '<style>'], ['<script>x</script>', '<script>'], ['<foreignObject/>', '<foreignObject>'],
+    ['<image href="data:image/png;base64,AAAA"/>', '<image>'], ['<a href="https://example.org/"><path d="M0 0"/></a>', '<a>'], ['<animate attributeName="x"/>', '<animate>'],
+    ['<path d="M0 0" style="fill:red"/>', 'style='], ['<path d="M0 0" onclick="x"/>', 'onclick='], ['<use href="other.svg#a"/>', 'other.svg#a'], ['<use xlink:href="https://example.org/a.svg#a"/>', 'https://example.org/a.svg#a'],
+    ['<path d="M0 0" fill="url(https://example.org/a.svg#a)"/>', 'https://example.org/a.svg#a'], ['18 karat', '18 karat'],
+  ]) refuses(drawn(inside), new RegExp(`guide/pictures/gold/drawing\\.svg has \`?${what.replace(/[.?()<>]/g, '\\$&')}\`? in it`));
+  refuses(drawn('', `<!DOCTYPE svg [<!ENTITY a "18 karat">]>${svg(1288, 736)}`), /drawing\.svg has `<!DOCTYPE` in it/);
+});
+
+test('the sizes of section 19 hold: 120 new facts, a scene of 30 KB, stills of 40 KB, four museum pictures of 150 KB', () => {
   const many = (count) => { const repo = first(); repo.write(FACTS, factFile([...factsFor(), ...Array.from({ length: count - 6 }, (_, index) => fact(`ME-${index + 7}`))])); repo.write('docs/guide/runs/gold.json', runFile(repo, 'gold')); return make(repo); };
-  passes(many(90));
-  refuses(many(91), /there are 91 new facts, and one change brings at most 90/);
+  passes(many(120));
+  refuses(many(121), /there are 121 new facts, and one change brings at most 120/);
 
   const scene = (size) => { const repo = first(); repo.write('guide/scenes/gold.js', SCENE.padEnd(size, ' ')); return passAll(repo); };
   passes(scene(30_000));
@@ -212,8 +264,8 @@ test('the sizes of section 19 hold: 90 new facts, a scene of 30 KB, stills of 40
 });
 
 test('a module that no page loads is held to the same rules: a picture may be made with it, and it stands on the site all the same', () => {
-  const drawn = (language) => goodText(language).replace(/::: scene[\s\S]*?\n:::/, `::: picture\nfile: drawing.webp\nalt: ${language === 'nl' ? 'Een ring van dichtbij' : 'A ring from nearby'}\n:::`);
-  const files = liveFiles({ article: plan({ scene: undefined }), en: drawn('en'), nl: drawn('nl'), pictures: { 'guide/pictures/gold/drawing.webp': webp(1288, 736) } });
+  const drawn = (language) => goodText(language).replace(/::: scene[\s\S]*?\n:::/, `::: picture\nfile: drawing.svg\nalt: ${language === 'nl' ? 'Een ring van dichtbij' : 'A ring from nearby'}\n:::`);
+  const files = liveFiles({ article: plan({ scene: undefined }), en: drawn('en'), nl: drawn('nl'), pictures: { 'guide/pictures/gold/drawing.svg': svg(1288, 736) } });
   /** An article with a drawing in the place of a scene, and this module beside it. */
   const without = (module) => {
     const repo = memoryRepo({ branch: 'guide/gold', main: COMMON, files });
@@ -420,6 +472,20 @@ test('in a recheck a paragraph, a list and a picture stay what they are', () => 
   // On a fact that changed a sentence may be another one, and no item of a list.
   const changed = (all) => all.replace('The words of ME-7', 'Newer words of ME-7');
   refuses(recheck({ facts: changed, en: listed, nl: listed }), /"A workshop puts its own sign beside it\." is new/);
+});
+
+test('in a recheck a table draws as it did, unless a row of it rests on a fact that changed', () => {
+  const table = (language, second = 'bar 0-200 gold', figure = '150') => `| ${language === 'nl' ? 'Metaal' : 'Metal'} | HV |\n|---|${second}|\n| ${language === 'nl' ? 'Goud' : 'Gold'} | 130 [ME-7] |\n| ${language === 'nl' ? 'Zilver' : 'Silver'} | ${figure} [ME-8] |`;
+  const main = withParagraphs({ en: table('en'), nl: table('nl') });
+  const other = (...change) => (language) => (all) => { assert.ok(all.includes(table(language))); return all.replace(table(language), table(language, ...change)); };
+  const both = (change, facts) => recheck({ main, facts, en: change('en'), nl: change('nl') });
+  const newer = (all) => all.replace('The words of ME-8', 'Newer words of ME-8');
+  // A corrected figure lies outside the scale, so the scale follows it.
+  passes(both(other('bar 0-300 gold', '250'), newer));
+  passes(both(other('bar 0-300 gold', '250'), (all) => newer(corrected(all))));
+  refuses(both(other('bar 0-250 gold'), corrected), /the table draws \|---\|bar 0-250 gold\| here and \|---\|bar 0-200 gold\| on main, and none of its rows rests on a fact that changed/);
+  refuses(both(other('---'), corrected), /the table draws \|---\|---\| here and \|---\|bar 0-200 gold\| on main/);
+  passes(both(other(), corrected));
 });
 
 test('in a recheck another source brings its line in the sources, and only a new source does', () => {

@@ -12,7 +12,7 @@ import { dayOf, daysBetween, factPath } from './facts.mjs';
 import { gapsBetween } from './gaps.mjs';
 import { INVISIBLES } from './language.mjs';
 import { LIMITS } from './limits.mjs';
-import { hasOlderRings, lookSum, pictureFolder, readShots, scenePath, sceneProblems, shotsFolder, writeCheck } from './look.mjs';
+import { hasOlderRings, lookSum, makesStills, pictureFolder, readShots, scenePath, sceneProblems, shotsFolder, writeCheck } from './look.mjs';
 import { deal, hasPass, itemsOf, judge, makeReading, missing, placeOf } from './reading.mjs';
 import { anew, backOf, barren, holders, mayChange, newRun, runHere, runOf, runPath, scratchOf, tick, toolOf, wake, withdrawalOf } from './runs.mjs';
 import { confirmFacts } from './sources.mjs';
@@ -511,7 +511,7 @@ function planProblems(ctx) {
   const problems = checkPlan({ id, article, guide, library: library.designs && library.facts ? library : null, taken, before: run.questions ?? before?.questions ?? [], asked: run.asked }).map(({ what }) => what);
   if (article?.status === 'withdrawn') problems.push('its status is "withdrawn", and a run brings a live article: `withdraw` takes one back');
   if (article && before) {
-    const isForSomethingElse = run.back || (article.scene && hasOlderRings(repo, ctx.check));
+    const isForSomethingElse = run.back || (makesStills(ctx.view) && hasOlderRings(repo, ctx.check));
     if (!run.questions && !isForSomethingElse && !(article.questions?.length > before.questions.length)) problems.push('this article is on main already: a later run begins with the question it is for, at the end of "questions"');
     if (JSON.stringify(article.address) !== JSON.stringify(before.address)) problems.push(`an address that is live never changes: this one keeps "${before.address.en}" and "${before.address.nl}"`);
   }
@@ -598,7 +598,7 @@ function building(ctx) {
   const problems = sceneProblems(view, repo, check);
   // The app may change while a run is under way. The scene is still right then, so its stills are only made anew: it is for
   // the builder when that brought nothing.
-  const isOlder = Boolean(view.article.scene) && hasOlderRings(repo, check);
+  const isOlder = makesStills(view) && hasOlderRings(repo, check);
   if (isOlder && !problems.length && run.counts.idle) problems.push(`the stills are older than the rings of the app: \`stills ${id}\` makes them anew`);
   const shots = readShots(view, repo);
   const faults = shots?.faults.filter((fault) => fault.who === 'scene') ?? [];

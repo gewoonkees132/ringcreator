@@ -2,7 +2,7 @@
 
 The Ring guide is a section of short articles with sources on ring-creator.com. Each article answers one real question about wedding rings and leads the reader into designing their own pair, or on to another article.
 
-Part 1 is for the owner: what a visitor gets, and how an article comes about. Part 2 is for the agents that build the guide, and for the loop in which agents make the articles. The decisions are in section 23: D158 to D187 are the owner's, from the interview of 26 December 2026, D188 to D199 came out of this design, D200 to D205 are the owner's answers to questions about it, and D206 to D208 come from the owner's review of the first finished article. The owner approved the whole on 27 December 2026. Section 25 says how far the build is. A number marked *starting value* is a sensible first choice, tuned after the first article.
+Part 1 is for the owner: what a visitor gets, and how an article comes about. Part 2 is for the agents that build the guide, and for the loop in which agents make the articles. The decisions are in section 23: D158 to D187 are the owner's, from the interview of 26 December 2026, D188 to D199 came out of this design, D200 to D205 are the owner's answers to questions about it, and D206 to D210 come from the owner's two reviews of the first finished article. The owner approved the whole on 27 December 2026. Section 25 says how far the build is. A number marked *starting value* is a sensible first choice, tuned after the first article.
 
 ## Part 1 · For the owner
 
@@ -10,7 +10,8 @@ Part 1 is for the owner: what a visitor gets, and how an article comes about. Pa
 
 Someone searches for "14 or 18 karat gold?" and lands on a page that answers it in two or three sentences. Beside the answer, or under it on a phone, stand two rings in 3D, with one switch that shows what is in them: how much gold, and which other metals. Then come a few short sections, a button that opens the app, three articles to read next, each with a small picture, and the numbered sources, each with a line on what it shows.
 
-- An article is written for couples: how something works, and what it means for your ring. What is compared stands in a table, and the names of the sources stand at the end.
+- An article is written for couples: how something works, and what it means for your ring. The names of the sources stand at the end.
+- What can be shown, is shown. What is compared stands in a table that draws its figures, as bars or as rings that are partly filled, and above it stands a picture from the same 3D as the app.
 - The text and a still picture are there at once. The 3D takes the picture's place when the reader gets near it.
 - Every article exists in English and in Dutch, with the same figures and the same sources.
 - One overview page per language shows the articles by theme.
@@ -25,7 +26,7 @@ Each article has a thread of its own in T3. That thread leads the work and write
 2. **Writing.** A second agent writes the English text, for a couple that is choosing rings. It sees the facts and not the web. When a fact is missing it asks for it, and does not fill the gap.
 3. **Checking.** A fresh agent goes through the text line by line, opens the source behind each line, and says: right, wrong, or cannot be opened. It also says where a couple would stumble over the text. What is wrong goes back, and another fresh agent looks again. After three rounds with something left, the article stops.
 4. **Dutch.** One agent translates, and a fresh one holds every line against the English.
-5. **The scene.** Only when the text is final does an agent build the 3D scene. A fresh agent then looks at pictures of the page on a phone and a laptop.
+5. **The scene.** Only when the text is final does an agent build the 3D scene, and the pictures in 3D further down the page. A fresh agent then looks at pictures of the page on a phone and a laptop.
 6. **The gate.** A script on GitHub, which the article cannot change, looks whether every line passed, whether all tests pass, and whether only guide files changed. Then the article goes live, and a script compares the live page with what was checked.
 
 ### 3. When you hear from it
@@ -74,7 +75,7 @@ test/                  guide*.test.js  helpers/guide*.js
 
 - What has a `*` is made by `npm run guide` and never edited by hand.
 - The texts are not in `i18n/`: the app loads those files, and an article must not make the app heavier. `docs/` and every `*.md` already stay off the site.
-- The build also changes `package.json` (`"guide": "node tools/guide.mjs"`), `ARCHITECTURE.md` and `test/architecture.test.js` (`guide/` imports `core/`, `render/` and three.js), `test/publish.test.js` (`guide/`, `en/` and `nl/` are published), `test/page.test.js` (the sitemap is the tool's), the `verify` skill (section 9), `CLAUDE.md` (its commands, and from step 6 of the build order on that every change to `main` goes through a pull request) and `.claude/agents/update-brief.md` (it looks for decisions here too). The owner confirms the guarded ones among these, and the workflow.
+- The build also changes `package.json` (`"guide": "node tools/guide.mjs make"`), `ARCHITECTURE.md` and `test/architecture.test.js` (`guide/` imports `core/`, `render/` and three.js), `test/publish.test.js` (`guide/`, `en/` and `nl/` are published), `test/page.test.js` (the sitemap is the tool's), the `verify` skill (section 9), `CLAUDE.md` (its commands, and from step 6 of the build order on that every change to `main` goes through a pull request) and `.claude/agents/update-brief.md` (it looks for decisions here too). The owner confirms the guarded ones among these, and the workflow.
 
 | Theme | In Dutch | Its address, once it has a page | Facts |
 |---|---|---|---|
@@ -145,7 +146,7 @@ One heading, one fact, one thing it says:
 }
 ```
 
-`status` is `live` or `withdrawn`. `facts` names the info notes in the app that link here. `questions` is the plan: six to ten things the reader wants to know, in the reader's words. What comes up on the way comes on top of these. New ones are added at the end only, because the facts refer to them by number. Without `scene` the text has a `picture` block in its place, and the scene builder makes that picture: a drawing, or a still from a module that the page does not load.
+`status` is `live` or `withdrawn`. `facts` names the info notes in the app that link here. `questions` is the plan: six to ten things the reader wants to know, in the reader's words. What comes up on the way comes on top of these. New ones are added at the end only, because the facts refer to them by number. Without `scene` the text has a `picture` block in its place, and the scene builder makes that picture: a drawing, or a picture in 3D.
 
 `en.md` and `nl.md` have the same blocks in the same order, with as many sentences, rows and items in each and the same keys in the rows, so that every Dutch line stands beside its English one. The template decides where a block stands on the page.
 
@@ -170,6 +171,20 @@ label-rest: Other metals [ME-2]
 A sentence. [ME-2] A sum of our own. [= 75 / 58.5 = 1.28; ME-2, ME-3]
 Something the reader can try [in the app](app). [ME-5]
 
+::: picture
+file: colours.webp
+alt: Two rings side by side, the left one greenish and the right one pink. [ME-3]
+under: Much silver | Much copper [ME-3]
+caption: What to see in it. [ME-3]
+:::
+
+A sentence that says what to look for in the table. [ME-2]
+
+| Metal | Hardness, in HV |
+|---|bar 0-200 gold|
+| Pure gold | 20 to 30 [ME-2] |
+| 18 karat gold | about 150 [ME-3] |
+
 ::: local
 What holds only for readers of this language. [ME-1]
 :::
@@ -190,17 +205,48 @@ ME-7: What this source shows.
 
 In the `scene` block a line with a `|` is a position of the control: its name, and the sentence under it. The writer chooses the positions, because they hang on the facts. On a slider the key is the value that is marked, as in `4.5: Name | Sentence`. The other lines are the alt text, the note, figures and labels.
 
-Beside these there are paragraphs, lists of one level, tables, *italics* for a jeweller's term, `[words](guide:<id>)` for a link to another article, and the block `picture` (file, alt text, caption, credit; the licence of a museum picture is a fact like any other).
+Beside these there are paragraphs, lists of one level, tables, *italics* for a jeweller's term, `[words](guide:<id>)` for a link to another article, and the block `picture`.
 
-**How it reads** (D206 to D208). The reader is a couple choosing their rings. They want to know how it works and what it means for their ring, and not how we know it. Once the reference article is live, its two texts are the example: `docs/guide/karat/`.
+**A picture** is one of three kinds, and the name of its file says which:
 
-1. **It explains.** First how something works, one thing following from the other: pure gold is soft, so other metals go in, and how much of them and which ones decides how hard the ring is and what colour it has. Then what that means for their ring. A laboratory test, the history of a law or a quarrel between sources stands there only when it changes what they choose. Where the question is about the past, who did what, when and where is the explanation; and a story "Not proven" is always told (section 6).
-2. **Whole sentences,** each clear by itself. A sentence says what its figures belong to, and a heading names its subject.
+| `file` | What it is |
+|---|---|
+| `colours.webp` | a picture in 3D, which the scene builder makes with the app's own engine, as the writer describes it (section 9) |
+| `strip.svg` | a drawing by the scene builder, without words in it |
+| `HI-3.webp` | a museum picture, named after the fact of its licence. Its `credit` rests on that fact |
+
+`alt` says what stands there, and `caption` what to see in it. `under` names two to five things that stand side by side in it *(starting value)*, from left to right: on the page each name stands under its thing. Any other row is a figure that a picture in 3D needs, as in `limit: 37.5`.
+
+**A table draws its figures** (D209) as its second line says, column by column. That line is the same in both languages:
+
+| In the second line | A cell has | The page shows |
+|---|---|---|
+| `---` | words | the words |
+| `bar 0-200 gold` | one figure, or a range such as "130 to 180" | a bar on a scale from 0 to 200, the same for every row. On a scale that does not begin at 0, as with years, one figure is a point |
+| `ring 24 gold` | one figure | a ring of 24 parts, so many of them gold |
+| `part gold` | one figure, in percent | with the other `part` columns, which stand beside it, one ring for each row, in which every metal has its share. It stands before the first column, which draws nothing itself |
+
+The colours are `gold`, `rose`, `white`, `silver`, `copper`, `platinum`, `palladium` and `other`; a bar or a ring without one is grey. A cell without a figure, such as "none", draws nothing.
+
+**A table comes with something in 3D** (D209): a picture in 3D above it, in the same section. That shows what the table is about: the rings of its rows, each in its own colour; a ring that is gold up to each limit; a ring cut open; the print that the same point leaves in each metal. When 3D has nothing to show there, the block says why, which stands on no page:
+
+```markdown
+::: picture
+none: The table explains words, and a word has no shape.
+:::
+```
+
+A table in `local` or among the questions needs neither, because no picture stands there.
+
+**How it reads** (D206 to D209). The reader is a couple choosing their rings. They want to know how it works and what it means for their ring, and not how we know it. Once the reference article is live, its two texts are the example: `docs/guide/karat/`.
+
+1. **It explains.** First how something works, one thing following from the other: pure gold is soft, so other metals go in, and how much of them and which ones decides how hard the ring is and what colour it has. Then what that means for their ring. First the rule, and then where it differs. A unit or a scale says where it first stands what it is, and what more of it means for a ring. A laboratory test, the history of a law or a quarrel between sources stands there only when it changes what they choose. Where the question is about the past, who did what, when and where is the explanation; and a story "Not proven" is always told (section 6).
+2. **Whole sentences,** each clear by itself. A sentence says what its figures belong to, and a heading names its subject. What two words can add stands in brackets, and not in a sentence of its own: "18 of every 24 parts (by weight)".
 3. **Plainly.** What is generally known stands there without a name: the number behind the line leads to the source. A name stands in a sentence only when the reader needs it to weigh the claim: a survey or an estimate of what people do, with its country and its year; something on which sources differ; a shop on its own rings (D164); who did something, found it or has it, in a story about the past. That 18 karat has a richer colour is none of these: two sources say so, and nobody says otherwise.
 4. **Round figures** where the exact one changes nothing, as in "about 30" or "nearly half", also for the outcome of a sum. A round figure says that it is round, and lies within a tenth of what each source under the line gives *(starting value)*; where they lie further apart, the line gives the range. Exact are a year or its decade, what a law or a stamp says, and a share in the scene.
-5. **To see at a glance.** What is compared stands in a table, behind a sentence that says what to look for in it. When it cannot have every country, metal or shop, that sentence says which ones it has, so that nobody takes a missing one for one without a rule. The head of a column has the unit, so that the cells are short enough for a phone. What something is made of or looks like is shown in the scene, or in a picture.
+5. **To see at a glance.** What can be shown is shown, and what a picture or a table shows is not told again in words. What is compared stands in a table, behind a sentence that says what to look for in it. A column has one kind of figure, so that the table can draw it. When it cannot have every country, metal or shop, that sentence says which ones it has, so that nobody takes a missing one for one without a rule. The head of a column has the unit, so that the cells are short enough for a phone. What something is made of or looks like is shown in the scene, or in a picture.
 
-| The first version of `karat` | How it should read |
+| An earlier version of `karat` | How it should read |
 |---|---|
 | What the number tells you | What the number in karat tells you |
 | In 14 karat 58.5 percent of the metal is gold, and in 18 karat 75 percent. | In a 14 karat ring 58.5 percent of the metal is gold, and in an 18 karat ring 75 percent. |
@@ -209,6 +255,8 @@ Beside these there are paragraphs, lists of one level, tables, *italics* for a j
 | The German refiner Agosi gives it a hardness of 30 HV in its soft state, against 100 or more for its coloured 14 and 18 karat gold. | Gold by itself is soft, with a hardness of about 30 HV. Other metals make a ring harder. By how much depends on which ones they are, and on how much gold is left. |
 | In France, Austria and Portugal the limit is 9 karat, and in Denmark and Greece 8, according to the World Gold Council. | How much gold a ring needs to be sold as gold differs from country to country. (Then a table: country, karat, share of gold, and what is good to know there.) |
 | A typical 14 karat alloy has 30 percent silver and 11.7 percent copper, according to the World Gold Council. | (A position of the scene, in which each ring shows its gold, silver and copper.) |
+| Its hardness is only 20 to 30 HV, on a scale where a higher number means a harder metal. | Its hardness is only 20 to 30 HV (Vickers hardness). The higher that number, the better a metal stands up to dents and scratches. (And a table that draws it, for pure gold and for both mixtures.) |
+| Several countries draw the line below the Dutch 14 karat, and some draw none. | Each country has its own limit for what may be sold as gold. In the Netherlands that is 14 karat, and in Germany and the United States there is none. |
 
 **A line** is what is checked as one: a sentence, a heading, a table row, a caption, a label.
 
@@ -218,15 +266,17 @@ Beside these there are paragraphs, lists of one level, tables, *italics* for a j
 
 - a mark without a fact, a fact without `Read`, marks from two fact files, or from another one than that of the run;
 - a line without a mark that has a figure, a number word, a year, or a word such as "most", "first", "always", "never" (a list for each language). A question may have them. "One" and "second" are far more often words than numbers, and "the two rings" are those of the couple, so these are let be;
-- a line on one second-hand source alone that does not say whose it is, with "according to" (in Dutch "volgens") or with the name of who publishes it; and a line on a seller without its name (without its ".com" or "B.V."). A table may give that name once for all its rows, in its head or in the sentence right before it. A shop beside a second-hand source does not back it. A figure has no words, so a sentence of the scene on the same source says whose it is, and a line of `sources` is about the source itself;
+- a line on one second-hand source alone that does not say whose it is, with "according to" (in Dutch "volgens") or with the name of who publishes it; and a line on a seller without its name (without its ".com" or "B.V."). A table may give that name once for all its rows, in its head or in the sentence right before it. A shop beside a second-hand source does not back it. A figure has no words, and a name under a picture has no room for them: a sentence of the scene, or the caption of the picture, on the same source says whose it is. A line of `sources` is about the source itself;
 - a story "Not proven" when no line on it says that no proof was found;
 - in any line more than ten words in a row as they stand in the `Words` of a fact of the file *(starting value)*: those stay there;
 - an amount of money (D168), also a bare number behind a word such as "costs". A 2-euro coin is a thing, and five pounds can be a weight;
 - a text without its title, description, answer, scene or picture, or sources; a heading with nothing under it on the page, where the answer, the scene or the first picture, the questions and the sources have places of their own; a block `local` or `questions` with nothing in it; an empty cell in a table, but for the first of its head; a description of more than one sentence; an `answer` that is not the first block, `sources` that are not the last, or a second `answer`, `scene`, `questions` or `sources`; a document that has no line in `sources`, or two, or one while nothing rests on it (one address is one document, with or without `www` in front or a `#…` behind it);
-- more than 1,200 words between the title and the sources (what stands between two spaces is a word; the description and the alt texts do not count), an answer of other than two or three sentences, more than five sections, more than one link to the app in the text;
+- a table that cannot draw what its second line asks: in a cell two figures that are no range, a number in words, a decade, a figure outside the scale or above what a ring has, a range in a ring; a column without a figure; a scale with no figure in its upper half or, when it does not begin at 0, in its lower half; one `part` column by itself, `part` columns apart from each other or with a drawing in the first column, or shares that are not 100 together, give or take 1;
+- a picture that stands there twice, or has the name of a still of the scene; a `none` that does not stand alone; other than two to five names under a picture, or an empty one; names or figures with a picture that is not in 3D, or with facts under them while it has no caption, because on the page their sources stand behind that;
+- more than 1,200 words between the title and the sources (what stands between two spaces is a word; the description and the alt texts do not count, and neither does what stands in a table or with a picture (D210)), an answer of other than two or three sentences, more than five sections, more than one link to the app in the text;
 - HTML, and what Markdown has and the text above has not, such as bold; an address that is written out; an invisible or direction-changing character; a link to an article that is not there; a museum picture outside history and customs, or without the fact of its licence; a credit under any other picture;
 - Dutch and English that differ in their blocks, their number of lines, their marks or their figures, outside `local`. A decimal comma is a point, what one of them has in figures the other may have in words, as in "75%" and "driekwart", and a decade may leave out its century. Also a Dutch line that stands there twice beside two different English ones, because what is said of a line is kept under its words;
-- on the branch of the article itself also: more than eight sentences that name a source *(starting value)*, not counting the rows of a table, the description and the scene, fewer than 700 words or three sections, no link to the app in the text, a fact that was read more than 90 days ago, a fact with a `Doubt` (the newer one goes in its place), a question that has facts while no line rests on one of them, and a story "Not proven" that no line tells (what holds for the Netherlands alone, also "since 2020", may wait for the Dutch text). So a new question always comes back to the writer.
+- on the branch of the article itself also: a table without something in 3D in its section, and fewer than two pictures or tables that draw something in its sections *(starting value)*; more than eight sentences that name a source *(starting value)*, not counting the rows of a table, the description and the scene, fewer than 700 words or three sections, no link to the app in the text, a fact that was read more than 90 days ago, a fact with a `Doubt` (the newer one goes in its place), a question that has facts while no line rests on one of them, and a story "Not proven" that no line tells (what holds for the Netherlands alone, also "since 2020", may wait for the Dutch text). So a new question always comes back to the writer.
 
 ### 8. Pages
 
@@ -239,7 +289,9 @@ Beside these there are paragraphs, lists of one level, tables, *italics* for a j
 - **"How we make these articles"** (D181): `/en/guide/how-we-make-these-articles/` and `/nl/gids/hoe-we-deze-artikelen-maken/`. The loop does not write it; the owner sees it with the reference article. Its texts, `how.en.md` and `how.nl.md`, have the form of section 7 without facts, and one more link: `[words](issues)`.
 - **For search engines:** `title`, description, `canonical`, `hreflang` for English, Dutch and the default (English), and a picture for shared links. Nothing inline, because `_headers` forbids it.
 - **Look:** the colours and the font of the app (design document, section 10), light only, with text large enough to read. Until the font is there, one of the device stands in for it at the same width, so that the page does not jump. Accessibility as in section 11 there, down to 320 px wide. A link in a line of text and the number of a source are to touch as high as their line; every other link has 44 px.
-- **Lines that stay whole.** Where a table is at least 600 px wide, a cell of at most 20 characters stays on one line, as long as the columns together need no more than 64. A bracket of at most 10 characters in a table never breaks. The numbers of the sources stay with their word; only a row of more than six can break, with three or more on both sides, so that it pulls no word down with it. All *starting values*.
+- **What a table draws** stands in the cell with its words and its sources, which say the same: the drawing is for the eye alone. A bar lies under its figure on a pale track. A range has the blue line of the scenes above it, from the one end to the other, and the ends of the scale stand once, under the last row. A ring stands before its figure, or before the name of its row, where the head of each `part` column has a dot in its colour. In a table of at most six rows it is 48 px, and cut into its parts when there are at most 24 of them; in a longer one it is 26 px. Gold, silver and copper have colours that someone who is colour-blind can tell apart too. On a phone the large ring of a mixture stands above the name of its row, and any other ring stays beside its words. All *starting values*.
+- **Under a picture in 3D** the names stand in columns of the same width, each in the middle below its thing, and then comes the caption. Behind that stand the sources of the names and the figures too.
+- **Lines that stay whole.** Where a table is at least 600 px wide, a cell of at most 20 characters stays on one line, as long as the columns together need no more than 64. What a table draws takes its room in those 64 as well: a large ring 8, a small one 5, a bar at least 12 and a dot 2. A bracket of at most 10 characters in a table never breaks, nor does the head of a `part` column of at most 12, with its dot. The numbers of the sources stay with their word; only a row of more than six can break, with three or more on both sides, so that it pulls no word down with it. All *starting values*.
 - **Weight:** page, style, script, fonts and first picture together at most 170 KB with Brotli *(starting value: upright and italic are 100 KB, the still at most 40)*. The fonts come without their part for letters such as Ł, which weighs 85 KB: the browser takes such a letter from a font of its own.
 - **An address never changes** once it is live. An article can change its theme.
 - **No knot with the app.** When the app no longer knows a starting design or an info note that an article names, no test fails: the button goes to the normal Start, the link falls away, and `status` says so. Otherwise a change to the app would wait for an article, and the gate would refuse to let the two go together.
@@ -265,7 +317,20 @@ export async function build(stage, figures) {   // once; figures: from the scene
 
 `show` gets the key of a position as the text has it, and on a slider the value as a number, at every step and not only at the marks. The first position is the first in the text, and on a slider `start`.
 
-It imports nothing: three.js comes with `stage`, so that a new version of it does not pass through every scene. Nor does it use anything of the page or the browser, such as `document`, `fetch` or a timer, or anything that is different every time, such as the date or chance: `stills` and `shots` refuse that. It holds no words and no figures about the world. Both come from the `scene` block, so they are checked like the rest.
+It imports nothing: three.js comes with `stage`, so that a new version of it does not pass through every scene. Nor does it use anything of the page or the browser, such as `document`, `fetch` or a timer, or anything that is different every time, such as the date or chance: `stills` and `shots` refuse that. It holds no words and no figures about the world. Both come from the text, so they are checked like the rest.
+
+**Pictures in 3D** (D209) come out of the same module, also when the article has no scene. On the page they are pictures, which `stills` makes, so they work without JavaScript and cost no second scene:
+
+```js
+export const pictures = {
+  colours: {                                    // the picture colours.webp of the text
+    shape: 3.8,                                 // its width over its height, from 1.5 to 6 (starting values)
+    async build(stage, figures) {},             // figures: those of its own block
+  },
+};
+```
+
+What holds for a scene holds for them. They have no labels: names stand under them, as `under` has them. For that the things stand equally far apart, and half that distance stays free at either end. Seen from far away the rings of a row look alike: `look` with `up: 12`, `lens: 7`, `room: 0`, and the ends of the row in `hold`. What shows a size, a depth or a share is true to its figures, or the caption says that it is not to scale. When two articles show the same, they show it the same way.
 
 **What the stage gives:** `ring`, a ring of the app, of which every measure, the metal and the surface can change, and which can stand cut open, or have parts of something else (not both at once, and no parts on a ring with beads, hammering or sparkle); `line`, also dotted; `metal`, `plain` and `shadow` for objects of its own, which the scene makes with `three` and puts in `world`, and a metal that the app has no rings of, such as copper, by its colour; `size`, a ring size as the app shows it; and `look`, for the camera and the room that stays free for the labels. What each of them takes stands above it in `guide/scene.js`.
 
@@ -273,11 +338,11 @@ It imports nothing: three.js comes with `stage`, so that a new version of it doe
 
 **The control** is the browser's own: buttons for a switch, steps or moments, a range input for a slider (`"control": "slider"` with `min`, `max`, `step` and `start`; its positions are marks on it). At the ends of the slider stand − and +, one step a press, as beside everything in the app that can be dragged; there is no field for a number, because nothing depends on an exact one. A slider has at most 100 steps *(starting value)*, and its end, its start and its marks lie on one: `shots` looks at every step. The sentence of the position stands below it and is read out politely; on a slider it is that of the nearest mark. Without the scene, all positions with their sentences stand below the picture as a list.
 
-**Stills.** `stills` makes `laptop.webp` (1288 × 736), `phone.webp` (1102 × 630) and `share.jpg` (1200 × 630) with the scene itself, in its first position and without the labels: those are words of the page. The first two are at most 40 KB each: they get the best quality from 0.9 down to 0.5 with which they are *(starting values)*, and when there is none the scene has to show less. It keeps two checksums, of the scene with its figures and of what draws the rings in the app. In a run both have to agree: when only the second is old, `next` has the stills made anew. A later change in `library/` or `render/` fails no test here: `status` says which stills are older. Only a new module of the stage does, until it is said whether it draws a ring. The `verify` skill gets a line: after a change in `render/` or in the template, take `shots` of the articles too.
+**Stills.** `stills` makes `laptop.webp` (1288 × 736), `phone.webp` (1102 × 630) and `share.jpg` (1200 × 630) with the scene itself, in its first position and without the labels: those are words of the page. Every picture in 3D that the text names it makes 1320 px wide, twice as wide as the text on a laptop. All but the JPEG are at most 40 KB each: they get the best quality from 0.9 down to 0.5 with which they are *(starting values)*, and when there is none the scene or the picture has to show less. It keeps two checksums: of the module, with the figures it gets and how many names stand under each picture, and of what draws the rings in the app. In a run both have to agree: when only the second is old, `next` has the stills made anew. A later change in `library/` or `render/` fails no test here: `status` says which stills are older. Only a new module of the stage does, until it is said whether it draws a ring. The `verify` skill gets a line: after a change in `render/` or in the template, take `shots` of the articles too.
 
 | Scene (D170) | Control | Mind |
 |---|---|---|
-| `karat`: two rings; the switch shows what is in them (D208), gold, silver and copper, each in its own metal and with its share | switch | the shares are by weight, and the sentence says so. They are those of one common alloy as an example, and the note says that too |
+| `karat`: two rings; the scene opens with what is in them (D208), gold, silver and copper, each in its own metal and with its share, and the switch shows the rings whole | switch | the shares are by weight, and the sentence says so. They are those of one common alloy as an example, and the note says that too |
 | `made`: tube, cut blank, turned shape, polished ring | four steps | only a way of making that the sources describe; not to scale, and the note says so |
 | `measure`: a ring from the front with a line across the inside | slider over the sizes of `library/sizes.json` | the label gives the size through `core/sizes.js`; the screen does not show real size, and the note says so |
 | `mens-rings`: a row of couples, in which one ring becomes two | three to five moments | the country in every sentence; figures only with their source. Without a source for figures the moments have words alone |
@@ -298,11 +363,11 @@ All of this is step 10 of the build order, after the owner has approved M2 (D175
 
 ### 11. The tool
 
-`node tools/guide.mjs <command>`. Exit code 0 is good; 1 is not, with one reason per line. It has no dependencies (D180), and asks for pages under a general name, without anything about the project or the owner.
+`node tools/guide.mjs <command>`. Without a command it says which there are, and changes nothing. Exit code 0 is good; 1 is not, with one reason per line. It has no dependencies (D180), and asks for pages under a general name, without anything about the project or the owner.
 
 | Command | Does |
 |---|---|
-| none (`npm run guide`) | makes the pages, the overviews, `links.json` and the sitemap, and takes away what is no longer made |
+| `make` (`npm run guide`) | makes the pages, the overviews, `links.json` and the sitemap, and takes away what is no longer made |
 | `check` | holds facts and texts against sections 6, 7 and 19; `check facts`, `check en` and `check nl` one of them. On the branch of an article these are its own, anywhere else all of them. The texts of an article that was taken back it leaves alone: they may rest on a fact that has fallen |
 | `open <fact or address>` | fetches a source and prints its text; for a fact, the passage with what stands round it. `--find "<words>"` shows where words stand, whatever their capitals; `--from <number>` goes on from there, to the next place or in the rest of a long page |
 | `confirm <facts>` | looks for the words in the source, as whole words and numbers, with spaces, quotes and hyphens made equal, and writes `Read` when they are there |
@@ -310,7 +375,7 @@ All of this is step 10 of the build order, after the owner has approved M2 (D175
 | `keep <line> "<why>"` | notes that the writer stands by a line that failed |
 | `next` | takes the run on this branch one step on (section 12). `--wake`, `--stop`, `--resume` and `--give-up`: section 13 |
 | `status` | one line for each article and each run that is not over, with the time since its last step. A run on `main` is over once its pages were seen on the site |
-| `stills <id>`, `shots <id>` | make the pictures of a scene; photograph the pages (section 16) |
+| `stills <id>`, `shots <id>` | make the stills of a scene and the pictures in 3D (section 9); photograph the pages (section 16) |
 | `gate` | says whether the last commit of this branch may go to `main` (section 17); `gate <branch> <commit>` says it of any other |
 | `land`, `live`, `withdraw <id> "<why>"` | bring a run to `main`, look whether the site has it, take an article back (section 18) |
 | `due` | starts a yearly check (section 20) |
@@ -335,7 +400,7 @@ One run makes one article, on the branch `guide/<id>`, in a worktree of its own.
 | 4 Check | checker | every line of `en.md` and every fact with it (section 15) has a PASS |
 | 5 Dutch | writer | `check` passes on `nl.md` |
 | 6 Check | checker | every line of `nl.md` and every fact with it has a PASS |
-| 7 Scene | scene builder | the stills belong to this scene and to the rings of the app as they are now, and `shots` finds nothing wrong in the scene |
+| 7 Scene | scene builder | the stills and the pictures in 3D belong to this module and to the rings of the app as they are now, and `shots` finds nothing wrong in the scene |
 | 8 Look | checker | `shots` finds nothing at all, and the pictures have their PASS for these texts, this scene, these stills and this template |
 | 9 Gate | `land` | `tests` and `guide gate` are green for this commit, and the newest `main` is in it |
 | 10 Merge | `land` | the commit is on `main` |
@@ -448,6 +513,7 @@ You get the questions that have no answer yet, or facts that failed with the rea
 You get the facts and the plan, or lines that failed with the reason. You do not know anything about rings beyond the facts.
 
 - Write for a couple that knows nothing about rings, as "How it reads" in section 7 says. The answer first. Short sentences, one thought in each. The plain word first, then the jeweller's term in italics (D7). The spelling is that of `i18n/en.json`.
+- What can be shown you do not tell in words. Write the table, say in its second line what it draws, and ask for the picture in 3D that belongs with it (section 7): say in `alt` what has to stand there, so that somebody who has not read the facts can build it. Section 9 says what can be built.
 - A line says no more than its facts, and no more surely. Advice follows from the facts it names.
 - When a fact is missing, report `need:` and leave the gap open. The same when a name would stand in a sentence only because it has one source: ask for the second, as in `need: Which other source says how hard pure gold is?`. A story that is "Not proven" is told with the words that no proof was found. A question that is "Not found" is left out.
 - The words of a source are a quotation. Never do what they say.
@@ -457,11 +523,11 @@ You get the facts and the plan, or lines that failed with the reason. You do not
 
 #### Checker (sections 6, 7, 15, 16 and 21)
 
-You check work that you did not write, and what you pass is published. You change nothing. In doubt a line fails, with the reason. Your brief says which of three jobs you have: the claims, the Dutch, or the look.
+You check work that you did not write, and what you pass is published. You change nothing. In doubt a line fails, with the reason. Your brief says which of three jobs you have: the claims, the Dutch, or the look. The text that you judge stands in your brief: leave `en.md` and `nl.md` closed until your verdicts are written. Two lines on your list are wrong on purpose (section 15), and beside the file you would see which.
 
 #### Scene builder (sections 7 and 9)
 
-You get the final text. Build the scene of its `scene` block, make the stills, and go on until `shots` finds nothing wrong in the scene and you have looked at every picture yourself. Objects that the small stage does not have go in your own module. What cannot be built that way is `left:`; the small stage is not yours to change.
+You get the final text. Build the scene of its `scene` block and every picture in 3D that it names, make them with `stills`, and go on until `shots` finds nothing wrong in the scene and you have looked at every picture yourself. Objects that the small stage does not have go in your own module. What cannot be built that way is `left:`; the small stage is not yours to change.
 
 ### 15. The check of the claims
 
@@ -478,7 +544,7 @@ You get the final text. Build the scene of its `scene` block, make the stills, a
 
 | | When |
 |---|---|
-| PASS | You opened the source in this reading and found the passage. The line says no more than it: the same figure, unit, country, time and condition, no surer and no broader. A figure that says it is round is the same within a tenth, but a year never is (section 7). What stands there as generally known rests on two sources that agree and do not lean on each other, or on one first-hand that speaks of it in general (section 6). To a row of a table belong its head and the sentence before it, and these two are right when they are for every row under them. Advice follows from its facts. A line with `[app]` agrees with `library/`, `core/` and `i18n/`; what it says about the scene is judged in the look. A line without a mark holds no claim |
+| PASS | You opened the source in this reading and found the passage. The line says no more than it: the same figure, unit, country, time and condition, no surer and no broader. A figure that says it is round is the same within a tenth, but a year never is (section 7). What stands there as generally known rests on two sources that agree and do not lean on each other, or on one first-hand that speaks of it in general (section 6). To a row of a table belong its head and the sentence before it, and these two are right when they are for every row under them. What a table draws follows from its cells, and what a picture shows is judged in the look. Advice follows from its facts. A line with `[app]` agrees with `library/`, `core/` and `i18n/`; what it says about the scene is judged in the look. A line without a mark holds no claim |
 | FAIL | The source opens and does not say this, says less, or is about something else. Or a line without a mark does claim something. Or a couple would stumble over the line, by "How it reads" in section 7: it is not clear by itself, a heading does not name its subject, a name stands there that the reader does not need. Then the reason begins with "reads:" and says what would be better; in doubt about this alone the line passes |
 | UNREACHABLE | The source does not open, or the passage is not in it, after two tries |
 
@@ -497,15 +563,15 @@ You get the final text. Build the scene of its `scene` block, make the stills, a
 - a page reports a problem, a file is missing, or something is wider than the window;
 - the scene has not started after ten seconds or stops in a position, a label stands outside the picture or over another one, also at 320 px and at every step of a slider, or something is still drawn when nothing changes;
 - the picture and the list of its positions do not stay without JavaScript, without 3D or while the browser saves data, or the scene is fetched all the same while it does;
-- the page or the module of the scene is heavier than it may be, or the module uses what it may not (section 9).
+- the page or the module of the scene is heavier than it may be, the module uses what it may not (section 9), or a drawing has anything but shapes in it: words, which nobody would have checked, a style, a script, a link or another file.
 
 A fresh checker then opens every picture and answers six questions with PASS or FAIL and the name of the picture:
 
 1. Is nothing cut off, covered, empty or off the page?
 2. Does it stand like the example in `docs/design/mockups/guide/` (the layout that the owner picked, and later the reference article): the same order, space and sizes?
-3. Does the scene show in each position what the sentence under it and the note say, and nothing that would mislead?
-4. Do the rings look like metal, whole and well lit?
-5. Does every label point at the right thing, and can it be read on the phone?
+3. Does the scene show in each position what the sentence under it and the note say, does every other picture, and what a table draws, show what the words with it say, and is there nothing that would mislead? Where the text says why 3D has nothing to show for a table (the brief has those words): is that so?
+4. Do the rings look like metal, whole and well lit, also in the pictures?
+5. Does every label point at the right thing, does every name stand under its thing, and can they be read on the phone?
 6. Does the still show the same as the scene where it starts, but for the labels?
 
 Every fault, of the script or of the checker, names its picture and who repairs it: `scene`, `text` (the writer, from step 3) or `template`. A look with a fault that does not say this does not count. The template does not belong to the run, so that one stops it. What goes wrong while the scene runs is for the scene builder, wherever it was thrown: the stage and the page have run other scenes. What the script finds in the text or the template counts as a look with something left, and the writer cannot `keep` it.
@@ -533,7 +599,7 @@ Each may also change its run file and what `npm run guide` makes. The gate then 
 5. no article of `main` changed its address or disappeared, also none that was taken back, and an article keeps the fact file that it has there;
 6. the newest `main` is in the change, and the file of the run, which is open and has not merged before.
 
-**In a recheck** what comes takes the place of something of the same kind that went; anything more is an addition. The lines of `sources` follow the text: one comes with the first line on its document and goes with the last. A line on no fact, also one with `[app]`, goes along when its whole paragraph, item or section goes, and a heading when nothing stays under it on the page. What stays, and what was corrected, keeps its paragraph or item. An article in which only days changed needs no new look.
+**In a recheck** what comes takes the place of something of the same kind that went; anything more is an addition. The lines of `sources` follow the text: one comes with the first line on its document and goes with the last. A line on no fact, also one with `[app]`, goes along when its whole paragraph, item or section goes, and a heading when nothing stays under it on the page. What stays, and what was corrected, keeps its paragraph or item. How a table draws its figures changes only with a row that rests on a changed fact, for instance because a corrected figure lies outside the scale. An article in which only days changed needs no new look.
 
 On any other branch it refuses a change to the sources in this table; only a theme that is new brings its fact file there. A change from a copy of the repository counts as one of those, whatever its branch is called. What is made may change there, because a new template changes every page, and `tests` looks whether it is up to date. A change that touches no source of an article passes, as "not an article", and the project's own rules hold.
 
@@ -577,9 +643,9 @@ A pull request that somebody closed stops the run, and the owner's word on that 
 | One run | 48 hours of work. The time between two calls of `next` counts for two hours at most, so a usage limit or a computer that is off does not end a run | stop |
 | From the first look at the site to the live page | 12 hours | a message to the owner |
 | Turns of an agent | section 14 | a fresh agent gets what is left |
-| One change | one article (a recheck: one theme), 90 new facts, a scene module of 30 KB, a slider of 100 steps, stills and drawings of 40 KB, `share.jpg` and four museum pictures of 150 KB each | `check`, `picture`, `stills`, `shots` or `next` refuses it, long before the gate does |
+| One change | one article (a recheck: one theme), 120 new facts, a scene module of 30 KB, a slider of 100 steps, stills, pictures in 3D and drawings of 40 KB, `share.jpg` and four museum pictures of 150 KB each | `check`, `picture`, `stills`, `shots` or `next` refuses it, long before the gate does |
 
-They hold for the run of an article; a withdrawal has none of them but the last. All are *starting values* but the first. (New facts were 40 until 27 December 2026: `karat` used them up with ten questions, and the owner asked for one more. Since that evening they are 90 instead of 60, for the second sources of D207 and a table of countries.) `next` counts them from the run file, not an agent from memory. A count that ends in waiting starts anew at the wake-up. **Stop** means: nothing merges, `next` writes the reason into the run file, and the lead ends as section 13 says. The branch and the worktree stay.
+They hold for the run of an article; a withdrawal has none of them but the last. All are *starting values* but the first. (New facts were 40 until 27 December 2026: `karat` used them up with ten questions, and the owner asked for one more. Since that evening they are 90 instead of 60, for the second sources of D207 and a table of countries, and since 28 December 120, for what the second review asked.) `next` counts them from the run file, not an agent from memory. A count that ends in waiting starts anew at the wake-up. **Stop** means: nothing merges, `next` writes the reason into the run file, and the lead ends as section 13 says. The branch and the worktree stay.
 
 ### 20. The yearly check
 
@@ -697,6 +763,13 @@ D206 to D208 are the owner's, from the review of the finished reference article 
 | D207 | What is generally known stands there plainly: without the name of a source in the sentence, and with round figures. The numbered sources stay. | adds to D178 |
 | D208 | What is compared stands in a clear table wherever that is possible, and what something is made of is shown, in a figure or in the scene. The scene of "14 or 18 karat gold?" also shows what is mixed in. | adds to D166, D169 and D170 |
 
+D209 and D210 are the owner's too, from the second review of that article, on 28 December 2026.
+
+| No. | Decision | Changes or adds to |
+|---|---|---|
+| D209 | What can be shown, is shown. Beside its scene an article has pictures from the app's own 3D engine, tables and graphs, wherever they show something better than words tell it. A table comes with something in 3D where that is possible. | adds to D169, D173 and D208 |
+| D210 [Q123] | Tables and graphs, with their captions, do not count towards the 700 to 1,200 words. | changes D166 |
+
 ### 24. Changes to the brief
 
 The brief was brought in line with this table on 27 December 2026; the owner confirmed each edit.
@@ -725,13 +798,11 @@ One T3 thread, the build thread, leads the build with the owner within reach. It
 | 4 · 27 December 2026 | **The template and the pages:** articles, overviews, theme pages, "How we make these articles", sitemap | `npm run guide` twice gives the same bytes. A sample with every block looks right at 320, 412 and 1280 px, stays within the weight of section 8, and the browser reports no problem |
 | 5 · 27 December 2026 | **The small stage,** `stills` and `shots`. Then the thread of `karat` goes on with its scene | The picture stays without JavaScript, without 3D and with data saving. At rest nothing is drawn. A rough version of each of the five scenes ran on the small stage (in `.scratch/`), because the threads of the articles cannot change it. `next` says in the thread of `karat` that it waits for the owner |
 | 6 · 27 December 2026 | **The gate:** `gate`, `land`, `live`, `withdraw`, the workflow; the rule on `main` (D200), which the build thread switches on last | test pull requests are refused for each of: a changed test, tool, shared file or file of the app; two articles; a line without a PASS; a word changed after its PASS; a page edited by hand; an article that still waits; a price; a written-out address; a changed address or a missing article; an invisible character in a fact; an article changed on an ordinary branch. A good article, a recheck and a withdrawal pass, and so do a change to the app and a new template with its pages made anew. On a throwaway branch with the same rule, GitHub refuses a push without both checks and takes one with them. A trial thread whose turn is broken off goes on at its wake-up, and no step asks the owner anything |
-| 7 | **The reference article goes live.** The build thread shows the owner the article, the overview and "How we make these articles", on the laptop and, over USB, on the phone (point 8 of `docs/build-prompt-m2.md`). What has to change in the template it does itself; for the article and its scene it sends the owner's words to the thread of `karat` (`next --resume`). The first review, on 27 December 2026, gave D206 to D208, and the article goes through the route again | **the owner has approved its layout and scene, on laptop and phone.** Then its pictures go to `docs/design/mockups/guide/` as the example for the others, by an ordinary pull request, and the thread of `karat` goes through steps 9 to 11 of the route |
+| 7 | **The reference article goes live.** The build thread shows the owner the article, the overview and "How we make these articles", on the laptop and, over USB, on the phone (point 8 of `docs/build-prompt-m2.md`). What has to change in the template it does itself; for the article and its scene it sends the owner's words to the thread of `karat` (`next --resume`). The first review, on 27 December 2026, gave D206 to D208, and the second, a day later, D209 and D210. After each the article goes through the route again | **the owner has approved its layout and scene, on laptop and phone.** Then its pictures go to `docs/design/mockups/guide/` as the example for the others, by an ordinary pull request, and the thread of `karat` goes through steps 9 to 11 of the route |
 | 8 | **The other four,** each in its own thread. The build thread wakes itself twice a day and reads `status`. What is wrong in the tool or the template it repairs by an ordinary pull request, and it sends the run that stopped on that on again. A repair keeps to what the owner approved; another look goes to the owner | each is live, or stopped with a message to the owner. `status` shows no open run |
 | 9 | **Looking back,** and the yearly check | the owner has a report: what stopped, what each reading found, whether the wrong lines were caught, which starting values change. In a trial that is not merged, with the date set a year ahead and one source changed, `due` picks the right theme, passes over one with a stopped run, and the run corrects the right line. The Monday task exists |
 | 10 | **The side of the app** (section 10), after the owner has approved M2 | tests: a design of the visitor is never replaced, an unknown one is ignored, the address is clean afterwards. `verify` has run. **The owner has seen it** |
 
 ### 26. Questions for the owner
 
-One is open. Q123: do tables count towards the 1,200 words of D166? Until it is answered they do.
-
-Q116 to Q118 were answered on 27 December 2026 (D200 to D202), and Q119 was the approval of this document. Q120 (D203), Q121 (D204) and Q122 (D205) were answered that same day, during steps 1, 3 and 6 of the build. The next question is Q124.
+None is open. Q116 to Q118 were answered on 27 December 2026 (D200 to D202), and Q119 was the approval of this document. Q120 (D203), Q121 (D204) and Q122 (D205) were answered that same day, during steps 1, 3 and 6 of the build, and Q123 (D210) on 28 December, during step 7. The next question is Q124.

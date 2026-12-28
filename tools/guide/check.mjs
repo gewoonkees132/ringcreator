@@ -2,18 +2,21 @@
 // 7 and 19. Every reason is one line that says where it is, what is wrong and what would be right.
 
 import { articlePath, articlesIn, factsUnder, howPath, parseText, plansIn, readArticle, readHow, readJson, textPath } from './article.mjs';
+import { drawnProblems } from './drawn.mjs';
 import { daysBetween, documentOf, factPath, isDate, publisherOf, readFacts } from './facts.mjs';
 import { ADDRESS, HTML, INVISIBLE, LANGUAGES, LANGUAGE_NAMES, moneyIn, NAME_ENDING, TRADE } from './language.mjs';
 import { LIMITS } from './limits.mjs';
 import { numberWord } from './numbers.mjs';
-import { factSum, readSum } from './sums.mjs';
-import { allBlocks, figuresApart, firstFigure, laidOut, linksIn, plain, sentencesOf, wordsIn } from './text.mjs';
+import { factSum, linesOf, readSum } from './sums.mjs';
+import { allBlocks, figuresApart, firstFigure, isIn3D, laidOut, linksIn, plain, sentencesOf, wordsIn } from './text.mjs';
 
 const DAY = 86_400_000;
 const STRENGTHS = ['first-hand', 'second-hand', 'seller'];
 /** A picture that `picture` fetched from a museum carries the number of the fact with its licence. */
 const MUSEUM = /^([A-Z]{2}-\d+)\.webp$/;
 const PICTURE = /^[a-z0-9][a-z0-9-]*\.(?:webp|svg)$/;
+/** These stand in the same folder, and `stills` makes them of the scene. */
+const OF_THE_SCENE = ['laptop.webp', 'phone.webp'];
 
 // ── The facts (section 6) ───────────────────────────────────────────────────
 
@@ -238,7 +241,7 @@ function checkText(view, language, { guide, files, main, today, own }) {
   const planned = view.article?.scene;
   if (planned && !scene) say(1, 'the plan has a scene, and there is no block "scene"');
   if (!planned && scene) say(scene.at, 'the plan has no scene: a block "picture" stands in its place');
-  if (!planned && !scene && !only('picture').length) say(1, 'without a scene there is a block "picture" in its place');
+  if (!planned && !scene && !laidOut(text).scene) say(1, 'without a scene there is a block "picture" in its place');
   if (scene) {
     const positions = scene.rows.filter((row) => row.kind === 'position');
     if (!scene.rows.some((row) => row.kind === 'alt')) say(scene.at, 'the scene has no "alt": what the still picture shows');
@@ -252,23 +255,41 @@ function checkText(view, language, { guide, files, main, today, own }) {
       say(scene.at, `a control needs at least two positions ("ring: Name | The sentence under it."), and there is ${positions.length}`);
     }
   }
-  for (const block of blocks.filter((each) => each.type === 'picture')) checkPicture(block);
-  // On the page: what stands behind the scene in the text stands under the heading before it there.
+  only('picture').forEach((block, index, all) => {
+    checkPicture(block);
+    if (block.file && all.findIndex((each) => each.file === block.file) < index) say(block.at, `${block.file} stands there twice: a picture has one place`);
+  });
+  // On the page: what stands behind the scene in the text stands under the heading before it there, and why there is no picture stands nowhere.
   const { sections: inSections, questions } = laidOut(text);
-  for (const list of [inSections, questions?.blocks ?? []]) {
+  for (const list of [inSections.filter((block) => !block.none), questions?.blocks ?? []]) {
     list.forEach((block, index) => { if (block.type === 'heading' && (list[index + 1] ?? block).type === 'heading') say(block.at, `there is nothing under the heading ${quoted(block.lines[0])}`); });
   }
   for (const block of blocks) if (['local', 'questions'].includes(block.type) && !block.blocks.length) say(block.at, `there is nothing in the block "${block.type}"`);
-  for (const { rows } of allBlocks(blocks).filter((block) => block.type === 'table')) {
-    rows.forEach(({ cells, line }, row) => {
+  for (const table of allBlocks(blocks).filter((block) => block.type === 'table')) {
+    table.rows.forEach(({ cells, line }, row) => {
       if (cells.some((cell, column) => !cell && (row || column))) say(line.at, `there is an empty cell in the row ${quoted(line)}: a column that has nothing to say in most rows goes, and in one row it says so in a word`);
     });
+    for (const { at, what } of drawnProblems(table, language)) say(at, what);
   }
 
   function checkPicture(block) {
     const row = (key) => block.rows.find((each) => each.key === key);
+    if (block.none) {
+      if (block.rows.length > 1) say(block.at, '"none" stands alone: it says why 3D has nothing to show here, and then there is no picture');
+      return;
+    }
     if (!block.file) { say(block.at, 'a picture has no "file"'); return; }
     if (!row('alt')) say(block.at, 'a picture has no "alt": what it shows');
+    if (OF_THE_SCENE.includes(block.file)) say(block.at, `${block.file} is a still of the scene: a picture has a name of its own`);
+    if (row('under') && !isIn3D(block.file)) say(row('under').at, 'names under a picture are for one in 3D, a .webp that `stills` makes: there the things stand equally far apart');
+    if (row('under')) {
+      const names = row('under').text.split(' | ');
+      if (names.length < LIMITS.under.least || names.length > LIMITS.under.most) say(row('under').at, `under a picture stand ${LIMITS.under.least} to ${LIMITS.under.most} names, and here ${names.length}`);
+      if (names.some((name) => !name)) say(row('under').at, 'there is an empty name under this picture');
+    }
+    const figure = block.rows.find((each) => each.kind === 'figure');
+    if (figure && !isIn3D(block.file)) say(figure.at, `figures are for a picture in 3D, which is built with them, and ${block.file} is none`);
+    for (const each of block.rows) if (['under', 'figure'].includes(each.kind) && each.mark && !row('caption')) say(each.at, `the sources of ${each.kind === 'under' ? 'these names' : 'this figure'} stand behind the caption on the page, and this picture has none: give it one`);
     const museum = block.file.match(MUSEUM)?.[1];
     if (!museum) {
       if (!PICTURE.test(block.file)) say(block.at, `the file of a picture is a name such as drawing.webp in guide/pictures/${view.id}/, not "${block.file}"`);
@@ -290,11 +311,19 @@ function checkText(view, language, { guide, files, main, today, own }) {
   const above = new Map();
   allBlocks(blocks).filter((block) => !block.blocks).forEach((block, index, list) => {
     if (block.type !== 'table') return;
-    const before = list[index - 1]?.type === 'paragraph' ? list[index - 1].lines.at(-1) : null;
-    block.lines.forEach((line, row) => above.set(line, [before, row ? block.lines[0] : null].map((each) => (each ? plain(each.text) : '')).join('\n')));
+    // The picture that belongs with the table may stand between the two.
+    const before = list.slice(0, index).findLast((each) => each.type !== 'picture');
+    const last = before?.type === 'paragraph' ? before.lines.at(-1) : null;
+    block.lines.forEach((line, row) => above.set(line, [last, row ? block.lines[0] : null].map((each) => (each ? plain(each.text) : '')).join('\n')));
   });
-  /** What a sentence of the scene rests on: it says whose a figure is, which has no words itself. */
-  const told = new Set((scene?.rows ?? []).filter((row) => ['position', 'note', 'label'].includes(row.kind)).flatMap((row) => row.mark?.facts ?? []).map((number) => documentOf(view.facts.get(number) ?? { link: number })));
+  const nameOf = (number) => documentOf(view.facts.get(number) ?? { link: number });
+  const documentsUnder = (rows) => new Set(rows.flatMap((row) => row.mark?.facts ?? []).map(nameOf));
+  /** A figure has no words, and a name under a picture has no room for them: a sentence of its scene, or its caption, says whose it is. What those rest on. */
+  const told = new Map(blocks.filter((block) => ['scene', 'picture'].includes(block.type)).flatMap(({ type, rows }) => {
+    const isScene = type === 'scene';
+    const documents = documentsUnder(rows.filter((row) => (isScene ? ['position', 'note', 'label'] : ['caption']).includes(row.kind)));
+    return rows.filter((row) => ['figure', 'under'].includes(row.kind)).map((row) => [row, { documents, where: isScene ? 'no sentence of the scene rests on it' : 'its caption does not rest on it' }]);
+  }));
   lines.forEach((line, index) => {
     const { mark } = line;
     const said = plain(spoken(line));
@@ -326,8 +355,9 @@ function checkText(view, language, { guide, files, main, today, own }) {
     const sellers = facts.filter((fact) => fact.strength === 'seller');
     const others = facts.filter((fact) => fact.strength !== 'seller');
     const borrowed = others.length && under.length === mark.facts.length && others.every((fact) => fact.strength === 'second-hand') && new Set(others.map(documentOf)).size === 1 ? others[0] : null;
-    if (line.kind === 'figure') {
-      for (const fact of [borrowed, ...sellers]) if (fact && !told.has(documentOf(fact))) say(line.at, `${fact.number} is ${fact.strength === 'seller' ? 'of a seller' : 'second-hand and nothing else backs it'}. A figure cannot say whose it is, and no sentence of the scene rests on it`);
+    if (told.has(line)) {
+      const { documents, where } = told.get(line);
+      for (const fact of [borrowed, ...sellers]) if (fact && !documents.has(documentOf(fact))) say(line.at, `${fact.number} is ${fact.strength === 'seller' ? 'of a seller' : 'second-hand and nothing else backs it'}. ${line.kind === 'figure' ? 'A figure' : 'A name under a picture'} cannot say whose it is, and ${where}`);
       return;
     }
     const isOpen = (fact) => !isNamed(publisherOf(fact), above.get(line) ?? '');
@@ -349,8 +379,9 @@ function checkText(view, language, { guide, files, main, today, own }) {
     if (fact?.kind === 'not proven' && on.length && !on.some((line) => rules.proof.some((pattern) => pattern.test(plain(spoken(line)))))) say(on[0].at, `${number} is not proven, and no line on it says so ("${rules.proofWords}")`);
   }
 
-  // Its size.
-  const words = lines.filter((line) => !BESIDE.has(line.kind)).reduce((sum, line) => sum + wordsIn(spoken(line)), 0);
+  // Its size. What stands in a table or with a picture is there to be looked at, and does not count as words (D210).
+  const toSee = new Set(allBlocks(blocks).filter((block) => ['table', 'picture'].includes(block.type)).flatMap(linesOf));
+  const words = lines.filter((line) => !BESIDE.has(line.kind) && !toSee.has(line)).reduce((sum, line) => sum + wordsIn(spoken(line)), 0);
   const sections = lines.filter((line) => line.kind === 'heading' && blocks.some((block) => [block, ...(block.type === 'local' ? block.blocks : [])].some((each) => each.level === 2 && each.lines?.includes(line)))).length;
   const links = lines.flatMap((line) => linksIn(line.text)).filter((target) => target === 'app').length;
   if (words > LIMITS.words.most) say(1, `there are ${words} words between the title and the sources, and at most ${LIMITS.words.most}`);
@@ -362,7 +393,6 @@ function checkText(view, language, { guide, files, main, today, own }) {
   }
 
   // One line for every document.
-  const nameOf = (number) => documentOf(view.facts.get(number) ?? { link: number });
   const used = new Map([...factsUnder(lines.filter((line) => line.kind !== 'source'))].filter((number) => view.facts.has(number)).map((number) => [nameOf(number), number]));
   const named = new Map();
   for (const row of sources?.rows ?? []) {
@@ -390,6 +420,17 @@ function checkText(view, language, { guide, files, main, today, own }) {
   if (words < LIMITS.words.least) say(1, `there are ${words} words between the title and the sources, and at least ${LIMITS.words.least}`);
   if (sections < LIMITS.sections.least) say(1, `there are ${sections} sections, and at least ${LIMITS.sections.least}`);
   if (!links) say(1, 'there is no link to the app in the text: [words](app), where the reader can act on it');
+  // What can be shown, is shown (D209).
+  const visuals = inSections.filter((block) => block.file || block.draws).length;
+  if (visuals < LIMITS.visuals) say(1, `there ${visuals === 1 ? 'is 1 picture or table that draws something' : `are ${visuals} pictures or tables that draw something`} in the sections, and at least ${LIMITS.visuals}`);
+  const parts = [[]];
+  for (const block of inSections) if (block.type === 'heading') parts.push([block]); else parts.at(-1).push(block);
+  for (const part of parts.filter((each) => !each.some((block) => block.none || isIn3D(block.file ?? '')))) {
+    // In a part for one language and among the questions stands no picture, so a table there needs none.
+    for (const table of part.filter((block) => block.type === 'table' && blocks.includes(block))) {
+      say(table.at, 'this table has nothing in 3D in its section: put a picture in 3D above it (file: <name>.webp), or say there why 3D has nothing to show (none: <why>)');
+    }
+  }
   if (naming.length > LIMITS.naming) {
     say(naming[LIMITS.naming].at, `there are ${naming.length} sentences that name a source, and at most ${LIMITS.naming} (they begin on line ${[...new Set(naming.map(({ at }) => at))].join(', ')}). What is generally known stands there without a name, with a second source behind it: \`need:\` asks for one. What only one source or one shop says stays when the reader needs it, and goes out otherwise`);
   }
@@ -428,6 +469,9 @@ export const answersTo = (view, question) => [...view.facts.values()].filter((fa
 /** What a mark rests on: in which order its facts stand says nothing. */
 const marked = (mark) => (mark ? JSON.stringify([mark.app, mark.sum, [...new Set(mark.facts)].sort()]) : '');
 
+/** The second line of a table, as it would be written. */
+export const drawnAs = ({ rows, draws }) => `|${rows[0].cells.map((_, column) => draws?.[column]?.text ?? '---').join('|')}|`;
+
 /** Where the Dutch text differs from the English one. */
 function checkBeside(view) {
   const file = textPath(view.id, 'nl');
@@ -436,9 +480,11 @@ function checkBeside(view) {
     const name = (block, language) => (block ? `${block.type} (${language}.md:${block.at})` : 'nothing');
     const keys = (block, language) => block.rows.filter((row) => !view.isLocal(row, language)).map((row) => row.key).join(', ');
     const hasKeys = en?.type === nl?.type && ['scene', 'picture', 'sources'].includes(en?.type);
+    const isDrawnOtherwise = en?.type === 'table' && nl?.type === 'table' && drawnAs(en) !== drawnAs(nl);
     const why = hasKeys && keys(en, 'en') !== keys(nl, 'nl') ? `there the rows are ${keys(en, 'en')}, and here ${keys(nl, 'nl')}. A row has the same key in both languages`
-      : hasKeys ? 'a row is of another kind, or another file is named'
-        : en?.type === nl?.type ? 'they have another number of sentences, rows or items' : 'they are not the same';
+      : hasKeys ? 'a row is of another kind, or another file or another number of names is there'
+        : isDrawnOtherwise ? `the second line of the table is not the same: there it is ${drawnAs(en)}, and here ${drawnAs(nl)}`
+          : en?.type === nl?.type ? 'they have another number of sentences, rows or items' : 'they are not the same';
     return [{ file, at: nl?.at ?? 1, what: `the blocks of both languages are the same, sentence for sentence, and here the English has ${name(en, 'en')} and the Dutch ${name(nl, 'nl')}: ${why}. What only one language has stands in a block "local"` }];
   }
   const reasons = [];

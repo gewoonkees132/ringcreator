@@ -101,14 +101,17 @@ const SENTENCES = {
 export const sentence = (language, number) => SENTENCES[language][number % 7].replaceAll('{n}', NAMES[number % 24]);
 
 const WORDS = {
-  en: { title: 'Which gold fits your ring?', section: 'What it does in daily life', try: 'You can try this [in the app](app).', question: 'Does it matter for the stamp?' },
-  nl: { title: 'Welk goud past bij je ring?', section: 'Wat het doet in het dagelijks leven', try: 'Dit kun je [in de app](app) proberen.', question: 'Maakt het uit voor het stempel?' },
+  en: { title: 'Which gold fits your ring?', section: 'What it does in daily life', try: 'You can try this [in the app](app).', question: 'Does it matter for the stamp?',
+    metal: 'Metal', hardness: 'Hardness, in HV', gold: 'Pure gold', alloy: 'An alloy', range: '20 to 30', ring: 'Ring', parts: 'Parts of gold' },
+  nl: { title: 'Welk goud past bij je ring?', section: 'Wat het doet in het dagelijks leven', try: 'Dit kun je [in de app](app) proberen.', question: 'Maakt het uit voor het stempel?',
+    metal: 'Metaal', hardness: 'Hardheid, in HV', gold: 'Zuiver goud', alloy: 'Een legering', range: '20 tot 30', ring: 'Ring', parts: 'Delen goud' },
 };
 const SECTIONS = ['a', 'b', 'c', 'd'];
 
 /**
  * A text of about 900 words that keeps every rule of section 7: an answer of two sentences, a scene with two
- * positions, four sections, one link to the app, a follow-up question and a line for every source.
+ * positions, four sections, one link to the app, two tables that draw their figures at the end of the last, a
+ * follow-up question and a line for every source.
  * @param {{ facts?: string[], sentences?: string[] }} [options] the facts the lines rest on, in turn
  */
 export function goodText(language, { facts = ['ME-1', 'ME-2', 'ME-3', 'ME-4', 'ME-5', 'ME-6'], perSection = 10 } = {}) {
@@ -129,6 +132,9 @@ export function goodText(language, { facts = ['ME-1', 'ME-2', 'ME-3', 'ME-4', 'M
       ...(index === 0 ? [words.try] : []),
       '',
     ]),
+    '::: picture', 'none: Here it would tell a reader nothing.', ':::', '',
+    `| ${words.metal} | ${words.hardness} |`, '|---|bar 0-200 gold|', `| ${words.gold} | ${words.range} [${facts[0]}] |`, `| ${words.alloy} | 150 [${facts[1]}] |`, '',
+    `| ${words.ring} | ${words.parts} |`, '|---|ring 24 gold|', `| ${words.alloy} | 18 [${facts[0]}] |`, '',
     '::: questions', `### ${words.question}`, line(), ':::', '',
     '::: sources', ...facts.map((number) => `${number}: ${language === 'nl' ? 'Wat bron' : 'What source'} ${number} ${language === 'nl' ? 'laat zien' : 'shows'}.`), ':::', '',
   ].join('\n');
@@ -171,6 +177,12 @@ export function webp(width, height) {
 }
 /** The first parts of a JPEG of 1200 × 630, up to the head of its frame. */
 export const JPEG = Buffer.from('ffd8ffe000040000ffc0000b08027604b001011100', 'hex');
+/** A drawing of this size. */
+export const svg = (width, height, inside = '<path d="M10 10h80v20z" fill="#5C5853"/>') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}">${inside}</svg>\n`;
+/** A text with a picture in 3D in the place where the good one says why it has none: its file, what it shows, what stands under it and a figure for it. */
+export const withPicture = (language, text = goodText(language)) => text.replace(/::: picture\nnone: .*\n:::/, language === 'nl'
+  ? '::: picture\nfile: colours.webp\nalt: Ringen op een rij, van lichter naar donkerder. [ME-1]\nlimit: 37,5 [ME-2]\nunder: Veel zilver | Veel koper [ME-1]\ncaption: Wat koper met de kleur doet. [ME-1]\n:::'
+  : '::: picture\nfile: colours.webp\nalt: Rings in a row, from paler to darker. [ME-1]\nlimit: 37.5 [ME-2]\nunder: Much silver | Much copper [ME-1]\ncaption: What copper does to the colour. [ME-1]\n:::');
 /** The three pictures of a scene (section 9). */
 export const stills = (id) => ({ [`guide/pictures/${id}/laptop.webp`]: webp(1320, 744), [`guide/pictures/${id}/phone.webp`]: webp(1082, 620), [`guide/pictures/${id}/share.jpg`]: JPEG });
 

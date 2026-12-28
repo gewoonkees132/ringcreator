@@ -221,8 +221,54 @@ th:last-child, td:last-child { padding-right: 0; }
 thead th, thead td { padding-top: 0; border-bottom-color: var(--ink); font-weight: 600; }
 tbody th { font-weight: 400; color: var(--ink-2); }
 
+/* What a table draws. Its words and their sources say the same. The colours are those of the metals, with gold, silver
+   and copper so far apart that someone who is colour-blind sees them too; what has none is grey. */
+.graph svg { color: #ABA396; }
+.graph .gold { color: #CF9B2B; }
+.graph .rose { color: #D49A7C; }
+.graph .white { color: #C9C4BB; }
+.graph .silver { color: #B4B8BB; }
+.graph .copper { color: #B4552F; }
+.graph .platinum { color: #A9A7A3; }
+.graph .palladium { color: #7E8286; }
+.graph .other { color: #57534E; }
+/* A bar lies on its track, under the words. A blue line above it says from where to where. */
+.bar { min-width: 96px; }
+.bar:nth-child(2):last-child { width: 60%; }
+.bar svg { margin-top: 4px; overflow: visible; }
+.bar rect, .bar circle { fill: currentColor; }
+.bar .base { fill: var(--paper); }
+.bar .shine { fill: #fff; opacity: .28; }
+.bar line { stroke: var(--blue); stroke-width: 1.5; }
+.ends { display: flex; justify-content: space-between; font-size: 12px; line-height: 16px; color: var(--ink-2); }
+tfoot td { padding-top: 0; padding-bottom: 0; border: 0; }
+tbody:not(:last-child) tr:last-child > * { padding-bottom: 5px; border-bottom: 0; }
+/* A ring stands before the words. A small one is no higher than they are. */
+.drawn { display: flex; align-items: center; gap: 12px; }
+.drawn svg { flex: none; }
+.drawn circle { fill: none; stroke: currentColor; stroke-width: 7; }
+.drawn .rest { stroke: var(--paper-2); }
+.drawn .cuts { stroke: var(--tent); stroke-width: 8; }
+.tall > * { vertical-align: middle; }
+tr:not(.tall) > * > .drawn { gap: 9px; }
+tr:not(.tall) > * > .drawn svg { margin: -5px 0; }
+tr:not(.tall) > * > .drawn > span { align-self: baseline; }
+.dot { display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; background: currentColor; forced-color-adjust: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+/* On a phone every pixel of the width counts: the ring of a mixture stands above its name, and a dot too. */
+@container (max-width: 599px) {
+  .graph thead { font-size: 14px; }
+  .graph :is(th, td):not(:last-child) { padding-right: 10px; }
+  .mixed > * { vertical-align: bottom; }
+  .mixed > th > .drawn { flex-direction: column; align-items: flex-start; gap: 6px; }
+  .mixed > th > .drawn svg:empty { display: none; }
+  .dot { display: block; margin: 0 0 5px; }
+}
+
 .picture img { width: 100%; border-radius: 12px; }
 .picture figcaption { margin-top: 10px; font-size: 14px; line-height: 1.45; color: var(--ink-2); }
+/* The things in a picture stand in equal parts of its width, and so do their names. */
+.picture .names { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; margin-bottom: 10px; padding: 0; list-style: none; font-size: clamp(12px, 3.2vw, 14px); line-height: 1.3; text-align: center; text-wrap: balance; color: var(--ink); }
+.picture .names li { margin: 0; }
 .picture .credit { display: block; margin-top: 2px; font-size: 13px; }
 .opening .picture { margin-top: 28px; }
 

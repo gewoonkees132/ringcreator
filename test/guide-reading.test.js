@@ -186,7 +186,7 @@ test('a figure that is round, or only a limit, never gets another one: that coul
     for (const [language, words] of [['en', en], ['nl', nl]]) {
       const [before, after] = words.split(/\d+/);
       let seen = 0;
-      for (let seed = 1; seed <= 20; seed += 1) {
+      for (let seed = 1; seed <= 40; seed += 1) {
         for (const part of round(article, language, { seed })) {
           for (const { line, shown } of wrongOf(article, language, part)) {
             if (line.text.includes(words)) seen += 1;

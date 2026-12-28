@@ -1,7 +1,7 @@
 // The tool of the Ring guide (docs/design/ring-guide.md, section 11): its command line. What a command does
 // stands in tools/guide/. Here its words are read, and it gets the disk, git, the web and the clock.
 //
-//   node tools/guide.mjs <command>      without a command (`npm run guide`) it makes the pages
+//   node tools/guide.mjs <command>      without a command it says which there are, and changes nothing
 //
 // Everything it has to say goes to standard output, one reason per line. Exit code 0 is good, 1 is not.
 
@@ -58,7 +58,7 @@ const USE = {
   land: { how: 'land', words: 0 },
   live: { how: 'live', words: 0 },
   withdraw: { how: 'withdraw <id> "<why>"', words: 2 },
-  make: { how: '`npm run guide`, without a command', words: 0 },
+  make: { how: 'make, which is `npm run guide`', words: 0 },
 };
 /** What is still to be built, with its step in section 25. */
 const LATER = { due: 9 };
@@ -136,7 +136,8 @@ function outcome({ kind, lines }, ...words) {
 /** A call that cannot be followed. */
 const wrong = (command, why) => ({ ok: false, lines: [`${why[0].toUpperCase()}${why.slice(1)}. Its use: ${USE[command].how}`] });
 
-async function run([command = 'make', ...args]) {
+async function run([command, ...args]) {
+  if (command === undefined) return { ok: true, lines: ['The commands of the Ring guide. What each does stands in section 11 of docs/design/ring-guide.md.', ...Object.values(USE).map(({ how }) => `  ${how}`)] };
   if (Object.hasOwn(LATER, command)) return { ok: false, lines: [`\`${command}\` is not built yet: it comes with step ${LATER[command]} of section 25 of docs/design/ring-guide.md`] };
   const use = Object.hasOwn(USE, command) ? USE[command] : null;
   if (!use) return { ok: false, lines: [`There is no command "${command}". There are: ${Object.keys(USE).join(', ')}`] };

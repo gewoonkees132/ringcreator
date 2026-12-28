@@ -45,8 +45,9 @@ const START = `(async () => {
   globalThis.scene = await (await import(${JSON.stringify(PAGE)}).catch(() => null))?.live;
   return scene && { first: scene.first, shown: scene.shown };
 })()`;
-/** The page is not to blame when Chrome itself has no 3D at the moment. */
+/** Neither the page nor the scene is to blame when Chrome itself has no 3D at the moment. */
 const HAS_3D = "Boolean(document.createElement('canvas').getContext('webgl2'))";
+const NO_3D_NOW = 'This Chrome has no 3D at the moment';
 const IS_LIVE = "document.querySelector('.scene').classList.contains('live')";
 /** Whether a visitor sees the picture and the list of positions, and nothing of what comes with the 3D. */
 const STAYS = `(() => {
@@ -85,12 +86,46 @@ const WALK = `(() => {
 
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
-/** Runs in the page: a scene without a page round it, and its picture at every size and every quality that is asked for. */
-const still = ({ id, control, keys, figures, shapes, qualities }) => `(async () => {
-  const [{ openScene }, { positionsOf }, { build }] = await Promise.all(${JSON.stringify([STAGE, PAGE, `${SCENES}${id}.js`])}.map((path) => import(path)));
-  const { all, first } = positionsOf(${JSON.stringify(control)}, ${JSON.stringify(keys)});
-  const scene = await openScene({ canvas: document.createElement('canvas'), build, figures: ${JSON.stringify(figures)}, positions: all, onEnd: (error) => console.error(error) });
-  scene.show(first);
+/**
+ * Runs in the page: a scene without a page round it, at every size that is asked for, then each picture in 3D of its module, and all of
+ * them at every quality. What the module throws it gives back, with the picture at which that was: so everything else that goes wrong here
+ * is of Chrome.
+ */
+const still = ({ id, control, keys, figures, shapes, pictures, qualities }) => `(async () => {
+  const [{ openScene }, { positionsOf }] = await Promise.all(${JSON.stringify([STAGE, PAGE])}.map((path) => import(path)));
+  const open = (build, figures, positions) => openScene({ canvas: document.createElement('canvas'), build, figures, positions, onEnd: (error) => console.error(error) });
+  const drawings = [];
+  const draw = async (scene, { name, type, width, height, ratio, behind }) => {
+    scene.resize(width, height, ratio);
+    const drawn = await scene.picture();
+    const picture = Object.assign(document.createElement('canvas'), { width: drawn.width, height: drawn.height });
+    const context = picture.getContext('2d');
+    if (behind) { context.fillStyle = behind; context.fillRect(0, 0, picture.width, picture.height); }
+    context.drawImage(drawn, 0, 0);
+    drawings.push({ name, type, picture });
+  };
+  const shapes = ${JSON.stringify(shapes)};
+  let at = null;
+  try {
+    const own = await import(${JSON.stringify(`${SCENES}${id}.js`)});
+    if (shapes.length) {
+      const { all, first } = positionsOf(${JSON.stringify(control)}, ${JSON.stringify(keys)});
+      const scene = await open(own.build, ${JSON.stringify(figures)}, all);
+      scene.show(first);
+      for (const shape of shapes) await draw(scene, shape);
+      scene.close();
+    }
+    for (const { name, picture, figures, type, width, ratio, shape: { least, most } } of ${JSON.stringify(pictures)}) {
+      at = name;
+      const made = own.pictures?.[picture];
+      if (typeof made?.build !== 'function') throw new Error('The module has no pictures["' + picture + '"] with a build(stage, figures)');
+      if (!(made.shape >= least && made.shape <= most)) throw new RangeError('The shape of pictures["' + picture + '"] is its width over its height, from ' + least + ' to ' + most + ', not ' + made.shape);
+      const scene = await open(async (...given) => { await made.build(...given); return { show() {} }; }, figures, [picture]);
+      scene.show(picture);
+      await draw(scene, { name, type, width, height: Math.round(width / made.shape), ratio });
+      scene.close();
+    }
+  } catch (error) { return { stopped: error?.stack ?? String(error), at, pictures: [] }; }
   const written = async (canvas, type, quality) => {
     const blob = await new Promise((done) => canvas.toBlob(done, type, quality));
     if (blob?.type !== type) throw new Error('This Chrome cannot write ' + type);
@@ -100,18 +135,12 @@ const still = ({ id, control, keys, figures, shapes, qualities }) => `(async () 
     return btoa(text);
   };
   const pictures = [];
-  for (const { name, type, width, height, ratio, behind } of ${JSON.stringify(shapes)}) {
-    scene.resize(width, height, ratio);
-    const drawn = await scene.picture();
-    const picture = Object.assign(document.createElement('canvas'), { width: drawn.width, height: drawn.height });
-    const context = picture.getContext('2d');
-    if (behind) { context.fillStyle = behind; context.fillRect(0, 0, picture.width, picture.height); }
-    context.drawImage(drawn, 0, 0);
+  for (const { name, type, picture } of drawings) {
     const kinds = [];
     for (const quality of ${JSON.stringify(qualities)}) kinds.push({ quality, bytes: await written(picture, type, quality) });
     pictures.push({ name, kinds });
   }
-  return pictures;
+  return { stopped: null, at: null, pictures };
 })()`;
 
 /** Lets no more than so many things happen at once. */
@@ -190,14 +219,18 @@ export async function openCamera(files, { site = null } = {}) {
 
   return {
     /**
-     * The stills of a scene in its first position, at every quality.
-     * @param {{ id: string, control: object, keys: string[], figures: object, shapes: object[], qualities: number[] }} order
-     * @returns {Promise<{ problems: string[], pictures: { name: string, kinds: { quality: number, bytes: Buffer }[] }[] }>}
+     * The stills of a scene in its first position, and the pictures in 3D of its module, at every quality.
+     * @param {{ id: string, control: object|null, keys: string[], figures: object, shapes: object[], pictures: object[], qualities: number[] }} order
+     *   without `shapes` there is no scene; `pictures` are `{ name, picture, figures, type, width, ratio, shape }`, with what the module calls it and
+     *   between which two its width over its height has to lie
+     * @returns {Promise<{ problems: string[], stopped: string|null, at: string|null, pictures: { name: string, kinds: { quality: number, bytes: Buffer }[] }[] }>}
+     *   `stopped` is what the module threw, `at` the picture at which it did, and then there is no picture; when Chrome itself cannot do it, this throws
      */
     still: (order) => withPage({ width: 800, height: 600 }, async (page) => {
       await page.goto(server.url + EMPTY.path);
-      const pictures = await page.evaluate(still(order));
-      return { problems: page.problems, pictures: pictures.map(({ name, kinds }) => ({ name, kinds: kinds.map(({ quality, bytes }) => ({ quality, bytes: Buffer.from(bytes, 'base64') })) })) };
+      if (!(await page.evaluate(HAS_3D))) throw new Error(NO_3D_NOW);
+      const { stopped, at, pictures } = await page.evaluate(still(order));
+      return { problems: page.problems, stopped, at, pictures: pictures.map(({ name, kinds }) => ({ name, kinds: kinds.map(({ quality, bytes }) => ({ quality, bytes: Buffer.from(bytes, 'base64') })) })) };
     }),
 
     /**
@@ -217,7 +250,7 @@ export async function openCamera(files, { site = null } = {}) {
 
       const pictures = [];
       const known = moves && without !== 'javascript' ? await page.evaluate(START) : null;
-      if (moves && !without && !known && !(await page.evaluate(HAS_3D))) throw new Error('This Chrome has no 3D at the moment');
+      if (moves && !without && !known && !(await page.evaluate(HAS_3D))) throw new Error(NO_3D_NOW);
       let scene = null;
       if (known) {
         const { positions, stopped } = await page.evaluate(WALK);

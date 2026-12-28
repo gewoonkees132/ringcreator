@@ -5,7 +5,7 @@ import { factsUnder } from './article.mjs';
 import { documentOf, pageOf } from './facts.mjs';
 import { LANGUAGES } from './language.mjs';
 import { LIMITS } from './limits.mjs';
-import { digest } from './sums.mjs';
+import { digest, linesOf } from './sums.mjs';
 import { allBlocks } from './text.mjs';
 
 const WRONG = 2;
@@ -172,9 +172,10 @@ export function makeReading({ view, language, keys, part, of, random, history = 
   for (const line of [text.title, text.description]) if (line) putLine(line, '');
   for (const block of allBlocks(text.blocks)) {
     if (block.type !== 'paragraph') out.push('');
-    if (block.blocks || block.type === 'scene' || block.type === 'picture' || block.type === 'sources') out.push(`${block.type}${block.type === 'scene' && view.article?.scene ? ` (control: ${view.article.scene.control})` : ''}${block.file ? ` (${block.file})` : ''}`);
+    if (block.blocks || block.type === 'scene' || block.type === 'picture' || block.type === 'sources') out.push(`${block.type}${block.type === 'scene' && view.article?.scene ? ` (control: ${view.article.scene.control})` : ''}${block.file ? ` (${block.file})` : ''}${block.none ? ` (none: ${block.none})` : ''}`);
+    if (block.draws) out.push(`table (drawn as: ${block.draws.map((draw) => draw?.text ?? '---').join(' | ')})`);
     if (block.items) block.items.forEach((item, index) => item.forEach((line) => putLine(line, line === item[0] ? (block.ordered ? `${index + 1}. ` : '- ') : '  ')));
-    else if (block.rows) block.rows.map((row) => row.line ?? row).filter((row) => row.kind !== 'file').forEach((row) => putLine(row, ''));
+    else if (block.rows) for (const line of linesOf(block)) putLine(line, '');
     else for (const line of block.lines ?? []) putLine(line, LEVELS[block.level] ?? '');
   }
   out.push('', '### The facts', '');

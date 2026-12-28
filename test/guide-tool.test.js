@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { checkCommand, confirmCommand, logOf, openCommand, readLog } from '../tools/guide/commands.mjs';
 import { pictureCommand } from '../tools/guide/picture.mjs';
 import { statusCommand } from '../tools/guide/status.mjs';
-import { fact, factFile, factsFor, goodText, memoryRepo, notFound, plan, GUIDE, QUESTIONS } from './helpers/guide.js';
+import { fact, factFile, factsFor, goodText, memoryRepo, notFound, plan, withPicture, GUIDE, QUESTIONS } from './helpers/guide.js';
 import { COMMON, FACTS, PLAN, Thread, webOf } from './helpers/guide-run.js';
 
 const now = new Date('2026-12-28T09:00:00Z');
@@ -259,6 +259,10 @@ test('status says of which live article the stills are older than the rings of t
   assert.equal(say(newer).length, 1);
   assert.match(say(newer)[0], /^gold · .*stills.*rings of the app/);
   assert.deepEqual(say({ ...newer, [PLAN]: JSON.stringify(plan({ status: 'withdrawn' })) }), [], 'nobody sees those of an article that was taken back');
+  // Without a scene there is nothing to make anew, unless the text has a picture in 3D.
+  const alone = (change) => ({ ...newer, [PLAN]: JSON.stringify(plan({ scene: undefined })), ...Object.fromEntries(['en', 'nl'].map((language) => [`docs/guide/gold/${language}.md`, change(language).replace(/::: scene[\s\S]*?\n:::\n/, '')])) });
+  assert.deepEqual(say(alone(goodText)), []);
+  assert.equal(say(alone(withPicture)).length, 1);
 });
 
 // ── picture ─────────────────────────────────────────────────────────────────
