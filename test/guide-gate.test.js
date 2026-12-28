@@ -207,6 +207,12 @@ test('a picture in 3D is a still like the others: it is there, of this module an
     refuses(kept((repo) => { text(repo, EN, (all) => all.replace('limit: 37.5', 'limit: 33.3')); text(repo, NL, (all) => all.replace('limit: 37,5', 'limit: 33,3')); }), /the stills are of another scene, or of other figures or names: `stills gold` makes them anew/);
     refuses(kept((repo) => repo.write('guide/scenes/gold.js', `${SCENE}// another one\n`)), /the stills are of another scene/);
     passes(kept((repo) => { text(repo, EN, (all) => all.replace('What copper does', 'What more copper does')); }));
+    // Another file under the name of one that `stills` made: nobody knows what drew it. An earlier version of the tool kept no list of its files.
+    const painted = (repo) => repo.write('guide/pictures/gold/colours.webp', Buffer.concat([webp(1320, 348), Buffer.from('painted by hand')]));
+    refuses(kept(painted), /guide\/pictures\/gold\/colours\.webp is not the file that `stills gold` made: that makes it anew/);
+    const unlisted = kept(painted);
+    json(unlisted, CHECK, (check) => { delete check.stills.files; });
+    passes(unlisted);
     const older = start();
     json(older, CHECK, (check) => { check.stills.rings = '1:0123456789abcdef'; });
     refuses(older, /the stills are older than the rings of the app/);
@@ -486,6 +492,29 @@ test('in a recheck a table draws as it did, unless a row of it rests on a fact t
   refuses(both(other('bar 0-250 gold'), corrected), /the table draws \|---\|bar 0-250 gold\| here and \|---\|bar 0-200 gold\| on main, and none of its rows rests on a fact that changed/);
   refuses(both(other('---'), corrected), /the table draws \|---\|---\| here and \|---\|bar 0-200 gold\| on main/);
   passes(both(other(), corrected));
+});
+
+test('in a recheck the reason why 3D has nothing to show stays, unless a row under it rests on a fact that changed', () => {
+  const why = { en: 'A sign is as flat as its letters.', nl: 'Een teken is zo plat als zijn letters.' };
+  const block = (words) => `::: picture\nnone: ${words}\n:::\n\n`;
+  const table = { en: '| Sign | Whose |\n|---|---|\n| A crown | a workshop [ME-7] |\n\n', nl: '| Teken | Van wie |\n|---|---|\n| Een kroon | een werkplaats [ME-7] |\n\n' };
+  const main = withParagraphs({ en: `${block(why.en)}${table.en}That sign is registered in a public list. [ME-8]`, nl: `${block(why.nl)}${table.nl}Dat teken staat in een openbare lijst. [ME-8]` });
+  const newer = (all) => all.replace('The words of ME-7', 'Newer words of ME-7');
+  const both = (change, facts) => recheck({ main, facts, en: change('en'), nl: change('nl') });
+  const reworded = (language) => (all) => all.replace(why[language], language === 'nl' ? 'Een teken heeft geen vorm.' : 'A sign has no shape.');
+  const without = (language) => (all) => all.replace(block(why[language]), '');
+  const more = (language) => (all) => all.replace(block(why[language]), `${block(why[language])}${block(language === 'nl' ? 'Nog iets.' : 'One more.')}`);
+  refuses(both(reworded, corrected), /why 3D has nothing to show \("A sign is as flat as its letters\."\) is not there any more, and no row under it rests on a fact that changed/);
+  refuses(both(reworded, corrected), /why 3D has nothing to show \("A sign has no shape\."\) is new, and no row under it rests on a fact that changed/);
+  refuses(both(without, corrected), /why 3D has nothing to show \("A sign is as flat as its letters\."\) is not there any more/);
+  refuses(both(more, corrected), /why 3D has nothing to show \("One more\."\) is new/);
+  passes(both(reworded, newer));
+  // The table fell with its fact, and the reason along with it.
+  passes(both((language) => cut([block(why[language])], [table[language]]), fallen));
+  // The section before it has a reason too, and tables on ME-1 and ME-2: it goes by those alone.
+  const elsewhere = () => (all) => all.replace('Here it would tell a reader nothing.', 'Here it would say nothing.');
+  passes(both(elsewhere, corrected));
+  refuses(both(elsewhere, newer), /why 3D has nothing to show \("Here it would tell a reader nothing\."\) is not there any more/);
 });
 
 test('in a recheck another source brings its line in the sources, and only a new source does', () => {

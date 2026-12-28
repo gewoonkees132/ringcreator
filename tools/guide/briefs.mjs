@@ -7,7 +7,7 @@ import { answersTo, readable } from './check.mjs';
 import { factPath, nextNumber } from './facts.mjs';
 import { LANGUAGE_NAMES } from './language.mjs';
 import { LIMITS } from './limits.mjs';
-import { pictureFolder, picturesToMake, scenePath, shotsFolder } from './look.mjs';
+import { pictureFolder, picturesInText, picturesToMake, sceneData, scenePath, shotsFolder } from './look.mjs';
 import { toolOf } from './runs.mjs';
 
 const part = (title, lines) => (lines.length ? ['', `## ${title}`, '', ...lines] : []);
@@ -122,13 +122,19 @@ export function checkerBrief(ctx, handed, { language, reading, words }) {
   ].join('\n');
 }
 
+const gets = (figures) => (Object.keys(figures).length ? [`  It gets ${Object.entries(figures).map(([key, value]) => `\`${key}\` = ${value}`).join(', ')}`] : []);
 /** A picture as the text asks for it. */
-const asked = ({ file, isIn3D, shows, caption, names, figures }) => [
-  `- \`${file}\`, ${isIn3D ? 'in 3D' : 'a drawing'}: ${shows}`,
+const asked = ({ file, isIn3D, isOfMuseum, shows, caption, names, figures }) => [
+  `- \`${file}\`, ${isIn3D ? 'in 3D' : isOfMuseum ? 'of a museum' : 'a drawing'}: ${shows}`,
   ...(names.length ? [`  Under it stand, from left to right: ${names.join(' | ')}`] : []),
-  ...(Object.keys(figures).length ? [`  It gets ${Object.entries(figures).map(([key, value]) => `\`${key}\` = ${value}`).join(', ')}`] : []),
+  ...gets(figures),
   ...(caption ? [`  Its caption: ${caption}`] : []),
 ];
+/** The scene and the pictures of a text as whoever looks needs them: no page shows an alt text, or the figures that a module got. */
+function shown(view) {
+  const scene = view.article.scene && view.texts.en.blocks.find((block) => block.type === 'scene');
+  return [...(scene ? [`- The scene: ${scene.rows.find((row) => row.key === 'alt')?.text}`, ...gets(sceneData(scene).figures)] : []), ...picturesInText(view).flatMap(asked)];
+}
 
 export function sceneBrief(ctx, handed, { problems, faults, failed, words }) {
   const { view } = ctx;
@@ -185,6 +191,7 @@ export function lookBrief(ctx, handed, { pictures, words, earlier }) {
     'PASS 1',
     'FAIL 5 | nl-phone-ring.png | scene: the label covers the ring',
     '```',
+    ...part('What the pictures have to show', shown(view)),
     ...part('Why some tables have nothing in 3D', reasonsFor(view)),
     ...part('What an earlier look found', earlier.map((item) => `- ${item.picture}: ${item.why}${item.keep ? ` · The writer stands by it: ${item.keep.why}` : ''}`)),
     ...owner(words),

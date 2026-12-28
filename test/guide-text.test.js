@@ -305,7 +305,9 @@ test('refused: a sentence on one second-hand fact alone that does not say whose 
   const scene = (row) => check(articleFiles('gold', { facts, en: goodText('en').replace(/\nlabel-rest: [^\n]*/, `\n${row}`).replace('\nME-1: ', '\nME-7: What it shows.\nME-1: ') }), { language: 'en' });
   refuses(scene('label-rest: Other metals [ME-7]'), /ME-7.*according to/);
   // A figure has no words: a sentence beside it says whose it is, and rests on the same source.
-  refuses(scene('share-18: 75 [ME-7]'), /ME-7 is second-hand.*no sentence of the scene rests on it/);
+  refuses(scene('share-18: 75 [ME-7]'), /ME-7 is second-hand.*no sentence of the scene on the same source says it/);
+  refuses(scene('share-18: 75 [ME-7]\nnote: The share is a common one. [ME-1, ME-7]'), /A figure cannot say whose it is, and no sentence of the scene on the same source says it/);
+  assert.deepEqual(scene('share-18: 75 [ME-7]\nnote: The share is that of the museum of ME-7. [ME-1, ME-7]'), []);
   assert.deepEqual(scene('share-18: 75 [ME-7]\nnote: The share is that of a newspaper, according to its own count. [ME-7]'), []);
   refuses(scene('share-18: 75 [ME-7]\nnote: The share is that of a newspaper. [ME-7]'), /ME-7.*according to/);
   const withStory = check(articleFiles('gold', { facts: [...facts, notProven('ME-10')], en: add('Gold is soft, and no proof was found. [ME-7, ME-10]')(goodText('en')).replace('\nME-1: ', '\nME-7: What it shows.\nME-10: What it shows.\nME-1: ') }), { language: 'en' });
@@ -354,6 +356,31 @@ test('a table names the source of its rows once: in its head, or in the sentence
   refuses(asked(''), /ME-7 is second-hand/);
 });
 
+test('refused: a figure of a scene or a picture with a sign for thousands, or with the decimal sign of the other language', () => {
+  // It goes to the module as a number, and there 1,064 would be 1.064.
+  const says = (language, block, figure) => readText(`title: A?\n\n${block.replace('…', figure)}\n`, language).problems.map(({ at, what }) => `${at}: ${what}`).join('\n');
+  for (const block of ['::: scene\nalt: X.\nring: A | B.\ngold: C | D.\nlimit: …\n:::', '::: picture\nfile: limits.webp\nalt: X.\nlimit: …\n:::']) {
+    for (const [language, figure] of [['en', '1064'], ['en', '37.5'], ['en', '0'], ['nl', '1064'], ['nl', '37,5']]) assert.equal(says(language, block, figure), '', figure);
+    for (const figure of ['1,064', '37,5', '1,064.5']) assert.match(says('en', block, figure), /^\d: a figure has a point before its decimals and no sign for thousands, as in 1064 or 37\.5, and not ".*"$/, figure);
+    for (const figure of ['1.064', '37.5', '1.064,5']) assert.match(says('nl', block, figure), /^\d: a figure has a comma before its decimals and no sign for thousands, as in 1064 or 37,5, and not ".*"$/, figure);
+  }
+});
+
+test('refused: a table with nothing under its head', () => {
+  refuses(addTo('en', '| Metal | Soft |\n|---|---|'), /^docs\/guide\/gold\/en\.md: the table has a head, and no row under it$/);
+  refuses(addTo('en', '| Metal | Soft |'), /the table has a head, and no row under it/);
+  assert.deepEqual(addTo('en', '| Metal | Soft |\n|---|---|\n| Gold | yes [ME-1] |'), []);
+});
+
+test('refused: an answer with something else than sentences', () => {
+  const answer = (inside) => withText('en', (text) => text.replace(/::: answer\n[\s\S]*?\n:::/, `::: answer\n${inside}\n:::`), { language: 'en' });
+  const [one, two] = [60, 61].map((number) => `${sentence('en', number)} [ME-1]`);
+  assert.deepEqual(answer(`${one}\n\n${two}`), []);
+  refuses(answer(`- ${one}\n- ${two}`), /the answer has sentences alone, and here is a list/);
+  refuses(answer(`| Metal | Soft |\n|---|---|\n| Gold | yes [ME-1] |`), /the answer has sentences alone, and here is a table/);
+  refuses(answer(`## In short\n${one}`), /the answer has sentences alone, and here is a heading/);
+});
+
 test('refused: a table with an empty cell, but for the first of its head', () => {
   assert.deepEqual(addTo('en', '| | Gold from |\n|---|---|\n| France | 9 karat [ME-1] |'), []);
   refuses(addTo('en', '| Country | Gold from | Good to know |\n|---|---|---|\n| France | 9 karat | [ME-1] |'), /empty cell.*France/);
@@ -395,6 +422,7 @@ test('refused: a picture with the name of a still, a reason that does not stand 
   refuses(picture(...whole, 'limit: 37.5 [ME-1]'), /the sources of this figure stand behind the caption on the page, and this picture has none/);
   assert.deepEqual(picture(...whole, 'under: Much silver | Much copper [ME-1]', 'caption: Rings.'), []);
   assert.deepEqual(picture(...whole, 'under: Much silver | Much copper'), [], 'names that claim nothing need neither');
+  assert.deepEqual(picture(...whole, 'under: Classic | Slim [app]'), [], 'what is of our own app has no source');
   refuses(addTo('en', `\n::: picture\n${whole.join('\n')}\n:::\n\n::: picture\n${whole.join('\n')}\n:::\n`), /colours\.webp stands there twice/);
 });
 
@@ -403,8 +431,12 @@ test('names and figures of a picture say whose they are with its caption', () =>
   const say = (...rows) => check(articleFiles('gold', { facts, en: add(`\n::: picture\nfile: limits.webp\nalt: Rings side by side.\n${rows.join('\n')}\n:::\n`)(goodText('en')).replace('\nME-1: ', '\nME-7: What it shows.\nME-1: ') }), { language: 'en' });
   const caption = 'caption: The limits are those of a newspaper, according to its own count. [ME-7]';
   for (const row of ['limit: 37.5 [ME-7]', 'under: From 9 karat | From 14 karat [ME-7]']) {
-    refuses(say(row), /ME-7 is second-hand.*its caption does not rest on it/);
+    refuses(say(row), /ME-7 is second-hand.*its caption does not say it on the same source/);
+    // A caption that rests on it beside another source needs no name for itself, and then it has not said whose the figure is.
+    refuses(say(row, 'caption: The limits side by side. [ME-1, ME-7]'), /ME-7 is second-hand.*its caption does not say it on the same source/);
+    refuses(say(row, 'caption: The limits, according to the law. [ME-1]'), /ME-7 is second-hand.*its caption does not say it on the same source/);
     assert.deepEqual(say(row, caption), [], row);
+    assert.deepEqual(say(row, 'caption: The limits, as the museum of ME-7 has them. [ME-1, ME-7]'), [], row);
   }
   // Without a mark they are claims like any other.
   refuses(say('limit: 37.5'), /"37\.5" stands in a line without a mark/);
@@ -561,6 +593,13 @@ test('refused: Dutch and English that differ in their blocks, their marks or the
   for (const second of ['bar 0-200', 'bar 0-180 gold', 'ring 200 gold', '---']) refuses(beside(table('bar 0-200 gold'), table(second)), /second line of the table is not the same/);
   const picture = (...rows) => `\n::: picture\n${rows.join('\n')}\n:::\n`;
   const [whole, names] = [['file: colours.webp', 'alt: X.'], ['under: A | B', 'under: C | D', 'under: C | D | E']];
+  // Under another head a figure says something else, so a row is held against the other one cell by cell, and so are the names under a picture.
+  const row = (...cells) => `| A | B | C |\n|---|---|---|\n| x | ${cells.join(' | ')} [ME-1] |`;
+  assert.deepEqual(beside(row('1,064', '58.5 to 60'), row('1.064', '58,5 tot 60')), []);
+  refuses(beside(row('750', '18'), row('18', '750')), /the figures differ from the English line \(en\.md:\d+\) in cell 2: 18 here, and 750 there/);
+  const limits = (...sides) => picture(...whole, `under: ${sides.join(' | ')} [ME-1]`, 'caption: X.');
+  assert.deepEqual(beside(limits('9 karat', '14 karat'), limits('9 karaat', '14 karaat')), []);
+  refuses(beside(limits('9 karat', '14 karat'), limits('14 karaat', '9 karaat')), /the figures differ from the English line \(en\.md:\d+\) in cell 1: 14 here, and 9 there/);
   assert.deepEqual(beside(picture(...whole, names[0]), picture(...whole, names[1])), []);
   refuses(beside(picture(...whole, names[0]), picture(...whole, names[2])), /another number of names/);
   assert.deepEqual(beside(picture('none: A word has no shape.'), picture('none: Een woord heeft geen vorm.')), []);
@@ -682,7 +721,7 @@ test('refused on its own branch: fewer than 700 words, fewer than three sections
 /** The good text without the tables that it has at its end, and with this in their place. */
 const showing = (...blocks) => (text) => text.replace(/\n::: picture\nnone: [\s\S]*?(?=\n::: questions)/, `\n${blocks.join('\n\n')}\n`);
 
-test('refused on its own branch: a table without something in 3D in its section', () => {
+test('refused on its own branch: a table without something in 3D above it in its section', () => {
   const say = (blocks, options = {}) => withText('en', showing(...blocks), { own: true, language: 'en', ...options });
   const table = '| Metal | Hardness |\n|---|bar 0-200 gold|\n| Gold | 130 to 180 [ME-1] |';
   const picture = (...rows) => `::: picture\n${rows.join('\n')}\n:::`;
@@ -690,14 +729,19 @@ test('refused on its own branch: a table without something in 3D in its section'
   const none = picture('none: The table explains words, and a word has no shape.');
   assert.deepEqual(say([in3D, table]), []);
   assert.deepEqual(say([none, table, table.replace('Gold', 'Silver')]), []);
-  refuses(say([table, table.replace('Gold', 'Silver')]), /^docs\/guide\/gold\/en\.md: this table has nothing in 3D in its section/);
+  refuses(say([table, table.replace('Gold', 'Silver')]), /^docs\/guide\/gold\/en\.md: this table has nothing in 3D above it in its section/);
   assert.equal(say([table, table.replace('Gold', 'Silver')]).length, 2, 'each of them is said');
+  // The picture shows what the table is about, so it comes first; and why there is none stands in the same place.
+  for (const later of [in3D, none]) {
+    refuses(say([table, later]), /nothing in 3D above it in its section/);
+    assert.equal(say([table, later, table.replace('Gold', 'Silver')]).length, 1, 'the second one has it above it');
+  }
   // A drawing is no 3D, and a picture of another section does not help. A section goes from one ## to the next.
-  refuses(say([picture('file: strip.svg', 'alt: A strip.'), table]), /nothing in 3D in its section/);
-  refuses(say([in3D, '## A stamp', table]), /nothing in 3D in its section/);
-  refuses(say([table, '## A stamp', in3D]), /nothing in 3D in its section/);
+  refuses(say([picture('file: strip.svg', 'alt: A strip.'), table]), /nothing in 3D above it in its section/);
+  refuses(say([in3D, '## A stamp', table]), /nothing in 3D above it in its section/);
+  refuses(say([table, '## A stamp', in3D]), /nothing in 3D above it in its section/);
   // Every table needs it, also one with words alone; and one that only one language has, or one under a question, needs none: a picture stands in neither.
-  refuses(say([in3D, '## A stamp', '| Stamp | What it says |\n|---|---|\n| A crown | gold [ME-1] |', '## More', table, in3D.replace('colours', 'others')]), /nothing in 3D in its section/);
+  refuses(say([in3D, '## A stamp', '| Stamp | What it says |\n|---|---|\n| A crown | gold [ME-1] |', '## More', in3D.replace('colours', 'others'), table]), /nothing in 3D above it in its section/);
   assert.deepEqual(say([in3D, '## A stamp', 'Gold is soft. [ME-1]', `::: local\n${table}\n:::`]), []);
   const asked = (text) => showing(in3D, in3D.replace('colours', 'others'))(text).replace(/(::: questions\n### [^\n]*\n)/, `$1${table}\n\n`);
   assert.deepEqual(withText('en', asked, { own: true, language: 'en' }), []);

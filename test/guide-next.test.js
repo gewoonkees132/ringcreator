@@ -1148,6 +1148,10 @@ test('a picture in 3D is for the scene builder too: the brief says what has to s
     assert.match(thread.brief, /the stills .*colours\.webp are not there: `stills gold` makes them/);
     thread.build();
     assert.deepEqual(names(await thread.next()), ['agent', 8, 'guide-checker'], thread.said);
+    // Whoever looks has the same words beside the pictures: no page shows an alt text, or which figures a picture was built with.
+    assert.match(thread.brief, /^- `colours\.webp`, in 3D: Rings in a row, from paler to darker\.\n {2}Under it stand, from left to right: Much silver \| Much copper\n {2}It gets `limit` = 37\.5\n {2}Its caption: What copper does to the colour\.$/m);
+    const alt = goodText('en').match(/^alt: (.*) \[/m)[1];
+    assert.equal(thread.brief.includes(`- The scene: ${alt}\n  It gets \`share-14\` = 58.5\n`), scene);
     // The app draws its rings another way by now.
     thread.repo.state.main.set('library/metals.json', JSON.stringify([{ id: 'gold-yellow-14k', colour: '#FFD700' }]));
     await thread.next();

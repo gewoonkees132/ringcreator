@@ -266,6 +266,7 @@ function checkText(view, language, { guide, files, main, today, own }) {
   }
   for (const block of blocks) if (['local', 'questions'].includes(block.type) && !block.blocks.length) say(block.at, `there is nothing in the block "${block.type}"`);
   for (const table of allBlocks(blocks).filter((block) => block.type === 'table')) {
+    if (table.rows.length < 2) say(table.at, 'the table has a head, and no row under it');
     table.rows.forEach(({ cells, line }, row) => {
       if (cells.some((cell, column) => !cell && (row || column))) say(line.at, `there is an empty cell in the row ${quoted(line)}: a column that has nothing to say in most rows goes, and in one row it says so in a word`);
     });
@@ -289,7 +290,7 @@ function checkText(view, language, { guide, files, main, today, own }) {
     }
     const figure = block.rows.find((each) => each.kind === 'figure');
     if (figure && !isIn3D(block.file)) say(figure.at, `figures are for a picture in 3D, which is built with them, and ${block.file} is none`);
-    for (const each of block.rows) if (['under', 'figure'].includes(each.kind) && each.mark && !row('caption')) say(each.at, `the sources of ${each.kind === 'under' ? 'these names' : 'this figure'} stand behind the caption on the page, and this picture has none: give it one`);
+    for (const each of block.rows) if (['under', 'figure'].includes(each.kind) && each.mark?.facts.length && !row('caption')) say(each.at, `the sources of ${each.kind === 'under' ? 'these names' : 'this figure'} stand behind the caption on the page, and this picture has none: give it one`);
     const museum = block.file.match(MUSEUM)?.[1];
     if (!museum) {
       if (!PICTURE.test(block.file)) say(block.at, `the file of a picture is a name such as drawing.webp in guide/pictures/${view.id}/, not "${block.file}"`);
@@ -317,12 +318,11 @@ function checkText(view, language, { guide, files, main, today, own }) {
     block.lines.forEach((line, row) => above.set(line, [last, row ? block.lines[0] : null].map((each) => (each ? plain(each.text) : '')).join('\n')));
   });
   const nameOf = (number) => documentOf(view.facts.get(number) ?? { link: number });
-  const documentsUnder = (rows) => new Set(rows.flatMap((row) => row.mark?.facts ?? []).map(nameOf));
-  /** A figure has no words, and a name under a picture has no room for them: a sentence of its scene, or its caption, says whose it is. What those rest on. */
+  /** A figure has no words, and a name under a picture has no room for them: a sentence of its scene, or its caption, says whose it is. Those that can. */
   const told = new Map(blocks.filter((block) => ['scene', 'picture'].includes(block.type)).flatMap(({ type, rows }) => {
     const isScene = type === 'scene';
-    const documents = documentsUnder(rows.filter((row) => (isScene ? ['position', 'note', 'label'] : ['caption']).includes(row.kind)));
-    return rows.filter((row) => ['figure', 'under'].includes(row.kind)).map((row) => [row, { documents, where: isScene ? 'no sentence of the scene rests on it' : 'its caption does not rest on it' }]);
+    const tellers = rows.filter((row) => (isScene ? ['position', 'note', 'label'] : ['caption']).includes(row.kind));
+    return rows.filter((row) => ['figure', 'under'].includes(row.kind)).map((row) => [row, { tellers, where: isScene ? 'no sentence of the scene on the same source says it' : 'its caption does not say it on the same source' }]);
   }));
   lines.forEach((line, index) => {
     const { mark } = line;
@@ -356,8 +356,11 @@ function checkText(view, language, { guide, files, main, today, own }) {
     const others = facts.filter((fact) => fact.strength !== 'seller');
     const borrowed = others.length && under.length === mark.facts.length && others.every((fact) => fact.strength === 'second-hand') && new Set(others.map(documentOf)).size === 1 ? others[0] : null;
     if (told.has(line)) {
-      const { documents, where } = told.get(line);
-      for (const fact of [borrowed, ...sellers]) if (fact && !documents.has(documentOf(fact))) say(line.at, `${fact.number} is ${fact.strength === 'seller' ? 'of a seller' : 'second-hand and nothing else backs it'}. ${line.kind === 'figure' ? 'A figure' : 'A name under a picture'} cannot say whose it is, and ${where}`);
+      const { tellers, where } = told.get(line);
+      // To rest on that source is not enough: beside another one a sentence needs no name for itself.
+      const saysWhose = (words, fact) => isNamed(publisherOf(fact), words) || (fact === borrowed && rules.whose.test(words));
+      const isTold = (fact) => tellers.some((teller) => teller.mark?.facts.some((number) => nameOf(number) === documentOf(fact)) && saysWhose(plain(spoken(teller)), fact));
+      for (const fact of [borrowed, ...sellers]) if (fact && !isTold(fact)) say(line.at, `${fact.number} is ${fact.strength === 'seller' ? 'of a seller' : 'second-hand and nothing else backs it'}. ${line.kind === 'figure' ? 'A figure' : 'A name under a picture'} cannot say whose it is, and ${where}`);
       return;
     }
     const isOpen = (fact) => !isNamed(publisherOf(fact), above.get(line) ?? '');
@@ -389,6 +392,8 @@ function checkText(view, language, { guide, files, main, today, own }) {
   if (links > LIMITS.linksToApp) say(1, `there are ${links} links to the app in the text, and there may be one: the button follows by itself`);
   if (answer) {
     const count = answer.blocks.flatMap((block) => block.lines ?? []).length;
+    const other = answer.blocks.find((block) => block.type !== 'paragraph');
+    if (other) say(other.at, `the answer has sentences alone, and here is a ${other.type}`);
     if (count < LIMITS.answer.least || count > LIMITS.answer.most) say(answer.at, `the answer has ${count} sentence${count === 1 ? '' : 's'}, and it has ${LIMITS.answer.least} or ${LIMITS.answer.most}`);
   }
 
@@ -425,10 +430,11 @@ function checkText(view, language, { guide, files, main, today, own }) {
   if (visuals < LIMITS.visuals) say(1, `there ${visuals === 1 ? 'is 1 picture or table that draws something' : `are ${visuals} pictures or tables that draw something`} in the sections, and at least ${LIMITS.visuals}`);
   const parts = [[]];
   for (const block of inSections) if (block.type === 'heading') parts.push([block]); else parts.at(-1).push(block);
-  for (const part of parts.filter((each) => !each.some((block) => block.none || isIn3D(block.file ?? '')))) {
+  for (const part of parts) {
+    const first = part.findIndex((block) => block.none || isIn3D(block.file ?? ''));
     // In a part for one language and among the questions stands no picture, so a table there needs none.
-    for (const table of part.filter((block) => block.type === 'table' && blocks.includes(block))) {
-      say(table.at, 'this table has nothing in 3D in its section: put a picture in 3D above it (file: <name>.webp), or say there why 3D has nothing to show (none: <why>)');
+    for (const table of part.filter((block, index) => block.type === 'table' && blocks.includes(block) && (first < 0 || index < first))) {
+      say(table.at, 'this table has nothing in 3D above it in its section: put a picture in 3D there (file: <name>.webp), or say why 3D has nothing to show (none: <why>)');
     }
   }
   if (naming.length > LIMITS.naming) {
@@ -472,6 +478,14 @@ const marked = (mark) => (mark ? JSON.stringify([mark.app, mark.sum, [...new Set
 /** The second line of a table, as it would be written. */
 export const drawnAs = ({ rows, draws }) => `|${rows[0].cells.map((_, column) => draws?.[column]?.text ?? '---').join('|')}|`;
 
+/** The figures that one of two lines has and the other has not. Of a row, and of the names under a picture, cell by cell: under another head a figure says something else. */
+function apartIn(nl, en) {
+  if (!['row', 'under'].includes(nl.kind)) return figuresApart(spoken(en), spoken(nl));
+  const [here, there] = [nl, en].map((line) => line.text.split(' | '));
+  const cells = here.map((cell, index) => ({ ...figuresApart(there[index] ?? '', cell), cell: index + 1 }));
+  return cells.find((cell) => cell.en.length || cell.nl.length) ?? cells[0];
+}
+
 /** Where the Dutch text differs from the English one. */
 function checkBeside(view) {
   const file = textPath(view.id, 'nl');
@@ -498,8 +512,8 @@ function checkBeside(view) {
   for (const [nl, en] of view.beside) {
     const say = (what) => reasons.push({ file, at: nl.at, what });
     if (marked(nl.mark) !== marked(en.mark)) say(`the marks differ from the English line (en.md:${en.at}): [${nl.mark?.text ?? ''}] and [${en.mark?.text ?? ''}]`);
-    const apart = figuresApart(spoken(en), spoken(nl));
-    if (apart.en.length || apart.nl.length) say(`the figures differ from the English line (en.md:${en.at}): ${apart.nl.join(', ') || 'none'} here, and ${apart.en.join(', ') || 'none'} there`);
+    const apart = apartIn(nl, en);
+    if (apart.en.length || apart.nl.length) say(`the figures differ from the English line (en.md:${en.at})${apart.cell ? ` in cell ${apart.cell}` : ''}: ${apart.nl.join(', ') || 'none'} here, and ${apart.en.join(', ') || 'none'} there`);
   }
   return reasons;
 }

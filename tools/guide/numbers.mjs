@@ -116,6 +116,11 @@ export function numbersIn(line, language) {
   return found.map(({ word, number }) => ({ word, value: worth(number) }));
 }
 
+/** What is a word in a sentence, and a number where it stands by itself. "Zero", and "één" with its accents, are one wherever they stand. */
+const LONE = { en: /^one$|(?<!\p{L})(?:zero|nil)(?!\p{L})/iu, nl: /^een$|(?<!\p{L})(?:één|eén|nul)(?!\p{L})/iu };
+/** The number that a cell of a table has in words where a sentence would have none, or null. */
+export const loneNumber = (words, language) => words.normalize('NFC').trim().match(LONE[language])?.[0] ?? null;
+
 /** The first word of a line that is a number, or null. */
 export function numberWord(line, language) {
   const text = line.normalize('NFC').replace(LET_BE[language], ' ');

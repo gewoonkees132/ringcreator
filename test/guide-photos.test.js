@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { sceneSum } from '../tools/guide/look.mjs';
 import { shotsCommand, stillsCommand } from '../tools/guide/photos.mjs';
+import { digest } from '../tools/guide/sums.mjs';
 import { readArticle } from '../tools/guide/article.mjs';
 import { serve } from '../tools/serve.mjs';
 import { articleFiles, goodText, memoryRepo, plan, stills, svg, webp, withPicture, GUIDE, HOW, JPEG } from './helpers/guide.js';
@@ -78,7 +79,9 @@ test('stills makes the three pictures of section 9 with the scene itself, and no
   assert.deepEqual(sizes, { 'laptop.webp': [1288, 736, null], 'phone.webp': [1102, 630, null], 'share.jpg': [1200, 630, '#FDFCFA'] });
   for (const [name, [width, height]] of Object.entries(sizes)) if (name !== 'share.jpg') assert.ok(Math.abs(width / height - 7 / 4) < 0.002, `${name} has the shape of its place on the page`);
   for (const name of ['laptop.webp', 'phone.webp', 'share.jpg']) assert.equal(repo.readBytes(`guide/pictures/gold/${name}`).length, 30_000, name);
-  assert.equal(JSON.parse(repo.read('docs/guide/gold/check.json')).stills.scene, sceneSum(readArticle('gold', repo, GUIDE), repo));
+  const { scene, files } = JSON.parse(repo.read('docs/guide/gold/check.json')).stills;
+  assert.equal(scene, sceneSum(readArticle('gold', repo, GUIDE), repo));
+  assert.deepEqual(files, Object.fromEntries(['laptop.webp', 'phone.webp', 'share.jpg'].map((name) => [name, digest(repo.readBytes(`guide/pictures/gold/${name}`))])), 'and which files it made');
   assert.deepEqual([camera.seen.closed, camera.seen.files(SCENE).toString()], [1, MODULE], 'Chrome gets the files as the repository has them');
 });
 
@@ -107,7 +110,9 @@ test('a picture in 3D comes out of the module too: 1320 px wide, as sharp as 40 
   assert.deepEqual([name, picture, figures, width * ratio, shape], ['colours.webp', 'colours', { limit: 37.5 }, 1320, { least: 1.5, most: 6 }]);
   assert.equal(repo.readBytes('guide/pictures/gold/colours.webp').length, 39_000);
   assert.match(lines.at(-1), /^made guide\/pictures\/gold\/colours\.webp, 39 KB, quality 0\.85$/);
-  assert.equal(JSON.parse(repo.read('docs/guide/gold/check.json')).stills.scene, sceneSum(readArticle('gold', repo, GUIDE), repo));
+  const { scene, files } = JSON.parse(repo.read('docs/guide/gold/check.json')).stills;
+  assert.equal(scene, sceneSum(readArticle('gold', repo, GUIDE), repo));
+  assert.deepEqual([Object.keys(files), files['colours.webp']], [['laptop.webp', 'phone.webp', 'share.jpg', 'colours.webp'], digest(repo.readBytes('guide/pictures/gold/colours.webp'))]);
 });
 
 test('an article without a scene has its pictures in 3D made all the same, and nothing else', async () => {

@@ -3,7 +3,7 @@
 
 import { articlePath, checkPath, readArticle, textPath } from '../../tools/guide/article.mjs';
 import { factPath, readFacts } from '../../tools/guide/facts.mjs';
-import { lookSum, makesStills, ringSum, scenePath, sceneSum, writeCheck } from '../../tools/guide/look.mjs';
+import { lookSum, makesStills, scenePath, stillsMade, writeCheck } from '../../tools/guide/look.mjs';
 import { makeCommand } from '../../tools/guide/make.mjs';
 import { itemsOf, placeOf } from '../../tools/guide/reading.mjs';
 import { newRun, runOf, runPath } from '../../tools/guide/runs.mjs';
@@ -19,7 +19,7 @@ export function passAll(repo, id = 'gold') {
   const view = readArticle(id, repo, GUIDE);
   const passes = { facts: {}, en: {}, nl: {} };
   for (const language of ['en', 'nl']) for (const item of itemsOf(view, language)) passes[placeOf(item, language)][item.sum] = TODAY;
-  repo.write(checkPath(id), writeCheck({ ...passes, look: { [lookSum(view, repo)]: TODAY }, stills: makesStills(view) ? { scene: sceneSum(view, repo), rings: ringSum(repo) } : null }));
+  repo.write(checkPath(id), writeCheck({ ...passes, look: { [lookSum(view, repo)]: TODAY }, stills: makesStills(view) ? stillsMade(view, repo) : null }));
   return repo;
 }
 

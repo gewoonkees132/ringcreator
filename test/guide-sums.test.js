@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 import { readArticle } from '../tools/guide/article.mjs';
 import { readFileSync } from 'node:fs';
 import { posix } from 'node:path';
-import { hasOlderRings, lookSum, moduleProblems, ringSum, sceneSum, TEMPLATE } from '../tools/guide/look.mjs';
+import { hasOlderRings, lookSum, moduleProblems, picturesInText, picturesToMake, ringSum, sceneSum, TEMPLATE } from '../tools/guide/look.mjs';
 import { articleFiles, fact, factsFor, filesOf, goodText, notProven, plan, withPicture, GUIDE } from './helpers/guide.js';
 
 /** The modules that this one brings along, of our own and with itself, in the order of their names. */
@@ -90,7 +90,7 @@ test('the look: the texts, the scene, the pictures and the template', () => {
   assert.deepEqual(moved({ article: plan({ scene: { control: 'steps' } }) }), ['scene', 'look']);
   assert.deepEqual(moved({}, { 'guide/pictures/gold/laptop.webp': 'another still' }), ['look']);
   assert.deepEqual(moved({}, { 'guide/pictures/gold/phone.webp': 'one more' }), ['look']);
-  assert.deepEqual(TEMPLATE.slice(0, 4), ['guide/guide.css', 'guide/page.js', 'guide/scene.js', 'docs/guide/guide.json']);
+  assert.deepEqual(TEMPLATE, ['guide/guide.css', 'guide/page.js', 'guide/scene.js', 'docs/guide/guide.json', 'tools/guide/pages.mjs', 'tools/guide/drawn.mjs'], 'and what a table draws is a part of the page');
   for (const path of TEMPLATE) assert.deepEqual(moved({}, { [path]: path.endsWith('.json') ? JSON.stringify({ ...GUIDE, more: 1 }) : 'something new' }), ['look'], path);
   assert.deepEqual(moved({ article: plan({ design: 'slim', questions: [...plan().questions, 'And silver?'] }) }), [], 'what no picture shows');
 });
@@ -118,6 +118,18 @@ test('a picture in 3D belongs to its module, its figures and how many things sta
   const alone = { article: plan({ scene: undefined }) };
   assert.notEqual(scene(undefined, undefined, alone), scene((text) => text.replace(/limit: .*\n/, ''), undefined, alone));
   assert.equal(sums(replaced('en', 'none: Here it would tell a reader nothing.', 'file: strip.svg\nalt: A strip. [ME-1]')).scene, BEFORE.scene);
+});
+
+test('the pictures of a text: what each of them has to show, and all but those of a museum are for the scene builder', () => {
+  const more = '::: picture\nfile: ME-9.webp\nalt: An old ring. [ME-1]\ncredit: The museum [ME-9]\n:::\n\n::: picture\nfile: strip.svg\nalt: A strip.\n:::\n\n::: questions';
+  const view = readArticle('gold', filesWith({ en: withPicture('en').replace('::: questions', more) }), GUIDE);
+  const all = picturesInText(view).map(({ file, isIn3D, isOfMuseum, shows, names, figures, caption }) => [file, isIn3D, isOfMuseum, shows, names, figures, caption]);
+  assert.deepEqual(all, [
+    ['colours.webp', true, false, 'Rings in a row, from paler to darker.', ['Much silver', 'Much copper'], { limit: 37.5 }, 'What copper does to the colour.'],
+    ['ME-9.webp', false, true, 'An old ring.', [], {}, null],
+    ['strip.svg', false, false, 'A strip.', [], {}, null],
+  ]);
+  assert.deepEqual(picturesToMake(view).map(({ file }) => file), ['colours.webp', 'strip.svg']);
 });
 
 test('the rings of the app: what a still shows of them, and nothing else of the app', () => {

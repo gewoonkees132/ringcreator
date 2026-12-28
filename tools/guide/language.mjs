@@ -21,6 +21,8 @@ export const LANGUAGES = {
     whoseWords: 'according to',
     /** These make a figure round, or only a limit: another one beside it could still be right. */
     loose: oneOf('about around roughly approximately nearly almost close some over under above below more less fewer least most than up'),
+    /** These turn what a figure says: "none above 1 gram". A drawing shows the figure alone. */
+    denies: oneOf('no not none nothing never neither nor without'),
     proof: [
       new RegExp(`\\bno\\s+${few('better|stronger|clearer|other|further|more')}(?:proof|evidence)\\b`, 'iu'),
       /\b(?:nobody|no one|never|nowhere)\b[^.?!,;:]*\b(?:proof|evidence|prove[dn]?)\b/i,
@@ -67,6 +69,7 @@ export const LANGUAGES = {
     whose: /\bvolgens\b/i,
     whoseWords: 'volgens',
     loose: oneOf("ongeveer rond circa grofweg bijna haast zo['’]n ruim krap iets boven onder meer minder minstens minimaal maximaal hoogstens hooguit dan tot kleine"),
+    denies: oneOf('geen niet niets nooit noch zonder'),
     proof: [
       new RegExp(`(?<!\\p{L})(?:geen|nooit|nergens)\\s+${few('beter|sterker|duidelijker|ander|verder|meer')}bewij(?:s|zen)(?!\\p{L})`, 'iu'),
       /\b(?:niet|nooit|nergens|niemand)\b[^.?!,;:]*\b(?:bewezen|bewijzen)\b/i,

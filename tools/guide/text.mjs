@@ -13,7 +13,11 @@ const ROW_BLOCKS = new Set(['scene', 'picture', 'sources']);
 const PICTURE_LINES = new Set(['alt', 'under', 'caption', 'credit']);
 /** Whether a file is a picture in 3D, which `stills` makes: no drawing, and not from a museum, whose pictures are named after a fact. */
 export const isIn3D = (file) => /\.webp$/.test(file) && !/^[A-Z]{2}-\d+\.webp$/.test(file);
-const NUMBER = /^\d+(?:[.,]\d+)?$/;
+/** A figure that a scene or a picture is built with goes there as a number, and 1,064 would be 1.064 there: so it has the decimal sign of its language, and none for thousands. */
+const NUMBER = Object.fromEntries(Object.entries(LANGUAGES).map(([language, { decimal }]) => [language, new RegExp(`^\\d+(?:[${decimal}]\\d+)?$`)]));
+/** Why these words are no such figure, or null when they are one. `other` says what else could have stood there. */
+const notFigure = (text, language, other) => (NUMBER[language].test(text) ? null
+  : /^\d[\d.,]*$/.test(text) ? `a figure has a ${language === 'nl' ? 'comma' : 'point'} before its decimals and no sign for thousands, as in 1064 or ${language === 'nl' ? '37,5' : '37.5'}, and not "${text}"` : other);
 
 /** The colours in which a table can draw (D209). */
 export const COLOURS = ['gold', 'rose', 'white', 'silver', 'copper', 'platinum', 'palladium', 'other'];
@@ -256,7 +260,8 @@ export function readText(source, language, { issues = false } = {}) {
     }
     if (key === 'alt' || key === 'note') return line(key, text, at, mark, { key });
     if (key.startsWith('label-')) return line('label', text, at, mark, { key });
-    if (!NUMBER.test(text)) wrong(at, `"${key}" is neither a position (${key}: Name | Sentence), nor a label (label-${key}: words), nor a figure`);
+    const why = notFigure(text, language, `"${key}" is neither a position (${key}: Name | Sentence), nor a label (label-${key}: words), nor a figure`);
+    if (why) wrong(at, why);
     return line('figure', text, at, mark, { key });
   }
 
@@ -265,7 +270,8 @@ export function readText(source, language, { issues = false } = {}) {
     // The names under a picture stand with one space on either side of their bars, however they are written.
     if (key === 'under') return line(key, text.split('|').map((name) => name.trim()).join(' | '), at, mark, { key });
     if (PICTURE_LINES.has(key)) return line(key, text, at, mark, { key });
-    if (!NUMBER.test(text)) wrong(at, `a picture has file, ${[...PICTURE_LINES].join(', ')} and figures as in "limit: 37.5", and no "${key}"`);
+    const why = notFigure(text, language, `a picture has file, ${[...PICTURE_LINES].join(', ')} and figures as in "limit: 37.5", and no "${key}"`);
+    if (why) wrong(at, why);
     return line('figure', text, at, mark, { key });
   }
 
