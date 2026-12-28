@@ -2,18 +2,21 @@
 // tools/shots.mjs at every layout. The screens are not unit-tested; these show the look.
 //
 //   node tools/screenshots.mjs [--out <folder>] [--only <text>] [--layout laptop|phone] [--part 2/6] [--headed]
+//                              [--names <picture>,<picture>] [--of <checkout>] [--at <address>] [--day 2026-12-28] [--calm]
 //
 // All of them take minutes. Six runs side by side, --part 1/6 to 6/6, share them evenly.
 // The pictures go to .scratch/screenshots/. It exits with code 1 when a shot failed or
-// a page reported a problem.
+// a page reported a problem. The last five are for test/checks/pictures.mjs, which holds the
+// app of today against that of before: exactly these pictures, such as step-width-laptop; of
+// another checkout, with the shots it has; from a server that runs already, whose address
+// is in the code on a sheet; as they are on that day, whatever day it is; and as somebody
+// sees them who wants no motion, so that no ring sways and no row still scrolls.
 
 import { mkdir } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { launchChrome } from './chrome.mjs';
-import { serve } from './serve.mjs';
-import { LAYOUTS, SHOTS } from './shots.mjs';
 
 const { values } = parseArgs({
   options: {
@@ -22,8 +25,14 @@ const { values } = parseArgs({
     layout: { type: 'string' },
     part: { type: 'string', default: '1/1' },
     headed: { type: 'boolean', default: false },
+    names: { type: 'string' },
+    of: { type: 'string', default: fileURLToPath(new URL('..', import.meta.url)) },
+    at: { type: 'string' },
+    day: { type: 'string' },
+    calm: { type: 'boolean', default: false },
   },
 });
+const [{ serve }, { LAYOUTS, SHOTS }] = await Promise.all(['serve.mjs', 'shots.mjs'].map((tool) => import(pathToFileURL(resolve(values.of, 'tools', tool)).href)));
 if (values.layout && !Object.hasOwn(LAYOUTS, values.layout)) {
   throw new Error(`No layout "${values.layout}": it is one of ${Object.keys(LAYOUTS).join(', ')}`);
 }
@@ -33,7 +42,9 @@ if (!shots.length) throw new Error(`No shot has "${values.only}" in its name`);
 const layoutsOf = (shot) => (values.layout ? [[values.layout, LAYOUTS[values.layout]]] : Object.entries(shot.layouts ?? LAYOUTS));
 const [part, parts] = values.part.split('/').map(Number);
 if (!(Number.isInteger(part) && part >= 1 && part <= parts)) throw new Error(`No part "${values.part}": write 1/6 to 6/6`);
+const names = values.names?.split(',');
 const pictures = shots.flatMap((shot) => layoutsOf(shot).map(([layout, size]) => [shot, layout, size]))
+  .filter(([shot, layout]) => !names || names.includes(`${shot.name}-${layout}`))
   .filter((_, index) => index % parts === part - 1);
 const out = values.out ? resolve(values.out) : fileURLToPath(new URL('../.scratch/screenshots/', import.meta.url));
 
@@ -56,6 +67,16 @@ ${prepare}
   ${still ? 'await app.stage.whenStill();' : ''}
 })()`;
 
+// Runs in the page before anything else: it is noon on that day, and the time goes on from there.
+const onDay = (day) => `{
+  const Real = Date;
+  const far = ${Date.parse(`${day}T12:00`)} - Real.now();
+  globalThis.Date = class Date extends Real {
+    constructor(...given) { super(...(given.length ? given : [Real.now() + far])); }
+    static now() { return Real.now() + far; }
+  };
+}`;
+
 const failures = [];
 
 async function take(browser, url, shot, layout, size) {
@@ -65,9 +86,12 @@ async function take(browser, url, shot, layout, size) {
   let failed = false;
   try {
     page = await browser.newPage(size);
+    const features = values.calm ? [{ name: 'prefers-reduced-motion', value: 'reduce' }] : [];
+    if (values.calm) await page.send('Emulation.setEmulatedMedia', { features });
+    if (values.day) await page.send('Page.addScriptToEvaluateOnNewDocument', { source: onDay(values.day) });
     await page.goto(url + (shot.query ?? ''));
     await page.evaluate(script(shot));
-    if (shot.media) await page.send('Emulation.setEmulatedMedia', { media: shot.media });
+    if (shot.media) await page.send('Emulation.setEmulatedMedia', { media: shot.media, features });
     await page.screenshot(join(out, `${name}.png`));
     console.log(`${name}.png  ${Date.now() - began} ms`);
   } catch (error) {
@@ -81,7 +105,7 @@ async function take(browser, url, shot, layout, size) {
 }
 
 await mkdir(out, { recursive: true });
-const server = await serve({ port: 0 });
+const server = values.at ? { url: values.at, close: () => {} } : await serve({ port: 0 });
 try {
   const browser = await launchChrome({ headless: !values.headed });
   try {

@@ -14,7 +14,8 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join } from 'node:path';
 
-const TIMEOUT = 30_000;
+// How long an answer may take. A busy or a slow computer can ask for more, in seconds.
+const TIMEOUT = 1000 * (Number(process.env.CHROME_TIMEOUT) || 30);
 
 // --use-angle picks the driver of the real GPU, which headless Chrome does not always
 // do by itself. A blocked GPU is used anyway, and where there is none WebGL falls back
