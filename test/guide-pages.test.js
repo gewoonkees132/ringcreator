@@ -632,9 +632,9 @@ test('a source has its name with its address, who publishes it, and what it show
 });
 
 test('the name of a document ends where a part of it ends, in every name of its facts', () => {
-  const name = (one, other) => {
+  const name = (one, other = one, language = 'en') => {
     const facts = FACTS.replace('Law on Hallmarks 2019, article 1 ·', `${one} ·`).replace('Law on Hallmarks 2019, article 7 ·', `${other} ·`);
-    const [, second] = every(inside(page('en', { 'docs/research/guide/metals.md': facts }), '<section class="sources"'), /<li[^>]*>[\s\S]*?<a [^>]*>([\s\S]*?)<\/a>/g);
+    const [, second] = every(inside(page(language, { 'docs/research/guide/metals.md': facts }), '<section class="sources"'), /<li[^>]*>[\s\S]*?<a [^>]*>([\s\S]*?)<\/a>/g);
     return second;
   };
   // Not "article 1", which would be wrong for the second fact.
@@ -642,9 +642,14 @@ test('the name of a document ends where a part of it ends, in every name of its 
   assert.equal(name('Fibel, table of alloys, row 1: hardness', 'Fibel, table of alloys, row 2'), 'Fibel, table of alloys');
   assert.equal(name('About gold', 'About gold, the table'), 'About gold');
   assert.equal(name('About gold (2019)', 'About gold: the table'), 'About gold');
-  assert.equal(name('Ring rolling', 'Ring rolling'), 'Ring rolling');
+  assert.equal(name('Ring rolling'), 'Ring rolling');
   // Where they share no whole part, it is the first of them.
   assert.equal(name('Gold weighs more', 'Gold wears less'), 'Gold weighs more');
+  // Of more than 120 characters it ends at its colon. The words before it here are 30 with their space.
+  const long = (count) => `Stock list 2023, rows 1 to 3: ${'x'.repeat(count - 30)}`;
+  assert.deepEqual([long(120), long(121)].map((each) => name(each)), [long(120), 'Stock list 2023, rows 1 to 3']);
+  // The names of the facts are in English, also on the Dutch page, and there too a day stays with its month.
+  for (const language of ['en', 'nl']) assert.equal(name('Profile, 21 July 2019', 'Profile, 21 July 2019', language), 'Profile, 21\u00a0July 2019');
 });
 
 test('a document that only the description or the alt text rests on comes last in the list', () => {

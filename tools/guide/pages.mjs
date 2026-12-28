@@ -23,6 +23,8 @@ const LONG = 6;
 const [SHORT, ROOM, BRACKET] = [20, 64, 10];
 /** What a figure stays with wherever a text runs on, "14 karat"; and a day with its month. */
 const UNITS = ['karat', 'karaat', 'percent', 'procent', 'HV', 'mm', 'cm', 'grams?', 'parts', 'delen', 'euros?', 'years?', 'jaar'];
+/** The name of a document that has more characters ends at its colon: what comes behind that tells a checker how to read a table. */
+const NAME = 120;
 /** The rings of a table of at most so many rows are large, and cut into their parts when there are at most so many. */
 const [FEW, PARTS] = [6, 24];
 /** How wide a large and a small ring are, in pixels. */
@@ -40,6 +42,11 @@ const fileOf = (place) => `${place.slice(1)}index.html`;
 const HELD = '\u00a0';
 const fill = (pattern, values) => pattern.replace(/\{(\w+)\}/g, (_, name) => values[name]);
 const dayIn = (day, { months }) => `${Number(day.slice(8))}${HELD}${months[Number(day.slice(5, 7)) - 1]} ${day.slice(0, 4)}`;
+/** Holds every figure to its unit, and every day to its month. */
+function holding({ months }) {
+  const unit = new RegExp(`(?<=\\d) (?=(?:${[...UNITS, ...months].join('|')})(?!\\p{L}))`, 'gu');
+  return (text) => text.replace(unit, HELD);
+}
 
 // ── From a text to HTML ─────────────────────────────────────────────────────
 
@@ -151,9 +158,9 @@ function writer({ language, words, leads, numbers }) {
   const plainly = (text) => escape(text)
     .replace(LINK, (_, inside, target) => `<a href="${escape(leads(target))}">${inside}</a>`)
     .replace(/\*([^*]+)\*/g, '<em>$1</em>');
-  const unit = new RegExp(`(?<=\\d) (?=(?:${[...UNITS, ...words.months].join('|')})(?!\\p{L}))`, 'gu');
+  const hold = holding(words);
   /** Words of a text that runs on. */
-  const inline = (text) => plainly(text.replace(unit, HELD));
+  const inline = (text) => plainly(hold(text));
   /** The numbers behind a line, with those of other lines that show none themselves. */
   const refs = (...lines) => {
     const own = numbers(...lines);
@@ -301,17 +308,20 @@ function nameOf(facts) {
   let same = 0;
   while (same < first.length && names.every((name) => name[same] === first[same])) same += 1;
   while (same && !names.every((name) => /^(?:$|[,:]| \()/.test(name.slice(same)))) same -= 1;
-  return same ? first.slice(0, same) : first;
+  const name = same ? first.slice(0, same) : first;
+  return name.length > NAME ? name.split(':')[0] : name;
 }
 
-function sourcesOf(view, language, documents, { words, write }) {
+function sourcesOf(view, language, documents, { guide, words, write }) {
   const text = view.texts[language];
+  // The facts are in English, and so are the names in them.
+  const hold = holding(guide.words.en);
   const used = [...factsUnder(text.lines)].map((number) => view.facts.get(number));
   const { sources } = laidOut(text);
   const items = documents.map((name, index) => {
     const facts = used.filter((fact) => documentOf(fact) === name);
     const row = sources.rows.find((each) => documentOf(view.facts.get(each.key)) === name);
-    return `<li id="source-${index + 1}"><a href="${escape(facts[0].link)}">${escape(nameOf(facts))}</a>${HELD}· ${escape(publisherOf(facts[0]))} <span class="shows">${write.inline(row.text)}</span></li>`;
+    return `<li id="source-${index + 1}"><a href="${escape(facts[0].link)}">${escape(hold(nameOf(facts)))}</a>${HELD}· ${escape(publisherOf(facts[0]))} <span class="shows">${write.inline(row.text)}</span></li>`;
   });
   return `<section class="sources">\n<h2>${escape(words.sources)}</h2>\n<ol>\n${items.join('\n')}\n</ol>\n</section>`;
 }
@@ -441,7 +451,7 @@ ${sectionsOf(bodyOf(laid), { words, write, picture: (block) => pictureOf(block, 
 </div>
 <img src="/ui/stills/laptop.webp" alt="" loading="lazy">
 </aside>
-${next.length ? `<section class="next">\n<h2>${escape(words.next)}</h2>\n<ul class="articles">\n${next.map((other) => linkTo(other, language, escape(other.theme[language].name))).join('\n')}\n</ul>\n</section>\n` : ''}${sourcesOf(view, language, documents, { words, write })}`,
+${next.length ? `<section class="next">\n<h2>${escape(words.next)}</h2>\n<ul class="articles">\n${next.map((other) => linkTo(other, language, escape(other.theme[language].name))).join('\n')}\n</ul>\n</section>\n` : ''}${sourcesOf(view, language, documents, { guide, words, write })}`,
   });
 }
 
