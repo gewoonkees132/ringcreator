@@ -26,6 +26,7 @@ Which shots to take:
 | the frame, the controls, Start, the words | `--only pair-classic`, `--only start-`, `--only step-`, `--only about` and `--only small-` (a phone held sideways, 320 px wide, just wide enough for side by side) |
 | the tents, materials, tone, shadows, `library/scene.json`, `library/metals.json`, `library/finishes.json` | `--only metal-` (the pair in all eight metals, polished and matte) |
 | the outline, the mesh, a starting design, the camera or the placing | `--only design-` and `--only one-ring` |
+| `render/`, or the template of the Ring guide (`guide/`, `tools/guide/pages.mjs`, `tools/guide/drawn.mjs`, `docs/guide/guide.json`) | also `node tools/guide.mjs shots <id>` for each live article: `node tools/guide.mjs status` names them, and its pictures go to `.scratch/guide/shots/<id>/` |
 | before a push | all of them, in six runs side by side: `node tools/screenshots.mjs --part 1/6` to `--part 6/6` |
 
 To see many at once, make a contact sheet (ImageMagick is installed):

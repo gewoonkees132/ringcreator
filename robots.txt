@@ -1,0 +1,5 @@
+# Everyone may read everything.
+User-agent: *
+Allow: /
+
+Sitemap: https://ring-creator.com/sitemap.xml

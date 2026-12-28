@@ -200,6 +200,7 @@ export function createFrame({ model, canvas, steps, ways, share, no3d, say, noti
       setText(caption, model.view() === 'cut' ? words.t('shape.drawing.caption') : '');
       setAttribute(canvas, 'aria-label', readerSentence(design, model.library, words.all));
       setAttribute(document.documentElement, 'lang', words.language);
+      document.title = words.t('page.title');
 
       for (const step of steps) {
         const on = step.id === present;

@@ -1,0 +1,84 @@
+{
+  "site": "https://ring-creator.com",
+  "themes": [
+    {
+      "id": "making",
+      "facts": "MA",
+      "en": { "name": "How rings are made", "address": "how-rings-are-made" },
+      "nl": { "name": "Hoe ringen gemaakt worden", "address": "hoe-ringen-gemaakt-worden" }
+    },
+    {
+      "id": "metals",
+      "facts": "ME",
+      "en": { "name": "Metals", "address": "metals" },
+      "nl": { "name": "Metalen", "address": "metalen" }
+    },
+    {
+      "id": "size",
+      "facts": "SI",
+      "en": { "name": "Size and fit", "address": "size-and-fit" },
+      "nl": { "name": "Maat en pasvorm", "address": "maat-en-pasvorm" }
+    },
+    {
+      "id": "history",
+      "facts": "HI",
+      "en": { "name": "History and customs", "address": "history-and-customs" },
+      "nl": { "name": "Geschiedenis en gebruiken", "address": "geschiedenis-en-gebruiken" }
+    },
+    {
+      "id": "choosing",
+      "facts": "CH",
+      "en": { "name": "Choosing and wearing", "address": "choosing-and-wearing" },
+      "nl": { "name": "Kiezen en dragen", "address": "kiezen-en-dragen" }
+    }
+  ],
+  "how": { "en": "how-we-make-these-articles", "nl": "hoe-we-deze-artikelen-maken" },
+  "issues": "https://github.com/gewoonkees132/ringcreator/issues",
+  "design": false,
+  "words": {
+    "en": {
+      "guide": "Ring guide",
+      "about": "Short answers to questions about wedding rings, each with its sources.",
+      "theme": "{theme}: short answers to questions about wedding rings, each with its sources.",
+      "path": "You are here",
+      "language": "Language",
+      "checked": "Sources last checked on {date}",
+      "how": "How we make these articles",
+      "positions": "What the picture shows",
+      "less": "Less",
+      "more": "More",
+      "questions": "More questions",
+      "invite": "See your own pair of rings in 3D. Free, and without an account.",
+      "button": "Design your wedding rings",
+      "next": "Read next",
+      "sources": "Sources",
+      "source": "Source {number}",
+      "back": "We took this article back, because something in it may not be right.",
+      "all": "All articles",
+      "none": "There is no article here at the moment.",
+      "months": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+    },
+    "nl": {
+      "guide": "Ringengids",
+      "about": "Korte antwoorden op vragen over trouwringen, elk met zijn bronnen.",
+      "theme": "{theme}: korte antwoorden op vragen over trouwringen, elk met zijn bronnen.",
+      "path": "Je bent hier",
+      "language": "Taal",
+      "checked": "Bronnen laatst nagekeken op {date}",
+      "how": "Hoe we deze artikelen maken",
+      "positions": "Wat je in beeld ziet",
+      "less": "Minder",
+      "more": "Meer",
+      "questions": "Meer vragen",
+      "invite": "Bekijk jullie eigen paar ringen in 3D. Gratis en zonder account.",
+      "button": "Ontwerp jullie trouwringen",
+      "next": "Verder lezen",
+      "sources": "Bronnen",
+      "source": "Bron {number}",
+      "back": "We hebben dit artikel teruggehaald, omdat er iets in staat dat misschien niet klopt.",
+      "all": "Alle artikelen",
+      "none": "Hier staat op dit moment geen artikel.",
+      "months": ["januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september", "oktober", "november", "december"]
+    }
+  }
+}

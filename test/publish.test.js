@@ -1,6 +1,6 @@
 // What goes live. Cloudflare publishes every committed file that .assetsignore does
-// not name (design document, section 19). This test keeps that set to the app itself:
-// nothing else slips onto the site, and no part of the app is kept off it.
+// not name (design document, section 19). This test keeps that set to the app and the
+// Ring guide: nothing else slips onto the site, and no part of them is kept off it.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -13,7 +13,14 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
 // The app: these folders, and these files at the root.
 const APP_FOLDERS = ['core/', 'render/', 'store/', 'worker/', 'ui/', 'library/', 'i18n/', 'vendor/'];
-const APP_FILES = ['index.html', 'boot.js', 'app.css', 'print.css', 'main.js', 'icon.svg', 'LICENSE'];
+const APP_FILES = ['index.html', 'boot.js', 'app.css', 'print.css', 'main.js', 'icon.svg', 'LICENSE', 'robots.txt', 'sitemap.xml'];
+// The Ring guide (docs/design/ring-guide.md, section 5): its pages, what they share, the scenes and the pictures.
+const GUIDE = [
+  /^(?:en\/guide|nl\/gids)\/(?:[a-z0-9-]+\/)?index\.html$/,
+  /^guide\/(?:guide\.css|page\.js|scene\.js|links\.json)$/,
+  /^guide\/scenes\/[a-z0-9-]+\.js$/,
+  /^guide\/pictures\/[a-z0-9-]+\/[A-Za-z0-9-]+\.(?:webp|jpg|svg)$/,
+];
 // Read by Cloudflare itself and never served.
 const READ_BY_CLOUDFLARE = ['_headers', '.assetsignore'];
 
@@ -43,21 +50,27 @@ const files = listed.stdout.split('\n').filter((path) => path && existsSync(join
 const published = files.filter((path) => !ignored(path) && !READ_BY_CLOUDFLARE.includes(path));
 
 const isApp = (path) => APP_FILES.includes(path) || APP_FOLDERS.some((folder) => path.startsWith(folder));
+const isGuide = (path) => GUIDE.some((pattern) => pattern.test(path));
 
 test('git lists the files of the repository', () => {
   assert.equal(listed.status, 0, listed.stderr);
   assert.ok(files.includes('core/math.js'), 'core/math.js was not listed');
 });
 
-test('only the app is published', () => {
-  assert.deepEqual(published.filter((path) => !isApp(path)), []);
+test('only the app and the Ring guide are published', () => {
+  assert.deepEqual(published.filter((path) => !isApp(path) && !isGuide(path)), []);
+  assert.ok(published.includes('guide/guide.css'));
+  for (const path of ['en/guide/14k-or-18k-gold/index.html', 'nl/gids/index.html', 'guide/scenes/karat.js', 'guide/pictures/mens-rings/HI-3.webp']) assert.ok(isGuide(path) && !ignored(path), path);
+  // The texts, the facts and the tool stay off the site, and so does what does not belong to the guide.
+  for (const path of ['docs/guide/karat/en.md', 'docs/research/guide/metals.md', 'tools/guide.mjs']) assert.ok(ignored(path), path);
+  for (const path of ['en/index.html', 'en/guide/notes.txt', 'nl/gids/a/b/index.html', 'guide/karat.js', 'guide/pictures/karat.webp', 'guide/pictures/karat/page.html']) assert.equal(isGuide(path), false, path);
 });
 
-test('no part of the app is kept off the site', () => {
-  assert.deepEqual(files.filter((path) => isApp(path) && ignored(path)), []);
+test('no part of them is kept off the site', () => {
+  assert.deepEqual(files.filter((path) => (isApp(path) || isGuide(path)) && ignored(path)), []);
 });
 
-test('.assetsignore names everything that is not the app', () => {
+test('.assetsignore names everything that is not for a visitor', () => {
   for (const entry of MUST_IGNORE) assert.ok(patterns.includes(entry), `.assetsignore misses ${entry}`);
 });
 

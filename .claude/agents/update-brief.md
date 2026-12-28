@@ -8,7 +8,7 @@ tools: Read, Grep, Glob, Edit
 
 You bring `docs/brief.md` in line with the owner's decisions. The brief is the owner's own text: you change what a decision changed and nothing else.
 
-**Where the changes come from.** `docs/design/ux-and-architecture.md`: section 23 holds the decisions, and its last column names the decision of the brief that each one changes. The task that starts you says which decisions to apply. When it hands you finished text or a patch, use that text word for word.
+**Where the changes come from.** `docs/design/ux-and-architecture.md`: section 23 holds the decisions, and its last column names the decision of the brief that each one changes. For the Ring guide `docs/design/ring-guide.md`: section 23 holds the decisions, and section 24 lists what changes in the brief and by which decision. The task that starts you says which decisions to apply. When it hands you finished text or a patch, use that text word for word.
 
 - Apply a change only when a numbered decision in section 23 carries it. Without a number it is a proposal: leave it out and report it.
 - Put the number of the decision behind what it changed, as the brief does everywhere: "(D107)".

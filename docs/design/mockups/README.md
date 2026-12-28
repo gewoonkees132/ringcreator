@@ -1,6 +1,6 @@
 # Design mockups
 
-The mockups the owner approved during the design sessions, kept as a reference for the build (D96). Pages 04 to 16 are for M1, the plain band. Pages 17 to 20 are for M2, the details (Part 4 of the design document). They show layout, spacing and tone.
+The mockups the owner approved during the design sessions, kept as a reference for the build (D96). Pages 04 to 16 are for M1, the plain band. Pages 17 to 20 are for M2, the details (Part 4 of the design document). They show layout, spacing and tone. [`guide/`](guide/README.md) holds those of the Ring guide, with a README of its own.
 
 **Where a mockup and [`../ux-and-architecture.md`](../ux-and-architecture.md) differ, the document wins.** The known differences are listed below.
 

@@ -9,7 +9,7 @@
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
-import { extname, join, normalize, resolve, sep } from 'node:path';
+import { extname, join, normalize, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(fileURLToPath(new URL('../', import.meta.url)));
@@ -52,18 +52,23 @@ const covers = (pattern, path) => (pattern.endsWith('*') ? path.startsWith(patte
 
 /**
  * Starts the server.
- * @param {{ port?: number }} [options] port 0 takes any free port
+ * @param {{ port?: number, made?: (path: string) => string | Buffer | null | undefined }} [options] port 0 takes any free port;
+ *   `made` has what is not on the disk, or not yet, and is asked first, for a path such as `en/guide/index.html`
  * @returns {Promise<{ url: string, port: number, close: () => Promise<void> }>}
  */
-export function serve({ port = 8030 } = {}) {
+export function serve({ port = 8030, made = () => null } = {}) {
   const rules = readHeaderRules(readFileSync(join(root, '_headers'), 'utf8'));
   const answer = async (req, res) => {
     try {
       const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
       let file = normalize(join(root, path === '/api/prices' ? 'library/prices.json' : path));
       if (file !== root && !file.startsWith(root + sep)) throw new Error('outside the root');
-      if ((await stat(file)).isDirectory()) file = join(file, 'index.html');
-      const body = await readFile(file);
+      if (path.endsWith('/')) file = join(file, 'index.html');
+      let body = made(relative(root, file).replaceAll(sep, '/')) ?? null;
+      if (body === null) {
+        if ((await stat(file)).isDirectory()) file = join(file, 'index.html');
+        body = await readFile(file);
+      }
       const headers = { 'Content-Type': types[extname(file)] || 'application/octet-stream' };
       for (const rule of rules) if (covers(rule.path, path)) for (const [name, value] of rule.headers) headers[name] = value;
       // While developing, nothing is kept: a changed file shows on the next load.

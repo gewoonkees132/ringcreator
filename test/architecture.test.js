@@ -9,7 +9,7 @@ import { join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const FOLDERS = ['core', 'render', 'store', 'worker', 'ui', 'server', 'tools'];
+const FOLDERS = ['core', 'render', 'store', 'worker', 'ui', 'server', 'guide', 'tools'];
 const ROOT_MODULES = ['main.js'];
 
 // Who may import what, by path prefix; a file follows the longest prefix that
@@ -24,6 +24,8 @@ const RULES = {
   'ui/': ['core/', 'store/', 'ui/'],
   'main.js': ['core/', 'render/', 'store/', 'ui/', 'worker/'],
   'server/': ['core/', 'server/', 'library/prices.json'],
+  'guide/': ['core/', 'render/', 'guide/', 'vendor/three-r188'],
+  'guide/scenes/': [], // the small stage hands a scene all that it needs
   'tools/': ['core/', 'server/', 'tools/', 'node:'],
 };
 
@@ -122,6 +124,7 @@ test('the rules refuse what ARCHITECTURE.md forbids', () => {
   assert.deepEqual(violations('ui/steps/width.js', ['core/suggest.js', 'store/store.js', 'ui/controls/slider.js']), []);
   assert.deepEqual(violations('main.js', ['core/design.js', 'render/stage.js', 'store/store.js', 'ui/frame.js', 'worker/client.js']), []);
   assert.deepEqual(violations('server/worker.js', ['core/price.js', 'server/bounds.js', 'library/prices.json']), []);
+  assert.deepEqual(violations('guide/scene.js', ['core/band.js', 'render/tent.js', 'vendor/three-r188/three.module.js']), []);
   assert.deepEqual(violations('tools/build-schema.mjs', ['core/fields.js', 'server/bounds.js', 'node:fs']), []);
   // Forbidden.
   assert.deepEqual(violations('core/ops.js', ['store/store.js']), ['core/ops.js imports store/store.js']);
@@ -136,6 +139,8 @@ test('the rules refuse what ARCHITECTURE.md forbids', () => {
   assert.deepEqual(violations('worker/engine.js', ['render/stage.js']), ['worker/engine.js imports render/stage.js']);
   assert.deepEqual(violations('server/worker.js', ['library/metals.json']), ['server/worker.js imports library/metals.json']);
   assert.deepEqual(violations('server/worker.js', ['store/prices.js']), ['server/worker.js imports store/prices.js']);
+  assert.deepEqual(violations('guide/page.js', ['ui/frame.js']), ['guide/page.js imports ui/frame.js']);
+  assert.deepEqual(violations('guide/scenes/karat.js', ['guide/scene.js']), ['guide/scenes/karat.js imports guide/scene.js']);
   assert.deepEqual(violations('elsewhere/x.js', []), ['elsewhere/x.js: no rule covers this module']);
 });
 

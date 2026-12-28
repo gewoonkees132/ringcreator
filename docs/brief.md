@@ -6,11 +6,13 @@ Decisions from the scoping session of 2026-12-21. These are settled: reopen one 
 
 A free web app where a couple designs their pair of traditional wedding bands in a 3D scene. They know nothing about rings, and they leave with a spec sheet for a jeweller and solid STL files of each ring (D117).
 
+Beside the app the site has the **Ring guide** (*Ringengids*): short articles with sources, each answering one question about wedding rings and leading the reader into the app or on to another article (D158, D159). Its design is [`design/ring-guide.md`](design/ring-guide.md).
+
 It is a sister project of [Vasecreator](https://github.com/gewoonkees132/Vasecreator) ([vasecreator.com](https://vasecreator.com)), by the same owner: the same stack and rules, with v1's small scope and v2's step rail.
 
 ## Product
 
-- **D1 Audience.** Couples designing their own wedding bands, with no prior knowledge of rings, profiles or metals.
+- **D1 Audience.** Couples designing their own wedding bands, with no prior knowledge of rings, profiles or metals. The Ring guide is for people who search for a question and have never heard of Ringcreator; couples who are already designing come second there (D158).
 - **D2 Outcome.** A spec sheet the couple takes to a jeweller, and solid STL files: one per ring in M1, three per ring from M2 (D117).
 - **D3 Free and open.** GPL-3.0, public repository, no accounts, no paywall, nothing held back from export.
 - **D4 One metal per ring.** The choices are yellow gold, white gold, rose gold, platinum and silver. No stones, and no two-tone within one ring. The two rings of a pair may differ (D9).
@@ -85,7 +87,7 @@ It is a sister project of [Vasecreator](https://github.com/gewoonkees132/Vasecre
   - A cross-section toggle cuts the ring open so the profile and comfort fit are visible.
   - No hand or finger model.
 - **D18 Interface.** Quiet, with plenty of whitespace and the Inter font, so the rings are the brightest thing on screen. It works on desktop and on an Android phone with touch.
-- **D19 Languages.** English and Dutch from the start, with a switch in the top bar. All text lives in one file per language.
+- **D19 Languages.** English and Dutch from the start, with a switch in the top bar. All text of the app lives in one file per language. The articles of the Ring guide are files of their own, written in English first and then translated to Dutch (D165, D180).
 
 ## Output
 
@@ -116,7 +118,7 @@ It is a sister project of [Vasecreator](https://github.com/gewoonkees132/Vasecre
   - Every change goes through a named operation in `core/`, such as `setProfile`, `setWidth`, `setSurface`, `overrideRing` or `linkRing` (D126).
   - The UI calls these operations, and a future MCP server for AI co-design will call the same ones. That makes the app ready for co-design, but co-design itself is not built.
 - **D26 Library data.** Profiles, tags, starting designs, metals (density, purity, colour) and size systems (formulas, not tables: D62) are JSON files in `library/`.
-- **D27 Hosting.** One Cloudflare Worker serves the static assets and `/api/prices` (D60). Every push to main updates the site (D82). It runs on the workers.dev address for now (D61).
+- **D27 Hosting.** One Cloudflare Worker serves the static assets and `/api/prices` (D60). Every push to main updates the site (D82). It runs on ring-creator.com (D157).
 
 ## Milestones
 
@@ -124,7 +126,8 @@ It is a sister project of [Vasecreator](https://github.com/gewoonkees132/Vasecre
   - **M1, the plain band:** everything above except details. Look filter, profiles, dimensions, metal with a polished or matte finish (D76), pair and overrides, ring size with every method except the test rings (D75), studio scene, cross-section, price Worker, spec sheet, STL, English and Dutch, undo, share link, autosave. The starting designs are six plain pairs (D45).
   - **M2, details:** first the plastic test rings (D75); then the three places of D13 with every surface, the second page of the spec sheet (D118) and the three files (D117). Also eight final starting designs, together covering every Look and Feel tag, for the owner to review (D120). It is built after the owner has approved M1 (D106).
   - **M3:** relief from an uploaded image. Faceting has moved to M2, as Sparkle (D115).
-- **D29 Review between milestones.** After each milestone the build session stops and shows screenshots of every step on desktop and on a phone. It continues only on the owner's approval.
+  - **The Ring guide** is a track of its own beside the M2 review and M3 (D185).
+- **D29 Review between milestones.** After each milestone the build session stops and shows screenshots of every step on desktop and on a phone. It continues only on the owner's approval. Articles of the Ring guide go live by themselves, without such a review; only the layout and the scene of the first one wait for the owner's approval (D182).
 
 ## Working rules
 
@@ -135,7 +138,7 @@ It is a sister project of [Vasecreator](https://github.com/gewoonkees132/Vasecre
   - the same design gives the same bytes.
 
   The UI is checked in a real browser at the end of each milestone.
-- **D31 Commits.** Plain commit messages. No AI attribution anywhere: no `Co-Authored-By` trailers and no "Generated with" lines.
+- **D31 Commits.** Plain commit messages. No AI attribution anywhere: no `Co-Authored-By` trailers and no "Generated with" lines. One exception: the page "How we make these articles" of the Ring guide says that its articles are written with AI (D181).
 
 ## Out of scope for now
 
@@ -144,7 +147,6 @@ Stones, two-tone rings, engraving, free profile editing, a hand model, building 
 ## Still open
 
 - **Margin %** for D11: the owner fills it in. Until then the config holds 0%.
-- **Domain:** the workers.dev address for now (D61). A domain of its own is still to be chosen.
 - **Image relief** (D13): what images are accepted, and how they map onto the band. Parked until M3 (D71).
 
 Settled in the design session:
