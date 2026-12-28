@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 import { readArticle } from '../tools/guide/article.mjs';
 import { readFileSync } from 'node:fs';
 import { posix } from 'node:path';
-import { hasOlderRings, lookSum, moduleProblems, picturesInText, picturesToMake, ringSum, sceneSum, shownSum, TEMPLATE } from '../tools/guide/look.mjs';
+import { GROUND, hasOlderRings, lookSum, moduleProblems, picturesInText, picturesToMake, ringSum, sceneSum, shownSum, TEMPLATE } from '../tools/guide/look.mjs';
 import { articleFiles, fact, factsFor, filesOf, goodText, notProven, plan, withPicture, GUIDE } from './helpers/guide.js';
 
 /** The modules that this one brings along, of our own and with itself, in the order of their names. */
@@ -181,6 +181,14 @@ test('the rings of the app: what a still shows of them, and nothing else of the 
     ['library/prices.json', (prices) => { prices.date = '2027-01-01'; }],
   ]) assert.equal(isOlder(path, change), false, path);
   assert.equal(hasOlderRings(filesOf(real), null), false, 'before there are stills there is nothing that can be old');
+});
+
+test('the pictures stand on the ground of the page, and with another one they are older', () => {
+  const css = readFileSync(new URL('../guide/guide.css', import.meta.url), 'utf8');
+  const [, page] = css.match(/^body \{[^}]*background: var\((--[\w-]+)\)/m);
+  assert.equal(css.match(new RegExp(`^ {2}${page}: (#\\w{6});`, 'm'))[1], GROUND, 'the page has another colour now: give GROUND in tools/guide/look.mjs the same one, and make the pictures of every article anew');
+  const files = filesOf({});
+  assert.deepEqual([ringSum(files) === ringSum(files, GROUND), ringSum(files) === ringSum(files, '#FFFFFF')], [true, false]);
 });
 
 test('the module of a scene: what keeps it off the page', () => {

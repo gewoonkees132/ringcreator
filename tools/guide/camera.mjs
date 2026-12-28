@@ -56,6 +56,11 @@ const STAYS = `(() => {
   return getComputedStyle(picture).opacity === '1' && image.complete && image.naturalWidth > 0
     && document.querySelector('.positions').offsetHeight > 0 && !document.querySelector('.stage canvas, .switch, .slider');
 })()`;
+/** Every table by the words of its head, and by how many pixels it is wider than its room, where it slides sideways then. */
+const TABLES = `[...document.querySelectorAll('.table')].map((box) => {
+  const words = (cell) => [...cell.childNodes].filter((node) => node.localName !== 'sup').map((node) => node.textContent).join('').replace(/\\s+/g, ' ').trim();
+  return { head: [...box.querySelectorAll('thead tr > *')].map(words).filter(Boolean).join(' | '), wider: box.scrollWidth - box.clientWidth };
+})`;
 /** Where the letters of each label stand, in pixels from the corner of the picture. */
 const LABELS = `(() => {
   const stage = document.querySelector('.stage').getBoundingClientRect();
@@ -115,14 +120,14 @@ const still = ({ id, control, keys, figures, shapes, pictures, qualities }) => `
       for (const shape of shapes) await draw(scene, shape);
       scene.close();
     }
-    for (const { name, picture, figures, type, width, ratio, shape: { least, most } } of ${JSON.stringify(pictures)}) {
+    for (const { name, picture, figures, type, width, ratio, behind, shape: { least, most } } of ${JSON.stringify(pictures)}) {
       at = name;
       const made = own.pictures?.[picture];
       if (typeof made?.build !== 'function') throw new Error('The module has no pictures["' + picture + '"] with a build(stage, figures)');
       if (!(made.shape >= least && made.shape <= most)) throw new RangeError('The shape of pictures["' + picture + '"] is its width over its height, from ' + least + ' to ' + most + ', not ' + made.shape);
       const scene = await open(async (...given) => { await made.build(...given); return { show() {} }; }, figures, [picture]);
       scene.show(picture);
-      await draw(scene, { name, type, width, height: Math.round(width / made.shape), ratio });
+      await draw(scene, { name, type, width, height: Math.round(width / made.shape), ratio, behind });
       scene.close();
     }
   } catch (error) { return { stopped: error?.stack ?? String(error), at, pictures: [] }; }
@@ -221,8 +226,8 @@ export async function openCamera(files, { site = null } = {}) {
     /**
      * The stills of a scene in its first position, and the pictures in 3D of its module, at every quality.
      * @param {{ id: string, control: object|null, keys: string[], figures: object, shapes: object[], pictures: object[], qualities: number[] }} order
-     *   without `shapes` there is no scene; `pictures` are `{ name, picture, figures, type, width, ratio, shape }`, with what the module calls it and
-     *   between which two its width over its height has to lie
+     *   without `shapes` there is no scene; `pictures` are `{ name, picture, figures, type, width, ratio, behind, shape }`, with what the module calls it
+     *   and between which two its width over its height has to lie; `behind` is the ground that a picture gets, without which it is transparent
      * @returns {Promise<{ problems: string[], stopped: string|null, at: string|null, pictures: { name: string, kinds: { quality: number, bytes: Buffer }[] }[] }>}
      *   `stopped` is what the module threw, `at` the picture at which it did, and then there is no picture; when Chrome itself cannot do it, this throws
      */
@@ -237,7 +242,7 @@ export async function openCamera(files, { site = null } = {}) {
      * One page on one screen.
      * @param {{ name: string, place: string, screen: object, without?: 'javascript'|'3d'|'data', moves: boolean, takes: string[] }} order `takes` are
      *   the pictures: 'positions', the whole 'page' in pieces, the same on a 'sheet', or the 'window' with the scene in its middle
-     * @returns {Promise<{ problems: string[], wide: number, asked: string[], stays: boolean, pictures: { name: string, bytes: Buffer }[],
+     * @returns {Promise<{ problems: string[], wide: number, tables: { head: string, wider: number }[], asked: string[], stays: boolean, pictures: { name: string, bytes: Buffer }[],
      *   scene: { stage: { width: number, height: number }, drawn: number, positions: { position: string|number, labels: object[] }[], stopped: string|number|null } | null }>}
      *   `stopped` is the position in which the scene could not go on
      */
@@ -272,10 +277,11 @@ export async function openCamera(files, { site = null } = {}) {
       const stays = moves && !scene ? await page.evaluate(STAYS) : false;
       if (takes.includes('window')) pictures.push({ name, bytes: await shoot(page) });
       const wide = await page.evaluate('document.documentElement.scrollWidth');
+      const tables = await page.evaluate(TABLES);
       const asked = await page.evaluate("performance.getEntriesByType('resource').map((each) => new URL(each.name).pathname.slice(1))");
       if (takes.includes('page')) pictures.push(...(await pieces(page, screen, PIECE.page)).map((bytes, index) => ({ name: `${name}-page-${index + 1}`, bytes })));
       if (takes.includes('sheet')) pictures.push(...(await sheets(page, screen)).map((bytes, index) => ({ name: `${name}-page-${index + 1}`, bytes })));
-      return { problems: [...page.problems], wide, asked, stays, scene, pictures };
+      return { problems: [...page.problems], wide, tables, asked, stays, scene, pictures };
     }),
 
     async close() {

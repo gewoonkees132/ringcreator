@@ -263,6 +263,15 @@ tr:not(.tall) > * > .drawn > span { align-self: baseline; }
   .mixed > th > .drawn svg:empty { display: none; }
   .dot { display: block; margin: 0 0 5px; }
 }
+/* Most phones are 360 to 411 px wide. There a table stands closer, so that its last column is on the page as well. */
+@container (max-width: 371px) {
+  table { font-size: 15px; }
+  .graph thead { font-size: 13px; }
+  .graph :is(th, td):not(:last-child) { padding-right: 8px; }
+  .bar { min-width: 72px; }
+  .drawn { gap: 8px; }
+  .tall .drawn svg { width: 40px; height: 40px; }
+}
 
 .picture img { width: 100%; border-radius: 12px; }
 .picture figcaption { margin-top: 10px; font-size: 14px; line-height: 1.45; color: var(--ink-2); }
@@ -357,7 +366,8 @@ tr:not(.tall) > * > .drawn > span { align-self: baseline; }
   section > * { grid-column: 2; }
   section > h2 { position: sticky; top: 32px; grid-column: 1; max-width: 340px; }
   .text { max-width: 660px; margin-top: 2px; }
-  .table { margin: 0; padding: 0; }
+  /* The number of a source is to touch a little outside its figure. In the last column that would make the table slide. */
+  .table { margin: 0 -8px 0 0; padding: 0 8px 0 0; }
   .sources ol { margin-top: 4px; }
 
   .to-app { grid-template-columns: minmax(0, 1fr) 340px; align-items: center; margin: 40px 0 64px; }

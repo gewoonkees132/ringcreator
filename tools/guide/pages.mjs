@@ -21,6 +21,8 @@ const THREE = 3;
 const LONG = 6;
 /** In a table a cell of so many characters stays on one line (guide/guide.css) when its columns fit in so many, and a bracket of so many never breaks. */
 const [SHORT, ROOM, BRACKET] = [20, 64, 10];
+/** What a figure stays with wherever a text runs on, "14 karat"; and a day with its month. */
+const UNITS = ['karat', 'karaat', 'percent', 'procent', 'HV', 'mm', 'cm', 'grams?', 'parts', 'delen', 'euros?', 'years?', 'jaar'];
 /** The rings of a table of at most so many rows are large, and cut into their parts when there are at most so many. */
 const [FEW, PARTS] = [6, 24];
 /** How wide a large and a small ring are, in pixels. */
@@ -34,15 +36,15 @@ const HEAD = 12;
 export const placeOf = (language, name = '') => `/${FOLDERS[language]}/${name ? `${name}/` : ''}`;
 const fileOf = (place) => `${place.slice(1)}index.html`;
 
+/** A space at which no line breaks. */
+const HELD = '\u00a0';
 const fill = (pattern, values) => pattern.replace(/\{(\w+)\}/g, (_, name) => values[name]);
-const dayIn = (day, { months }) => `${Number(day.slice(8))} ${months[Number(day.slice(5, 7)) - 1]} ${day.slice(0, 4)}`;
+const dayIn = (day, { months }) => `${Number(day.slice(8))}${HELD}${months[Number(day.slice(5, 7)) - 1]} ${day.slice(0, 4)}`;
 
 // ── From a text to HTML ─────────────────────────────────────────────────────
 
 const SIGNS = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
 const escape = (text) => String(text).replace(/[&<>"]/g, (sign) => SIGNS[sign]);
-/** A space at which no line breaks. */
-const HELD = '\u00a0';
 
 /**
  * The size of a picture, from its first bytes: with it on the page the picture has its place before it is loaded.
@@ -145,9 +147,13 @@ function endsOf(draws, language) {
 
 /** Turns the lines and blocks of one text into HTML. `leads` says where a link goes, `numbers` which sources lines have. */
 function writer({ language, words, leads, numbers }) {
-  const inline = (text) => escape(text)
+  /** Words where the room decides how they break: a title, and the cells of a table. */
+  const plainly = (text) => escape(text)
     .replace(LINK, (_, inside, target) => `<a href="${escape(leads(target))}">${inside}</a>`)
     .replace(/\*([^*]+)\*/g, '<em>$1</em>');
+  const unit = new RegExp(`(?<=\\d) (?=(?:${[...UNITS, ...words.months].join('|')})(?!\\p{L}))`, 'gu');
+  /** Words of a text that runs on. */
+  const inline = (text) => plainly(text.replace(unit, HELD));
   /** The numbers behind a line, with those of other lines that show none themselves. */
   const refs = (...lines) => {
     const own = numbers(...lines);
@@ -156,6 +162,7 @@ function writer({ language, words, leads, numbers }) {
     return own.length ? `<sup class="refs${isLong ? ' long' : ''}">${own.map((number, index) => `${before(index)}<a href="#source-${number}" aria-label="${escape(fill(words.source, { number }))}">${number}</a>`).join('')}</sup>` : '';
   };
   const whole = (line, ...others) => `${inline(line.text)}${refs(line, ...others)}`;
+  const title = (line) => `${plainly(line.text)}${refs(line)}`;
   /** Lines in a row on the same sources show their numbers once, behind the last of them. */
   const run = (lines) => lines.map((line, index) => {
     const after = lines[index + 1];
@@ -169,14 +176,20 @@ function writer({ language, words, leads, numbers }) {
     const drawingOf = (row, index) => drawings?.get(row)[index] ?? {};
 
     const isShort = (cell) => plain(cell).length <= SHORT;
-    /** What a cell needs at the least, in characters: all of it when it is short, or else its longest word, and its drawing. A source number counts for two. */
-    const needOf = (row, index) => {
+    /** The characters that words take with the numbers behind them, two for each. Of a long row of these three stay with the words, and at most five with each other. */
+    const withNumbers = (text, count) => (count > LONG ? Math.max(text + 2 * THREE, 2 * (THREE + (count % THREE))) : text + 2 * count);
+    /** What a cell needs at the least, in characters: all of it when it stays whole, or else its longest word, and its drawing. */
+    const needOf = (row, index, isHeld) => {
       const { cells: own, line } = row;
       const { bar, ring, dot } = drawingOf(row, index);
-      const text = Math.max(...(isShort(own[index]) ? [plain(own[index])] : plain(own[index]).split(' ')).map((each) => each.length)) + (index === own.length - 1 ? 2 * numbers(line).length : 0);
+      const words = isHeld && isShort(own[index]) ? [plain(own[index])] : plain(own[index]).split(' ');
+      const text = withNumbers(Math.max(...words.map((each) => each.length)), index === own.length - 1 ? numbers(line).length : 0);
       return bar ? Math.max(text, TAKES.bar) : text + (ring ? TAKES[size] : 0) + (dot ? TAKES.dot : 0);
     };
-    const hasRoom = head.cells.reduce((sum, _, index) => sum + Math.max(...all.map((row) => needOf(row, index))), 0) <= ROOM;
+    /** Whether the table has room to hold the short cells of these columns on one line. */
+    const hasRoom = (isHeld) => head.cells.reduce((sum, _, index) => sum + Math.max(...all.map((row) => needOf(row, index, isHeld(index)))), 0) <= ROOM;
+    /** All of them, or else those with the names of the rows. */
+    const isHeld = [() => true, (index) => index === 0].find(hasRoom) ?? (() => false);
     const held = (cell) => cell.replace(/\([^()]*\)/g, (bracket) => (bracket.length <= BRACKET ? bracket.replaceAll(' ', HELD) : bracket));
 
     const cellOf = (row, index, tag) => {
@@ -184,8 +197,8 @@ function writer({ language, words, leads, numbers }) {
       const { bar = '', ring, dot = '' } = drawingOf(row, index);
       // The dot of a metal stays with its name.
       const isHead = Boolean(dot) && plain(text).length <= HEAD;
-      const names = [...(bar ? ['bar'] : []), ...(isHead || (hasRoom && isShort(text) && text.includes(' ')) ? ['whole'] : [])];
-      const inside = `${inline(isHead ? text.replaceAll(' ', HELD) : held(text))}${index === row.cells.length - 1 ? refs(row.line) : ''}`;
+      const names = [...(bar ? ['bar'] : []), ...(isHead || (isHeld(index) && isShort(text) && text.includes(' ')) ? ['whole'] : [])];
+      const inside = `${plainly(isHead ? text.replaceAll(' ', HELD) : held(text))}${index === row.cells.length - 1 ? refs(row.line) : ''}`;
       return `<${tag}${names.length ? ` class="${names.join(' ')}"` : ''}>${ring ? `<span class="drawn">${ring}<span>${inside}</span></span>` : `${dot}${inside}${bar}`}</${tag.slice(0, 2)}>`;
     };
     const rowOfCells = (row) => row.cells.map((_, index) => cellOf(row, index, index ? 'td' : 'th scope="row"')).join('');
@@ -206,7 +219,7 @@ ${has('bar') ? `${endsOf(draws, language)}\n` : ''}</table></div>`;
     if (each.type === 'table') return table(each);
     return each.blocks.map(block).join('\n');
   };
-  return { inline, whole, block };
+  return { inline, whole, title, block };
 }
 
 /** A section of a page: its heading, and what belongs to it. The stylesheet puts the one beside the other. */
@@ -298,7 +311,7 @@ function sourcesOf(view, language, documents, { words, write }) {
   const items = documents.map((name, index) => {
     const facts = used.filter((fact) => documentOf(fact) === name);
     const row = sources.rows.find((each) => documentOf(view.facts.get(each.key)) === name);
-    return `<li id="source-${index + 1}"><a href="${escape(facts[0].link)}">${escape(nameOf(facts))}</a> · ${escape(publisherOf(facts[0]))} <span class="shows">${write.inline(row.text)}</span></li>`;
+    return `<li id="source-${index + 1}"><a href="${escape(facts[0].link)}">${escape(nameOf(facts))}</a>${HELD}· ${escape(publisherOf(facts[0]))} <span class="shows">${write.inline(row.text)}</span></li>`;
   });
   return `<section class="sources">\n<h2>${escape(words.sources)}</h2>\n<ol>\n${items.join('\n')}\n</ol>\n</section>`;
 }
@@ -412,7 +425,7 @@ function articlePage(each, language, { guide, live, places }) {
     main: `<article>
 <div class="opening with-scene">
 ${pathOf(words, { name: words.guide, place: placeOf(language) }, { name: each.theme[language].name, place: each.theme.places[language] })}
-<h1>${write.whole(text.title)}</h1>
+<h1>${write.title(text.title)}</h1>
 <div class="answer">
 ${write.block(answer)}
 </div>
@@ -501,7 +514,7 @@ function howPage(language, { guide, files, places }) {
     main: `<article>
 <div class="opening">
 ${pathOf(words, { name: words.guide, place: placeOf(language) })}
-<h1>${write.whole(text.title)}</h1>
+<h1>${write.title(text.title)}</h1>
 ${lead.length ? `<div class="answer">\n${lead.map(write.block).join('\n')}\n</div>\n` : ''}</div>
 ${sectionsOf(text.blocks.slice(lead.length), { words, write })}
 </article>`,

@@ -1184,6 +1184,11 @@ test('a picture in 3D is for the scene builder too: the brief says what has to s
   }
 });
 
+test('whoever judges the lines or the pictures hears at the head of the brief that the texts stay closed', async () => {
+  // Both looks at `karat` began with the English text open, in one go with the section that forbids it.
+  for (const step of [4, 8]) assert.match((await at(step)).brief.split('\n## ')[0], /`en\.md` and `nl\.md` stay closed until your verdicts are written/, `step ${step}`);
+});
+
 test('whoever looks hears where the text says that 3D has nothing to show', async () => {
   const thread = await at(8);
   assert.match(thread.brief, /^- "What it does in daily life d": Here it would tell a reader nothing\.$/m);
