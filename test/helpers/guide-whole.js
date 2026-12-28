@@ -8,7 +8,7 @@ import { makeCommand } from '../../tools/guide/make.mjs';
 import { itemsOf, placeOf } from '../../tools/guide/reading.mjs';
 import { newRun, runOf, runPath } from '../../tools/guide/runs.mjs';
 import { readSum } from '../../tools/guide/sums.mjs';
-import { factFile, factsFor, goodText, memoryRepo, plan, stills, GUIDE, TODAY } from './guide.js';
+import { factFile, factsFor, goodText, memoryRepo, plan, stills, GUIDE, QUESTIONS, TODAY } from './guide.js';
 import { COMMON } from './guide-run.js';
 
 /** The module of a scene, as small as it can be. */
@@ -42,13 +42,39 @@ export function liveFiles({ id = 'gold', article = plan(), theme = 'metals', fac
   return Object.fromEntries(repo.state.disk);
 }
 
-/** The run that takes `gold` back, and what stands on `main` once it has merged. */
+/**
+ * The files of a repository in which several articles on one theme are live, whole and checked.
+ * @param {Record<string, { on: string[], article?: object, en?: string, nl?: string, pictures?: object }>} articles `on` are the facts that the lines rest
+ *   on, in turn, and `pictures` the files beside the stills of the scene
+ * @param {string[]} facts the fact file of the theme
+ */
+export function liveTheme(articles, facts) {
+  const repo = memoryRepo({ branch: 'guide/nothing', main: COMMON, files: { [factPath('metals')]: factFile(facts) } });
+  for (const [id, { on, article = {}, en = goodText('en', { facts: on, perSection: 3 }), nl = goodText('nl', { facts: on, perSection: 3 }), pictures = {} }] of Object.entries(articles)) {
+    const own = plan({ address: { en: `${id}-rings`, nl: `${id}-ringen` }, questions: QUESTIONS.map((question) => `${question} (${id})`), ...article });
+    for (const [path, content] of Object.entries({ [articlePath(id)]: `${JSON.stringify(own, null, 2)}\n`, [textPath(id, 'en')]: en, [textPath(id, 'nl')]: nl, [scenePath(id)]: SCENE, ...(own.scene ? stills(id) : {}), ...pictures })) repo.write(path, content);
+    repo.write(runPath(id), runFile(repo, id));
+    passAll(repo, id);
+  }
+  // On the newest day that the facts name: before it they would come from the future.
+  const day = facts.join('\n').match(/\d{4}-\d{2}-\d{2}/g).sort().at(-1);
+  const { ok, lines } = makeCommand({ repo, now: new Date(`${day}T09:00:00Z`) });
+  if (!ok) throw new Error(lines.join('\n'));
+  return Object.fromEntries(repo.state.disk);
+}
+
+/** A fact file in which one fact is another one now. */
+export const withFact = (source, number, text) => source.replace(new RegExp(`^## ${number} · [\\s\\S]*?(?=\\n\\n## |\\n*$(?![\\s\\S]))`, 'm'), () => text);
+
+/** The run that takes `gold` back, and what stands on `main` once such a run has merged. */
 export const BACK = 'withdraw-gold-2026-12-28';
-export function backFiles(files, why = 'the figure for 18 karat was wrong') {
-  const repo = memoryRepo({ branch: `guide/${BACK}`, main: files });
-  repo.write(articlePath('gold'), JSON.stringify({ ...JSON.parse(repo.read(articlePath('gold'))), status: 'withdrawn' }));
-  repo.write(runPath(BACK), JSON.stringify({ ...newRun(runOf(`guide/${BACK}`), new Date(`${TODAY}T10:00:00Z`)), why }));
-  const { ok, lines } = makeCommand({ repo, now: new Date(`${TODAY}T10:00:00Z`) });
+export function backFiles(files, why = 'the figure for 18 karat was wrong', id = 'gold') {
+  const run = `withdraw-${id}-2026-12-28`;
+  const repo = memoryRepo({ branch: `guide/${run}`, main: files });
+  repo.write(articlePath(id), JSON.stringify({ ...JSON.parse(repo.read(articlePath(id))), status: 'withdrawn' }));
+  repo.write(runPath(run), JSON.stringify({ ...newRun(runOf(`guide/${run}`), new Date(`${TODAY}T10:00:00Z`)), why }));
+  // The facts may have been read later than that.
+  const { ok, lines } = makeCommand({ repo, now: new Date('2030-01-01T10:00:00Z') });
   if (!ok) throw new Error(lines.join('\n'));
   return Object.fromEntries(repo.state.disk);
 }

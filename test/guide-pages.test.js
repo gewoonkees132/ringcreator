@@ -882,12 +882,12 @@ test('of something that is not whole nothing is made and nothing is taken away, 
   assert.equal(makeCommand({ repo: memoryRepo({ main: { ...START, ...article('gold'), ...there } }), now }).ok, true);
 });
 
-test('making names every fact that was read more than 400 days ago', () => {
+test('making names every fact under a live article that was read more than 400 days ago', () => {
   const repo = memoryRepo({ main: { ...START, ...article('gold') } });
-  // 400 days behind 24 December 2026 is 28 January 2028. ME-8 was read on 2 January 2026 and nothing rests on it, so it is old, too.
+  // 400 days behind 24 December 2026 is 28 January 2028. ME-8 was read on 2 January 2026, and nothing rests on it: nobody misses that one.
   const said = (now) => makeCommand({ repo, now: new Date(`${now}T12:00:00Z`) }).lines.join('\n');
-  assert.doesNotMatch(said('2026-12-29'), /400 days/);
-  assert.match(said('2027-02-07'), /ME-8/);
+  assert.doesNotMatch(said('2027-02-07'), /400 days/);
   assert.doesNotMatch(said('2028-01-28'), /ME-1\b/);
   assert.match(said('2028-01-29'), /ME-1\b/);
+  assert.doesNotMatch(said('2028-01-29'), /ME-8/);
 });

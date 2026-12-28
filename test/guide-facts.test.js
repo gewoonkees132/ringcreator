@@ -473,6 +473,39 @@ test('confirm asks for a document once, however many facts rest on it', async ()
   assert.equal(net.asked.length, 1);
 });
 
+test('confirm opens several sites at once, and of one site a page at a time', async () => {
+  const numbers = Array.from({ length: 12 }, (_, index) => `ME-${index + 1}`);
+  // Four sites with three pages each.
+  const link = (index) => `https://museum-${index % 4}.example.org/${index}`;
+  const busy = new Map();
+  let [most, together] = [0, 0];
+  const net = { async fetch(address) {
+    const { host } = new URL(address);
+    busy.set(host, (busy.get(host) ?? 0) + 1);
+    most = Math.max(most, busy.get(host));
+    together = Math.max(together, [...busy.values()].reduce((sum, count) => sum + count, 0));
+    await new Promise((done) => setTimeout(done, 2));
+    busy.set(host, busy.get(host) - 1);
+    return new Response('Gold is soft.', { headers: { 'content-type': 'text/plain' } });
+  } };
+  const { results } = await confirmFacts({ source: factFile(numbers.map((number, index) => fact(number, { words: 'Gold is soft', link: link(index), read: null }))), numbers, today: TODAY, web: net });
+  assert.deepEqual(results.map(({ number, ok }) => [number, ok]), numbers.map((number) => [number, true]), 'and they come back in the order in which they were asked');
+  assert.deepEqual([most, together], [1, 4]);
+});
+
+test('confirm says of each fact whether its source opened, and a site that gives no answer is not asked for its other pages', async () => {
+  const at = (name, host = 'example.org') => ({ link: `https://${host}/${name}`, words: 'Gold is soft', read: null });
+  const facts = [fact('ME-1', at('soft')), fact('ME-2', at('hard')), fact('ME-3', at('gone')), ...[4, 5, 6, 7].map((number) => fact(`ME-${number}`, at(number, 'silent.example.org'))),
+    notFound('ME-8', { read: null, searched: ['https://example.org/hard · figures', 'https://example.org/gone · figures'] }), notFound('ME-9', { read: null, searched: ['https://example.org/gone · figures'] })];
+  const net = web({ 'https://example.org/soft': '<p>Gold is soft.</p>', 'https://example.org/hard': '<p>Gold is hard.</p>', 'https://example.org/gone': { status: 404 },
+    ...Object.fromEntries([4, 5, 6, 7].map((number) => [`https://silent.example.org/${number}`, new Error('connection timed out')])) });
+  const { results } = await confirmFacts({ source: factFile(facts), numbers: facts.map((_, index) => `ME-${index + 1}`), today: TODAY, web: net });
+  assert.deepEqual(results.map(({ ok, opened }) => [ok, opened]), [[true, true], [false, true], [false, false], [false, false], [false, false], [false, false], [false, false], [true, true], [false, false]]);
+  // One page is asked for twice before it counts as silent.
+  assert.equal(net.asked.filter(({ address }) => address.startsWith('https://silent.example.org/')).length, 2);
+  assert.match(results[6].why, /its site gave no answer/);
+});
+
 test('confirm says so when there is no such fact, or it was dropped', async () => {
   const { results } = await confirm([fact('ME-1', { extra: ['Dropped: 2026-12-28, gone'] })], ['ME-1', 'ME-7'], {});
   assert.deepEqual(results.map(({ ok }) => ok), [false, false]);

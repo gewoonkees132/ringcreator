@@ -1,9 +1,10 @@
 // The commands of the agents of the Ring guide (docs/design/ring-guide.md, sections 11, 14 and 21): `open`,
 // `confirm`, `check` and `keep`. Each gives `{ ok, lines }`: whether it is good, and what is printed.
 
-import { articlePath, readArticle, readJson, textPath } from './article.mjs';
+import { articlePath, articlesOn, readArticle, readJson, textPath } from './article.mjs';
 import { checkAll, checkArticle, checkFacts, readable } from './check.mjs';
 import { addressOf, dayOf, factPath, pageOf, readFacts, themeOfNumber } from './facts.mjs';
+import { strayIn } from './recheck.mjs';
 import { runOf, runPath, scratchOf } from './runs.mjs';
 import { confirmFacts, findWords, openSource, passage, placesOf } from './sources.mjs';
 import { digest } from './sums.mjs';
@@ -118,8 +119,10 @@ export async function confirmCommand({ repo, numbers, now, web }) {
 export function keepCommand({ repo, line, why, now }) {
   const at = theRun(repo);
   const refuse = (...lines) => ({ ok: false, lines });
-  if (!at?.run) return refuse('`keep` works in the run of an article only');
-  const item = at.run.failed.find((each) => each.id === line && each.kind !== 'fact');
+  if (!at?.run) return refuse('`keep` works in a run only');
+  // In a recheck two articles can have the same line.
+  const inHand = at.run.handed?.article ?? null;
+  const item = at.run.failed.find((each) => each.id === line && each.kind !== 'fact' && (each.article ?? null) === inHand);
   if (!item) return refuse(`There is no line ${line} that failed: your brief names those that did`);
   if (!why?.trim()) return refuse('Say why: keep <line> "<why>"');
   if (item.who === 'script') return refuse(`${line} was found by a script, so there is nothing to argue about: change the text`);
@@ -139,7 +142,33 @@ export function factReasons({ repo, theme, run, id, today }) {
 }
 
 /**
- * `check`: on the branch of an article its facts and its texts, everywhere else all of them.
+ * What `check` says of the texts of an article in the run that is under hand. A recheck asks nothing more of a live article than what holds
+ * for all of them, and lets only what rests on a changed fact be another one.
+ * @param {{ repo: object, guide: object, name: object, id: string, theme: object, today: string, language?: 'en'|null }} what `language` looks at the English alone:
+ *   the Dutch text is held against it, so there both are read
+ */
+export function textReasons({ repo, guide, name, id, theme, today, language = null }) {
+  const isRecheck = name.kind === 'recheck';
+  return [
+    ...checkArticle({ id, files: repo, guide, today, main: repo.main, own: !isRecheck, language, theme: theme?.id ?? theme }),
+    ...(isRecheck ? strayIn({ id, files: repo, main: repo.main, guide, theme, ...(language ? { languages: [language] } : {}) }) : []),
+  ];
+}
+
+/** The same on the branch of a recheck: the facts of its theme, and the texts of the article that an agent has in hand, or else of all that it goes by. */
+function recheckReasons({ repo, guide, name, run, what, today }) {
+  const theme = guide.themes.find((each) => each.id === name.theme);
+  if (!theme) return [{ file: GUIDE, at: 1, what: `there is no theme "${name.theme}"` }];
+  const live = articlesOn(repo.main, theme, guide).filter((id) => !run?.articles?.[id]?.back);
+  const ids = run?.handed?.article ? live.filter((id) => id === run.handed.article) : live;
+  return [
+    ...(!what || what === 'facts' ? factReasons({ repo, theme, run, id: null, today }) : []),
+    ...(what === 'facts' ? [] : ids.flatMap((id) => textReasons({ repo, guide, name, id, theme, today, language: what === 'en' ? 'en' : null }).filter(({ file }) => !what || file === textPath(id, what)))),
+  ];
+}
+
+/**
+ * `check`: on the branch of an article its facts and its texts, on that of a recheck those of its theme, everywhere else all of them.
  * @param {{ repo: object, what?: 'facts'|'en'|'nl'|null, now: Date }} call `what` looks at one of the three only
  */
 export function checkCommand({ repo, what = null, now }) {
@@ -156,9 +185,11 @@ export function checkCommand({ repo, what = null, now }) {
     if (what !== 'facts' && !article) reasons.push({ file: articlePath(id), at: 1, what: 'there is no plan here that can be read' });
     else if (what !== 'facts' && languages.length) {
       // The Dutch text is held against the English one, so both are read; who asks for `nl` hears of that one alone.
-      const said = checkArticle({ id, files: repo, guide, today, main: repo.main, own: true, language: languages.includes('nl') ? null : 'en', theme: at.run?.theme });
+      const said = textReasons({ repo, guide, name: at.name, id, theme: at.run?.theme, today, language: languages.includes('nl') ? null : 'en' });
       reasons.push(...said.filter((reason) => !what || reason.file === textPath(id, what)));
     }
+  } else if (at?.name.kind === 'recheck') {
+    reasons.push(...recheckReasons({ repo, guide, ...at, what, today }));
   } else {
     const asked = ({ file }) => !what || (what === 'facts' ? file.startsWith('docs/research/') : file.endsWith(`/${what}.md`));
     reasons.push(...checkAll({ files: repo, guide, today }).filter(asked));

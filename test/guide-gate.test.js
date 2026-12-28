@@ -350,14 +350,15 @@ const withSection = (perSection) => liveFiles({
 });
 const WITH_SECTION = withSection(10);
 /** A recheck of the theme: its fact file changed, and what follows from that. */
-function recheck({ facts = (all) => all, en = (all) => all, nl = (all) => all, also = () => {}, main = WITH_SECTION, isWhole = true } = {}) {
-  const repo = later(RECHECK, main);
-  repo.write(FACTS, facts(repo.read(FACTS)));
+function recheck({ facts = (all) => all, en = (all) => all, nl = (all) => all, also = () => {}, main = WITH_SECTION, isWhole = true, theme = 'metals' } = {}) {
+  const [branch, file, own] = [RECHECK, RUN, FACTS].map((name) => name.replace('metals', theme));
+  const repo = later(branch, main);
+  repo.write(own, facts(repo.read(own)));
   repo.write(EN, en(repo.read(EN)));
   repo.write(NL, nl(repo.read(NL)));
   passAll(repo);
   also(repo);
-  repo.write(RUN, runFile(repo, 'recheck-metals-2027-09-27'));
+  repo.write(file, runFile(repo, branch.replace('guide/', '')));
   return isWhole ? make(repo) : repo;
 }
 /** ME-2 says something else now. */
@@ -414,10 +415,10 @@ test('in a recheck a line without a mark goes with its paragraph, and stays wher
 });
 
 /** The article with these paragraphs under a heading of their own, in both languages, and a line in the sources for each of these facts. `unused` are facts of the file that no line rests on. */
-const withParagraphs = (paragraphs, numbers = ['ME-7', 'ME-8'], unused = []) => {
+const withParagraphs = (paragraphs, numbers = ['ME-7', 'ME-8'], unused = [], pictures = {}) => {
   const under = (language) => (all) => all.replace('::: questions', `## ${language === 'nl' ? 'Het stempel' : 'The stamp'}\n${paragraphs[language]}\n\n::: questions`)
     .replace('::: sources\n', `::: sources\n${numbers.map((number) => `${number}: ${language === 'nl' ? `Wat bron ${number} laat zien` : `What source ${number} shows`}.\n`).join('')}`);
-  return liveFiles({ facts: [...factsFor(), ...[...numbers, ...unused].map((number) => fact(number))], en: under('en')(goodText('en')), nl: under('nl')(goodText('nl')) });
+  return liveFiles({ facts: [...factsFor(), ...[...numbers, ...unused].map((number) => fact(number))], en: under('en')(goodText('en')), nl: under('nl')(goodText('nl')), pictures });
 };
 /** Takes the row of ME-7 out of the sources, and these words out of the text, or puts others in their place. */
 const cut = (...changes) => (all) => changes.reduce((text, [from, to = '']) => { assert.ok(text.includes(from), from); return text.replace(from, to); }, all.replace(/^ME-7: .*\n/m, ''));
@@ -517,6 +518,57 @@ test('in a recheck the reason why 3D has nothing to show stays, unless a row und
   refuses(both(elsewhere, newer), /why 3D has nothing to show \("Here it would tell a reader nothing\."\) is not there any more/);
 });
 
+/** An article with a picture in 3D under a heading of its own: its figure and its names rest on ME-7, and its caption on ME-8. */
+const COLOURS = {
+  en: '::: picture\nfile: colours.webp\nalt: Rings in a row\nlimit: 37.5 [ME-7]\nunder: Much silver | Much copper [ME-7]\ncaption: What copper does to the colour. [ME-8]\n:::\n\n',
+  nl: '::: picture\nfile: colours.webp\nalt: Ringen op een rij\nlimit: 37,5 [ME-7]\nunder: Veel zilver | Veel koper [ME-7]\ncaption: Wat koper met de kleur doet. [ME-8]\n:::\n\n',
+};
+const COLOURS_FILE = 'guide/pictures/gold/colours.webp';
+const WITH_COLOURS = withParagraphs({ en: `${COLOURS.en}Alma reads the sign on the list. [ME-2]`, nl: `${COLOURS.nl}Alma leest het teken op de lijst. [ME-2]` }, ['ME-7', 'ME-8'], [], { [COLOURS_FILE]: webp(1320, 348) });
+/** The same change to both languages of it. */
+const colours = (change, facts, more = {}) => recheck({ main: WITH_COLOURS, facts, en: change('en'), nl: change('nl'), ...more });
+const newerWords = (number) => (all) => { assert.ok(all.includes(`The words of ${number} as`)); return all.replace(`The words of ${number} as`, `Newer words of ${number} as`); };
+
+test('in a recheck what is said with a picture in 3D is put right with its fact, and the picture is made anew', () => {
+  const figure = (language) => (all) => all.replace(language === 'nl' ? 'limit: 37,5' : 'limit: 37.5', 'limit: 40');
+  passes(colours(figure, newerWords('ME-7')));
+  refuses(colours(figure, corrected), /en\.md:\d+: "37\.5" does not rest on a fact that changed/);
+  // Its fact fell, and another one carries the figure and the names.
+  passes(colours(() => (all) => cut()(all).replaceAll('[ME-7]', '[ME-8]'), fallen));
+  // The stills are those of before.
+  refuses(colours(figure, newerWords('ME-7'), { also: (repo) => json(repo, CHECK, (check) => { check.stills.scene = '1:another'; }) }), /the stills are of another scene, or of other figures or names/);
+  // Another picture is no correction.
+  const other = () => (all) => all.replace('file: colours.webp', 'file: other.webp');
+  refuses(colours(other, newerWords('ME-7'), { isWhole: false }), /is new, and a recheck adds nothing/);
+});
+
+test('in a recheck a picture in 3D goes as a whole when a figure or a name of it has nothing to rest on any more', () => {
+  const without = (language) => (all) => cut([COLOURS[language]])(all).replace(/^ME-8: .*\n/m, '');
+  const away = (repo) => { repo.remove(COLOURS_FILE); passAll(repo); };
+  passes(colours(without, fallen, { also: away }));
+  refuses(colours(without, fallen), /guide\/pictures\/gold\/colours\.webp is on no page: take it away/);
+  // What the caption rests on fell, and the picture is still right: then another caption goes in its place.
+  const dropped = (all) => all.replace('## ME-8 · What ME-8 says\n', '## ME-8 · What ME-8 says\n- Dropped: 2026-12-28, the source is gone\n');
+  const all = (language) => (text) => text.replace(COLOURS[language], '').replace(/^ME-[78]: .*\n/gm, '');
+  refuses(colours(all, dropped, { also: away }), /en\.md:\d+: "37\.5" does not rest on a fact that changed/);
+  passes(colours((language) => (text) => text.replace(language === 'nl' ? 'Wat koper met de kleur doet. [ME-8]' : 'What copper does to the colour. [ME-8]', language === 'nl' ? 'Koper maakt het roder. [ME-7]' : 'Copper makes it redder. [ME-7]').replace(/^ME-8: .*\n/m, ''), dropped));
+});
+
+test('in a recheck the caption of a picture, and a sentence of the scene, may come to say whose a figure is', () => {
+  // The source of the figure is another one now, and that one only repeats it.
+  const second = (number) => (all) => { assert.match(all, new RegExp(`^## ${number} · `, 'm')); return newerWords(number)(all).replace(new RegExp(`(## ${number} · [\\s\\S]*?- Strength: )first-hand`), '$1second-hand'); };
+  const named = (language) => (all) => all.replace(...(language === 'nl' ? ['Wat koper met de kleur doet. [ME-8]', 'Wat koper volgens de uitgever met de kleur doet. [ME-7, ME-8]'] : ['What copper does to the colour. [ME-8]', 'What copper does to the colour, according to the publisher. [ME-7, ME-8]']));
+  refuses(colours(() => (all) => all, second('ME-7'), { isWhole: false }), /ME-7 is second-hand and nothing else backs it\. A figure cannot say whose it is, and its caption does not say it on the same source/);
+  passes(colours(named, second('ME-7')));
+  // The figure of the scene rests on ME-1, and the sentence of its first position on another fact.
+  const [, own] = LIVE[EN].match(/^ring: .* \[(ME-\d)\]$/m);
+  assert.notEqual(own, 'ME-1');
+  const said = (language) => (all) => changeText(all, own, (line) => (/^ring: /.test(line) ? line.replace(/\.$/, language === 'nl' ? ', volgens de uitgever.' : ', according to the publisher.') : line)).replace(new RegExp(`^(ring: .*) \\[${own}\\]$`, 'm'), `$1 [ME-1, ${own}]`);
+  const others = (language) => (all) => all.replace(/^(.*)\. \[ME-1\]$/gm, language === 'nl' ? '$1, volgens de uitgever. [ME-1]' : '$1, according to the publisher. [ME-1]')
+    .replace(/^\| (Pure gold|An alloy|Zuiver goud|Een legering) \| (.*) \[ME-1\] \|$/gm, language === 'nl' ? '| $1, volgens de uitgever | $2 [ME-1] |' : '| $1, according to the publisher | $2 [ME-1] |');
+  passes(recheck({ main: LIVE, facts: second('ME-1'), en: (all) => said('en')(others('en')(all)), nl: (all) => said('nl')(others('nl')(all)) }));
+});
+
 test('in a recheck another source brings its line in the sources, and only a new source does', () => {
   // ME-7 comes from two places by now: the line on it stands on both, and the second has a line of its own.
   const both = (language) => (all) => all.replace(LINE[language], LINE[language].replace('[ME-7]', '[ME-7, ME-8]')).replace('\nME-7: ', `\nME-8: ${language === 'nl' ? 'Wat bron ME-8 laat zien' : 'What source ME-8 shows'}.\nME-7: `);
@@ -541,6 +593,58 @@ test('in a recheck the rows of the sources follow the text: one goes with the la
   // Without a line on it such a row has nothing to say.
   const alone = (language) => (all) => all.replace('::: sources\n', `::: sources\n${row[language]}`);
   refuses(recheck({ main: second, isWhole: false, facts: newer, en: alone('en'), nl: alone('nl') }), /ME-9 has a line in sources, and nothing in the text rests on that document/);
+});
+
+test('in a recheck a document keeps its row when the fact that the row was named after gets another source', () => {
+  // ME-2 and ME-5 come from one document, and its row carries the number of the first.
+  const main = liveFiles({ facts: factsFor('gold', { 'ME-5': { link: 'https://example.org/me-2' } }), ...Object.fromEntries(['en', 'nl'].map((language) => [language, goodText(language).replace(/^ME-5: .*\n/m, '')])) });
+  const moved = (all) => all.replace('- Link: https://example.org/me-2\n', '- Link: https://example.org/new-place\n');
+  // That row is of the new place now, and the old document needs one under the number of the other fact.
+  const row = (language) => (all) => all.replace(/^(ME-2: .*\n)/m, `$1ME-5: ${language === 'nl' ? 'Wat bron ME-5 laat zien' : 'What source ME-5 shows'}.\n`);
+  passes(recheck({ main, facts: moved, en: row('en'), nl: row('nl') }));
+});
+
+test('in a recheck the value that is marked on a slider moves along with its fact, and another name of a position does not', () => {
+  const slide = (text) => text.replace(/^ring: (.*)$/m, '4.5: $1').replace(/^gold: .*\n/m, '');
+  const main = liveFiles({ article: plan({ scene: { control: 'slider', min: 2, max: 8, step: 0.1, start: 4.5 } }), en: slide(goodText('en')), nl: slide(goodText('nl')) });
+  const [, number] = main[EN].match(/^4\.5: .* \[(ME-\d)\]$/m);
+  const newer = (all) => all.replace(`The words of ${number} as`, `Newer words of ${number} as`);
+  const at = (value) => (all) => all.replace('4.5: ', `${value}: `);
+  passes(recheck({ main, facts: newer, en: at('4.7'), nl: at('4.7') }));
+  // Nothing says that it moves when its fact is as it was.
+  refuses(recheck({ main, en: at('4.7'), nl: at('4.7') }), /does not rest on a fact that changed/);
+  // The keys of a switch are what the module goes by.
+  const [, own] = WITH_SECTION[EN].match(/^ring: .* \[(ME-\d)\]$/m);
+  const renamed = (all) => all.replace(/^ring: /m, 'band: ');
+  refuses(recheck({ facts: (all) => all.replace(`The words of ${own} as`, `Newer words of ${own} as`), en: renamed, nl: renamed }), /is new, and a recheck adds nothing/);
+});
+
+test('in a recheck a museum picture goes as a whole when the fact with its licence fell, and otherwise it stays', () => {
+  const ofHistory = (all) => all.replaceAll('ME-', 'HI-').replaceAll('/me-', '/hi-');
+  const picture = {
+    en: '::: picture\nfile: HI-7.webp\nalt: A ring from nearby\ncaption: The ring lies in a museum. [HI-3]\ncredit: The museum of HI-7 [HI-7]\n:::\n\n',
+    nl: '::: picture\nfile: HI-7.webp\nalt: Een ring van dichtbij\ncaption: De ring ligt in een museum. [HI-3]\ncredit: Het museum van HI-7 [HI-7]\n:::\n\n',
+  };
+  const text = (language) => ofHistory(goodText(language)).replace('::: questions', `${picture[language]}::: questions`).replace('::: sources\n', `::: sources\nHI-7: ${language === 'nl' ? 'Wat bron HI-7 laat zien' : 'What source HI-7 shows'}.\n`);
+  const main = liveFiles({ theme: 'history', article: plan({ theme: 'history' }), facts: [...factsFor(), fact('ME-7')].map(ofHistory), en: text('en'), nl: text('nl'), pictures: { 'guide/pictures/gold/HI-7.webp': webp(1000, 700) } });
+  const without = (language) => (all) => all.replace(picture[language], '').replace(/^HI-7: .*\n/m, '');
+  const away = (repo) => { repo.remove('guide/pictures/gold/HI-7.webp'); passAll(repo); };
+  const dropped = (number) => (all) => all.replace(`## ${number} · What ${number} says\n`, `## ${number} · What ${number} says\n- Dropped: 2026-12-28, the museum took the page away\n`);
+  passes(recheck({ theme: 'history', main, facts: dropped('HI-7'), en: without('en'), nl: without('nl'), also: away }));
+  // Its licence stands, and what the caption rests on says something else: that line is corrected, and the picture is no part of it.
+  const newer = (all) => all.replace('The words of HI-3 as', 'Newer words of HI-3 as');
+  refuses(recheck({ theme: 'history', main, facts: newer, en: without('en'), nl: without('nl'), also: away }), /"The museum of HI-7" does not rest on a fact that changed/);
+});
+
+test('a recheck brings no new fact that no line needs, and what it corrected may stay without a line', () => {
+  const [file, extra] = [(more) => (all) => `${all}\n${more}\n`, { statement: 'Gold cures a cold' }];
+  refuses(recheck({ facts: file(fact('ME-8', extra)) }), /ME-8 is new, and no line rests on it: a recheck brings what a line needs, and nothing more/);
+  // One that nobody has found at its source either.
+  refuses(recheck({ facts: file(fact('ME-8', { ...extra, read: null })) }), /ME-8 is new, and no line rests on it/);
+  passes(recheck({ facts: file(fact('ME-8', { ...extra, extra: ['Dropped: 2026-12-28, no line rests on it'] })) }));
+  // ME-8 stood there before, under no line. Whoever rests a line on it has it read first.
+  const main = liveFiles({ facts: [...factsFor(), fact('ME-8')] });
+  passes(recheck({ main, facts: (all) => all.replace('What ME-8 says', 'Something else about ME-8') }));
 });
 
 test('in a recheck a heading goes by what stands under it on the page, whatever the template puts elsewhere in between', () => {
@@ -583,9 +687,13 @@ test('after a recheck every line has its PASS again, and an article that it chan
   const unread = recheck({ facts: corrected, also: (repo) => json(repo, CHECK, (check) => { delete check.en[Object.keys(check.en)[0]]; }) });
   refuses(unread, /has no PASS/);
   const unseen = (change) => recheck({ ...change, also: (repo) => json(repo, CHECK, (check) => { check.look = {}; }) });
-  refuses(unseen({ facts: corrected }), /the look has no PASS/);
-  // Only a date is new: nobody has to look at the article for that.
+  const other = (number, en, nl) => ({ facts: corrected, en: (all) => changeText(all, number, (line) => line.replace(...en)), nl: (all) => changeText(all, number, (line) => line.replace(...nl)) });
+  refuses(unseen(other('ME-2', ['gold', 'metal'], ['goud', 'metaal'])), /the look has no PASS/);
+  refuses(unseen({ facts: (all) => all.replace('- Source: Document ME-2 ·', '- Source: The new edition of document ME-2 ·') }), /the look has no PASS/);
+  // A day, an address and the words of a source are on no page that somebody has to look at.
   passes(unseen({ facts: (all) => all.replaceAll('- Read: 2026-12-28', '- Read: 2026-12-27') }));
+  passes(unseen({ facts: corrected }));
+  passes(unseen({ facts: (all) => all.replaceAll('https://example.org/me-2', 'https://example.org/moved/me-2') }));
 });
 
 test('an article that a recheck shortens may fall below 700 words, and its facts may be older than those of a new one', () => {

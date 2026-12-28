@@ -8,17 +8,25 @@ import { dayOf, daysBetween, factPath, readFacts } from './facts.mjs';
 import { LIMITS } from './limits.mjs';
 import { picturesOf } from './look.mjs';
 import { pagesOf, sizeOf } from './pages.mjs';
+import { factsInUse } from './recheck.mjs';
 import { isMade } from './runs.mjs';
 
 const DAY = 86_400_000;
 const guideOf = (files) => readJson(files, 'docs/guide/guide.json');
 
+const liveIn = (files) => articlesIn(files).filter(({ article }) => article.status === 'live').map(({ id }) => id);
+
 /** What the pages of the live articles show, and what is not there or no picture. */
 function missingPictures(files, guide) {
-  const live = articlesIn(files).filter(({ article }) => article.status === 'live');
-  return live.flatMap(({ id }) => picturesOf(readArticle(id, files, guide)))
+  return liveIn(files).flatMap((id) => picturesOf(readArticle(id, files, guide)))
     .filter((path) => !sizeOf(files.readBytes(path)))
     .map((path) => ({ file: path, at: 1, what: 'a page shows this picture, and it is not there or cannot be read' }));
+}
+
+/** What has to be put right before a page can be made, as `check` gives its reasons. */
+export function openIn(files, today) {
+  const guide = guideOf(files);
+  return [...checkAll({ files, guide, today }), ...missingPictures(files, guide)];
 }
 
 /** Every file below a folder. A folder without one, as may be left on a disk, is nothing. */
@@ -32,8 +40,7 @@ const below = (files, folder) => files.list(folder).map((name) => `${folder}/${n
  * @returns {{ changed: Map<string, string>, gone: string[], open: string[] }} `open` is what has to be put right before anything is made
  */
 export function outOfDate(files, today) {
-  const guide = guideOf(files);
-  const open = [...checkAll({ files, guide, today }), ...missingPictures(files, guide)].map(readable);
+  const open = openIn(files, today).map(readable);
   if (open.length) return { changed: new Map(), gone: [], open };
   const made = pagesOf(files);
   return {
@@ -43,10 +50,11 @@ export function outOfDate(files, today) {
   };
 }
 
-/** The facts that the yearly check should have read again long ago. */
+/** The facts under live articles that the yearly check should have read again long ago. */
 function oldFacts(files, today) {
+  const used = factsInUse(files, liveIn(files));
   return guideOf(files).themes.flatMap((theme) => readFacts(files.read(factPath(theme)) ?? '').facts)
-    .filter((fact) => fact.read && !fact.dropped && daysBetween(fact.read, today) * DAY > LIMITS.old);
+    .filter((fact) => used.has(fact.number) && fact.read && daysBetween(fact.read, today) * DAY > LIMITS.old);
 }
 
 /** @param {{ repo: object, now: Date }} call */

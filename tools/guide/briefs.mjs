@@ -2,13 +2,14 @@
 // run now: which questions are open, what failed and why. The rules stand in the document alone, and the file of
 // each agent names the sections it reads.
 
-import { articlesIn, articlePath, parseText, textPath } from './article.mjs';
+import { articlesIn, articlePath, parseFacts, parseText, textPath } from './article.mjs';
 import { answersTo, readable } from './check.mjs';
 import { factPath, nextNumber } from './facts.mjs';
 import { LANGUAGE_NAMES } from './language.mjs';
 import { LIMITS } from './limits.mjs';
 import { pictureFolder, picturesInText, picturesToMake, sceneData, scenePath, shotsFolder } from './look.mjs';
-import { toolOf } from './runs.mjs';
+import { answerIn, changedFacts, factsInUse } from './recheck.mjs';
+import { scratchOf, toolOf } from './runs.mjs';
 
 const part = (title, lines) => (lines.length ? ['', `## ${title}`, '', ...lines] : []);
 
@@ -45,7 +46,7 @@ export function researcherBrief(ctx, handed, { questions, failed, reasons, words
     ...part('Facts that failed', failed.length ? [
       ...failed.flatMap((item) => [`- ${item.id} · ${view.facts.get(item.id)?.statement ?? ''}`, `  ${item.verdict}: ${item.why}`, ...asked(item.id).map((question) => `  It answers ${question}`)]),
       '',
-      'A FAIL asks for a change: say what the source says, take other words or another source, or let the fact fall with `Dropped:`. `confirm` alone answers an UNREACHABLE only.',
+      REPAIR,
     ] : []),
     ...part(`What \`${toolOf(ctx.repo)} check facts\` says`, reasons.map((reason) => `- ${readable(reason)}`)),
     ...part('Not to be changed', fixed.length ? [`Other live articles rest on ${fixed.join(', ')}. What is wrong there gets a new fact, and \`Doubt: <its number>, <why>\` under the old one.`] : []),
@@ -57,6 +58,63 @@ export function researcherBrief(ctx, handed, { questions, failed, reasons, words
 
 /** Whether the writer may stand by something that failed. */
 const mayKeep = (item) => item.times < 2 && item.who !== 'script';
+
+/** What answers a FAIL of a fact, and what an UNREACHABLE. */
+const REPAIR = 'A FAIL asks for a change: say what the source says, take other words or another source, or let the fact fall with `Dropped:`. `confirm` alone answers an UNREACHABLE only.';
+
+/** The doubts of a fact, whichever of the two it is: the other one, and why. */
+const doubtsOf = (facts, number) => [...facts.values()].filter(({ doubt, dropped }) => doubt && !dropped)
+  .flatMap(({ number: older, doubt: { first, why } }) => (older === number ? [{ other: facts.get(first), why }] : first === number ? [{ other: facts.get(older), why }] : [])).filter(({ other }) => other);
+
+/** The research of a yearly check: nothing but what is no longer found, or what a checker did not let stand. */
+export function rereadingBrief({ repo, run, view, theme }, handed, { articles, failed, reasons, words }) {
+  const used = factsInUse(repo, articles);
+  const before = new Set(parseFacts(repo.main.read(factPath(theme)) ?? '').facts.map(({ number }) => number));
+  /** What a fact is there for. An article that has it in its answer goes off the site when the fact falls. */
+  function standsFor(number) {
+    const on = [...(used.get(number) ?? [])].map((id) => {
+      const isInAnswer = ['en', 'nl'].some((language) => answerIn(parseText(repo.read(textPath(id, language)), language)).some((line) => line.mark?.facts.includes(number)));
+      return `\`${id}\`${isInAnswer ? ' (also in its answer)' : ''}`;
+    });
+    if (on.length) return `Live articles that rest on it: ${on.join(', ')}`;
+    return before.has(number) ? 'No live article rests on it by itself: it is here for a doubt' : 'It is new in this run, and no line rests on it yet: find it, or let it fall';
+  }
+  return [
+    '# The research of a yearly check',
+    '',
+    `Run ${run.run}, start ${handed.n}: the yearly check of the theme ${theme.en.name}. Read section 20 of docs/design/ring-guide.md too: it says what a yearly check may do with a fact.`,
+    '',
+    `You write in \`${factPath(theme)}\`. A fact is corrected under its own number. When a line needs a second source, that is a new one, and the next free number is ${nextNumber([...view.facts.values()], theme.facts)}.`,
+    ...part('Facts that failed', failed.length ? [
+      ...failed.flatMap((item) => [`- ${item.id} · ${view.facts.get(item.id)?.statement ?? ''}`, `  ${item.verdict}: ${item.why}`,
+        ...doubtsOf(view.facts, item.id).map(({ other, why }) => `  It is in doubt (${why}): ${other.number} says "${other.statement}"`), `  ${standsFor(item.id)}`]),
+      '',
+      REPAIR,
+    ] : []),
+    ...part(`What \`${toolOf(repo)} check facts\` says`, reasons.map((reason) => `- ${readable(reason)}`)),
+    ...owner(words),
+    ...report(handed, 'the lines `left:` and `injection:` of section 14'),
+    '',
+  ].join('\n');
+}
+
+/** What the facts under an article said on `main`, and what they say now. A new one is under no line yet, and only the writer can put it there. */
+function changes({ repo, view, theme }) {
+  const before = new Map(parseFacts(repo.main.read(factPath(theme)) ?? '').facts.map((fact) => [fact.number, fact]));
+  const { numbers } = changedFacts(repo.main.read(factPath(theme)), view.factSource);
+  const used = new Set([...factsInUse(repo.main, [view.id]).keys(), ...factsInUse(repo, [view.id]).keys()]);
+  const said = (fact, name) => fact.fields[name] ?? 'nothing';
+  const fresh = [...numbers].filter((number) => !before.has(number));
+  /** A line can rest on the other fact of a doubt, and no line does so far. */
+  const beside = (number) => doubtsOf(before, number).map(({ other }) => view.facts.get(other.number)).filter((other) => other && !other.dropped).map((other) => `  It was in doubt, and ${other.number} stands: ${other.statement}`);
+  return [...[...numbers].filter((number) => used.has(number) || fresh.includes(number)).flatMap((number) => {
+    const [was, is] = [before.get(number), view.facts.get(number)];
+    if (!was) return [`- ${number} is new: ${is.statement}`];
+    if (is.dropped) return [`- ${number} fell, because ${is.dropped.why}. It said: ${was.statement}`, ...beside(number)];
+    const parts = ['Words', 'Source', 'Link', 'Holds for', 'Strength'].filter((name) => said(was, name) !== said(is, name)).map((name) => `  ${name}: it was ${said(was, name)}, and is ${said(is, name)}`);
+    return [...(was.statement === is.statement ? [`- ${number} says what it said: ${is.statement}`] : [`- ${number} said: ${was.statement}`, `  and says now: ${is.statement}`]), ...parts, ...beside(number)];
+  }), ...(fresh.length ? ['', 'What is new is there for a line that lost its fact, or that needs a second source.'] : [])];
+}
 
 const itemLines = (item, id) => [
   `- ${item.id} · ${item.text ? `"${item.text}"` : item.picture ? `\`${shotsFolder(id)}/${item.picture}\`` : 'the whole text'}`,
@@ -81,6 +139,28 @@ export function writerBrief(ctx, handed, { language, reasons, failed, words }) {
       ? [`It has the control "${scene.control}"${scene.control === 'slider' ? ` from ${scene.min} to ${scene.max} in steps of ${scene.step}` : ''}. You write its block \`scene\`: section 9 says what a scene can show.`]
       : ['This article has no scene. It has a block `picture` in its place, which the scene builder makes: a drawing, or a picture in 3D (section 9).']),
     ...part('Articles you can link to', live.map(({ id }) => `- \`guide:${id}\` · ${titleOf(id)}`)),
+    ...part('What failed', failed.length ? [...failed.flatMap((item) => itemLines(item, view.id)), '', kept ? `Change the line, take it out, or \`keep\` it with a reason when the checker is wrong, as in \`${tool} keep ${kept.id} "<why>"\`.` : 'Change the line, or take it out.'] : []),
+    ...part(`What \`${tool} check ${language}\` says`, reasons.map((reason) => `- ${readable(reason)}`)),
+    ...owner(words),
+    ...report(handed, 'the lines `need:`, `left:` and `injection:` of section 14'),
+    '',
+  ].join('\n');
+}
+
+/** The writer of a yearly check: what the facts were and are, what failed, and nothing that asks for more text. */
+export function correctionBrief(ctx, handed, { language, reasons, failed, words }) {
+  const { view, repo, theme, run } = ctx;
+  const tool = toolOf(repo);
+  const kept = failed.find(mayKeep);
+  const copy = `${scratchOf(run.run)}/${view.id}-${language}-on-main.md`;
+  repo.write(copy, repo.main.read(textPath(view.id, language)));
+  return [
+    ...head(ctx, handed, `The ${LANGUAGE_NAMES[language]} text, in a yearly check`),
+    '',
+    'The article is live, and some of its facts have changed. Read section 20 of docs/design/ring-guide.md too, and "In a recheck" in section 17: they say which lines you may change.',
+    '',
+    `You write \`${textPath(view.id, language)}\`${language === 'nl' ? `, from \`${textPath(view.id, 'en')}\`` : ''}. As it stands on \`main\` it is in \`${copy}\`. The facts are in \`${factPath(theme)}\`.`,
+    ...part('The facts that changed under this article', changes(ctx)),
     ...part('What failed', failed.length ? [...failed.flatMap((item) => itemLines(item, view.id)), '', kept ? `Change the line, take it out, or \`keep\` it with a reason when the checker is wrong, as in \`${tool} keep ${kept.id} "<why>"\`.` : 'Change the line, or take it out.'] : []),
     ...part(`What \`${tool} check ${language}\` says`, reasons.map((reason) => `- ${readable(reason)}`)),
     ...owner(words),

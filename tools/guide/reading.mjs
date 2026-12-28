@@ -2,7 +2,7 @@
 // shown wrong on purpose, and when a reading counts.
 
 import { factsUnder } from './article.mjs';
-import { documentOf, pageOf } from './facts.mjs';
+import { documentOf, isUnfoundFor, pageOf } from './facts.mjs';
 import { LANGUAGES } from './language.mjs';
 import { LIMITS } from './limits.mjs';
 import { digest, linesOf } from './sums.mjs';
@@ -22,7 +22,8 @@ const keyOf = (view, line, language) => `line:${view.idOf(line, language)}:${vie
 
 /**
  * Everything of one language that a checker judges: the whole, every line, the facts under them, and every
- * "Not found" of this article. With `along` it is only asked: the older fact of a doubt, which no line uses.
+ * "Not found" of this article. With `along` it is only asked: the older fact of a doubt, which no line uses. In a recheck both of them
+ * need a PASS.
  * @returns {{ key: string, kind: 'whole'|'line'|'fact', id: string, sum: string, line?: object, number?: string, along?: boolean }[]}
  */
 export function itemsOf(view, language) {
@@ -33,12 +34,16 @@ export function itemsOf(view, language) {
   for (const line of lines) add({ key: keyOf(view, line, language), kind: 'line', id: view.idOf(line, language), sum: view.sumOf(line, language), line });
   const addFact = (number, more = {}) => add({ key: `fact:${number}`, kind: 'fact', id: number, sum: view.factSum(number), number, ...more });
   const under = factsUnder(lines);
+  const alongWith = (number) => ({ along: !view.both && !under.has(number) });
   for (const number of under) if (view.facts.has(number)) addFact(number);
   for (const fact of view.facts.values()) {
     if (fact.dropped) continue;
-    if (fact.kind === 'not found' && fact.answers?.some((answer) => answer.article === view.id)) addFact(fact.number);
-    if (fact.doubt && under.has(fact.doubt.first)) addFact(fact.number, { along: !under.has(fact.number) });
-    if (fact.doubt && under.has(fact.number) && view.facts.has(fact.doubt.first)) addFact(fact.doubt.first, { along: !under.has(fact.doubt.first) });
+    const isAsked = isUnfoundFor(fact, [view.id]);
+    if (isAsked) addFact(fact.number);
+    // Nobody can judge between two when the source of one is shut.
+    if (fact.doubt && [fact.number, fact.doubt.first].some((number) => isShut(view, number))) continue;
+    if (fact.doubt && under.has(fact.doubt.first)) addFact(fact.number, alongWith(fact.number));
+    if (fact.doubt && (under.has(fact.number) || (view.both && isAsked)) && view.facts.has(fact.doubt.first)) addFact(fact.doubt.first, alongWith(fact.doubt.first));
   }
   return [...items.values()];
 }
@@ -46,6 +51,9 @@ export function itemsOf(view, language) {
 /** Where the PASS of a thing stands in check.json. */
 export const placeOf = (item, language) => (item.kind === 'fact' ? 'facts' : language);
 export const hasPass = (check, item, language) => Boolean(check?.[placeOf(item, language)]?.[item.sum]);
+
+/** In a recheck: whether the source of this fact did not open this time. It has a week more, and until then what rests on it is judged by its words. */
+export const isShut = (view, number) => Boolean(view.both && view.facts.get(number)?.failed);
 
 /** What has no PASS for what it says now, and needs one. */
 export const missing = (view, check, language) => itemsOf(view, language).filter((item) => !item.along && !hasPass(check, item, language));
@@ -100,6 +108,17 @@ function candidates(view, language, keys) {
 
 // ── The list ────────────────────────────────────────────────────────────────
 
+/** These things, with the facts of a doubt taken together: whoever judges the one has to see the other. */
+function together(view, items) {
+  const groups = items.map((item) => [item]);
+  const groupOf = (number) => groups.find((group) => group.some((item) => item.number === number));
+  for (const { number, doubt } of view.facts.values()) {
+    const [one, other] = doubt ? [number, doubt.first].map(groupOf) : [];
+    if (one && other && one !== other) one.push(...groups.splice(groups.indexOf(other), 1)[0]);
+  }
+  return groups;
+}
+
 /**
  * Deals what has no PASS over the parts of a round.
  * @param {{ view: object, check: object, language: string, random: () => number, asked?: (item: object) => boolean }} what
@@ -109,13 +128,14 @@ function candidates(view, language, keys) {
 export function deal({ view, check, language, random, asked = () => false }) {
   const all = itemsOf(view, language);
   const open = all.filter((item) => !hasPass(check, item, language) && !(item.along && asked(item)));
-  const rest = shuffle(open.filter((item) => item.kind !== 'whole').map((item) => item.key), random);
-  const order = [...open.filter((item) => item.kind === 'whole').map((item) => item.key), ...rest];
+  const rest = shuffle(together(view, open.filter((item) => item.kind !== 'whole')).map((group) => group.map((item) => item.key)), random);
+  const order = [...open.filter((item) => item.kind === 'whole').map((item) => [item.key]), ...rest];
   const isNew = !all.some((item) => item.kind === 'line' && hasPass(check, item, language));
-  for (let count = Math.max(Math.ceil(order.length / (LIMITS.part - WRONG)), isNew ? 2 : 1); ; count += 1) {
-    const parts = Array.from({ length: count }, (_, index) => order.filter((__, at) => at % count === index)).filter((part) => part.length);
+  const most = LIMITS.part - WRONG;
+  for (let count = Math.max(Math.ceil(order.flat().length / most), isNew ? 2 : 1); ; count += 1) {
+    const parts = Array.from({ length: count }, (_, index) => order.filter((__, at) => at % count === index).flat()).filter((part) => part.length);
     // The wrong lines of a part come from outside it.
-    if (count >= order.length || parts.every((part) => candidates(view, language, part).length >= WRONG)) return parts;
+    if (count >= order.length || parts.every((part) => part.length <= most && candidates(view, language, part).length >= WRONG)) return parts;
   }
 }
 
@@ -129,12 +149,12 @@ function shown(line, before = '') {
   return `${before}${key}${line.name ? `${line.name} | ` : ''}${line.text}${markText(line.mark)}`;
 }
 
-function factInFull(fact) {
+function factInFull(view, fact) {
   const kind = { fact: '', 'not proven': 'Not proven: ', 'not found': 'Not found: ' }[fact.kind];
   return [
     `${fact.number} · ${kind}${fact.statement}`,
     ...[['Words', fact.words === null ? null : `"${fact.words}"`], ['Source', fact.source], ['Link', fact.link], ['Opens at', fact.opens], ['Holds for', fact.holds], ['Strength', fact.strengthLine],
-      ['Doubt', fact.doubt && `${fact.doubt.first}, ${fact.doubt.why}`], ['Read', fact.read]].filter(([, value]) => value).map(([name, value]) => `      ${name}: ${value}`),
+      ['Doubt', fact.doubt && `${fact.doubt.first}, ${fact.doubt.why}`], ['Read', fact.read], ['Failed', isShut(view, fact.number) && `${fact.failed}, its source did not open: judge a line on it by its words`]].filter(([, value]) => value).map(([name, value]) => `      ${name}: ${value}`),
     ...(fact.searched.length ? ['      Searched:', ...fact.searched.map((place) => `        ${place.address}${place.note ? ` · ${place.note}` : ''}${place.opened === null ? '' : ` · ${place.opened ? 'opened' : 'did not open'}`}`)] : []),
   ];
 }
@@ -181,7 +201,7 @@ export function makeReading({ view, language, keys, part, of, random, history = 
   out.push('', '### The facts', '');
   for (const number of [...facts].sort((one, other) => Number(one.slice(3)) - Number(other.slice(3)))) {
     if (!view.facts.has(number)) continue;
-    const [first, ...more] = factInFull(view.facts.get(number));
+    const [first, ...more] = factInFull(view, view.facts.get(number));
     put(`fact:${number}`, number, first, more);
   }
 
@@ -232,7 +252,8 @@ const sourcesOf = (fact) => [
  * Whether a reading counts, and what it found.
  * @param {{ record: object, verdicts: string, opened: { address: string, ok: boolean }[], view: object, isOnline?: boolean }} what
  *   `verdicts` is the file of the checker, `opened` what the tool opened for it during this reading; `isOnline` says that there is a connection
- * @returns {{ counts: boolean, why: string|null, results: { key: string, kind: string, sum: string, verdict: string, why: string }[], wrong: object[] }}
+ * @returns {{ counts: boolean, why: string|null, results: { key: string, kind: string, sum: string, verdict: string, why: string, closed?: string[] }[], wrong: object[] }}
+ *   `closed` are the facts under something UNREACHABLE whose source the tool did not see open
  */
 export function judge({ record, verdicts: text, opened, view, isOnline = false }) {
   const verdicts = readVerdicts(text);
@@ -245,9 +266,11 @@ export function judge({ record, verdicts: text, opened, view, isOnline = false }
     const line = lines.get(item.key);
     return line && (record.language === 'en' || line.local) ? line.mark?.facts ?? [] : [];
   };
-  const sourcesUnder = (item) => factsOf(item).filter((number) => view.facts.has(number)).flatMap((number) => sourcesOf(view.facts.get(number)).map((addresses) => ({ number, addresses })));
+  const sourcesUnder = (item) => factsOf(item).filter((number) => view.facts.has(number) && (item.kind === 'fact' || !isShut(view, number)))
+    .flatMap((number) => sourcesOf(view.facts.get(number)).map((addresses) => ({ number, addresses })));
 
-  const results = record.items.map((item) => ({ ...item, ...(verdicts.get(item.n) ?? { verdict: null, why: '' }) }));
+  const closedUnder = (item) => [...new Set(sourcesUnder(item).filter(({ addresses }) => !isOpen(addresses)).map(({ number }) => number))];
+  const results = record.items.map((item) => ({ ...item, ...(verdicts.get(item.n) ?? { verdict: null, why: '' }) })).map((result) => (result.verdict === 'UNREACHABLE' ? { ...result, closed: closedUnder(result) } : result));
   const real = results.filter((result) => !isWrong(result.n));
   const wrong = results.filter((result) => isWrong(result.n));
   const answer = (why) => ({ counts: why === null, why, results: real.map(({ n, ...result }) => result), wrong: wrong.map(({ n, ...result }) => result) });

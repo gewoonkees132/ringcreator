@@ -62,9 +62,10 @@ function shapeOf(block, isLocal) {
  * @param {string} id
  * @param {{ read: (path: string) => string|null, exists: (path: string) => boolean, list: (folder: string) => string[] }} files
  * @param {object} guide docs/guide/guide.json
- * @param {{ theme?: string|null }} [options] the theme whose facts the run of this article rests on, where there is such a run
+ * @param {{ theme?: string|null, both?: boolean }} [options] `theme` is the one whose facts the run of this article rests on, where there is
+ *   such a run; `both` says that both facts of a doubt need a PASS, as in a recheck
  */
-export function readArticle(id, files, guide, { theme: fixed = null } = {}) {
+export function readArticle(id, files, guide, { theme: fixed = null, both = false } = {}) {
   const article = readJson(files, articlePath(id));
   const texts = {};
   for (const language of ['en', 'nl']) {
@@ -124,6 +125,7 @@ export function readArticle(id, files, guide, { theme: fixed = null } = {}) {
   };
   return {
     id,
+    both,
     article,
     theme,
     texts,

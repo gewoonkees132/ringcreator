@@ -122,7 +122,8 @@ export function gitRepo(root, { main: name = 'main' } = {}) {
   if (!existsSync(join(root, '.git'))) throw new Error(`${root} is no checkout`);
   const MAIN = `refs/remotes/origin/${name}`;
   const at = (path) => join(root, path);
-  const branch = git(root, ['symbolic-ref', '--short', '-q', 'HEAD'], { codes: [0, 1] }).stdout.trim() || null;
+  const branchHere = () => git(root, ['symbolic-ref', '--short', '-q', 'HEAD'], { codes: [0, 1] }).stdout.trim() || null;
+  let branch = branchHere();
   const overTheLine = (args, options) => { try { return git(root, args, { timeout: FETCH, ...options }); } catch (error) { throw new NoAnswer(error.message); } };
   const main = { ...filesOfCommit(root, MAIN), commit: () => git(root, ['rev-parse', MAIN]).stdout.trim() };
   /** Where a branch is checked out: null when it is nowhere, and undefined when there is no such branch. */
@@ -137,8 +138,12 @@ export function gitRepo(root, { main: name = 'main' } = {}) {
     git(root, ['worktree', 'remove', '--force', '--force', path]);
   };
 
+  /** Whether the tool of one commit is another one than that of the next. */
+  const isOtherTool = (before, after) => split(git(root, ['diff', '--name-only', '-z', before, after, '--', 'tools/guide.mjs', 'tools/guide']).stdout).length > 0;
+
   return {
-    branch,
+    /** The branch that is checked out, and null when there is none. */
+    get branch() { return branch; },
     ...filesOnDisk(root),
     main,
     /** The branch that stands in the place of `main`: that is where a run goes. */
@@ -234,8 +239,21 @@ export function gitRepo(root, { main: name = 'main' } = {}) {
         take(MAIN, conflicts.filter((path) => !kept(path)));
         git(root, ['commit', '--quiet', '--no-edit', '--cleanup=strip']);
       }
-      const tool = split(git(root, ['diff', '--name-only', '-z', before, 'HEAD', '--', 'tools/guide.mjs', 'tools/guide']).stdout);
-      return { moved: true, conflicts: [], tool: tool.length > 0 };
+      return { moved: true, conflicts: [], tool: isOtherTool(before, 'HEAD') };
+    },
+
+    /**
+     * Checks out another branch here: one of this repository, or a new one at `main` as it was last fetched. Without a name it goes to
+     * that `main` itself, on no branch. What is not committed has to be put aside first.
+     * @returns {{ tool: boolean }} whether the tool itself is another one there
+     */
+    goTo(other = null) {
+      const before = git(root, ['rev-parse', 'HEAD']).stdout.trim();
+      if (other === null) git(root, ['switch', '--quiet', '--detach', MAIN]);
+      else if (folderOf(other) === undefined) git(root, ['switch', '--quiet', '--no-track', '--create', other, MAIN]);
+      else git(root, ['switch', '--quiet', '--ignore-other-worktrees', other]); // git may still think of a folder that is gone
+      branch = branchHere();
+      return { tool: isOtherTool(before, 'HEAD') };
     },
 
     /**
@@ -293,10 +311,10 @@ export function gitRepo(root, { main: name = 'main' } = {}) {
       git(root, ['branch', '-D', other]);
     },
 
-    /** The other branches of runs on this computer, `{ branch, files }` each: as they are in their worktree, or else in their last commit. */
+    /** The other branches of runs on this computer, `{ branch, files, folder }` each: as they are in their worktree, or else in their last commit, and then without a folder. */
     others: () => git(root, ['for-each-ref', '--format=%(refname:lstrip=2)%09%(worktreepath)', 'refs/heads/guide/']).stdout.split('\n').filter(Boolean)
       .map((line) => line.split('\t'))
       .filter(([name]) => name !== branch)
-      .map(([name, folder]) => ({ branch: name, files: folder && existsSync(folder) ? filesOnDisk(folder) : filesOfCommit(root, `refs/heads/${name}`) })),
+      .map(([name, at]) => { const folder = at && existsSync(at) ? at : null; return { branch: name, folder, files: folder ? filesOnDisk(folder) : filesOfCommit(root, `refs/heads/${name}`) }; }),
   };
 }

@@ -1,4 +1,4 @@
-// The numbers of the Ring guide (docs/design/ring-guide.md, sections 6, 7, 15 and 19). All of them but the
+// The numbers of the Ring guide (docs/design/ring-guide.md, sections 6, 7, 15, 19 and 20). All of them but the
 // three rounds are starting values: they are tuned here, and in the document.
 
 const DAY = 86_400_000;
@@ -63,4 +63,21 @@ export const LIMITS = {
   /** So many lines of a report are read, and so many characters of each. */
   report: 40,
   said: 500,
+
+  // The yearly check (section 20).
+  /** A theme comes up once a fact under one of its live articles was read longer ago than this. */
+  due: 270 * DAY,
+  /** What was read within this time is not opened again. */
+  lately: 30 * DAY,
+  /** What was not found is looked for once more after this time, and then it counts as gone. */
+  again: 6 * DAY,
+  /** So much of an article may go or say something else. */
+  other: 0.25,
+  /** A command that takes an article off the site is named again after this time, as long as the article stands there: GitHub has checked it by then. */
+  tell: 5 * 60_000,
+  /** `next` opens sources for so long in one call, and so many at a time. */
+  opening: 5 * 60_000,
+  slice: 12,
+  /** `due` names a run that had no step for so long. */
+  quiet: DAY,
 };

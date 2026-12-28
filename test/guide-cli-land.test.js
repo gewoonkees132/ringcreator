@@ -4,8 +4,9 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { dayOf } from '../tools/guide/facts.mjs';
 import { gitRepo } from '../tools/guide/repo.mjs';
 import { factFile, factsFor, goodText, plan, stills } from './helpers/guide.js';
 import { git, makeRepository, put, read, root, tool } from './helpers/guide-git.js';
@@ -110,12 +111,37 @@ test('land runs the tests of this computer, brings the branch to GitHub, and wai
   git(work, 'branch', '-qD', 'guide/copper');
 });
 
+test('due begins a yearly check in a checkout of its own, with the newest tool of main, and finds it again', () => {
+  const [yearly, day] = [join(work, '..', 'yearly'), dayOf(new Date())];
+  const files = liveFiles();
+  onMain({ ...files, 'docs/research/guide/metals.md': files['docs/research/guide/metals.md'].replace(/^- Read: .*$/gm, '- Read: 2020-01-02') });
+  git(work, 'fetch', '-q', 'origin');
+  git(work, 'worktree', 'add', '-q', '-b', 'ring-guide-yearly', yearly, 'origin/main');
+  onMain({ 'tools/guide/limits.mjs': `${readFileSync(join(root, 'tools/guide/limits.mjs'), 'utf8')}// newer still\n` });
+  const first = tool(yearly, 'due');
+  assert.equal(first.status, 0, first.stdout + first.stderr);
+  assert.match(first.stdout, new RegExp(`starts anew[\\s\\S]*The yearly check of the theme Metals begins here, on the branch guide/recheck-metals-${day}: ME-1 was read on 2020-01-02, \\d+ days ago`));
+  assert.deepEqual([git(yearly, 'branch', '--show-current'), git(yearly, 'rev-parse', 'HEAD')], [`guide/recheck-metals-${day}`, git(origin, 'rev-parse', 'main')]);
+  assert.match(read(yearly, 'tools/guide/limits.mjs'), /newer still/);
+  const again = tool(yearly, 'due');
+  assert.equal(again.status, 0);
+  assert.match(again.stdout, new RegExp(`The yearly check recheck-metals-${day} is under way here`));
+  assert.match(tool(work, 'status').stdout, new RegExp(`recheck-metals-${day} · the yearly check of metals · begun`));
+  // On the checkout of an article it changes nothing.
+  const before = [git(work, 'status', '--porcelain'), git(work, 'branch', '--show-current')];
+  const other = tool(work, 'due');
+  assert.deepEqual([other.status, /the run gold is checked out here/.test(other.stdout)], [1, true]);
+  assert.deepEqual([git(work, 'status', '--porcelain'), git(work, 'branch', '--show-current')], before);
+  git(work, 'worktree', 'remove', '--force', yearly);
+  git(work, 'branch', '-qD', `guide/recheck-metals-${day}`, 'ring-guide-yearly');
+});
+
 test('withdraw works from any checkout: in a worktree of its own, with the tool of main, and what is under way here stays as it is', () => {
   onMain({ ...liveFiles(), ...tests('node -e 0') });
   put(work, { 'tools/guide/withdraw.mjs': `${readFileSync(join(root, 'tools/guide/withdraw.mjs'), 'utf8')}// half a change\n`, 'library/x.json': 'half a change\n' });
   const before = [git(work, 'status', '--porcelain'), git(work, 'rev-parse', 'HEAD')];
   const worktrees = git(work, 'worktree', 'list');
-  const name = `guide/withdraw-gold-${new Date().toISOString().slice(0, 10)}`;
+  const name = `guide/withdraw-gold-${dayOf(new Date())}`;
   const back = join(work, '.scratch/guide/worktrees', name.slice('guide/'.length));
 
   const first = tool(work, 'withdraw', 'gold', 'the figure for 18 karat was wrong');
@@ -131,11 +157,14 @@ test('withdraw works from any checkout: in a worktree of its own, with the tool 
   assert.equal(tool(back, 'gate').status, 0);
 
   // Whatever goes wrong in the tool, the article still stands on the site: the owner hears it, and the command is tried again.
-  put(back, { 'docs/guide/guide.json': '{ "cut off' });
+  const notes = join(back, '.scratch/guide');
+  renameSync(notes, `${notes}-kept`);
+  writeFileSync(notes, 'no folder');
   const broken = tool(work, 'withdraw', 'gold', 'the figure for 18 karat was wrong');
   assert.equal(broken.status, 1);
   assert.match(broken.stdout, /fault in the tool itself[\s\S]*owner[\s\S]*`schedule_task`[\s\S]*guide\.mjs withdraw gold "the figure for 18 karat was wrong"/);
-  git(back, 'restore', 'docs/guide/guide.json');
+  rmSync(notes);
+  renameSync(`${notes}-kept`, notes);
 
   // The same command goes on with the same branch. Once that stands on main, the site is looked at.
   git(back, 'push', '-q', 'origin', `${head}:main`);

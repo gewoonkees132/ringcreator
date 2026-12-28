@@ -7,6 +7,7 @@ import { land } from '../tools/guide/land.mjs';
 import { memoryRepo } from './helpers/guide.js';
 import { memoryHub } from './helpers/guide-hub.js';
 import { COMMON, Thread } from './helpers/guide-run.js';
+import { at, corrected, LIVE as THEME, MONDAY, outdated, Recheck, repaired, RUN as YEARLY } from './helpers/guide-recheck.js';
 import { makeCommand } from '../tools/guide/make.mjs';
 import { backFiles, liveFiles, passAll, runFile, SCENE } from './helpers/guide-whole.js';
 
@@ -28,7 +29,7 @@ class Landing {
   }
   /** GitHub has done its work for what the branch has there. */
   checked() { this.hub.finish(this.thread.now); return this; }
-  get onGitHub() { return this.repo.headOf('guide/gold'); }
+  get onGitHub() { return this.repo.headOf(this.repo.branch); }
   get pull() { return this.hub.state.pulls.at(-1); }
   get isLive() { return this.repo.main.exists(RUN); }
 }
@@ -336,7 +337,7 @@ test('somebody else in this branch stops the run: nothing of theirs is overwritt
 test('`land` is for an open run on its own branch', async () => {
   const clock = { now: () => new Date('2026-12-28T12:00:00Z'), pause: async () => {} };
   const call = (repo) => land({ repo, hub: memoryHub(repo), clock, test: () => assert.fail('nothing to test') });
-  for (const branch of ['m2-colours', 'guide/recheck-metals-2027-09-27']) assert.equal((await call(memoryRepo({ branch, main: COMMON }))).kind, 'wrong', branch);
+  assert.equal((await call(memoryRepo({ branch: 'm2-colours', main: COMMON }))).kind, 'wrong');
   const fresh = await call(memoryRepo({ branch: 'guide/gold', main: COMMON }));
   assert.deepEqual([fresh.kind, /guide\.mjs next`/.test(fresh.lines.join('\n'))], ['wrong', true]);
   const run = await Landing.at9();
@@ -373,4 +374,75 @@ test('a second run on a live article goes the same way, on a branch and with a r
   hub.finish(now);
   assert.equal((await call()).kind, 'merged');
   assert.deepEqual([repo.main.read('guide/scenes/gold.js').includes('other words'), repo.main.exists('docs/guide/runs/gold-2.json'), hub.state.removed], [true, true, ['guide/gold-2']]);
+});
+
+// ── A yearly check ──────────────────────────────────────────────────────────
+
+test('a yearly check merges as a whole, under the name of its theme', async () => {
+  const thread = await repaired();
+  thread.shots();
+  await thread.next();
+  thread.look();
+  await thread.next();
+  while (thread.step.kind === 'agent') await thread.round();
+  assert.equal(thread.step.command, 'land');
+  const run = new Landing(thread);
+  assert.equal((await run.land()).kind, 'wait');
+  assert.equal(run.pull.title, 'The yearly check: Metals');
+  assert.match(run.pull.body, new RegExp(`docs/guide/runs/${YEARLY}\\.json`));
+  assert.doesNotMatch(run.pull.title + run.pull.body, /claude|anthropic|\bAI\b|generated|co-authored/i);
+  run.checked();
+  assert.equal((await run.land()).kind, 'merged', run.said);
+  assert.deepEqual([run.repo.main.exists(`docs/guide/runs/${YEARLY}.json`), run.hub.state.removed], [true, [`guide/${YEARLY}`]]);
+  assert.match(run.repo.main.read('docs/guide/gold/en.md'), / now\. \[ME-4\]/);
+  assert.equal((await thread.next()).command, 'live');
+});
+
+test('a yearly check in which only dates changed keeps what it found, also when no page is another one', async () => {
+  // ME-1 does not open, so the oldest date under gold stays, and with it the date on the page.
+  const thread = new Recheck();
+  thread.web.down.add(at('ME-1')).add(at('ME-5'));
+  await thread.next();
+  assert.equal(thread.step.command, 'land');
+  const run = new Landing(thread);
+  await run.land();
+  run.checked();
+  assert.equal((await run.land()).kind, 'merged', run.said);
+  const { found } = JSON.parse(run.repo.main.read(`docs/guide/runs/${YEARLY}.json`));
+  assert.match(found.join('\n'), /7 facts stand in their sources as they did\nME-1 was not found/);
+  await thread.next();
+  assert.match(thread.said, /ME-1 was not found/);
+});
+
+test('an article that was taken back while a yearly check lands is left out of it', async () => {
+  const thread = await corrected();
+  await thread.round(outdated);
+  // Somebody takes gold back, at the owner's word. What the check changed of it is not to come to main.
+  thread.write('en', (text) => text.replace(' [ME-4]', ' [ME-3]'));
+  thread.repo.state.main = new Map(Object.entries(backFiles(THEME)));
+  await thread.next();
+  while (thread.step.kind === 'agent') await thread.round();
+  assert.equal(thread.step.command, 'land');
+  const run = new Landing(thread);
+  await run.land();
+  run.checked();
+  assert.equal((await run.land()).kind, 'merged', run.said);
+  assert.equal(run.repo.main.read('docs/guide/gold/en.md'), THEME['docs/guide/gold/en.md']);
+
+  // Also when it happens after `next` has sent it to `land`.
+  const late = new Recheck();
+  late.web.other.set(at('ME-1'), 'Newer words of ME-1 stand in the source now.');
+  await late.next();
+  await late.correct('ME-1', { words: 'Newer words of ME-1 stand in the source now', answers: 'gold 1' });
+  await late.next();
+  while (late.step.kind === 'agent') await late.round();
+  assert.equal(late.step.command, 'land');
+  assert.notEqual(late.read('docs/guide/gold/check.json'), THEME['docs/guide/gold/check.json']);
+  late.repo.state.main = new Map(Object.entries(backFiles(THEME)));
+  const landing = new Landing(late);
+  assert.equal((await landing.land()).kind, 'wait', landing.said);
+  landing.checked();
+  assert.equal((await landing.land()).kind, 'merged', landing.said);
+  assert.deepEqual([JSON.parse(landing.repo.main.read('docs/guide/gold/article.json')).status, landing.repo.main.read('docs/guide/gold/check.json')], ['withdrawn', THEME['docs/guide/gold/check.json']]);
+  assert.match(landing.repo.main.read('docs/research/guide/metals.md'), new RegExp(`Newer words of ME-1[\\s\\S]*?Read: ${MONDAY}`));
 });

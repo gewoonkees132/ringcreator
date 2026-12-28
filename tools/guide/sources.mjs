@@ -345,41 +345,80 @@ export const openPicture = (address, web) => ask(address, web, takePicture);
 
 // ── confirm ─────────────────────────────────────────────────────────────────
 
+/** So many sites are asked at once. */
+const AT_ONCE = 6;
+/** The site of an address. The laws all stand on one. */
+export const siteOf = (address) => { try { return new URL(address).host || 'the laws'; } catch { return address; } };
+const isSilence = (page) => !page.ok && page.why.startsWith('no answer');
+
+/**
+ * Opens these addresses: several sites at once, and of each a page at a time. A site that gives no answer, also at the second try, is let be.
+ * @param {string[]} addresses
+ * @param {object} web
+ * @param {Map<string, object>} [pages] what was opened before, which is not opened again: address to what `openSource` gives
+ */
+export async function openAll(addresses, web, pages = new Map()) {
+  const silent = new Set([...pages].filter(([, page]) => isSilence(page)).map(([address]) => siteOf(address)));
+  const sites = new Map();
+  for (const address of new Set(addresses)) if (!pages.has(address)) sites.set(siteOf(address), [...(sites.get(siteOf(address)) ?? []), address]);
+  const left = [...sites];
+  async function work() {
+    for (let next = left.shift(); next; next = left.shift()) {
+      const [site, own] = next;
+      for (const address of own) {
+        const page = silent.has(site) ? { ok: false, why: 'its site gave no answer for another page' } : await openSource(address, web);
+        if (isSilence(page)) silent.add(site);
+        pages.set(address, page);
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: AT_ONCE }, work));
+  return pages;
+}
+
+/** Everything that has to be opened for a fact. */
+export const addressesOf = (fact) => [...(fact.kind === 'not found' ? [] : [addressOf(fact)]), ...(fact.kind === 'fact' ? [] : fact.searched.map(({ address }) => address))].filter(Boolean);
+
 /**
  * Opens the sources of facts, and writes the day of reading under those whose words stand there.
- * @param {{ source: string, numbers: string[], today: string, web: object }} what `source` is the fact file
- * @returns {Promise<{ source: string, results: { number: string, ok: boolean, why?: string }[], confirmed: Record<string, string> }>}
+ * @param {{ source: string, numbers: string[], today: string, web: object, pages?: Map<string, object>, isSure?: boolean }} what `source` is the fact
+ *   file; `pages` are those that were opened before, and what is opened now comes to them; without `isSure` nothing is written of a fact that is
+ *   not found, because it may be the line to the web that is at fault
+ * @returns {Promise<{ source: string, results: { number: string, ok: boolean, opened: boolean, why?: string, places?: object[] }[], confirmed: Record<string, string> }>}
+ *   `opened` says that its source opened, whatever stood there; `places` is what would have been written under `Searched`
  */
-export async function confirmFacts({ source, numbers, today, web }) {
-  const pages = new Map();
-  const open = async (address) => {
-    if (!pages.has(address)) pages.set(address, await openSource(address, { ...web, today }));
-    return pages.get(address);
-  };
+export async function confirmFacts({ source, numbers, today, web, pages = new Map(), isSure = true }) {
+  const before = new Map(readFacts(source).facts.map((fact) => [fact.number, fact]));
+  await openAll(numbers.map((number) => before.get(number)).filter((fact) => fact && !fact.dropped).flatMap(addressesOf), { ...web, today }, pages);
   const results = [];
   const confirmed = {};
   let file = source;
   for (const number of numbers) {
-    const fact = readFacts(file).facts.find((each) => each.number === number);
-    const say = (ok, why) => results.push({ number, ok, ...(why ? { why } : {}) });
+    const fact = before.get(number);
+    let opened = false;
+    let places = null;
+    const say = (ok, why) => results.push({ number, ok, opened, ...(why ? { why } : {}), ...(why && places && !isSure ? { places } : {}) });
     if (!fact) { say(false, 'there is no such fact in this file'); continue; }
     if (fact.dropped) { say(false, 'this fact was dropped'); continue; }
     let why = null;
     if (fact.kind !== 'not found') {
       const address = addressOf(fact);
       if (!address || !fact.words) { say(false, 'it needs its Words and its Link first'); continue; }
-      const page = await open(address);
-      if (!page.text || !findWords(page.text, fact.words)) why = page.ok ? `${address}: ${howFar(page.text, fact.words)}` : `${address} does not open: ${page.why}`;
+      const page = pages.get(address);
+      const isThere = Boolean(page.text && findWords(page.text, fact.words));
+      opened = page.ok || isThere;
+      if (!isThere) why = page.ok ? `${address}: ${howFar(page.text, fact.words)}` : `${address} does not open: ${page.why}`;
     }
     if (fact.kind !== 'fact') {
       if (!fact.searched.length) { say(false, 'it needs the places that were searched first, under Searched'); continue; }
-      const places = [];
-      for (const { address, note } of fact.searched) {
-        const page = await open(address);
-        places.push({ address, note, opened: page.ok, why: page.ok ? null : page.why.match(/\d{3}/)?.[0] ?? null });
-      }
-      file = setSearched(file, number, places);
-      if (!places.some((place) => place.opened)) why ??= 'none of the places under Searched opens, so nobody has looked there';
+      places = fact.searched.map(({ address, note }) => {
+        const page = pages.get(address);
+        return { address, note, opened: page.ok, why: page.ok ? null : page.why.match(/\d{3}/)?.[0] ?? null };
+      });
+      const isOneOpen = places.some((place) => place.opened);
+      opened = isOneOpen && (opened || fact.kind === 'not found');
+      if (!isOneOpen) why ??= 'none of the places under Searched opens, so nobody has looked there';
+      if (!why || isSure) file = setSearched(file, number, places);
     }
     if (!why) {
       file = setField(setField(file, number, 'Read', today), number, 'Failed', null);

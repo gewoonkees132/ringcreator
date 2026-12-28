@@ -3,11 +3,12 @@
 // here is what is asked of it, and what is wrong with what it saw.
 
 import { LAYOUTS } from '../shots.mjs';
-import { articlesIn, readArticle, readJson } from './article.mjs';
+import { articlesIn, readArticle, readJson, textPath } from './article.mjs';
+import { readable } from './check.mjs';
 import { dayOf } from './facts.mjs';
 import { LIMITS } from './limits.mjs';
-import { drawingProblems, hasModule, makesStills, moduleProblems, noteShots, noteStills, pictureFolder, picturesIn3D, sceneData, scenePath, shotsFolder } from './look.mjs';
-import { outOfDate } from './make.mjs';
+import { drawingProblems, hasModule, makesStills, moduleProblems, noteRefusal, noteShots, noteStills, pictureFolder, picturesIn3D, sceneData, scenePath, shotsFolder } from './look.mjs';
+import { openIn } from './make.mjs';
 import { pagesOf, placeOf } from './pages.mjs';
 import { allBlocks } from './text.mjs';
 import { weightOf } from './weight.mjs';
@@ -62,6 +63,8 @@ export async function stillsCommand({ repo, id, openCamera }) {
   if (scene && !block) return refuse(`The English text of "${id}" has no block "scene", and that says what the positions are`);
   const wrong = moduleProblems(repo, id);
   if (wrong.length) return refuse(...wrong);
+  /** The route hears of what is wrong with the scene. What Chrome cannot do says nothing of that. */
+  const fault = (...lines) => { noteRefusal({ repo, id, why: lines.join(' ') }); return refuse(...lines); };
 
   const shapes = scene ? SHAPES : [];
   const pictures = picturesIn3D(view).map(({ name, file, figures }) => ({ name: file, picture: name, figures, ...IN_3D }));
@@ -72,15 +75,15 @@ export async function stillsCommand({ repo, id, openCamera }) {
   } catch (error) {
     return refuse(`Chrome could not make the stills, so nothing was changed: ${said(error.message, id)}`);
   } finally { await camera.close(); }
-  if (seen.stopped) return refuse(`${seen.at ? `The picture ${seen.at} did not come about` : 'The scene did not start'}: ${said(seen.stopped, id)}`);
-  if (seen.problems.length) return refuse('The stills are not good, and nothing was changed:', ...seen.problems.map((problem) => said(problem, id)));
+  if (seen.stopped) return fault(`${seen.at ? `The picture ${seen.at} did not come about` : 'The scene did not start'}: ${said(seen.stopped, id)}`);
+  if (seen.problems.length) return fault('The stills are not good, and nothing was changed:', ...seen.problems.map((problem) => said(problem, id)));
 
   const chosen = [...shapes, ...pictures].map(({ name, most }) => {
     const { kinds } = seen.pictures.find((picture) => picture.name === name);
     return { name, most, least: kinds.at(-1), kind: kinds.find(({ bytes }) => bytes.length <= most) };
   });
   const heavy = chosen.filter(({ kind }) => !kind);
-  if (heavy.length) return refuse(...heavy.map(({ name, most, least }) => `${name} is ${kb(least.bytes.length)} at the lowest quality, and at most ${kb(most)}: show less in it, or something smoother`));
+  if (heavy.length) return fault(...heavy.map(({ name, most, least }) => `${name} is ${kb(least.bytes.length)} at the lowest quality, and at most ${kb(most)}: show less in it, or something smoother`));
   for (const { name, kind } of chosen) repo.write(`${pictureFolder(id)}/${name}`, kind.bytes);
   noteStills({ repo, id });
   return { ok: true, lines: chosen.map(({ name, kind }) => `made ${pictureFolder(id)}/${name}, ${kb(kind.bytes.length)}, quality ${kind.quality}`) };
@@ -173,7 +176,9 @@ function faultsIn({ order, sight, id }) {
 export async function shotsCommand({ repo, id, now, openCamera }) {
   const { view, why } = find(repo, id);
   if (why) return refuse(why);
-  const { open } = outOfDate(repo, dayOf(now));
+  // In a yearly check the texts of another article may still rest on a fact that has changed: that one has its own turn.
+  const ofOthers = articlesIn(repo).filter((each) => each.id !== id).flatMap((each) => ['en', 'nl'].map((language) => textPath(each.id, language)));
+  const open = openIn(repo, dayOf(now)).filter(({ file }) => !ofOthers.includes(file)).map(readable);
   if (open.length) return refuse('There is no page to photograph. First this has to be put right:', ...open);
 
   const pages = pagesOf(repo);

@@ -11,9 +11,11 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openCamera } from './guide/camera.mjs';
 import { checkCommand, confirmCommand, keepCommand, openCommand } from './guide/commands.mjs';
+import { due } from './guide/due.mjs';
 import { gateCommand } from './guide/gate.mjs';
 import { gitHub } from './guide/hub.mjs';
 import { land } from './guide/land.mjs';
+import { LIMITS } from './guide/limits.mjs';
 import { live } from './guide/live.mjs';
 import { makeCommand } from './guide/make.mjs';
 import { next } from './guide/next.mjs';
@@ -32,6 +34,8 @@ const web = {
   fetch: (...call) => fetch(...call),
   lookup: async (host) => (await lookup(host, { all: true })).map(({ address }) => address),
   pause: (ms) => new Promise((done) => setTimeout(done, ms)),
+  /** The rest of the sources is for a next call (section 20). */
+  isLate: () => performance.now() > LIMITS.opening,
 };
 /** What the hook of a session runs before a push. It does not see a push from here (section 18). A trial is not for the tests. */
 function checkPush() {
@@ -58,10 +62,9 @@ const USE = {
   land: { how: 'land', words: 0 },
   live: { how: 'live', words: 0 },
   withdraw: { how: 'withdraw <id> "<why>"', words: 2 },
+  due: { how: 'due', words: 0 },
   make: { how: 'make, which is `npm run guide`', words: 0 },
 };
-/** What is still to be built, with its step in section 25. */
-const LATER = { due: 9 };
 
 /** The words of a command and its options. An option takes the words behind it as they are, also when they begin with a hyphen. */
 function read({ words: least, many = false, options: known = {} }, args) {
@@ -107,6 +110,7 @@ const DO = {
   },
   land: async () => outcome(await land(all(here())), 'land'),
   live: async () => outcome(await live(all(here())), 'live'),
+  due: () => outcome(due({ repo: here(), now: new Date() }), 'due'),
   async withdraw({ words: [id, why] }) {
     const repo = here();
     const name = runOf(repo.branch);
@@ -138,7 +142,6 @@ const wrong = (command, why) => ({ ok: false, lines: [`${why[0].toUpperCase()}${
 
 async function run([command, ...args]) {
   if (command === undefined) return { ok: true, lines: ['The commands of the Ring guide. What each does stands in section 11 of docs/design/ring-guide.md.', ...Object.values(USE).map(({ how }) => `  ${how}`)] };
-  if (Object.hasOwn(LATER, command)) return { ok: false, lines: [`\`${command}\` is not built yet: it comes with step ${LATER[command]} of section 25 of docs/design/ring-guide.md`] };
   const use = Object.hasOwn(USE, command) ? USE[command] : null;
   if (!use) return { ok: false, lines: [`There is no command "${command}". There are: ${Object.keys(USE).join(', ')}`] };
   const call = read(use, args);

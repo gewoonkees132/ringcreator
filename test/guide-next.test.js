@@ -3,7 +3,8 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { followed, readReport } from '../tools/guide/next.mjs';
+import { followed } from '../tools/guide/faults.mjs';
+import { readReport } from '../tools/guide/takein.mjs';
 import { filesOf, memoryRepo, fact, factFile, factsFor, goodText, notFound, plan, sentence, svg, withPicture, QUESTIONS } from './helpers/guide.js';
 import { Thread, COMMON, FACTS, PLAN, webOf } from './helpers/guide-run.js';
 import { BACK, backFiles } from './helpers/guide-whole.js';
@@ -121,12 +122,13 @@ test('a second look at the same step gives the same step: nothing is remembered 
 test('it commits what changed on the list of its branch, and puts every other change aside', async () => {
   const thread = await at(3);
   thread.write('en');
-  const strange = { 'tools/guide.mjs': 'mine', 'library/designs.json': '{}', 'docs/guide/other/en.md': 'x', 'docs/guide/gold/notes.md': 'x', 'docs/research/guide/choosing.md': 'x', 'guide/guide.css': 'x', 'docs/guide/runs/other.json': '{}', '.claude/settings.json': '{}' };
+  // The list of themes is what the route itself begins with: one that is damaged here is that of main again.
+  const strange = { 'tools/guide.mjs': 'mine', 'library/designs.json': '{}', 'docs/guide/guide.json': '{ "cut off', 'docs/guide/other/en.md': 'x', 'docs/guide/gold/notes.md': 'x', 'docs/research/guide/choosing.md': 'x', 'guide/guide.css': 'x', 'docs/guide/runs/other.json': '{}', '.claude/settings.json': '{}' };
   for (const [path, content] of Object.entries(strange)) thread.repo.write(path, content);
   await thread.next();
   assert.deepEqual(names(thread.step), ['agent', 4, 'guide-checker']);
   assert.deepEqual(thread.repo.changes().filter((path) => path !== RUN), []);
-  assert.equal(thread.repo.read('library/designs.json'), COMMON['library/designs.json']);
+  for (const path of ['library/designs.json', 'docs/guide/guide.json']) assert.equal(thread.repo.read(path), COMMON[path]);
   assert.equal(thread.repo.read('tools/guide.mjs'), null);
   const aside = [...thread.repo.state.disk.keys()].filter((path) => path.startsWith('.scratch/guide/aside/'));
   for (const path of Object.keys(strange)) assert.ok(aside.some((name) => name.endsWith(`/${path}`)), path);
@@ -216,15 +218,16 @@ test('what npm run guide makes is no conflict: that of main counts, and it is ma
   assert.equal(thread.repo.read('sitemap.xml'), 'theirs');
 });
 
-test('next works on a branch of an article only', async () => {
+test('next works on the branch of a run only', async () => {
   for (const branch of ['main', 'guide-fix', 'guide/']) {
     const { kind, lines } = await new Thread({ repo: memoryRepo({ branch, main: COMMON }) }).next();
     assert.equal(kind, 'wrong');
     assert.match(lines.join(' '), /guide\/<id>/);
   }
-  const recheck = await new Thread({ repo: memoryRepo({ branch: 'guide/recheck-metals-2027-09-27', main: COMMON }) }).next();
+  // A yearly check has the name of a theme in its branch.
+  const recheck = await new Thread({ repo: memoryRepo({ branch: 'guide/recheck-gold-2027-09-27', main: COMMON }) }).next();
   assert.equal(recheck.kind, 'wrong');
-  assert.match(recheck.lines.join(' '), /not built yet/);
+  assert.match(recheck.lines.join(' '), /names no theme: there are .*\bmetals\b/);
   // Taking an article back has no route: the command that began it goes on with it.
   const back = await new Thread({ repo: memoryRepo({ branch: 'guide/withdraw-gold-2027-03-01', main: COMMON, files: { 'docs/guide/runs/withdraw-gold-2027-03-01.json': '{"why":"a wrong figure"}' } }) }).next();
   assert.equal(back.kind, 'wrong');
@@ -622,6 +625,20 @@ test('a source that does not open is confirmed by next itself first, and goes to
   assert.match(thread.brief, /ME-2[\s\S]*it did not open/);
 });
 
+test('of the facts under a line that was not reached only those go back whose source stayed shut', async () => {
+  const failedWhen = async (isShut) => {
+    const thread = await at(3);
+    thread.write('en', () => goodText('en').replace(/^([^:\n]*\.) \[ME-1\]$/m, '$1 [ME-1, ME-2]'));
+    await thread.next();
+    if (isShut) thread.web.down.add('https://example.org/me-2');
+    await thread.round(({ fact: number, text }) => (number === 'ME-2' || /\bME-2\b/.test(text) ? 'UNREACHABLE | it did not open' : null));
+    return thread.run.failed.filter(({ kind }) => kind === 'fact').map(({ id }) => id).sort();
+  };
+  assert.deepEqual(await failedWhen(true), ['ME-2']);
+  // With both of them open the words may be missing in either.
+  assert.deepEqual(await failedWhen(false), ['ME-1', 'ME-2']);
+});
+
 test("a source that is gone does not get by on the owner's word: the researcher has it, whatever step the words are for", async () => {
   const thread = await at(6);
   thread.web.down.add('https://example.org/me-2');
@@ -1007,6 +1024,12 @@ test('when the app draws its rings another way by now, the stills are made anew 
   await stuck.next();
   assert.deepEqual(names(stuck.step), ['agent', 7, 'guide-scene']);
   assert.match(stuck.brief, /rings of the app.*`stills gold`/);
+  // The scene does not let them be made: the builder hears why, and the same command is not named for ever.
+  const broken = await other();
+  broken.refusesStills('The scene did not start: The app has no metal "tin"');
+  await broken.next();
+  assert.deepEqual(names(broken.step), ['agent', 7, 'guide-scene']);
+  assert.match(broken.brief, /rings of the app.*The scene did not start: The app has no metal "tin"/);
 });
 
 test('a fault in the look goes to whoever repairs it, and one in the template stops the run', async () => {
