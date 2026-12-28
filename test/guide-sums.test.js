@@ -7,8 +7,8 @@ import { createHash } from 'node:crypto';
 import { readArticle } from '../tools/guide/article.mjs';
 import { readFileSync } from 'node:fs';
 import { posix } from 'node:path';
-import { hasOlderRings, lookSum, moduleProblems, ringSum, sceneSum, TEMPLATE } from '../tools/guide/look.mjs';
-import { articleFiles, fact, factsFor, filesOf, goodText, notProven, plan, GUIDE } from './helpers/guide.js';
+import { hasOlderRings, lookSum, moduleProblems, picturesInText, picturesToMake, ringSum, sceneSum, TEMPLATE } from '../tools/guide/look.mjs';
+import { articleFiles, fact, factsFor, filesOf, goodText, notProven, plan, withPicture, GUIDE } from './helpers/guide.js';
 
 /** The modules that this one brings along, of our own and with itself, in the order of their names. */
 function modulesFrom(first) {
@@ -76,6 +76,10 @@ test('the whole: how the lines stand together, and which picture stands there', 
   assert.notEqual(whole(text(list)), whole(text('- One thing. [ME-1] Another thing. [ME-1]\n- And more. [ME-2]')), 'another item');
   assert.notEqual(whole(text(list)), whole(text('One thing. [ME-1] Another thing. [ME-1] And more. [ME-2]')), 'no list');
   assert.notEqual(whole(text('One thing. [ME-1]\n\nAnother thing. [ME-1]')), whole(text('One thing. [ME-1] Another thing. [ME-1]')), 'one paragraph less');
+  const table = (second) => whole(text(`\n| Metal | Hardness |\n${second}\n| Gold | 150 [ME-1] |\n`));
+  assert.notEqual(table('|---|bar 0-200 gold|'), table('|---|bar 0-180 gold|'), 'another scale');
+  assert.notEqual(table('|---|bar 0-200 gold|'), table('|---|---|'), 'words alone');
+  assert.equal(table('|---|bar 0-200 gold|'), table('| :-- | bar 0 – 200 gold |'), 'the same, written otherwise');
   const { scene, ...without } = plan();
   const picture = (file) => whole(goodText('en').replace(/::: scene[\s\S]*?:::/, `::: picture\nfile: ${file}\nalt: A drawing. [ME-1]\n:::`), without);
   assert.notEqual(picture('one.webp'), picture('two.webp'));
@@ -86,7 +90,7 @@ test('the look: the texts, the scene, the pictures and the template', () => {
   assert.deepEqual(moved({ article: plan({ scene: { control: 'steps' } }) }), ['scene', 'look']);
   assert.deepEqual(moved({}, { 'guide/pictures/gold/laptop.webp': 'another still' }), ['look']);
   assert.deepEqual(moved({}, { 'guide/pictures/gold/phone.webp': 'one more' }), ['look']);
-  assert.deepEqual(TEMPLATE.slice(0, 4), ['guide/guide.css', 'guide/page.js', 'guide/scene.js', 'docs/guide/guide.json']);
+  assert.deepEqual(TEMPLATE, ['guide/guide.css', 'guide/page.js', 'guide/scene.js', 'docs/guide/guide.json', 'tools/guide/pages.mjs', 'tools/guide/drawn.mjs'], 'and what a table draws is a part of the page');
   for (const path of TEMPLATE) assert.deepEqual(moved({}, { [path]: path.endsWith('.json') ? JSON.stringify({ ...GUIDE, more: 1 }) : 'something new' }), ['look'], path);
   assert.deepEqual(moved({ article: plan({ design: 'slim', questions: [...plan().questions, 'And silver?'] }) }), [], 'what no picture shows');
 });
@@ -97,6 +101,35 @@ test('a still belongs to the scene and its figures: other words beside them make
   assert.ok(other('share-14', (text) => text.replace('58.5', '58.4')).includes('scene'));
   assert.ok(other('ring', (text) => text.replace('ring: ', 'band: ')).includes('scene'));
   for (const [name, from, to] of [['alt', '[', 'It shines. ['], ['label-rest', 'Other metals', 'The other metals'], ['ring', 'The ring |', 'The band |']]) assert.ok(!other(name, (text) => { assert.ok(text.includes(from), text); return text.replace(from, to); }).includes('scene'), name);
+});
+
+test('a picture in 3D belongs to its module, its figures and how many things stand in it: other words beside it make no other picture', () => {
+  /** The checksum of the scene of an article with this picture, after a change in its English text and the same one in Dutch. */
+  const scene = (en = (text) => text, nl = en, more = {}) => sums({ en: en(withPicture('en')), nl: nl(withPicture('nl')), ...more }).scene;
+  const before = scene();
+  assert.notEqual(before, BEFORE.scene, 'a picture comes along');
+  const other = (from, to, dutch = [from, to]) => scene((text) => { assert.ok(text.includes(from), from); return text.replace(from, to); }, (text) => { assert.ok(text.includes(dutch[0]), dutch[0]); return text.replace(...dutch); });
+  assert.notEqual(other('limit: 37.5', 'limit: 33.3', ['limit: 37,5', 'limit: 33,3']), before);
+  assert.notEqual(other('limit: ', 'line: '), before);
+  assert.notEqual(other('file: colours.webp', 'file: shades.webp'), before);
+  assert.notEqual(other('| Much copper', '| Alike | Much copper', ['| Veel koper', '| Gelijk | Veel koper']), before);
+  for (const [from, to, dutch] of [['Rings in a row', 'A row of rings', ['Ringen op een rij', 'Een rij ringen']], ['What copper does', 'What more copper does', ['Wat koper', 'Wat meer koper']], ['Much silver |', 'Paler |', ['Veel zilver |', 'Bleker |']]]) assert.equal(other(from, to, dutch), before, from);
+  // Without a scene on the page too. A drawing, and why there is no picture, have nothing to do with it.
+  const alone = { article: plan({ scene: undefined }) };
+  assert.notEqual(scene(undefined, undefined, alone), scene((text) => text.replace(/limit: .*\n/, ''), undefined, alone));
+  assert.equal(sums(replaced('en', 'none: Here it would tell a reader nothing.', 'file: strip.svg\nalt: A strip. [ME-1]')).scene, BEFORE.scene);
+});
+
+test('the pictures of a text: what each of them has to show, and all but those of a museum are for the scene builder', () => {
+  const more = '::: picture\nfile: ME-9.webp\nalt: An old ring. [ME-1]\ncredit: The museum [ME-9]\n:::\n\n::: picture\nfile: strip.svg\nalt: A strip.\n:::\n\n::: questions';
+  const view = readArticle('gold', filesWith({ en: withPicture('en').replace('::: questions', more) }), GUIDE);
+  const all = picturesInText(view).map(({ file, isIn3D, isOfMuseum, shows, names, figures, caption }) => [file, isIn3D, isOfMuseum, shows, names, figures, caption]);
+  assert.deepEqual(all, [
+    ['colours.webp', true, false, 'Rings in a row, from paler to darker.', ['Much silver', 'Much copper'], { limit: 37.5 }, 'What copper does to the colour.'],
+    ['ME-9.webp', false, true, 'An old ring.', [], {}, null],
+    ['strip.svg', false, false, 'A strip.', [], {}, null],
+  ]);
+  assert.deepEqual(picturesToMake(view).map(({ file }) => file), ['colours.webp', 'strip.svg']);
 });
 
 test('the rings of the app: what a still shows of them, and nothing else of the app', () => {
@@ -167,12 +200,15 @@ test('how a checksum is made never changes: every PASS of every article would be
   const sum = (value) => `1:${createHash('sha256').update(JSON.stringify(value)).digest('hex').slice(0, 16)}`;
   const three = sum(['fact', 'fact', 'What ME-3 says', 'The words of ME-3 as they stand in the source', 'Document ME-3 · The museum of ME-3', 'https://example.org/me-3', null, 'everywhere', 'first-hand, study', []]);
   assert.equal(BEFORE.fact, three);
+  // The scene: how it is steered, its module, and the figures and the names of the positions in both languages.
+  const module = createHash('sha256').update(SCENE['guide/scenes/gold.js']).digest('hex').slice(0, 16);
+  assert.equal(BEFORE.scene, sum(['scene', { control: 'switch' }, module, [[['share-14', '58.5'], ['ring', null], ['gold', null]], [['share-14', '58,5'], ['ring', null], ['gold', null]]]]));
   const line = (language, text, beside) => sum(['line', language, null, null, text, [false, null, [three]], beside]);
   const english = line('en', 'On the inside of the ring of Cato stands a small stamp that tells how much gold is in it.', null);
   assert.equal(BEFORE.en, english);
   assert.equal(BEFORE.nl, line('nl', 'Aan de binnenkant van de ring van Cato staat een klein stempel dat vertelt hoeveel goud erin zit.', english));
   // The whole: every block with the checksums of its lines, the head first.
-  const small = filesOf({ ...articleFiles('gold', { en: 'title: One?\ndescription: Two. [ME-3]\n\n## Three\nFour. [ME-3]\n\n1. Five. [ME-3]\n2. Six. [ME-3]\n\n::: picture\nfile: a.webp\nalt: Seven. [ME-3]\n:::\n', nl: null }) });
+  const small = filesOf({ ...articleFiles('gold', { en: 'title: One?\ndescription: Two. [ME-3]\n\n## Three\nFour. [ME-3]\n\n1. Five. [ME-3]\n2. Six. [ME-3]\n\n::: picture\nfile: a.webp\nalt: Seven. [ME-3]\n:::\n\n| A | B |\n|---|---|\n| C | D [ME-3] |\n\n::: picture\nnone: A word has no shape.\n:::\n\n| E | F |\n|---|bar 0-9|\n| G | 8 [ME-3] |\n', nl: null }) });
   const of = (key, kind, text, isMarked = true) => sum(['line', 'en', key, null, text, isMarked ? [false, null, [three]] : null, null]);
   assert.equal(readArticle('gold', small, GUIDE).wholeSum('en'), sum(['whole', 'en', [
     ['head', null, [of('title', 'title', 'One?', false), of('description', 'description', 'Two.')]],
@@ -180,5 +216,9 @@ test('how a checksum is made never changes: every PASS of every article would be
     ['paragraph', null, [of(null, 'sentence', 'Four.')]],
     ['list', [true, [1, 1]], [of(null, 'sentence', 'Five.'), of(null, 'sentence', 'Six.')]],
     ['picture', 'a.webp', [of('alt', 'alt', 'Seven.')]],
+    ['table', null, [of(null, 'row', 'A | B', false), of(null, 'row', 'C | D')]],
+    // What a table draws, and why there is no picture, came later: beside them everything has the checksum that it had.
+    ['picture', 'A word has no shape.', []],
+    ['table', [null, 'bar 0-9'], [of(null, 'row', 'E | F', false), of(null, 'row', 'G | 8')]],
   ]]));
 });

@@ -4,13 +4,13 @@
 import { checkPath, readArticle, readJson } from './article.mjs';
 import { LIMITS } from './limits.mjs';
 import { digest } from './sums.mjs';
-import { allBlocks } from './text.mjs';
+import { allBlocks, isIn3D } from './text.mjs';
 
 export const STILLS = ['laptop.webp', 'phone.webp', 'share.jpg'];
 export const scenePath = (id) => `guide/scenes/${id}.js`;
 export const pictureFolder = (id) => `guide/pictures/${id}`;
 /** What the pages share: when one of these changes, an article that a run changes is looked at again. */
-export const TEMPLATE = ['guide/guide.css', 'guide/page.js', 'guide/scene.js', 'docs/guide/guide.json', 'tools/guide/pages.mjs'];
+export const TEMPLATE = ['guide/guide.css', 'guide/page.js', 'guide/scene.js', 'docs/guide/guide.json', 'tools/guide/pages.mjs', 'tools/guide/drawn.mjs'];
 /** Where `shots` puts its pictures and what it found. */
 export const shotsFolder = (id) => `.scratch/guide/shots/${id}`;
 
@@ -22,9 +22,42 @@ function bytes(files, path) {
 }
 const rowsOf = (view, type) => ['en', 'nl'].map((language) => (view.texts[language] ? allBlocks(view.texts[language].blocks).filter((block) => block.type === type).flatMap((block) => block.rows) : []));
 
-/** The scene that a still shows: the module, how it is steered, and its figures and positions. */
-export const sceneSum = (view, files) => `1:${digest(['scene', view.article?.scene ?? null, bytes(files, scenePath(view.id)),
-  rowsOf(view, 'scene').map((rows) => rows.filter((row) => row.kind === 'position' || row.kind === 'figure').map((row) => [row.key, row.kind === 'figure' ? row.text : null]))])}`;
+/** What a scene gets from its block in the text: the keys of its positions, and its figures. A picture in 3D gets its figures the same way. */
+export function sceneData(block) {
+  const rows = (kind) => block.rows.filter((row) => row.kind === kind);
+  return { keys: rows('position').map((row) => row.key), figures: Object.fromEntries(rows('figure').map((row) => [row.key, Number(row.text.replace(',', '.'))])) };
+}
+
+/** A picture that `picture` fetched from a museum: it carries the number of the fact with its licence. */
+const isOfMuseum = (name) => /^[A-Z]{2}-\d+\.webp$/.test(name);
+/** The pictures of a text, as it asks for them: what each shows, its caption, the names under it and the figures it gets. */
+export function picturesInText(view) {
+  const { blocks } = view.texts.en ?? view.texts.nl ?? { blocks: [] };
+  return allBlocks(blocks).filter((block) => block.type === 'picture' && block.file).map((block) => {
+    const { file } = block;
+    const row = (key) => block.rows.find((each) => each.key === key)?.text ?? null;
+    return { name: file.replace(/\.\w+$/, ''), file, isIn3D: isIn3D(file), isOfMuseum: isOfMuseum(file), shows: row('alt'), caption: row('caption'), names: row('under')?.split(' | ') ?? [], figures: sceneData(block).figures };
+  });
+}
+/** Those that the scene builder makes. */
+export const picturesToMake = (view) => picturesInText(view).filter((picture) => !picture.isOfMuseum);
+/** Those of them that `stills` makes with the module of the article (D209). */
+export const picturesIn3D = (view) => picturesToMake(view).filter((picture) => picture.isIn3D);
+/** The files that `stills` makes: of the scene, and the pictures in 3D. */
+const stillsOf = (view) => [...(view.article?.scene ? STILLS : []), ...picturesIn3D(view).map(({ file }) => file)];
+/** Whether an article has something that `stills` makes: a scene, or a picture in 3D without one. */
+export const makesStills = (view) => stillsOf(view).length > 0;
+
+/**
+ * The scene that a still shows: the module, how it is steered, and its figures and positions. Of a picture in 3D its figures, and
+ * how many things stand in it: other words with it make no other picture.
+ */
+export function sceneSum(view, files) {
+  const pictures = picturesIn3D(view).map(({ file, figures, names }) => [file, figures, names.length]);
+  return `1:${digest(['scene', view.article?.scene ?? null, bytes(files, scenePath(view.id)),
+    rowsOf(view, 'scene').map((rows) => rows.filter((row) => row.kind === 'position' || row.kind === 'figure').map((row) => [row.key, row.kind === 'figure' ? row.text : null])),
+    ...(pictures.length ? [pictures] : [])])}`;
+}
 
 /** What draws the rings of a still: the small stage, and of the app the light, the metals and the shape of a ring. */
 const RINGS = {
@@ -45,6 +78,9 @@ const RINGS = {
 export const ringSum = (files) => `1:${digest(['rings', RINGS.code.map((path) => bytes(files, path)),
   Object.entries(RINGS.data).map(([path, partOf]) => { const data = readJson(files, path); return data && partOf(data); })])}`;
 
+/** What is kept of the stills that were made: which scene they are of, which rings of the app, and the files themselves. */
+export const stillsMade = (view, files) => ({ scene: sceneSum(view, files), rings: ringSum(files), files: Object.fromEntries(stillsOf(view).map((name) => [name, bytes(files, `${pictureFolder(view.id)}/${name}`)])) });
+
 /** What the look is given for: the texts, the scene, the pictures and the template. */
 export const lookSum = (view, files) => `1:${digest(['look', ['en', 'nl'].map((language) => (view.texts[language] ? view.wholeSum(language) : null)), sceneSum(view, files),
   files.list(pictureFolder(view.id)).map((name) => [name, bytes(files, `${pictureFolder(view.id)}/${name}`)]), TEMPLATE.map((path) => bytes(files, path))])}`;
@@ -53,17 +89,8 @@ export const lookSum = (view, files) => `1:${digest(['look', ['en', 'nl'].map((l
 export const shownSum = (view, files) => digest([['en', 'nl'].map((language) => (view.texts[language] ? view.wholeSum(language) : null)), sceneSum(view, files),
   files.list(pictureFolder(view.id)).map((name) => [name, bytes(files, `${pictureFolder(view.id)}/${name}`)])]);
 
-/** What a scene gets from its block in the text: the keys of its positions, and its figures. */
-export function sceneData(block) {
-  const rows = (kind) => block.rows.filter((row) => row.kind === kind);
-  return { keys: rows('position').map((row) => row.key), figures: Object.fromEntries(rows('figure').map((row) => [row.key, Number(row.text.replace(',', '.'))])) };
-}
-
 /** The files that the `picture` blocks of the texts name. */
 const named = (view) => [...new Set(rowsOf(view, 'picture').flat().filter((row) => row.kind === 'file').map((row) => row.text))];
-/** A picture that `picture` fetched from a museum: it carries the number of the fact with its licence. */
-const isOfMuseum = (name) => /^[A-Z]{2}-\d+\.webp$/.test(name);
-const drawings = (view) => named(view).filter((name) => !isOfMuseum(name));
 /** Every picture that the pages of an article show. */
 export const picturesOf = (view) => [...(view.article.scene ? STILLS : []), ...named(view)].map((name) => `${pictureFolder(view.id)}/${name}`);
 
@@ -83,6 +110,31 @@ export function pictureProblems(view, files) {
     }),
   ];
 }
+
+/** What a drawing is made of. */
+const SHAPES = new Set(['svg', 'g', 'defs', 'symbol', 'use', 'path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon', 'clipPath', 'mask', 'marker', 'pattern', 'linearGradient', 'radialGradient', 'stop']);
+const TAG = /<\/?([\p{L}_][\p{L}\p{N}_:.-]*)((?:"[^"]*"|'[^']*'|[^"'<>])*)>/gu;
+
+/** The first thing in a drawing that is no shape: words, a style, a script, another file. Null when there is nothing of the kind. */
+function strangeIn(source) {
+  const drawing = source.replace(/^\uFEFF?\s*<\?xml\s[^?]*\?>/, '').replace(/<!--[\s\S]*?-->/g, '');
+  const declared = drawing.match(/<[!?][^\s>[]*/)?.[0];
+  if (declared) return declared;
+  for (const [, name, attributes] of drawing.matchAll(TAG)) {
+    if (!SHAPES.has(name)) return `<${name}>`;
+    const acts = attributes.match(/(?<![\w:-])(?:style|src|on\w+)\s*=/i)?.[0];
+    if (acts) return acts.replace(/\s/g, '');
+    for (const [, own, inside] of attributes.matchAll(/(?<![\w-])(?:\w+:)?href\s*=\s*["']([^"']*)|url\(\s*["']?([^"')]*)/gi)) if (!(own ?? inside).startsWith('#')) return own ?? inside;
+  }
+  return drawing.replace(TAG, ' ').trim().slice(0, 40) || null;
+}
+
+/** Drawings with something else in them than shapes: nobody would have checked it (section 16). */
+export const drawingProblems = (view, files) => picturesToMake(view).flatMap(({ file }) => {
+  const path = `${pictureFolder(view.id)}/${file}`;
+  const strange = file.endsWith('.svg') ? strangeIn(files.read(path) ?? '') : null;
+  return strange === null ? [] : [`${path} has \`${strange}\` in it, and a drawing has nothing but shapes, with their colours as attributes: words stand in the text, where they are checked`];
+});
 
 /** What a scene gets from the stage and nowhere else, or has no business with: it goes live without a person who read it. */
 const OUTSIDE = ['document', 'window', 'globalThis', 'self', 'location', 'history', 'screen', 'navigator', 'performance', 'crypto', 'console', 'localStorage', 'sessionStorage', 'indexedDB', 'caches',
@@ -113,18 +165,24 @@ export function moduleProblems(files, id) {
 /** Whether the stills are of this scene, but of rings that the app draws differently by now. */
 export const hasOlderRings = (files, check) => Boolean(check?.stills) && check.stills.rings !== ringSum(files);
 
+/** Whether an article has a module: it makes something with it, or one stands there all the same, and would go on the site. */
+export const hasModule = (view, files) => makesStills(view) || files.exists(scenePath(view.id));
+
 /** What the scene builder still has to make. */
 export function sceneProblems(view, files, check) {
   const problems = [];
-  const has = (name) => files.exists(`${pictureFolder(view.id)}/${name}`);
-  for (const name of drawings(view)) if (!has(name)) problems.push(`the text has a picture ${name}, and it is not in ${pictureFolder(view.id)}/`);
+  const folder = pictureFolder(view.id);
+  const missing = (names) => names.filter((name) => !files.exists(`${folder}/${name}`));
+  for (const name of missing(picturesToMake(view).filter((each) => !each.isIn3D).map(({ file }) => file))) problems.push(`the text has a picture ${name}, and it is not in ${folder}/`);
   if (view.article) problems.push(...pictureProblems(view, files));
-  // Without a scene on the page a picture may be made with a module all the same, and that stands on the site too.
-  if (view.article?.scene || files.exists(scenePath(view.id))) problems.push(...moduleProblems(files, view.id));
-  if (!view.article?.scene) return problems;
-  const missing = STILLS.filter((name) => !has(name));
-  if (missing.length) problems.push(`the stills ${missing.join(', ')} are not there: \`stills ${view.id}\` makes them`);
-  else if (check?.stills?.scene !== sceneSum(view, files)) problems.push(`the stills are of another scene or other figures: \`stills ${view.id}\` makes them anew`);
+  problems.push(...drawingProblems(view, files));
+  if (hasModule(view, files)) problems.push(...moduleProblems(files, view.id));
+  if (!makesStills(view)) return problems;
+  const gone = missing(stillsOf(view));
+  if (gone.length) problems.push(`the stills ${gone.join(', ')} are not there: \`stills ${view.id}\` makes them`);
+  else if (check?.stills?.scene !== sceneSum(view, files)) problems.push(`the stills are of another scene, or of other figures or names: \`stills ${view.id}\` makes them anew`);
+  // What an earlier version of the tool noted has no list of the files.
+  else if (check.stills.files) for (const name of stillsOf(view)) if (check.stills.files[name] !== bytes(files, `${folder}/${name}`)) problems.push(`${folder}/${name} is not the file that \`stills ${view.id}\` made: that makes it anew`);
   return problems;
 }
 
@@ -139,7 +197,7 @@ const viewOf = (repo, id) => readArticle(id, repo, readJson(repo, 'docs/guide/gu
 /** `stills` calls this once it has made the stills: they belong to the scene and to the rings of the app as they are now. */
 export function noteStills({ repo, id }) {
   const check = readJson(repo, checkPath(id)) ?? {};
-  repo.write(checkPath(id), writeCheck({ ...check, stills: { scene: sceneSum(viewOf(repo, id), repo), rings: ringSum(repo) } }));
+  repo.write(checkPath(id), writeCheck({ ...check, stills: stillsMade(viewOf(repo, id), repo) }));
 }
 
 /** `shots` calls this with its pictures and faults: `{ picture, who: 'scene'|'text'|'template', what }`. */

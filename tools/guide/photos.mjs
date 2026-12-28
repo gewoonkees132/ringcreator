@@ -6,7 +6,7 @@ import { LAYOUTS } from '../shots.mjs';
 import { articlesIn, readArticle, readJson } from './article.mjs';
 import { dayOf } from './facts.mjs';
 import { LIMITS } from './limits.mjs';
-import { moduleProblems, noteShots, noteStills, pictureFolder, sceneData, scenePath, shotsFolder } from './look.mjs';
+import { drawingProblems, hasModule, makesStills, moduleProblems, noteShots, noteStills, pictureFolder, picturesIn3D, sceneData, scenePath, shotsFolder } from './look.mjs';
 import { outOfDate } from './make.mjs';
 import { pagesOf, placeOf } from './pages.mjs';
 import { allBlocks } from './text.mjs';
@@ -44,31 +44,38 @@ const SHAPES = [
   // Whoever shows a shared link puts it on a ground of its own: this one brings that of the page along.
   { name: 'share.jpg', type: 'image/jpeg', width: 1200, height: 630, ratio: 1, behind: '#FDFCFA', most: LIMITS.picture },
 ];
+/** A picture in 3D is as wide as the text on a laptop, for a sharp screen. How high it is, its module says. */
+const IN_3D = { type: 'image/webp', width: 660, ratio: 2, shape: LIMITS.shape, most: LIMITS.still };
 const QUALITIES = [0.9, 0.85, 0.8, 0.75, 0.7, 0.65, 0.6, 0.55, 0.5];
 
 /**
- * `stills <id>`: laptop.webp, phone.webp and share.jpg, made by the scene itself in its first position.
+ * `stills <id>`: laptop.webp, phone.webp and share.jpg, made by the scene itself in its first position, and the pictures in 3D
+ * that the text names, which the same module makes.
  * @param {{ repo: object, id: string, openCamera: (files: (path: string) => string|Buffer|null) => Promise<object> }} call
  */
 export async function stillsCommand({ repo, id, openCamera }) {
   const { view, why } = find(repo, id);
   if (why) return refuse(why);
-  if (!view.article.scene) return refuse(`"${id}" has no scene: its picture is a file that the text names`);
-  const block = sceneBlock(view);
-  if (!block) return refuse(`The English text of "${id}" has no block "scene", and that says what the positions are`);
+  if (!makesStills(view)) return refuse(`"${id}" has no scene, and its text names no picture in 3D: a drawing is a file that you make yourself`);
+  const { scene = null } = view.article;
+  const block = scene && sceneBlock(view);
+  if (scene && !block) return refuse(`The English text of "${id}" has no block "scene", and that says what the positions are`);
   const wrong = moduleProblems(repo, id);
   if (wrong.length) return refuse(...wrong);
 
+  const shapes = scene ? SHAPES : [];
+  const pictures = picturesIn3D(view).map(({ name, file, figures }) => ({ name: file, picture: name, figures, ...IN_3D }));
   const camera = await openCamera((path) => repo.readBytes(path));
   let seen;
   try {
-    seen = await camera.still({ id, control: view.article.scene, ...sceneData(block), shapes: SHAPES, qualities: QUALITIES });
+    seen = await camera.still({ id, control: scene, ...(block ? sceneData(block) : { keys: [], figures: {} }), shapes, pictures, qualities: QUALITIES });
   } catch (error) {
-    return refuse(`The scene did not start: ${said(error.message, id)}`);
+    return refuse(`Chrome could not make the stills, so nothing was changed: ${said(error.message, id)}`);
   } finally { await camera.close(); }
+  if (seen.stopped) return refuse(`${seen.at ? `The picture ${seen.at} did not come about` : 'The scene did not start'}: ${said(seen.stopped, id)}`);
   if (seen.problems.length) return refuse('The stills are not good, and nothing was changed:', ...seen.problems.map((problem) => said(problem, id)));
 
-  const chosen = SHAPES.map(({ name, most }) => {
+  const chosen = [...shapes, ...pictures].map(({ name, most }) => {
     const { kinds } = seen.pictures.find((picture) => picture.name === name);
     return { name, most, least: kinds.at(-1), kind: kinds.find(({ bytes }) => bytes.length <= most) };
   });
@@ -188,7 +195,7 @@ export async function shotsCommand({ repo, id, now, openCamera }) {
   for (const name of repo.list(folder)) repo.remove(`${folder}/${name}`);
   const pictures = sights.flatMap(({ sight }) => sight.pictures).map(({ name, bytes }) => { repo.write(`${folder}/${name}.png`, bytes); return `${name}.png`; });
   const faults = [
-    ...(moves ? moduleProblems(repo, id).map((what) => ({ picture: pictures[0], who: 'scene', what })) : []),
+    ...[...(hasModule(view, repo) ? moduleProblems(repo, id) : []), ...drawingProblems(view, repo)].map((what) => ({ picture: pictures[0], who: 'scene', what })),
     ...['en', 'nl'].flatMap((language) => {
       const path = `${placeOf(language, view.article.address[language]).slice(1)}index.html`;
       const weight = weightOf(path, pages.get(path), repo);

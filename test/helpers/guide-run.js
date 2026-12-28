@@ -4,9 +4,10 @@
 
 import { next } from '../../tools/guide/next.mjs';
 import { confirmCommand, keepCommand, openCommand } from '../../tools/guide/commands.mjs';
-import { noteShots, noteStills } from '../../tools/guide/look.mjs';
+import { readArticle } from '../../tools/guide/article.mjs';
+import { noteShots, noteStills, picturesIn3D } from '../../tools/guide/look.mjs';
 import { readText } from '../../tools/guide/text.mjs';
-import { factFile, factsFor, goodText, memoryRepo, numbered, plan, randomFrom, stills, GUIDE, HOW } from './guide.js';
+import { factFile, factsFor, goodText, memoryRepo, numbered, plan, randomFrom, stills, webp, GUIDE, HOW } from './guide.js';
 
 export const COMMON = {
   'docs/guide/guide.json': JSON.stringify(GUIDE),
@@ -137,9 +138,11 @@ export class Thread {
     return this.stills(module).shots(faults).report();
   }
 
-  /** What `stills` makes. */
+  /** What `stills` makes: of the scene, and of the pictures in 3D that the text names. */
   stills(of) {
-    for (const [path, picture] of Object.entries(stills('gold'))) this.repo.write(path, Buffer.concat([picture, Buffer.from(of)]));
+    const view = readArticle('gold', this.repo, GUIDE);
+    const made = { ...(view.article.scene ? stills('gold') : {}), ...Object.fromEntries(picturesIn3D(view).map(({ file }) => [`guide/pictures/gold/${file}`, webp(1320, 348)])) };
+    for (const [path, picture] of Object.entries(made)) this.repo.write(path, Buffer.concat([picture, Buffer.from(of)]));
     noteStills({ repo: this.repo, id: 'gold' });
     return this;
   }

@@ -23,7 +23,7 @@ test('gate judges a commit by the main of its own checkout, as it does on GitHub
   put(change, { 'docs/research/guide/metals.md': factFile(factsFor('silver')), 'docs/guide/silver/article.json': JSON.stringify(plan()), 'docs/guide/silver/en.md': goodText('en'), 'docs/guide/silver/nl.md': goodText('nl'), 'guide/scenes/silver.js': SCENE, ...stills('silver') });
   put(change, { 'docs/guide/runs/silver.json': runFile(repo, 'silver') });
   passAll(repo, 'silver');
-  assert.equal(tool(change).status, 0);
+  assert.equal(tool(change, 'make').status, 0);
   git(change, 'add', '-A');
   git(change, 'commit', '-qm', 'an article');
   const own = tool(change, 'gate');

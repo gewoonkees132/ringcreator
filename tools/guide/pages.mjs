@@ -4,6 +4,7 @@
 // How a page looks is up to guide/guide.css.
 
 import { articlesIn, checkPath, factsUnder, readArticle, readHow, readJson } from './article.mjs';
+import { spanOf } from './drawn.mjs';
 import { documentOf, publisherOf } from './facts.mjs';
 import { pictureFolder, sceneData } from './look.mjs';
 import { itemsOf } from './reading.mjs';
@@ -20,6 +21,14 @@ const THREE = 3;
 const LONG = 6;
 /** In a table a cell of so many characters stays on one line (guide/guide.css) when its columns fit in so many, and a bracket of so many never breaks. */
 const [SHORT, ROOM, BRACKET] = [20, 64, 10];
+/** The rings of a table of at most so many rows are large, and cut into their parts when there are at most so many. */
+const [FEW, PARTS] = [6, 24];
+/** How wide a large and a small ring are, in pixels. */
+const [LARGE, SMALL] = [48, 26];
+/** What a drawing takes of the room of a table, in characters: a large ring, a small one, a bar at the least, and the dot in the head of a part. */
+const TAKES = { [LARGE]: 8, [SMALL]: 5, bar: 12, dot: 2 };
+/** The head of a part of so many characters stays on one line, "Palladium, %". */
+const HEAD = 12;
 
 /** The address of a page of the guide on the site; without a name that of the overview. */
 export const placeOf = (language, name = '') => `/${FOLDERS[language]}/${name ? `${name}/` : ''}`;
@@ -58,40 +67,136 @@ export function sizeOf(bytes) {
   return box && { width: Number(box[1]), height: Number(box[2]) };
 }
 
-/** Turns the lines and blocks of one text into HTML. `leads` says where a link goes, `numbers` which sources a line has. */
-function writer({ words, leads, numbers }) {
+// ── What a table draws (D209) ───────────────────────────────────────────────
+
+/** A number as it stands in an attribute. */
+const short = (value) => String(Math.round(value * 1000) / 1000);
+const colourOf = ({ colour }) => (colour ? ` class="${colour}"` : '');
+
+/**
+ * A bar on its track. A range has the blue line of a measure above it, and so has one figure on a scale that does not begin
+ * at 0, which is a point. `isMeasured` is whether a cell of this column has one: then every track lies as low.
+ */
+function barOf({ from, to }, draw, isMeasured) {
+  const { low, high } = draw;
+  const at = (value) => `${short((100 * (value - low)) / (high - low))}%`;
+  const top = isMeasured ? 12 : 0;
+  const end = (value) => `<line x1="${at(value)}" x2="${at(value)}" y1="1" y2="9"/>`;
+  const bar = (first, last) => {
+    const place = `x="${at(first)}" width="${short((100 * (last - first)) / (high - low))}%"`;
+    return `<rect${colourOf(draw)} ${place} y="${top}" height="10" rx="2"/><rect class="shine" ${place} y="${top + 2}" height="2.5"/>`;
+  };
+  const marks = from < to ? `${bar(from, to)}<line x1="${at(from)}" x2="${at(to)}" y1="5" y2="5"/>${end(from)}${end(to)}`
+    : low ? `${end(from)}<circle${colourOf(draw)} cx="${at(from)}" cy="${top + 5}" r="5"/>` : bar(0, to);
+  return `<svg width="100%" height="${top + 10}" aria-hidden="true"><rect class="base" width="100%" y="${top}" height="10" rx="2"/>${marks}</svg>`;
+}
+
+/** The way round a ring, through the middle of its band. Its picture is 48 wide, however large it stands on the page. */
+const RADIUS = 19;
+const ROUND = 2 * Math.PI * RADIUS;
+/** Part of a ring, from one share of the way round to another. */
+const arcOf = (own, from = 0, to = 1) => `<circle${own} cx="24" cy="24" r="${RADIUS}"${from || to < 1 ? ` stroke-dasharray="${short((to - from) * ROUND)} ${short(ROUND)}"${from ? ` stroke-dashoffset="${short(-from * ROUND)}"` : ''}` : ''}/>`;
+const ringOf = (size, arcs) => `<svg width="${size}" height="${size}" viewBox="0 0 48 48" aria-hidden="true">${arcs.length ? `<g transform="rotate(-90 24 24)">${arcs.join('')}</g>` : ''}</svg>`;
+
+/** A ring of which a share has the colour of its metal. */
+function shareOf(span, draw, size) {
+  if (!span) return ringOf(size, []);
+  const cuts = size === LARGE && draw.of <= PARTS ? [`<circle class="cuts" cx="24" cy="24" r="${RADIUS}" stroke-dasharray="1 ${short(ROUND / draw.of - 1)}" stroke-dashoffset=".5"/>`] : [];
+  return ringOf(size, [arcOf(' class="rest"'), ...(span.to ? [arcOf(colourOf(draw), 0, span.to / draw.of)] : []), ...cuts]);
+}
+
+/** A ring of several metals: each has its share of all of them together, and between two of them is a cut of a pixel, or less in a small part. */
+function mixtureOf(parts, size) {
+  const own = parts.filter(({ span }) => span?.to);
+  const sum = own.reduce((all, { span }) => all + span.to, 0);
+  let done = 0;
+  return ringOf(size, own.map(({ span, draw }) => {
+    const [from, to] = [done / sum, (done + span.to) / sum];
+    done += span.to;
+    const half = own.length > 1 ? Math.min(LARGE / size / ROUND, (to - from) / 2) / 2 : 0;
+    return arcOf(colourOf(draw), from + half, to - half);
+  }));
+}
+
+/**
+ * What the cells of a table draw, each as `{ bar, ring, dot }`: a bar stands under its words, and a ring or the dot of a metal
+ * before them. The ring of a mixture stands in the first column, before the name of its row.
+ * @returns {Map<object, object[]>} for each row what its cells draw
+ */
+function drawingsIn([head, ...rows], draws, { size, language }) {
+  const isPart = (draw) => draw?.kind === 'part';
+  /** The figure of each cell that is drawn, or null where it has none. */
+  const spans = rows.map(({ cells }) => draws.map((draw, index) => { const span = draw && spanOf(cells[index], language); return span?.problem ? null : span; }));
+  const isMeasured = draws.map((draw, index) => draw?.kind === 'bar' && spans.some(({ [index]: span }) => span && (span.from < span.to || draw.low > 0)));
+  const drawn = (own) => draws.map((draw, index) => {
+    if (draw?.kind === 'bar') return own[index] ? { bar: barOf(own[index], draw, isMeasured[index]) } : {};
+    if (draw?.kind === 'ring') return { ring: shareOf(own[index], draw, size) };
+    const parts = index ? [] : draws.flatMap((part, column) => (isPart(part) ? [{ draw: part, span: own[column] }] : []));
+    return parts.length ? { ring: mixtureOf(parts, size) } : {};
+  });
+  return new Map([[head, draws.map((draw) => (isPart(draw) ? { dot: `<span class="dot ${draw.colour}"></span>` } : {}))], ...rows.map((row, at) => [row, drawn(spans[at])])]);
+}
+
+/** The ends of the scales, each once under its bars, and like these only for the eye. */
+function endsOf(draws, language) {
+  const figure = (value) => String(value).replace('.', language === 'nl' ? ',' : '.');
+  return `<tfoot aria-hidden="true"><tr>${draws.map((draw) => (draw?.kind === 'bar' ? `<td><div class="ends"><span>${figure(draw.low)}</span> <span>${figure(draw.high)}</span></div></td>` : '<td></td>')).join('')}</tr></tfoot>`;
+}
+
+/** Turns the lines and blocks of one text into HTML. `leads` says where a link goes, `numbers` which sources lines have. */
+function writer({ language, words, leads, numbers }) {
   const inline = (text) => escape(text)
     .replace(LINK, (_, inside, target) => `<a href="${escape(leads(target))}">${inside}</a>`)
     .replace(/\*([^*]+)\*/g, '<em>$1</em>');
-  const refs = (line) => {
-    const own = numbers(line);
+  /** The numbers behind a line, with those of other lines that show none themselves. */
+  const refs = (...lines) => {
+    const own = numbers(...lines);
     const isLong = own.length > LONG;
     const before = (index) => (!index ? '' : isLong && (index % THREE || own.length - index < THREE) ? HELD : ' ');
     return own.length ? `<sup class="refs${isLong ? ' long' : ''}">${own.map((number, index) => `${before(index)}<a href="#source-${number}" aria-label="${escape(fill(words.source, { number }))}">${number}</a>`).join('')}</sup>` : '';
   };
-  const whole = (line) => `${inline(line.text)}${refs(line)}`;
+  const whole = (line, ...others) => `${inline(line.text)}${refs(line, ...others)}`;
   /** Lines in a row on the same sources show their numbers once, behind the last of them. */
   const run = (lines) => lines.map((line, index) => {
     const after = lines[index + 1];
     return after && numbers(line).join() === numbers(after).join() ? inline(line.text) : whole(line);
   }).join(' ');
 
-  function table({ rows: all }) {
+  function table({ rows: all, draws = null }) {
     const [head, ...rows] = all;
+    const size = rows.length <= FEW ? LARGE : SMALL;
+    const drawings = draws && drawingsIn(all, draws, { size, language });
+    const drawingOf = (row, index) => drawings?.get(row)[index] ?? {};
+
     const isShort = (cell) => plain(cell).length <= SHORT;
-    /** What a cell needs at the least, in characters: all of it when it is short, or else its longest word. A source number counts for two. */
-    const needOf = ({ cells: own, line }, index) => Math.max(...(isShort(own[index]) ? [plain(own[index])] : plain(own[index]).split(' ')).map((each) => each.length))
-      + (index === own.length - 1 ? 2 * numbers(line).length : 0);
+    /** What a cell needs at the least, in characters: all of it when it is short, or else its longest word, and its drawing. A source number counts for two. */
+    const needOf = (row, index) => {
+      const { cells: own, line } = row;
+      const { bar, ring, dot } = drawingOf(row, index);
+      const text = Math.max(...(isShort(own[index]) ? [plain(own[index])] : plain(own[index]).split(' ')).map((each) => each.length)) + (index === own.length - 1 ? 2 * numbers(line).length : 0);
+      return bar ? Math.max(text, TAKES.bar) : text + (ring ? TAKES[size] : 0) + (dot ? TAKES.dot : 0);
+    };
     const hasRoom = head.cells.reduce((sum, _, index) => sum + Math.max(...all.map((row) => needOf(row, index))), 0) <= ROOM;
     const held = (cell) => cell.replace(/\([^()]*\)/g, (bracket) => (bracket.length <= BRACKET ? bracket.replaceAll(' ', HELD) : bracket));
-    const cells = ({ cells: own, line }, tag) => own.map((cell, index) => tag(index,
-      `${inline(held(cell))}${index === own.length - 1 ? refs(line) : ''}`, hasRoom && isShort(cell) && cell.includes(' ') ? ' class="whole"' : '')).join('');
-    return `<div class="table"><table>
-<thead><tr>${cells(head, (_, inside, whole) => (inside ? `<th scope="col"${whole}>${inside}</th>` : '<td></td>'))}</tr></thead>
+
+    const cellOf = (row, index, tag) => {
+      const text = row.cells[index];
+      const { bar = '', ring, dot = '' } = drawingOf(row, index);
+      // The dot of a metal stays with its name.
+      const isHead = Boolean(dot) && plain(text).length <= HEAD;
+      const names = [...(bar ? ['bar'] : []), ...(isHead || (hasRoom && isShort(text) && text.includes(' ')) ? ['whole'] : [])];
+      const inside = `${inline(isHead ? text.replaceAll(' ', HELD) : held(text))}${index === row.cells.length - 1 ? refs(row.line) : ''}`;
+      return `<${tag}${names.length ? ` class="${names.join(' ')}"` : ''}>${ring ? `<span class="drawn">${ring}<span>${inside}</span></span>` : `${dot}${inside}${bar}`}</${tag.slice(0, 2)}>`;
+    };
+    const rowOfCells = (row) => row.cells.map((_, index) => cellOf(row, index, index ? 'td' : 'th scope="row"')).join('');
+    const has = (kind) => Boolean(draws?.some((draw) => draw?.kind === kind));
+    const high = size !== LARGE ? '' : has('part') ? ' class="tall mixed"' : has('ring') ? ' class="tall"' : '';
+    return `<div class="table"><table${draws ? ' class="graph"' : ''}>
+<thead><tr>${head.cells.map((text, index) => (text ? cellOf(head, index, 'th scope="col"') : '<td></td>')).join('')}</tr></thead>
 <tbody>
-${rows.map((row) => `<tr>${cells(row, (index, inside, whole) => (index ? `<td${whole}>${inside}</td>` : `<th scope="row"${whole}>${inside}</th>`))}</tr>`).join('\n')}
+${rows.map((row) => `<tr${high}>${rowOfCells(row)}</tr>`).join('\n')}
 </tbody>
-</table></div>`;
+${has('bar') ? `${endsOf(draws, language)}\n` : ''}</table></div>`;
   }
 
   const block = (each) => {
@@ -111,6 +216,8 @@ const sectionOf = (head, ...rest) => `<section>\n${head ? `${head}\n` : ''}<div 
 function sectionsOf(blocks, { words, write, picture = () => '' }) {
   const sections = [];
   for (const block of blocks) {
+    // Why 3D has nothing to show for a table is for who makes the article.
+    if (block.none) continue;
     const isHead = block.type === 'heading' && block.level === 2;
     if (isHead || block.type === 'questions') sections.push([isHead ? write.block(block) : `<h2>${escape(words.questions)}</h2>`]);
     else if (!sections.length) sections.push([null]);
@@ -145,7 +252,11 @@ ${note ? `<p class="note">${write.whole(note)}</p>\n` : ''}</figcaption>
 
 function pictureOf(block, { id, files, write }, { first = false } = {}) {
   const path = `${pictureFolder(id)}/${block.file}`;
-  const under = ['caption', 'credit'].map((key) => rowOf(block, key)).filter(Boolean).map((row) => `<span class="${row.key}">${write.whole(row)}</span>`);
+  const names = rowOf(block, 'under');
+  // The names stand under their things without numbers, and a figure stands in the picture: the caption shows their sources.
+  const unseen = block.rows.filter((row) => ['under', 'figure'].includes(row.kind));
+  const under = ['caption', 'credit'].map((key) => rowOf(block, key)).filter(Boolean).map((row) => `<span class="${row.key}">${write.whole(row, ...(row.key === 'caption' ? unseen : []))}</span>`);
+  if (names) under.unshift(`<ul class="names">${names.text.split(' | ').map((name) => `<li>${write.inline(name)}</li>`).join('')}</ul>`);
   return `<figure class="picture">
 <img src="/${path}" alt="${escape(plain(rowOf(block, 'alt')?.text ?? ''))}"${sized(sizeOf(files.readBytes(path)))}${first ? '' : ' loading="lazy"'}>
 ${under.length ? `<figcaption>${under.join(' ')}</figcaption>\n` : ''}</figure>`;
@@ -153,11 +264,10 @@ ${under.length ? `<figcaption>${under.join(' ')}</figcaption>\n` : ''}</figure>`
 
 // ── Sources ─────────────────────────────────────────────────────────────────
 
-/** The lines that show their numbers on the page. */
-const SHOWN = new Set(['title', 'sentence', 'heading', 'row', 'position', 'note', 'caption', 'credit']);
-/** The rows of a scene or a picture stand on the page in this order, whatever it is in the text. */
-const ROWS = ['position', 'note', 'caption', 'credit'];
-const asShown = (block) => (['scene', 'picture'].includes(block.type) ? linesOf(block).toSorted((one, other) => ROWS.indexOf(one.kind) - ROWS.indexOf(other.kind)) : linesOf(block));
+/** The rows of a scene and of a picture that show their numbers on the page, in the order in which they stand there, whatever it is in the text. */
+const ROWS = { scene: ['position', 'note'], picture: ['under', 'figure', 'caption', 'credit'] };
+/** The lines of a block that show their numbers. */
+const shownOf = (block) => (ROWS[block.type] ? ROWS[block.type].flatMap((kind) => linesOf(block).filter((line) => line.kind === kind)) : linesOf(block));
 
 /** What stands under the head of a page: the sections, and behind them the follow-up questions. */
 const bodyOf = ({ sections, questions }) => (questions ? [...sections, questions] : sections);
@@ -166,8 +276,8 @@ const bodyOf = ({ sections, questions }) => (questions ? [...sections, questions
 function documentsOf(view, language) {
   const text = view.texts[language];
   const laid = laidOut(text);
-  const inOrder = allBlocks([laid.answer, laid.scene, ...bodyOf(laid)]).flatMap(asShown);
-  const lines = [text.title, ...inOrder.filter((line) => SHOWN.has(line.kind)), text.description, ...inOrder];
+  const inOrder = allBlocks([laid.answer, laid.scene, ...bodyOf(laid)]);
+  const lines = [text.title, ...inOrder.flatMap(shownOf), text.description, ...inOrder.flatMap(linesOf)];
   return [...new Set([...factsUnder(lines)].map((number) => documentOf(view.facts.get(number))))];
 }
 
@@ -277,9 +387,10 @@ function articlePage(each, language, { guide, live, places }) {
   const documents = documentsOf(view, language);
   const app = guide.design ? `/?design=${encodeURIComponent(article.design)}&language=${language}` : '/';
   const write = writer({
+    language,
     words,
     leads: leadsTo(language, places, { app }),
-    numbers: (line) => [...new Set((line.mark?.facts ?? []).map((number) => documents.indexOf(documentOf(view.facts.get(number))) + 1))].sort((one, other) => one - other),
+    numbers: (...lines) => [...new Set([...factsUnder(lines)].map((number) => documents.indexOf(documentOf(view.facts.get(number))) + 1))].sort((one, other) => one - other),
   });
   const context = { id, article, files, words, write };
   const laid = laidOut(text);
@@ -384,7 +495,7 @@ function howPage(language, { guide, files, places }) {
   const text = readHow(files, language);
   const first = text.blocks.findIndex((block) => block.type === 'heading');
   const lead = first < 0 ? text.blocks : text.blocks.slice(0, first);
-  const write = writer({ words, leads: leadsTo(language, places, { app: '/', issues: guide.issues }), numbers: () => [] });
+  const write = writer({ language, words, leads: leadsTo(language, places, { app: '/', issues: guide.issues }), numbers: () => [] });
   return frame(guide, {
     language, places: { en: placeOf('en', guide.how.en), nl: placeOf('nl', guide.how.nl) }, title: plain(text.title.text), about: plain(text.description.text),
     main: `<article>

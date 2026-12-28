@@ -304,12 +304,15 @@ test('every block of a text stands on the page: paragraphs, lists, a table, a lo
   assert.equal(seen(page('nl')).includes('Britain'), false);
 });
 
-/** The page of an article with these rows in the place of its table. Its facts come from as many documents. */
-const withTable = (rows) => {
+/**
+ * The page of an article with these rows in the place of its table, in both languages. Its facts come from as many documents.
+ * By then ME-2 has the number 1, ME-1 has 2, ME-3 has 3 and ME-4 has 4, and the others follow as the rows show them.
+ */
+const withTable = (rows, language = 'en') => {
   const numbers = Array.from({ length: 9 }, (_, index) => `ME-${index + 1}`);
   const text = (source) => source.replace(/^\| \|[\s\S]*?\n\n/m, `${rows.map((row) => `| ${row} |`).join('\n')}\n\n`)
     .replace(/^::: sources[\s\S]*/m, `::: sources\n${numbers.map((number) => `${number}: What it shows.`).join('\n')}\n:::\n`);
-  return made(article('gold', { en: text(EN), nl: text(NL) }), { 'docs/research/guide/metals.md': factFile(numbers.map((number) => fact(number))) }).get('en/guide/gold-en/index.html');
+  return made(article('gold', { en: text(EN), nl: text(NL) }), { 'docs/research/guide/metals.md': factFile(numbers.map((number) => fact(number))) }).get(language === 'en' ? 'en/guide/gold-en/index.html' : 'nl/gids/gold-nl/index.html');
 };
 
 test('a row of source numbers stays whole, and one of more than six breaks only where three or more stand on both sides', () => {
@@ -441,6 +444,130 @@ test('what a text holds cannot become part of the page itself', () => {
 });
 
 // ── Sources, the day, links ─────────────────────────────────────────────────
+
+// ── What a table draws ──────────────────────────────────────────────────────
+
+/** The rows of a table on a page, and the cells of each as HTML. */
+const rowsIn = (html) => every(inside(html, '<tbody'), /<tr[^>]*>([\s\S]*?)<\/tr>/g).map((row) => [...row.matchAll(/<(t[hd])\b[^>]*>([\s\S]*?)<\/\1>/g)].map((match) => match[2]));
+/** The shapes in a piece of HTML, each with its attributes. */
+const shapes = (html, name) => [...html.matchAll(new RegExp(`<${name}\\b([^>]*)>`, 'g'))].map(([, own]) => Object.fromEntries([...own.matchAll(/([\w-]+)="([^"]*)"/g)].map((match) => [match[1], match[2]])));
+/** The bar of a cell: its colour, where it begins and how long it is. The pale track under it and the light on it are not the bar. */
+const barIn = (cell) => shapes(cell, 'rect').filter((each) => !['base', 'shine'].includes(each.class)).map((each) => [each.class ?? 'grey', each.x, each.width]);
+/** The blue lines of a cell, from and to. An end stands upright, so it begins and ends at one place. */
+const linesIn = (cell) => shapes(cell, 'line').map((each) => [each.x1, each.x2]);
+
+test('a bar stands on the scale of its column: from 0 to its figure, and a range from the one to the other with a measure above it', () => {
+  // On a scale of 0 to 200, 150 is 75 percent of the way, 20 to 30 are 10 to 15, and 130 to 180 are 65 to 90.
+  const html = withTable(['Metal | Hardness, in HV', '---|bar 0-200 gold', 'Pure gold | 20 to 30 [ME-1]', '18 karat | 130 to about 180 [ME-2, ME-3]', 'One mixture | about 150 [ME-4]', 'Another | nobody knows [ME-5]']);
+  const cells = rowsIn(html).map(([, cell]) => cell);
+  assert.deepEqual(cells.map(barIn), [[['gold', '10%', '5%']], [['gold', '65%', '25%']], [['gold', '0%', '75%']], []]);
+  assert.deepEqual(cells.map(linesIn), [[['10%', '15%'], ['10%', '10%'], ['15%', '15%']], [['65%', '90%'], ['65%', '65%'], ['90%', '90%']], [], []]);
+  // The words and their sources say the same, so the drawing is for the eye alone. Without a figure there is none.
+  assert.deepEqual(cells.map((cell) => cell.match(/^([\s\S]*?)(<svg[^>]*>|$)/).slice(1)).map(([words, drawing]) => [seen(words), drawing.includes('aria-hidden="true"')]), [['20 to 30^2^', true], ['130 to about 180^1,3^', true], ['about 150^4^', true], ['nobody knows^5^', false]]);
+  // The first column names the rows and draws nothing.
+  assert.ok(rowsIn(html).every(([name]) => !name.includes('<svg')));
+});
+
+test('the ends of a scale stand once under its column, in the figures of the language', () => {
+  const foot = (rows, language) => [...inside(withTable(rows, language), '<table').matchAll(/<tfoot([^>]*)>([\s\S]*?)<\/tfoot>/g)].map(([, own, row]) => [own.trim(), ...every(row, /<td[^>]*>([\s\S]*?)<\/td>/g).map(seen)]);
+  const rows = ['Ring | Width, in mm | Kind | Year', '---|bar 0-2.5|---|bar 1920-1960', 'One | 2 | plain | 1926 [ME-1]', 'Two | 1.5 | flat | 1950 [ME-2]'];
+  assert.deepEqual(foot(rows), [['aria-hidden="true"', '', '0 2.5', '', '1920 1960']]);
+  assert.deepEqual(foot(rows, 'nl'), [['aria-hidden="true"', '', '0 2,5', '', '1920 1960']]);
+  assert.deepEqual(foot(['Ring | Kind', '---|---', 'One | plain [ME-1]']), []);
+});
+
+test('on a scale that does not begin at 0 one figure is a point, and a column without a colour is grey', () => {
+  // From 1920 to 1960 are 40 years: 1926 is 15 percent of the way, and 1929 to 1939 are 22.5 to 47.5.
+  const [point, range] = rowsIn(withTable(['What | When', '---|bar 1920-1960', 'A campaign | 1926 [ME-1]', 'Hard years | 1929 to 1939 [ME-2]'])).map(([, cell]) => cell);
+  assert.deepEqual([barIn(point), shapes(point, 'circle').map((each) => [each.class ?? 'grey', each.cx]), linesIn(point)], [[], [['grey', '15%']], [['15%', '15%']]]);
+  assert.deepEqual([barIn(range), shapes(range, 'circle')], [[['grey', '22.5%', '25%']], []]);
+});
+
+/** The way round a ring through the middle of its band, of which the radius is 19 of the 48 px. */
+const ROUND = 2 * Math.PI * 19;
+/** What a ring shows: each part with its colour, from and to in percent of the way round, begun at the top. */
+const partsIn = (cell) => shapes(cell, 'circle').filter((each) => !['rest', 'cuts'].includes(each.class)).map((each) => {
+  const from = 0 - Number(each['stroke-dashoffset'] ?? 0);
+  const to = from + Number(each['stroke-dasharray']?.split(' ')[0] ?? ROUND);
+  return [each.class ?? 'grey', ...[from, to].map((at) => Math.round((100 * at) / ROUND))];
+});
+const has = (cell, name) => shapes(cell, 'circle').filter((each) => each.class === name);
+
+test('a ring shows its share before the figure, on a pale whole, and is cut into its parts when there are at most 24', () => {
+  // 18 of 24 parts are 75 percent, 6 are 25, and 15 of 100 are 15.
+  const table = (...rows) => rowsIn(withTable(['Name | Share', ...rows]));
+  const [some, few, all, none] = table('---|ring 24 gold', 'One | 18 [ME-1]', 'Two | 6 [ME-2]', 'Three | 24 [ME-3]', 'Four | none [ME-4]').map(([, cell]) => cell);
+  assert.deepEqual([some, few, all, none].map(partsIn), [[['gold', 0, 75]], [['gold', 0, 25]], [['gold', 0, 100]], []]);
+  assert.deepEqual([some, few, all, none].map((cell) => [has(cell, 'rest').length, seen(cell)]), [[1, '18^2^'], [1, '6^1^'], [1, '24^3^'], [0, 'none^4^']]);
+  assert.ok(some.indexOf('<svg') < some.indexOf('18') && some.includes('aria-hidden="true"'));
+  // Each of the 24 parts has its cut of 1 px: together they are the whole way round.
+  const [cut, between] = has(some, 'cuts')[0]['stroke-dasharray'].split(' ').map(Number);
+  assert.deepEqual([cut, Math.round((cut + between) * 24 * 10) / 10], [1, 119.4]);
+  // A ring of 100 parts has no cuts, and a ring without a colour is grey.
+  const [[, hundred]] = table('---|ring 100', 'One | 15% [ME-1]', 'Two | 80% [ME-2]');
+  assert.deepEqual([partsIn(hundred), has(hundred, 'cuts').length], [[['grey', 0, 15]], 0]);
+});
+
+test('a mixture is one ring before the name of its row, in which each metal has its share, and its head has a dot in the same colour', () => {
+  // 75, 12.5 and 12.5: the parts end at 75, at 87.5 and at 100 percent, less half a pixel on either side of each cut.
+  const html = withTable(['Colour | Gold, % | Silver, % | Copper, % | Hardness, in HV', '---|part gold|part silver|part copper|bar 0-200 gold', 'yellow | 75 | 12.5 | 12.5 | 150 [ME-1]', 'red | 75 | none | 25 | 165 [ME-2]', 'pure | 99.9 | none | none | 30 [ME-3]', 'unknown | none | none | none | 100 [ME-4]']);
+  const rows = rowsIn(html);
+  assert.deepEqual(rows.map(([name]) => partsIn(name)), [[['gold', 0, 75], ['silver', 75, 87], ['copper', 88, 100]], [['gold', 0, 75], ['copper', 75, 100]], [['gold', 0, 100]], []]);
+  assert.deepEqual(rows.map((row) => row.map((cell) => seen(cell)).join(' | ')), ['yellow | 75 | 12.5 | 12.5 | 150^2^', 'red | 75 | none | 25 | 165^1^', 'pure | 99.9 | none | none | 30^3^', 'unknown | none | none | none | 100^4^']);
+  // The cells of the shares have their figures alone, and there is no pale whole: the parts are the whole.
+  assert.ok(rows.every((row) => row.slice(1, 4).every((cell) => !cell.includes('<svg'))) && rows.every(([name]) => !has(name, 'rest').length));
+  assert.deepEqual(every(inside(html, '<thead'), /<th [^>]*>([\s\S]*?)<\/th>/g).map((head) => [head.match(/^<span class="dot (\w+)"><\/span>/)?.[1] ?? null, seen(head)]), [[null, 'Colour'], ['gold', 'Gold, %'], ['silver', 'Silver, %'], ['copper', 'Copper, %'], [null, 'Hardness, in HV']]);
+  // A part as small as half a percent is still there: a cut takes at most half of what it stands in.
+  const [[tiny]] = rowsIn(withTable(['Kind | Gold, % | Other, %', '---|part gold|part other', 'one | 99.5 | 0.5 [ME-1]']));
+  const [, small] = shapes(tiny, 'circle');
+  assert.ok(Number(small['stroke-dasharray'].split(' ')[0]) > 0.0024 * ROUND, small['stroke-dasharray']);
+});
+
+test('in a table of at most six rows a ring is 48 px and stands in a high row, and in a longer one it is 26 px without cuts', () => {
+  const table = (count) => inside(withTable(['Country | Karat', '---|ring 24 gold', ...Array.from({ length: count }, (_, index) => `Land ${index} | 14 [ME-${index % 9 + 1}]`)]), '<table');
+  const look = (html) => [...new Set(shapes(html, 'svg').map((each) => `${each.width} ${each.height} ${each.viewBox}`)), ...new Set(every(html, /<tr( class="[^"]*")?>/g).slice(1)), has(html, 'cuts').length];
+  assert.deepEqual(look(table(6)), ['48 48 0 0 48 48', ' class="tall"', 6]);
+  assert.deepEqual(look(table(7)), ['26 26 0 0 48 48', undefined, 0]);
+  // Of a mixture the row says so: there the ring stands before a name, and on a phone above it.
+  const mixture = (count) => inside(withTable(['Kind | Gold, % | Other, %', '---|part gold|part other', ...Array.from({ length: count }, (_, index) => `kind ${index} | 75 | 25 [ME-1]`)]), '<table');
+  assert.deepEqual([look(mixture(6))[1], look(mixture(7))[1]], [' class="tall mixed"', undefined]);
+});
+
+test('a drawing takes its room in the 64 characters of a table: a ring 8 of them, or 5 in a longer one, a bar 12 at the least, and a dot 2', () => {
+  /** Whether the short cells stay on one line, with one or two cells of 20 characters before the drawn one. */
+  const isWhole = (rows) => withTable(rows).includes(' class="whole">Four words of twenty');
+  const row = (last) => `Four words of twenty | Four words of twenty | ${last}`;
+  const filled = (count, last) => Array.from({ length: count }, () => row(last));
+  // 20 and 20, and 14 with a source number (2) and the ring (8) are 64. With one more nothing is held.
+  assert.deepEqual(['fourteen of 18', 'fifteen, or 18.'].map((last) => isWhole([row('a'), '---|---|ring 24 gold', row(`${last} [ME-1]`)])), [true, false]);
+  assert.deepEqual(['seventeen, or 181', 'an eighteen, or 18'].map((last) => isWhole([row('a'), '---|---|ring 1000 gold', ...filled(7, `${last} [ME-1]`)])), [true, false]);
+  // Two bars of 12 and two cells of 20 are 64, however short their figures are.
+  const bars = (first) => isWhole([`${first} | Four words of twenty | a | b`, '---|---|bar 0-9|bar 0-9', `${first} | Four words of twenty | 5 | 6 [ME-1]`]);
+  assert.deepEqual([bars('Four words of twenty'), bars('twenty-one-letters-xx')], [true, false]);
+  // The heads of the parts have their dots: 20 and the ring of the row (8), and twice 16 and 2, are 64.
+  const parts = (head) => isWhole([`Four words of twenty | ${head} | sixteen-letters.`, '---|part gold|part silver', 'Four words of twenty | 75 | 25 [ME-1]']);
+  assert.deepEqual([parts('sixteen-letters.'), parts('seventeen-letters')], [true, false]);
+});
+
+test('the head of a part stays on one line with its dot when it has at most 12 characters, also in a table without room to hold other cells', () => {
+  const heads = (name, first) => [...inside(withTable([`${first} | ${name} | Rest, %`, '---|part gold|part other', `${first} | 75 | 25 [ME-1]`]), '<thead').matchAll(/<th ([^>]*)>([\s\S]*?)<\/th>/g)]
+    .map(([, own, head]) => [head.replace(/<[^>]+>/g, '').replaceAll('\u00a0', '~'), own.includes('class="whole"')])[1];
+  for (const first of ['Kind', 'x'.repeat(60)]) assert.deepEqual(['Gold, %', 'Palladium, %'].map((name) => heads(name, first)), [['Gold,~%', true], ['Palladium,~%', true]], first);
+  assert.deepEqual(heads('Palladium in %', 'x'.repeat(60)), ['Palladium in %', false]);
+});
+
+test('the names under a picture stand in its caption in their order, the sources of names and figures behind the caption, and a reason for no picture stands nowhere', () => {
+  const picture = (text) => text.replace(/^::: local$/m, '::: picture\nfile: a.webp\nlimit: 37.5 [ME-3]\nalt: A row of rings. [ME-4]\ncaption: What more copper does. [ME-5]\nunder: Much silver | Alike | Much copper [ME-8]\n:::\n\n::: picture\nnone: A word has no shape.\n:::\n\n::: local').replace(/(ME-5: .*\n)/, '$1ME-8: Something else.\n');
+  const html = page('en', article('gold', { en: picture(EN), nl: picture(NL), files: { ...stills('gold'), 'guide/pictures/gold/a.webp': webp(1320, 344) } }));
+  const figure = inside(html, '<figure class="picture"');
+  assert.deepEqual(every(inside(figure, '<ul class="names"'), /<li>([\s\S]*?)<\/li>/g), ['Much silver', 'Alike', 'Much copper']);
+  // Before it ME-3 has 3 from the scene and ME-4 has 4. The names come first, so ME-8 is 5 and ME-5 is 6.
+  assert.equal(seen(inside(figure, '<span class="caption"')), 'What more copper does.^3,5,6^');
+  assert.ok(figure.indexOf('<ul class="names"') < figure.indexOf('<span class="caption"') && figure.includes('width="1320" height="344"'));
+  assert.equal(html.includes('has no shape'), false);
+  assert.equal(every(html, /(<figure class="picture")/g).length, 1);
+  assert.equal(inside(page(), '<main').includes('class="names"'), false);
+});
 
 test('sources are numbered as the text first uses them, one number for a document, once behind lines in a row', () => {
   const html = page();

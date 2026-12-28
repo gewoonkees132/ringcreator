@@ -9,7 +9,23 @@ import { numbersIn } from './numbers.mjs';
 
 const TEXT_BLOCKS = new Set(['answer', 'local', 'questions']);
 const ROW_BLOCKS = new Set(['scene', 'picture', 'sources']);
-const PICTURE_KEYS = new Set(['file', 'alt', 'caption', 'credit']);
+/** What a picture has beside its file. Any other row of it is a figure, which a picture in 3D is built with. */
+const PICTURE_LINES = new Set(['alt', 'under', 'caption', 'credit']);
+/** Whether a file is a picture in 3D, which `stills` makes: no drawing, and not from a museum, whose pictures are named after a fact. */
+export const isIn3D = (file) => /\.webp$/.test(file) && !/^[A-Z]{2}-\d+\.webp$/.test(file);
+/** A figure that a scene or a picture is built with goes there as a number, and 1,064 would be 1.064 there: so it has the decimal sign of its language, and none for thousands. */
+const NUMBER = Object.fromEntries(Object.entries(LANGUAGES).map(([language, { decimal }]) => [language, new RegExp(`^\\d+(?:[${decimal}]\\d+)?$`)]));
+/** Why these words are no such figure, or null when they are one. `other` says what else could have stood there. */
+const notFigure = (text, language, other) => (NUMBER[language].test(text) ? null
+  : /^\d[\d.,]*$/.test(text) ? `a figure has a ${language === 'nl' ? 'comma' : 'point'} before its decimals and no sign for thousands, as in 1064 or ${language === 'nl' ? '37,5' : '37.5'}, and not "${text}"` : other);
+
+/** The colours in which a table can draw (D209). */
+export const COLOURS = ['gold', 'rose', 'white', 'silver', 'copper', 'platinum', 'palladium', 'other'];
+/** What the second line of a table says of a column: its words, `bar 0-200 gold`, `ring 24 gold` or `part gold`. */
+const DASHES = /^:?-+:?$/;
+const DRAWN = /^(bar|ring|part)(?:\s+(\d+(?:\.\d+)?)(?:\s?[-–]\s?(\d+(?:\.\d+)?))?)?(?:\s+(\p{L}+))?$/u;
+/** A ring is cut in so many parts at the most: that is a share in thousandths, as a hallmark has it. */
+const PARTS = 1000;
 
 const FACT = /^[A-Z]{2}-\d+$/;
 /** Something in square brackets that is not the words of a link. */
@@ -59,22 +75,25 @@ const SIGN = `[${Object.keys(SIGNS).join('')}]`;
 /** The first figure in a text, as it is written: "58.5", "1,200", "17½". */
 export const firstFigure = (text) => text.match(new RegExp(`\\d+(?:[.,]\\d+)*(?:\\s?${SIGN})?|${SIGN}`))?.[0] ?? null;
 
-/** The figures of a line, and the line without them. */
-function readFigures(text, language) {
+/** What stands in the place of a figure in the `holes` of `readFigures`: no text has it. */
+export const HOLE = '\0';
+
+/** The figures of a line, the line with a hole for each of them, and the line without them. */
+export function readFigures(text, language) {
   const { thousands, decimal, decades, scales } = LANGUAGES[language];
   const figures = [];
-  const keep = (value) => { figures.push(value); return ' '; };
+  const keep = (value) => { figures.push(value); return HOLE; };
   const left = plain(text).replace(DECADES[language], (match) => {
     for (const [name] of match.matchAll(new RegExp(`(?:\\d\\d)?\\d0|${Object.keys(decades).join('|')}`, 'gi'))) keep(`${decades[name.toLowerCase()] ?? name}s`);
-    return ' ';
+    return HOLE;
   });
   const number = new RegExp(`(\\d{1,3}(?:[${thousands}]\\d{3})+(?:[${decimal}]\\d+)?|\\d+(?:[${decimal}]\\d+)?)?(?:\\s?(${SIGN}))?(?:\\s(${Object.keys(scales).join('|')})(?!\\p{L}))?`, 'giu');
-  const rest = left.replace(number, (whole, figure, sign, scale) => {
+  const holes = left.replace(number, (whole, figure, sign, scale) => {
     if (!figure && !sign) return whole;
     const value = (figure ? Number(figure.replaceAll(thousands, '').replace(decimal, '.')) : 0) + (SIGNS[sign] ?? 0);
     return keep(String(Math.round(value * (scales[scale?.toLowerCase()] ?? 1) * 1e6) / 1e6));
   });
-  return { figures, rest };
+  return { figures, holes, rest: holes.replaceAll(HOLE, ' ') };
 }
 
 /**
@@ -133,6 +152,27 @@ export function sentencesOf(text, language) {
   }
   return sentences;
 }
+
+/**
+ * How a column of a table is shown, from its cell in the second line (section 7, D209).
+ * @returns {{ draw: object|null, problem?: string }} no `draw` for a column that shows its words
+ */
+function drawOf(cell) {
+  if (DASHES.test(cell)) return { draw: null };
+  const [, kind, first, last, colour = null] = cell.match(DRAWN) ?? [];
+  const isWhole = { bar: last !== undefined, ring: first !== undefined && last === undefined, part: first === undefined }[kind];
+  const no = (problem) => ({ draw: null, problem });
+  if (!isWhole) return no(`"${cell}" does not say how a column is shown: it is ---, or as in "bar 0-200 gold", "ring 24 gold" or "part gold"`);
+  if (colour && !COLOURS.includes(colour)) return no(`a table has no colour "${colour}": it has ${COLOURS.join(', ')}`);
+  const [low, high] = [first, last].map(Number);
+  const text = (...words) => [kind, ...words, colour].filter((word) => word !== null).join(' ');
+  if (kind === 'part') return colour ? { draw: { kind, colour, text: text() } } : no('a part has its metal, as in "part gold"');
+  if (kind === 'bar') return low < high ? { draw: { kind, low, high, colour, text: text(`${low}-${high}`) } } : no(`a scale runs from the smaller figure to the larger one, not "${cell}"`);
+  return Number.isInteger(low) && low >= 2 && low <= PARTS ? { draw: { kind, of: low, colour, text: text(low) } } : no(`a ring has 2 to ${PARTS} parts, not "${cell}"`);
+}
+
+/** Whether these cells are the second line of a table: it has a cell of dashes, or no cell that is anything else than a drawing. */
+const isSecondLine = (cells) => cells.some((cell) => /^:?-{3,}:?$/.test(cell)) || cells.every((cell) => DASHES.test(cell) || DRAWN.test(cell));
 
 /** What Markdown knows and a text of the guide does not have: within a line, and as a line. */
 const STRAY = /\*+|`+|__|~~|==|\]\(|(?<![\p{L}\p{N}])_[^_\s](?:[^_]*[^_\s])?_(?![\p{L}\p{N}])/u;
@@ -220,7 +260,18 @@ export function readText(source, language, { issues = false } = {}) {
     }
     if (key === 'alt' || key === 'note') return line(key, text, at, mark, { key });
     if (key.startsWith('label-')) return line('label', text, at, mark, { key });
-    if (!/^\d+(?:[.,]\d+)?$/.test(text)) wrong(at, `"${key}" is neither a position (${key}: Name | Sentence), nor a label (label-${key}: words), nor a figure`);
+    const why = notFigure(text, language, `"${key}" is neither a position (${key}: Name | Sentence), nor a label (label-${key}: words), nor a figure`);
+    if (why) wrong(at, why);
+    return line('figure', text, at, mark, { key });
+  }
+
+  function pictureRow(key, value, at) {
+    const { text, mark } = oneLine(value, at);
+    // The names under a picture stand with one space on either side of their bars, however they are written.
+    if (key === 'under') return line(key, text.split('|').map((name) => name.trim()).join(' | '), at, mark, { key });
+    if (PICTURE_LINES.has(key)) return line(key, text, at, mark, { key });
+    const why = notFigure(text, language, `a picture has file, ${[...PICTURE_LINES].join(', ')} and figures as in "limit: 37.5", and no "${key}"`);
+    if (why) wrong(at, why);
     return line('figure', text, at, mark, { key });
   }
 
@@ -236,12 +287,11 @@ export function readText(source, language, { issues = false } = {}) {
       const { text, mark } = oneLine(value, at);
       if (mark) wrong(at, `the line of ${key} needs no mark: it rests on ${key}`);
       block.rows.push(line('source', text, at, { app: false, sum: null, facts: [key], text: key }, { key }));
-    } else {
-      if (!PICTURE_KEYS.has(key)) wrong(at, `a picture has ${[...PICTURE_KEYS].join(', ')}, and no "${key}"`);
-      if (key === 'file') { block.rows.push({ kind: 'file', key, text: value, at }); block.file = value; return; }
-      const { text, mark } = oneLine(value, at);
-      block.rows.push(line(key, text, at, mark, { key }));
-    }
+    } else if (key === 'file' || key === 'none') {
+      // No lines: the name of a file, and why 3D has nothing to show for a table. The second stands on no page.
+      block.rows.push({ kind: key, key, text: value, at });
+      block[key] = value;
+    } else block.rows.push(pictureRow(key, value, at));
   }
 
   const target = () => (open ? open.blocks : blocks);
@@ -307,15 +357,22 @@ export function readText(source, language, { issues = false } = {}) {
       target().push({ type: 'list', at, ordered, items, lines: items.flat() });
     } else if (content.startsWith('|')) {
       const rows = [];
+      let draws = null;
       take((next) => next.startsWith('|')).forEach((text, offset) => {
         const cells = text.replace(/^\||\|\s*$/g, '').split('|').map((cell) => cell.trim());
-        if (offset === 1 && cells.every((cell) => /^:?-+:?$/.test(cell))) return;
+        if (offset === 1 && isSecondLine(cells)) {
+          const columns = cells.map(drawOf);
+          for (const { problem } of columns) if (problem) wrong(at + offset, problem);
+          if (columns.some(({ draw }) => draw)) draws = columns.map(({ draw }) => draw);
+          if (draws && cells.length !== rows[0].cells.length) wrong(at + offset, `the second line is for ${cells.length} columns, and the table has ${rows[0].cells.length}`);
+          return;
+        }
         const { text: last, mark } = oneLine(cells.at(-1), at + offset);
         cells[cells.length - 1] = last;
         rows.push({ cells, line: line('row', cells.join(' | '), at + offset, mark) });
         if (cells.length !== rows[0].cells.length) wrong(at + offset, `this row has ${cells.length} cells, and the first has ${rows[0].cells.length}`);
       });
-      target().push({ type: 'table', at, rows, lines: rows.map((each) => each.line) });
+      target().push({ type: 'table', at, rows, ...(draws && { draws }), lines: rows.map((each) => each.line) });
     } else {
       if (content.startsWith('#')) wrong(at, `a heading has a space behind its #: "${content.slice(0, 60)}"`);
       index += 1;
@@ -333,7 +390,8 @@ export function readText(source, language, { issues = false } = {}) {
 export function laidOut({ blocks }) {
   const only = (type) => blocks.find((block) => block.type === type) ?? null;
   const [answer, questions, sources] = ['answer', 'questions', 'sources'].map(only);
-  const scene = only('scene') ?? only('picture');
+  // A block that says why there is no picture is none.
+  const scene = only('scene') ?? blocks.find((block) => block.type === 'picture' && !block.none) ?? null;
   const sections = blocks.filter((block) => ![answer, scene, questions, sources].includes(block)).flatMap((block) => (block.type === 'local' ? block.blocks : [block]));
   return { answer, scene, sections, questions, sources };
 }

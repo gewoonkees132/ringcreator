@@ -16,6 +16,7 @@ import { outOfDate } from '../tools/guide/make.mjs';
 import { pagesOf } from '../tools/guide/pages.mjs';
 import { missing } from '../tools/guide/reading.mjs';
 import { filesOnDisk } from '../tools/guide/repo.mjs';
+import { COLOURS } from '../tools/guide/text.mjs';
 import { weightOf } from '../tools/guide/weight.mjs';
 import { inTheClear, strayLinks } from './helpers/guide.js';
 
@@ -134,8 +135,10 @@ test('the pages have the colours and the font of the app, light only, without th
   const colours = (css) => new Map([...css.matchAll(/^\s*(--[\w-]+): (#[0-9A-F]{6});/gm)].map((match) => [match[1], match[2]]));
   assert.ok(colours(own).size >= 9);
   for (const [name, colour] of colours(own)) assert.equal(colour, colours(app).get(name), name);
-  // A colour without a name is one that the app uses, too.
-  for (const [colour] of own.matchAll(/#[0-9A-F]{3,8}\b/gi)) assert.ok(app.includes(colour), colour);
+  // A colour without a name is one that the app uses, too. Only what a table draws has colours of its own: a grey, and one for each metal.
+  const drawn = /^\.graph (?:svg|\.(\w+)) \{ color: #[0-9A-F]{6}; \}$/gm;
+  assert.deepEqual([...own.matchAll(drawn)].map((match) => match[1] ?? null), [null, ...COLOURS]);
+  for (const [colour] of own.replace(drawn, '').matchAll(/#[0-9A-F]{3,8}\b/gi)) assert.ok(app.includes(colour), colour);
   assert.doesNotMatch(own, /prefers-color-scheme|color-scheme/);
   const faces = [...own.matchAll(/@font-face \{([\s\S]*?)\}/g)].map((match) => match[1]);
   const fonts = faces.filter((rule) => /url\(/.test(rule));

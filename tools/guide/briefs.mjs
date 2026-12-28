@@ -7,7 +7,7 @@ import { answersTo, readable } from './check.mjs';
 import { factPath, nextNumber } from './facts.mjs';
 import { LANGUAGE_NAMES } from './language.mjs';
 import { LIMITS } from './limits.mjs';
-import { pictureFolder, scenePath, shotsFolder } from './look.mjs';
+import { pictureFolder, picturesInText, picturesToMake, sceneData, scenePath, shotsFolder } from './look.mjs';
 import { toolOf } from './runs.mjs';
 
 const part = (title, lines) => (lines.length ? ['', `## ${title}`, '', ...lines] : []);
@@ -79,7 +79,7 @@ export function writerBrief(ctx, handed, { language, reasons, failed, words }) {
     ...part('The questions, and what is known', [...known(view), ...(idle.length ? ['', `${idle.length} facts of this file answer questions of other articles. You may rest a line on them as well.`] : [])]),
     ...part('The scene', scene
       ? [`It has the control "${scene.control}"${scene.control === 'slider' ? ` from ${scene.min} to ${scene.max} in steps of ${scene.step}` : ''}. You write its block \`scene\`: section 9 says what a scene can show.`]
-      : ['This article has no scene. It has a block `picture` in its place, with the name of a file that the scene builder will draw.']),
+      : ['This article has no scene. It has a block `picture` in its place, which the scene builder makes: a drawing, or a picture in 3D (section 9).']),
     ...part('Articles you can link to', live.map(({ id }) => `- \`guide:${id}\` · ${titleOf(id)}`)),
     ...part('What failed', failed.length ? [...failed.flatMap((item) => itemLines(item, view.id)), '', kept ? `Change the line, take it out, or \`keep\` it with a reason when the checker is wrong, as in \`${tool} keep ${kept.id} "<why>"\`.` : 'Change the line, or take it out.'] : []),
     ...part(`What \`${tool} check ${language}\` says`, reasons.map((reason) => `- ${readable(reason)}`)),
@@ -100,7 +100,7 @@ export function checkerBrief(ctx, handed, { language, reading, words }) {
       ? `Your job is the claims of the English text, part ${number} of ${of}. Section 15 says when a line passes.`
       : `Your job is the Dutch, part ${number} of ${of}: every line against the English line under it, and a \`local\` line or a fact against its source. Section 15 says when a line passes.`,
     '',
-    `Below stand the whole text and its facts. What has a number in front is asked: ${numbers} numbers. What has (-) is there to read. \`${tool} open ME-1\` shows the passage of a fact with what stands round it, \`${tool} open <address>\` a whole page, and \`--find "<words>"\` behind it looks for words. ${language === 'en'
+    `Below stand the whole text and its facts; \`en.md\` and \`nl.md\` stay closed until your verdicts are written. What has a number in front is asked: ${numbers} numbers. What has (-) is there to read. \`${tool} open ME-1\` shows the passage of a fact with what stands round it, \`${tool} open <address>\` a whole page, and \`--find "<words>"\` behind it looks for words. ${language === 'en'
       ? 'Open every source yourself, in this reading, also when you know the answer.'
       : 'Open the source of every fact with a number, and of the facts under every `local` line with a number, yourself and in this reading, also when you know the answer. The other lines need the English beside them alone.'}`,
     '',
@@ -122,16 +122,40 @@ export function checkerBrief(ctx, handed, { language, reading, words }) {
   ].join('\n');
 }
 
+const gets = (figures) => (Object.keys(figures).length ? [`  It gets ${Object.entries(figures).map(([key, value]) => `\`${key}\` = ${value}`).join(', ')}`] : []);
+/** A picture as the text asks for it. */
+const asked = ({ file, isIn3D, isOfMuseum, shows, caption, names, figures }) => [
+  `- \`${file}\`, ${isIn3D ? 'in 3D' : isOfMuseum ? 'of a museum' : 'a drawing'}: ${shows}`,
+  ...(names.length ? [`  Under it stand, from left to right: ${names.join(' | ')}`] : []),
+  ...gets(figures),
+  ...(caption ? [`  Its caption: ${caption}`] : []),
+];
+/** The scene and the pictures of a text as whoever looks needs them: no page shows an alt text, or the figures that a module got. */
+function shown(view) {
+  const scene = view.article.scene && view.texts.en.blocks.find((block) => block.type === 'scene');
+  return [...(scene ? [`- The scene: ${scene.rows.find((row) => row.key === 'alt')?.text}`, ...gets(sceneData(scene).figures)] : []), ...picturesInText(view).flatMap(asked)];
+}
+
 export function sceneBrief(ctx, handed, { problems, faults, failed, words }) {
   const { view } = ctx;
   const { scene } = view.article;
   const tool = toolOf(ctx.repo);
+  const [module, folder] = [scenePath(view.id), pictureFolder(view.id)];
+  const pictures = picturesToMake(view);
+  const isMade = (kind) => pictures.some(({ isIn3D }) => isIn3D === kind);
+  const stills = `\`${tool} stills ${view.id}\` makes ${[...(scene ? ['the stills'] : []), ...(isMade(true) ? ['the pictures in 3D'] : [])].join(' and ')} in \`${folder}/\``;
+  const shots = `\`${tool} shots ${view.id}\` photographs the pages in \`${shotsFolder(view.id)}/\``;
   return [
-    ...head(ctx, handed, scene ? 'The scene' : 'The picture'),
+    ...head(ctx, handed, scene ? 'The scene' : 'The pictures'),
     '',
     scene
-      ? `The text is final. Its block \`scene\`, in \`${textPath(view.id, 'en')}\` and \`${textPath(view.id, 'nl')}\`, says what the scene shows; the control is "${scene.control}". You write \`${scenePath(view.id)}\`. \`${tool} stills ${view.id}\` makes the stills in \`${pictureFolder(view.id)}/\`, and \`${tool} shots ${view.id}\` photographs the pages in \`${shotsFolder(view.id)}/\`.`
-      : `The text is final and has no scene. You draw the picture that its block \`picture\` names, in \`${pictureFolder(view.id)}/\`. \`${tool} shots ${view.id}\` photographs the pages in \`${shotsFolder(view.id)}/\`.`,
+      ? `The text is final. Its block \`scene\`, in \`${textPath(view.id, 'en')}\` and \`${textPath(view.id, 'nl')}\`, says what the scene shows; the control is "${scene.control}". You write \`${module}\`. ${stills}, and ${shots}.`
+      : `The text is final and has no scene. You make the pictures that it names. ${isMade(true) ? `${stills}, and ` : ''}${shots}.`,
+    ...part('The pictures of the text', pictures.length ? [
+      ...pictures.flatMap(asked),
+      '',
+      [...(isMade(true) ? [`What is in 3D comes out of \`${module}\`, which exports \`pictures\` for it (section 9).`] : []), ...(isMade(false) ? [`A drawing you write yourself, in \`${folder}/\`: shapes alone, without words.`] : [])].join(' '),
+    ] : []),
     ...part('What is not done', problems.map((problem) => `- ${problem}`)),
     ...part('What `shots` found', faults.map((fault) => `- ${fault.picture}: ${fault.what}`)),
     ...part('What failed in the look', failed.map((item) => `- ${item.picture}: ${item.why}`)),
@@ -139,6 +163,17 @@ export function sceneBrief(ctx, handed, { problems, faults, failed, words }) {
     ...report(handed, 'the lines `left:` and `injection:` of section 14'),
     '',
   ].join('\n');
+}
+
+/** Where the text says why 3D has nothing to show for a table: the heading above it, and the reason. */
+function reasonsFor(view) {
+  let heading = null;
+  const found = [];
+  for (const block of view.texts.en.blocks) {
+    if (block.type === 'heading') heading = block.lines[0].text;
+    if (block.none) found.push(`- "${heading}": ${block.none}`);
+  }
+  return found;
 }
 
 export function lookBrief(ctx, handed, { pictures, words, earlier }) {
@@ -156,6 +191,8 @@ export function lookBrief(ctx, handed, { pictures, words, earlier }) {
     'PASS 1',
     'FAIL 5 | nl-phone-ring.png | scene: the label covers the ring',
     '```',
+    ...part('What the pictures have to show', shown(view)),
+    ...part('Why some tables have nothing in 3D', reasonsFor(view)),
     ...part('What an earlier look found', earlier.map((item) => `- ${item.picture}: ${item.why}${item.keep ? ` · The writer stands by it: ${item.keep.why}` : ''}`)),
     ...owner(words),
     ...(words.length ? ['', 'For you these words are information. The verdict stays your own.'] : []),

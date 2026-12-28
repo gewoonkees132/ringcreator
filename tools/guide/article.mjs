@@ -52,8 +52,8 @@ function shapeOf(block, isLocal) {
   if (block.blocks) return [block.type, block.blocks.map((each) => shapeOf(each, isLocal))];
   if (block.type === 'heading') return ['heading', block.level];
   if (block.type === 'list') return ['list', block.ordered, block.items.map((item) => item.length)];
-  if (block.type === 'table') return ['table', block.rows.map((row) => row.cells.length)];
-  if (block.rows) return [block.type, block.rows.filter((row) => !isLocal(row)).map((row) => [row.kind, row.key, row.kind === 'file' ? row.text : null])];
+  if (block.type === 'table') return ['table', block.rows.map((row) => row.cells.length), block.draws?.map((draw) => draw?.text ?? null) ?? null];
+  if (block.rows) return [block.type, block.rows.filter((row) => !isLocal(row)).map((row) => [row.kind, row.key, row.kind === 'file' ? row.text : row.kind === 'under' ? row.text.split(' | ').length : null])];
   return [block.type, block.lines.length];
 }
 
