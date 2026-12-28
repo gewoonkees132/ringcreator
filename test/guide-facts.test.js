@@ -194,11 +194,14 @@ test('the next number is one that no fact has had, a dropped one included', () =
   assert.equal(nextNumber(facts, 'SI'), 'SI-1');
 });
 
-test('one change brings at most 120 new facts', () => {
+test('one change brings at most 120 new facts, or 12 for each question when there are more than ten', () => {
   const many = (count) => Array.from({ length: count }, (_, index) => fact(`ME-${index + 1}`));
   const run = { main: filesOf({}), article: 'gold' };
-  assert.deepEqual(check(many(120), run), []);
-  refused(many(121), /121 new facts.*at most 120/, run);
+  // What the owner asks on the way is a question more, and brings room of its own. A recheck has no plan.
+  for (const [questions, most] of [[null, 120], [6, 120], [10, 120], [11, 132]]) {
+    assert.deepEqual(check(many(most), { ...run, questions }), [], `${questions} questions`);
+    refused(many(most + 1), new RegExp(`there are ${most + 1} new facts, and one change brings at most ${most}$`), { ...run, questions });
+  }
 });
 
 test('a field is set without touching the rest of the file', () => {
