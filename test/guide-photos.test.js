@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { sceneSum } from '../tools/guide/look.mjs';
+import { refusedStills, sceneSum } from '../tools/guide/look.mjs';
 import { shotsCommand, stillsCommand } from '../tools/guide/photos.mjs';
 import { digest } from '../tools/guide/sums.mjs';
 import { readArticle } from '../tools/guide/article.mjs';
@@ -130,7 +130,7 @@ test('an article without a scene has its pictures in 3D made all the same, and n
   assert.match((await make(without)).lines.join('\n'), /there is no scene in guide\/scenes\/gold\.js/);
 });
 
-test('a picture in 3D that does not come about, or is too heavy, is named, and nothing changes', async () => {
+test('a picture in 3D that does not come about, or is too heavy, is named, nothing changes, and the route hears why', async () => {
   for (const [what, pattern] of [
     [{ stopped: 'TypeError: x is null\n    at Object.build (http://localhost:1/guide/scenes/gold.js:9:5)', at: 'colours.webp' }, /^The picture colours\.webp did not come about: TypeError: x is null at Object\.build \(guide\/scenes\/gold\.js:9:5\)$/],
     [{ kinds: (name) => [{ quality: 0.5, bytes: name === 'colours.webp' ? 40_001 : 30_000 }] }, /^colours\.webp is 41 KB at the lowest quality, and at most 40 KB: show less in it, or something smoother$/],
@@ -140,7 +140,8 @@ test('a picture in 3D that does not come about, or is too heavy, is named, and n
     const { ok, lines } = await make(repo, cameraOf(what));
     assert.equal(ok, false);
     assert.match(lines.join('\n'), pattern);
-    assert.deepEqual(repo.state.disk, before);
+    assert.deepEqual([...repo.state.disk].filter(([path]) => !path.startsWith('.scratch/')), [...before]);
+    assert.equal(refusedStills(readArticle('gold', repo, GUIDE), repo), lines.join(' '));
   }
 });
 
@@ -171,7 +172,8 @@ test('what a comment says, or a name that only looks like it, is no fault of a s
   assert.equal(ok, true, lines.join('\n'));
 });
 
-test('when a scene does not start, reports a problem or cannot be made light enough, every still stays as it was', async () => {
+test('when a scene does not start, reports a problem or cannot be made light enough, every still stays as it was, and the route hears why', async () => {
+  const refusal = (repo) => refusedStills(readArticle('gold', repo, GUIDE), repo);
   for (const [what, pattern] of [
     [{ stopped: 'RangeError: The app has no metal "tin"\n    at metal (http://localhost:1/guide/scene.js:9:1)\n    at build (http://localhost:1/guide/scenes/gold.js:3:9)' }, /^The scene did not start: RangeError: The app has no metal "tin" at build \(guide\/scenes\/gold\.js:3:9\)$/],
     [{ problems: ['console.error: The shader is wrong\n\nERROR: 0:1\n'] }, /\nconsole\.error: The shader is wrong ERROR: 0:1$/],
@@ -183,8 +185,19 @@ test('when a scene does not start, reports a problem or cannot be made light eno
     const { ok, lines } = await make(repo, camera);
     assert.equal(ok, false);
     assert.match(lines.join('\n'), pattern);
-    assert.deepEqual(repo.state.disk, before);
+    assert.deepEqual([...repo.state.disk].filter(([path]) => !path.startsWith('.scratch/')), [...before]);
     assert.equal(camera.seen.closed, 1, 'Chrome is closed all the same');
+    // What it says is of this scene and of the rings that the app draws now, and of nothing else.
+    assert.equal(refusal(repo), lines.join(' '));
+    for (const [path, content] of [[SCENE, `${MODULE}// another one`], ['library/metals.json', '[{"id":"tin"}]']]) {
+      const old = repo.read(path);
+      repo.write(path, content);
+      assert.equal(refusal(repo), null, path);
+      if (old === null) repo.remove(path); else repo.write(path, old);
+    }
+    assert.notEqual(refusal(repo), null);
+    assert.equal((await make(repo)).ok, true);
+    assert.equal(refusal(repo), null, 'good stills take it away');
   }
 });
 
@@ -195,6 +208,7 @@ test('when Chrome itself cannot make the stills, that says nothing of the scene'
   const { ok, lines } = await make(repo, camera);
   assert.equal(ok, false);
   assert.match(lines.join('\n'), /^Chrome could not make the stills, so nothing was changed: This Chrome has no 3D at the moment$/);
+  await assert.rejects(make(repo, { open: async () => { throw new Error('Chrome did not start'); } }), /Chrome did not start/);
   assert.deepEqual(repo.state.disk, before);
   assert.equal(camera.seen.closed, 1);
 });

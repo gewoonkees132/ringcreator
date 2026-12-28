@@ -1,7 +1,8 @@
 // The scene of an article and the pictures of its pages (docs/design/ring-guide.md, sections 9, 12 and 16):
 // which stills belong to which scene, and what the look was given for.
 
-import { checkPath, readArticle, readJson } from './article.mjs';
+import { checkPath, factsUnder, readArticle, readJson, textPath } from './article.mjs';
+import { documentOf } from './facts.mjs';
 import { LIMITS } from './limits.mjs';
 import { digest } from './sums.mjs';
 import { allBlocks, isIn3D } from './text.mjs';
@@ -81,13 +82,22 @@ export const ringSum = (files) => `1:${digest(['rings', RINGS.code.map((path) =>
 /** What is kept of the stills that were made: which scene they are of, which rings of the app, and the files themselves. */
 export const stillsMade = (view, files) => ({ scene: sceneSum(view, files), rings: ringSum(files), files: Object.fromEntries(stillsOf(view).map((name) => [name, bytes(files, `${pictureFolder(view.id)}/${name}`)])) });
 
-/** What the look is given for: the texts, the scene, the pictures and the template. */
+/** What the look is given for: the texts with their facts, the scene, the pictures and the template. */
 export const lookSum = (view, files) => `1:${digest(['look', ['en', 'nl'].map((language) => (view.texts[language] ? view.wholeSum(language) : null)), sceneSum(view, files),
   files.list(pictureFolder(view.id)).map((name) => [name, bytes(files, `${pictureFolder(view.id)}/${name}`)]), TEMPLATE.map((path) => bytes(files, path))])}`;
 
-/** What an article shows, whatever the template around it: when this is the same, nobody has to look again. */
-export const shownSum = (view, files) => digest([['en', 'nl'].map((language) => (view.texts[language] ? view.wholeSum(language) : null)), sceneSum(view, files),
-  files.list(pictureFolder(view.id)).map((name) => [name, bytes(files, `${pictureFolder(view.id)}/${name}`)])]);
+/**
+ * What an article shows, whatever the template around it: its lines, its scene, its pictures, and the names of its sources with the numbers
+ * that they have on the page. When this is the same, nobody has to look again: a day, an address or a quotation is no picture.
+ */
+export function shownSum(view, files) {
+  const shown = ['en', 'nl'].map((language) => {
+    const facts = [...factsUnder(view.texts[language]?.lines ?? [])].map((number) => view.facts.get(number)).filter(Boolean);
+    const documents = [...new Set(facts.map(documentOf))];
+    return [files.read(textPath(view.id, language))?.replace(/\r\n/g, '\n') ?? null, facts.map((fact) => [fact.source, documents.indexOf(documentOf(fact))])];
+  });
+  return digest([shown, sceneSum(view, files), files.list(pictureFolder(view.id)).map((name) => [name, bytes(files, `${pictureFolder(view.id)}/${name}`)])]);
+}
 
 /** The files that the `picture` blocks of the texts name. */
 const named = (view) => [...new Set(rowsOf(view, 'picture').flat().filter((row) => row.kind === 'file').map((row) => row.text))];
@@ -168,23 +178,32 @@ export const hasOlderRings = (files, check) => Boolean(check?.stills) && check.s
 /** Whether an article has a module: it makes something with it, or one stands there all the same, and would go on the site. */
 export const hasModule = (view, files) => makesStills(view) || files.exists(scenePath(view.id));
 
-/** What the scene builder still has to make. */
-export function sceneProblems(view, files, check) {
-  const problems = [];
+/** What is wrong with the module, the drawings and the folder of an article. No `stills` puts that right. */
+export function pictureFaults(view, files) {
   const folder = pictureFolder(view.id);
-  const missing = (names) => names.filter((name) => !files.exists(`${folder}/${name}`));
-  for (const name of missing(picturesToMake(view).filter((each) => !each.isIn3D).map(({ file }) => file))) problems.push(`the text has a picture ${name}, and it is not in ${folder}/`);
-  if (view.article) problems.push(...pictureProblems(view, files));
-  problems.push(...drawingProblems(view, files));
-  if (hasModule(view, files)) problems.push(...moduleProblems(files, view.id));
-  if (!makesStills(view)) return problems;
-  const gone = missing(stillsOf(view));
-  if (gone.length) problems.push(`the stills ${gone.join(', ')} are not there: \`stills ${view.id}\` makes them`);
-  else if (check?.stills?.scene !== sceneSum(view, files)) problems.push(`the stills are of another scene, or of other figures or names: \`stills ${view.id}\` makes them anew`);
-  // What an earlier version of the tool noted has no list of the files.
-  else if (check.stills.files) for (const name of stillsOf(view)) if (check.stills.files[name] !== bytes(files, `${folder}/${name}`)) problems.push(`${folder}/${name} is not the file that \`stills ${view.id}\` made: that makes it anew`);
-  return problems;
+  const missing = picturesToMake(view).filter(({ isIn3D: isMade, file }) => !isMade && !files.exists(`${folder}/${file}`));
+  return [
+    ...missing.map(({ file }) => `the text has a picture ${file}, and it is not in ${folder}/`),
+    ...(view.article ? pictureProblems(view, files) : []),
+    ...drawingProblems(view, files),
+    ...(hasModule(view, files) ? moduleProblems(files, view.id) : []),
+  ];
 }
+
+/** Why `stills` has to make its files anew. When the app draws its rings differently by now, `hasOlderRings` says so. */
+export function stillsProblems(view, files, check) {
+  if (!makesStills(view)) return [];
+  const [folder, names] = [pictureFolder(view.id), stillsOf(view)];
+  const gone = names.filter((name) => !files.exists(`${folder}/${name}`));
+  if (gone.length) return [`the stills ${gone.join(', ')} are not there: \`stills ${view.id}\` makes them`];
+  if (check?.stills?.scene !== sceneSum(view, files)) return [`the stills are of another scene, or of other figures or names: \`stills ${view.id}\` makes them anew`];
+  // What an earlier version of the tool noted has no list of the files.
+  const made = check.stills.files;
+  return made ? names.filter((name) => made[name] !== bytes(files, `${folder}/${name}`)).map((name) => `${folder}/${name} is not the file that \`stills ${view.id}\` made: that makes it anew`) : [];
+}
+
+/** What the scene builder still has to make. */
+export const sceneProblems = (view, files, check) => [...pictureFaults(view, files), ...stillsProblems(view, files, check)];
 
 /** What `shots` found for the pages as they are now, or null when it has to photograph them again. */
 export function readShots(view, files) {
@@ -193,11 +212,23 @@ export function readShots(view, files) {
 }
 
 const viewOf = (repo, id) => readArticle(id, repo, readJson(repo, 'docs/guide/guide.json'));
+/** Where `stills` says why it did not make them. */
+export const refusalPath = (id) => `${shotsFolder(id)}/stills.json`;
+/** What a still is made of: the scene, and the rings of the app. */
+const stillSum = (view, files) => digest([sceneSum(view, files), ringSum(files)]);
 
 /** `stills` calls this once it has made the stills: they belong to the scene and to the rings of the app as they are now. */
 export function noteStills({ repo, id }) {
   const check = readJson(repo, checkPath(id)) ?? {};
   repo.write(checkPath(id), writeCheck({ ...check, stills: stillsMade(viewOf(repo, id), repo) }));
+  if (repo.exists(refusalPath(id))) repo.remove(refusalPath(id));
+}
+/** And this when the module does not let it make them. */
+export const noteRefusal = ({ repo, id, why }) => repo.write(refusalPath(id), `${JSON.stringify({ sum: stillSum(viewOf(repo, id), repo), why }, null, 2)}\n`);
+/** What was wrong when `stills` last tried it with this scene and these rings, or null. */
+export function refusedStills(view, files) {
+  const refusal = readJson(files, refusalPath(view.id));
+  return refusal?.sum === stillSum(view, files) ? refusal.why : null;
 }
 
 /** `shots` calls this with its pictures and faults: `{ picture, who: 'scene'|'text'|'template', what }`. */

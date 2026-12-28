@@ -88,8 +88,8 @@ test('make makes the pages and takes away those of what is gone, and each time a
   assert.deepEqual([existsSync(join(work, 'en')), existsSync(join(work, 'nl')), read(work, 'guide/links.json')], [false, false, '{}\n']);
 });
 
-test('a command that is not there, or not built yet, says so', () => {
-  for (const args of [['nothing'], ['toString'], ['constructor'], ['gate', 'guide/gold'], ['gate', 'guide/gold', 'HEAD', 'more'], ['gate', 'guide/gold', 'no-such-commit'], ['due'], ['land', 'gold'], ['live', 'gold'], ['withdraw', 'gold'], ['withdraw', 'gold', 'without', 'quotes'], ['withdraw', 'no-such-article', 'why'], ['next', '--resume'], ['next', '--wrong'], ['next', '--constructor'], ['open'], ['picture', 'HI-1'], ['stills'], ['shots', 'gold', 'silver'], ['stills', 'silver'], ['shots', 'silver']]) {
+test('a command that is not there, or that cannot be followed, says so', () => {
+  for (const args of [['nothing'], ['toString'], ['constructor'], ['gate', 'guide/gold'], ['gate', 'guide/gold', 'HEAD', 'more'], ['gate', 'guide/gold', 'no-such-commit'], ['due'], ['due', 'metals'], ['land', 'gold'], ['live', 'gold'], ['withdraw', 'gold'], ['withdraw', 'gold', 'without', 'quotes'], ['withdraw', 'no-such-article', 'why'], ['next', '--resume'], ['next', '--wrong'], ['next', '--constructor'], ['open'], ['picture', 'HI-1'], ['stills'], ['shots', 'gold', 'silver'], ['stills', 'silver'], ['shots', 'silver']]) {
     const { status, stdout, stderr } = tool(work, ...args);
     assert.equal(status, 1, args.join(' '));
     assert.ok(stdout.trim() && !stderr, `${args.join(' ')}: ${stderr}`);

@@ -106,6 +106,9 @@ export function readFacts(source) {
   return { facts, problems };
 }
 
+/** Whether one of these articles asked for something that was not found. It stands under no line of theirs, and they need it all the same (section 6). */
+export const isUnfoundFor = (fact, articles) => fact.kind === 'not found' && !fact.dropped && Boolean(fact.answers?.some(({ article }) => articles.includes(article)));
+
 /** The address that a script opens for a fact: the open copy where there is one. */
 export const addressOf = (fact) => fact.opens ?? fact.link;
 

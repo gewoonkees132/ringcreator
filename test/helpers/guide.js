@@ -233,8 +233,10 @@ export function memoryRepo({ branch = 'guide/gold', main = {}, files = {}, other
   const put = (map, path, content) => (content === undefined ? map.delete(path) : map.set(path, content));
   /** A commit goes by what is in it. */
   const nameOf = (map) => digest([...map].sort(([one], [other]) => (one < other ? -1 : 1)).map(([path, content]) => [path, digest(Buffer.from(content))]));
+  const OF_TOOL = /^tools\/guide(?:\.mjs$|\/)/;
+  let here = branch;
   return {
-    branch,
+    get branch() { return here; },
     state,
     commits,
     ...readerOf(() => state.disk),
@@ -277,9 +279,21 @@ export function memoryRepo({ branch = 'guide/gold', main = {}, files = {}, other
       if (conflicts.length) return { moved: true, conflicts, tool: false };
       for (const path of moved) if (!(both.includes(path) && kept(path))) { put(state.head, path, state.main.get(path)); put(state.disk, path, state.main.get(path)); }
       state.base = new Map(state.main);
-      return { moved: moved.length > 0, conflicts, tool: moved.some((path) => /^tools\/guide(?:\.mjs$|\/)/.test(path)) };
+      return { moved: moved.length > 0, conflicts, tool: moved.some((path) => OF_TOOL.test(path)) };
     },
-    others: () => others.map((other) => ({ branch: other.branch, files: filesOf(other.files) })),
+    goTo(name = null) {
+      if (changes().length) throw new Error(`your local changes to ${changes().join(', ')} would be overwritten`);
+      const [before, there] = [state.head, others.find((other) => other.branch === name)];
+      if (there) others.splice(others.indexOf(there), 1);
+      if (here) others.push({ branch: here, files: before, folder: null });
+      state.head = new Map(there ? there.files instanceof Map ? there.files : Object.entries(there.files) : state.main);
+      state.base = new Map(state.main);
+      state.disk = new Map([...state.head, ...[...state.disk].filter(([path]) => path.startsWith('.scratch/'))]);
+      here = name;
+      return { tool: [...new Set([...before.keys(), ...state.head.keys()])].some((path) => OF_TOOL.test(path) && !same(before.get(path), state.head.get(path))) };
+    },
+    // `folder` is null for a branch that is checked out nowhere.
+    others: () => others.map((other) => ({ branch: other.branch, files: filesOf(other.files), folder: other.folder === undefined ? `/elsewhere/${other.branch}` : other.folder })),
     change() {
       const { head, base, modes } = state;
       const paths = (one, other) => [...new Set([...one.keys(), ...other.keys()])].filter((path) => !same(one.get(path), other.get(path)) || modes.has(path)).sort();

@@ -10,7 +10,7 @@ import { dayOf, factPath } from './facts.mjs';
 import { hasOlderRings, lookSum, makesStills, sceneProblems, shownSum } from './look.mjs';
 import { outOfDate } from './make.mjs';
 import { missing } from './reading.mjs';
-import { changedFacts, strayChanges } from './recheck.mjs';
+import { lostDoubts, needless, strayIn } from './recheck.mjs';
 import { mayChange, runOf, runPath } from './runs.mjs';
 
 const GUIDE = 'docs/guide/guide.json';
@@ -76,14 +76,18 @@ function ofArticle({ name, files, main, guide, run, today }) {
 
 /** What a recheck changed that it may not, and what of its articles nobody has read or seen since. */
 function ofRecheck({ files, main, guide, run, today, theme, articles }) {
-  const facts = factReasons({ repo: { ...files, main }, theme, run, id: null, today }).map(readable);
-  const changed = changedFacts(main.read(factPath(theme)), files.read(factPath(theme)));
+  const file = factPath(theme);
+  const facts = [
+    ...factReasons({ repo: { ...files, main }, theme, run, id: null, today }),
+    ...lostDoubts(main.read(file), files.read(file), run?.cleared ?? []).map(({ number, at, doubt }) => ({ file, at, what: `${number} was in doubt on main (${doubt.first}, ${doubt.why}), and no checker let both of them stand: only the tool takes a Doubt out` })),
+    ...needless({ files, main, theme, articles }).map(({ number, at }) => ({ file, at, what: `${number} is new, and no line rests on it: a recheck brings what a line needs, and nothing more` })),
+  ].map(readable);
   return [...facts, ...articles.flatMap((id) => {
     const [before, view] = [main, files].map((each) => readArticle(id, each, guide));
     const check = readJson(files, checkPath(id)) ?? {};
     return [
       ...movedFrom(theme, view),
-      ...LANGUAGES.filter((language) => before.texts[language] && view.texts[language]).flatMap((language) => strayChanges({ id, before, after: view, language, changed })).map(readable),
+      ...strayIn({ id, files, main, guide, theme }).map(readable),
       ...unread(view, check),
       // Only a date may have changed. Then nobody has to look at the article again.
       ...(shownSum(before, main) === shownSum(view, files) ? [] : unseen(view, files, check)),

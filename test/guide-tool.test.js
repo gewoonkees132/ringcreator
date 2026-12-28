@@ -239,6 +239,25 @@ test('status has a line for each article and for each run that is not over, with
   assert.equal(lines.length, 10, lines.join('\n'));
 });
 
+test('status says what a yearly check has in hand, and that its pages were not seen on the site yet', () => {
+  const [run, at] = ['recheck-metals-2026-12-21', '2026-12-28T06:00:00Z'];
+  const path = `docs/guide/runs/${run}.json`;
+  const say = (step, { main = COMMON, ...files } = {}) => {
+    const file = JSON.stringify({ run, kind: 'recheck', article: null, theme: 'metals', state: 'open', began: '2026-12-28T05:00:00Z', last: at, steps: step ? [{ at, ...step }] : [] });
+    const { lines } = statusCommand({ repo: memoryRepo({ branch: 'main', main, others: [{ branch: `guide/${run}`, files: { [path]: file, ...files } }] }), now });
+    return lines.find((line) => line.startsWith(run)) ?? null;
+  };
+  assert.match(say(null), /the yearly check of metals · begun 4 hours ago/);
+  assert.match(say({ step: 2 }), /step 2, the research · given out 3 hours ago/);
+  assert.match(say({ step: 8, article: 'silver' }), /step 8, the look of silver · given out 3 hours ago/);
+  assert.match(say({ step: 10, article: 'gold', command: 'withdraw gold "the yearly check gave it up"' }), /takes gold back · given out 3 hours ago/);
+  // On main it is over once somebody has seen its pages.
+  const main = { ...COMMON, [path]: '{}' };
+  const notes = (content) => ({ main, [`.scratch/guide/${run}/live.json`]: content });
+  assert.match(say(null, notes('{"last":"2026-12-28T07:00:00Z"}')), /step 11, the live page · on main, and not seen on the site yet: last looked 2 hours ago/);
+  assert.equal(say(null, notes('{"over":true}')), null);
+});
+
 test('status says when the app no longer knows a starting design or an info note of an article', () => {
   const main = { ...COMMON, 'library/facts.json': JSON.stringify([{ id: 'metal.silver' }, { id: 'metal.gold-yellow-14k' }]), [PLAN]: JSON.stringify(plan({ design: 'gone', facts: ['metal.gold-yellow-14k', 'metal.lead'] })) };
   const { ok, lines } = statusCommand({ repo: memoryRepo({ branch: 'main', main }), now });
@@ -298,6 +317,6 @@ test('refused: a picture outside history and customs, without a licence that was
   const full = Object.fromEntries([4, 5, 6, 7].map((number) => [`guide/pictures/gold/HI-${number}.webp`, 'x']));
   await refuses(onHistory([licence()], full), /four/);
   const elsewhere = onHistory();
-  elsewhere.repo.branch = 'main';
+  elsewhere.repo.goTo('main');
   await refuses(elsewhere, /guide\/<id>/);
 });

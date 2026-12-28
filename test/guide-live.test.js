@@ -9,6 +9,7 @@ import { isOfScene, live } from '../tools/guide/live.mjs';
 import { GUIDE, memoryRepo } from './helpers/guide.js';
 import { root } from './helpers/guide-git.js';
 import { memoryHub } from './helpers/guide-hub.js';
+import { LIVE as THEME, Recheck, RUN as YEARLY } from './helpers/guide-recheck.js';
 import { BACK, backFiles, liveFiles } from './helpers/guide-whole.js';
 
 const DEPLOY = 'Workers Builds: ringcreator';
@@ -314,5 +315,116 @@ test('`live` is for a run that has merged, and whose article still stands', asyn
   assert.equal((await back.look()).kind, 'over');
   assert.match(back.said, /taken back.*the figure for 18 karat was wrong/);
   const call = (branch) => live({ repo: memoryRepo({ branch, main: LIVE }), hub: null, web: null, clock: { now: () => new Date() }, openCamera: null });
-  for (const branch of ['m2-colours', 'guide/recheck-metals-2027-09-27']) assert.equal((await call(branch)).kind, 'wrong', branch);
+  assert.equal((await call('m2-colours')).kind, 'wrong');
+});
+
+// ── After a yearly check ────────────────────────────────────────────────────
+
+const PAGES = ['/en/guide/gold-rings/', '/nl/gids/gold-ringen/', '/en/guide/silver-rings/', '/nl/gids/silver-ringen/'];
+/** A yearly check that has merged. */
+async function checked() {
+  const run = new Recheck();
+  await run.next();
+  run.gate();
+  return new Site({ run: YEARLY, main: Object.fromEntries(run.merge().repo.state.main) });
+}
+
+test('after a yearly check every live article of the theme is looked at, and no more than eight pages at once', async () => {
+  const site = await checked();
+  let [busy, most] = [0, 0];
+  const { look } = site;
+  site.sees = () => { busy += 1; most = Math.max(most, busy); setImmediate(() => { busy -= 1; }); return {}; };
+  assert.equal((await look.call(site)).kind, 'live', site.said);
+  assert.deepEqual(site.asked.sort(), [...PAGES, '/en/guide/', '/nl/gids/', '/en/guide/metals/', '/nl/gids/metalen/', '/sitemap.xml'].filter((place) => place === '/sitemap.xml' || THEME[`${place.slice(1)}index.html`]).sort());
+  assert.deepEqual(site.opened.map(({ place, width }) => `${place} ${width}`).sort(), PAGES.flatMap((place) => [`${place} 1280`, `${place} 412`]).sort());
+  assert.ok(most <= 8, `${most}`);
+  assert.equal(site.closed, 1);
+  for (const place of PAGES) assert.ok(site.said.includes(GUIDE.site + place), place);
+});
+
+test('only the article whose own page is wrong is taken back, and the look goes on with the others', async () => {
+  const site = await checked();
+  site.other.set('/nl/gids/silver-ringen/', '<!doctype html>an older page');
+  assert.equal((await site.look()).kind, 'withdraw', site.said);
+  assert.match(site.said, /guide\.mjs withdraw silver "[^"]*silver-ringen[^"]*"/);
+  assert.doesNotMatch(site.said, /withdraw gold/);
+  assert.match(site.said, /guide\.mjs live`/);
+  // It is off the site now, and with that the rest is right.
+  const back = backFiles(Object.fromEntries(site.repo.state.main), 'its page was wrong', 'silver');
+  site.repo.state.main = new Map(Object.entries(back));
+  site.deploy('green');
+  site.opened = [];
+  assert.equal((await site.look()).kind, 'live', site.said);
+  assert.deepEqual([...new Set(site.opened.map(({ place }) => place))].sort(), PAGES.slice(0, 2).sort());
+});
+
+test('an overview or a sitemap that is wrong takes no article of a yearly check back: it is looked at again later', async () => {
+  const site = await checked();
+  site.other.set('/sitemap.xml', 'an older one');
+  assert.equal((await site.look()).kind, 'wake', site.said);
+  assert.match(site.said, /^It is on main, and the site is not right yet: .*sitemap\.xml/m);
+  assert.doesNotMatch(site.said, /withdraw|nothing is broken/);
+  site.time += 12 * 60 * MINUTE;
+  assert.equal((await site.look()).kind, 'over', site.said);
+  assert.match(site.said, /^It is on main, and after twelve hours the site is still not right: .*sitemap\.xml/m);
+  site.other.clear();
+  assert.equal((await site.look()).kind, 'live', site.said);
+});
+
+test('an article of a yearly check goes only when its own page was wrong in each of the three looks', async () => {
+  const site = await checked();
+  // In the first look something else was wrong, and in the other two its page.
+  site.other.set('/sitemap.xml', 'an older one');
+  let pauses = 0;
+  site.whilePausing = () => { pauses += 1; if (pauses === 1) { site.other.clear(); site.other.set('/nl/gids/silver-ringen/', '<!doctype html>an older page'); } };
+  assert.equal((await site.look()).kind, 'wake', site.said);
+  assert.match(site.said, /the site is not right yet: .*silver-ringen/);
+  assert.doesNotMatch(site.said, /withdraw|nothing is broken/);
+  assert.deepEqual(site.notes.looks, [], 'the next call begins to count anew');
+  site.time += 60 * MINUTE;
+  assert.equal((await site.look()).kind, 'withdraw', site.said);
+  assert.match(site.said, /guide\.mjs withdraw silver/);
+  // Two articles by turns: neither was wrong each time.
+  const turns = await checked();
+  const pages = ['/en/guide/gold-rings/', '/nl/gids/silver-ringen/'];
+  turns.other.set(pages[0], 'an older page');
+  turns.whilePausing = () => { const [now] = turns.other.keys(); turns.other.clear(); turns.other.set(pages.find((page) => page !== now), 'an older page'); };
+  assert.equal((await turns.look()).kind, 'wake', turns.said);
+  assert.doesNotMatch(turns.said, /withdraw/);
+});
+
+test('after a yearly check Chrome opens the pages of the articles also while an overview is wrong, and leaves out those that are not as main has them', async () => {
+  const site = await checked();
+  site.other.set('/en/guide/', 'an older overview').set('/nl/gids/silver-ringen/', 'an older page');
+  site.sees = ({ place }) => (place === '/en/guide/gold-rings/' ? { problems: [`request failed: 404 ${GUIDE.site}/guide/guide.css`] } : {});
+  assert.equal((await site.look()).kind, 'withdraw', site.said);
+  assert.match(site.said, /guide\.mjs withdraw gold "[^"]*guide\.css[^"]*"/);
+  assert.match(site.said, /guide\.mjs withdraw silver "[^"]*silver-ringen[^"]*"/);
+  assert.match(site.said, /^- https:\/\/\S+\/en\/guide\/ is not what main has$/m);
+  assert.deepEqual([...new Set(site.opened.map(({ place }) => place))].sort(), PAGES.filter((place) => place !== '/nl/gids/silver-ringen/').sort());
+});
+
+test('a Chrome that cannot look does not undo what was found without it', async () => {
+  const site = await checked();
+  site.other.set('/nl/gids/silver-ringen/', 'an older page');
+  site.sees = () => { throw new Error('no answer after 30 s'); };
+  assert.equal((await site.look()).kind, 'withdraw', site.said);
+  assert.match(site.said, /guide\.mjs withdraw silver/);
+  assert.doesNotMatch(site.said, /withdraw gold/);
+  // With nothing but an overview wrong nobody goes, and what Chrome says is told as well.
+  const list = await checked();
+  list.other.set('/sitemap.xml', 'an older one');
+  list.sees = site.sees;
+  assert.equal((await list.look()).kind, 'wake', list.said);
+  assert.match(list.said, /the site is not right yet: .*sitemap\.xml is not what main has; Chrome cannot look: no answer after 30 s/);
+});
+
+test('a yearly check whose last article was taken back has the overviews to look at, and no page', async () => {
+  const site = await checked();
+  let main = Object.fromEntries(site.repo.state.main);
+  for (const id of ['gold', 'silver']) main = backFiles(main, 'a line of its answer fell', id);
+  site.repo.state.main = new Map(Object.entries(main));
+  site.deploy('green');
+  assert.equal((await site.look()).kind, 'live', site.said);
+  assert.deepEqual(site.opened, []);
 });

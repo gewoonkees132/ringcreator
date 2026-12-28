@@ -179,6 +179,10 @@ function checkSum(text) {
 const BESIDE = new Set(['title', 'description', 'alt', 'source']);
 /** Where a name of a source stands between the reader and the text. The rows of a table are there to be compared, and the scene names whose its figures are. */
 const NAMES_SOURCES = new Set(['sentence', 'heading', 'caption']);
+/** What has no words, or no room for them, and how a reason says so. */
+export const WORDLESS = { figure: 'A figure cannot', under: 'A name under a picture cannot', label: 'A label has no room to' };
+/** What says whose they are: a sentence of the scene, or the caption of the picture. */
+export const TELLERS = { scene: ['position', 'note', 'label'], picture: ['caption'] };
 /** The words of a text as they are counted: what stands between two spaces, without what stands round it. */
 const bare = (text) => plain(text).toLowerCase().replace(/[‘’]/g, "'").replace(/[‐‑–]/g, '-').split(/\s+/).map((word) => word.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')).filter(Boolean);
 const spoken = (line) => `${line.name ? `${line.name} ` : ''}${line.text}`;
@@ -318,11 +322,10 @@ function checkText(view, language, { guide, files, main, today, own }) {
     block.lines.forEach((line, row) => above.set(line, [last, row ? block.lines[0] : null].map((each) => (each ? plain(each.text) : '')).join('\n')));
   });
   const nameOf = (number) => documentOf(view.facts.get(number) ?? { link: number });
-  /** A figure has no words, and a name under a picture has no room for them: a sentence of its scene, or its caption, says whose it is. Those that can. */
-  const told = new Map(blocks.filter((block) => ['scene', 'picture'].includes(block.type)).flatMap(({ type, rows }) => {
-    const isScene = type === 'scene';
-    const tellers = rows.filter((row) => (isScene ? ['position', 'note', 'label'] : ['caption']).includes(row.kind));
-    return rows.filter((row) => ['figure', 'under'].includes(row.kind)).map((row) => [row, { tellers, where: isScene ? 'no sentence of the scene on the same source says it' : 'its caption does not say it on the same source' }]);
+  /** A line that cannot say whose it is → those that can. */
+  const told = new Map(blocks.filter((block) => Object.hasOwn(TELLERS, block.type)).flatMap(({ type, rows }) => {
+    const tellers = rows.filter((row) => TELLERS[type].includes(row.kind));
+    return rows.filter((row) => Object.hasOwn(WORDLESS, row.kind)).map((row) => [row, { tellers, where: type === 'scene' ? 'no sentence of the scene on the same source says it' : 'its caption does not say it on the same source' }]);
   }));
   lines.forEach((line, index) => {
     const { mark } = line;
@@ -360,7 +363,7 @@ function checkText(view, language, { guide, files, main, today, own }) {
       // To rest on that source is not enough: beside another one a sentence needs no name for itself.
       const saysWhose = (words, fact) => isNamed(publisherOf(fact), words) || (fact === borrowed && rules.whose.test(words));
       const isTold = (fact) => tellers.some((teller) => teller.mark?.facts.some((number) => nameOf(number) === documentOf(fact)) && saysWhose(plain(spoken(teller)), fact));
-      for (const fact of [borrowed, ...sellers]) if (fact && !isTold(fact)) say(line.at, `${fact.number} is ${fact.strength === 'seller' ? 'of a seller' : 'second-hand and nothing else backs it'}. ${line.kind === 'figure' ? 'A figure' : 'A name under a picture'} cannot say whose it is, and ${where}`);
+      for (const fact of [borrowed, ...sellers]) if (fact && !isTold(fact)) say(line.at, `${fact.number} is ${fact.strength === 'seller' ? 'of a seller' : 'second-hand and nothing else backs it'}. ${WORDLESS[line.kind]} say whose it is, and ${where}`);
       return;
     }
     const isOpen = (fact) => !isNamed(publisherOf(fact), above.get(line) ?? '');

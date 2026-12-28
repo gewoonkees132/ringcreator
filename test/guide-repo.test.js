@@ -321,6 +321,44 @@ test('a worktree of which only a part is there is made anew, wherever it was, an
   assert.equal(git(work, 'worktree', 'list'), before);
 });
 
+test('it goes to another branch: the newest main without one, a new one from there, and one whose worktree is gone', () => {
+  const repo = gitRepo(work);
+  onMain({ 'library/new.json': 'for a new run\n', 'tools/guide/limits.mjs': `${readFileSync(join(root, 'tools/guide/limits.mjs'), 'utf8')}// another one\n` });
+  repo.fetch();
+  put(work, { '.scratch/guide/notes.json': '1' });
+  assert.deepEqual(repo.goTo(), { tool: true });
+  assert.deepEqual([repo.branch, git(work, 'branch', '--show-current'), repo.head(), repo.read('library/new.json')], [null, '', repo.main.commit(), 'for a new run\n']);
+  assert.deepEqual([repo.changes(), repo.change().changed, repo.read('.scratch/guide/notes.json')], [[], [], '1']);
+  assert.deepEqual(repo.others().map(({ branch }) => branch), ['guide/gold'], 'the one it left is another one now');
+
+  const name = 'guide/recheck-metals-2027-09-27';
+  assert.deepEqual(repo.goTo(name), { tool: false });
+  assert.deepEqual([repo.branch, git(work, 'branch', '--show-current'), repo.head()], [name, name, repo.main.commit()]);
+  assert.equal(git(work, 'config', '--default', 'none', `branch.${name}.merge`), 'none', 'a push from there goes nowhere by itself');
+  assert.deepEqual(repo.others().map(({ branch }) => branch), ['guide/gold']);
+
+  // What is not committed is not lost: git does not go.
+  repo.write('library/new.json', 'half a change\n');
+  repo.commit(['library/new.json'], 'a change');
+  repo.write('library/new.json', 'half a change more\n');
+  assert.throws(() => repo.goTo('guide/gold'), /library\/new\.json/);
+  assert.deepEqual([repo.branch, repo.read('library/new.json')], [name, 'half a change more\n']);
+  repo.putAside(['library/new.json'], '.scratch/guide/aside/2');
+  assert.deepEqual(repo.goTo('guide/gold'), { tool: true });
+
+  // Its worktree was thrown away, and git still thinks that it is there.
+  const gone = join(folder, 'gone');
+  git(work, 'worktree', 'add', '-q', gone, name);
+  assert.equal(repo.others()[0].folder.replaceAll('\\', '/').endsWith('/gone'), true);
+  rmSync(gone, { recursive: true });
+  assert.deepEqual(repo.others().map(({ branch, files, folder: at }) => [branch, files.read('library/new.json'), at]), [[name, 'half a change\n', null]]);
+  repo.goTo(name);
+  assert.deepEqual([repo.branch, repo.read('library/new.json')], [name, 'half a change\n']);
+  repo.goTo('guide/gold');
+  git(work, 'worktree', 'prune');
+  git(work, 'branch', '-qD', name);
+});
+
 test('it sees the runs on the other branches: in their worktrees with what is not committed, and without one', () => {
   const second = join(folder, 'second');
   git(work, 'worktree', 'add', '-q', '-b', 'guide/width', second, 'origin/main');

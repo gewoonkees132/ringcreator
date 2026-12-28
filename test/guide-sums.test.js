@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 import { readArticle } from '../tools/guide/article.mjs';
 import { readFileSync } from 'node:fs';
 import { posix } from 'node:path';
-import { hasOlderRings, lookSum, moduleProblems, picturesInText, picturesToMake, ringSum, sceneSum, TEMPLATE } from '../tools/guide/look.mjs';
+import { hasOlderRings, lookSum, moduleProblems, picturesInText, picturesToMake, ringSum, sceneSum, shownSum, TEMPLATE } from '../tools/guide/look.mjs';
 import { articleFiles, fact, factsFor, filesOf, goodText, notProven, plan, withPicture, GUIDE } from './helpers/guide.js';
 
 /** The modules that this one brings along, of our own and with itself, in the order of their names. */
@@ -93,6 +93,20 @@ test('the look: the texts, the scene, the pictures and the template', () => {
   assert.deepEqual(TEMPLATE, ['guide/guide.css', 'guide/page.js', 'guide/scene.js', 'docs/guide/guide.json', 'tools/guide/pages.mjs', 'tools/guide/drawn.mjs'], 'and what a table draws is a part of the page');
   for (const path of TEMPLATE) assert.deepEqual(moved({}, { [path]: path.endsWith('.json') ? JSON.stringify({ ...GUIDE, more: 1 }) : 'something new' }), ['look'], path);
   assert.deepEqual(moved({ article: plan({ design: 'slim', questions: [...plan().questions, 'And silver?'] }) }), [], 'what no picture shows');
+});
+
+test('what a page shows are its lines, its pictures and the names of its sources: nobody has to look again at a day, an address or a quotation', () => {
+  const shown = (changes, more) => { const files = filesWith(changes, more); return shownSum(readArticle('gold', files, GUIDE), files); };
+  const before = shown();
+  for (const change of [{ read: '2027-09-27' }, { link: 'https://example.org/moved' }, { opens: 'https://example.org/copy' }, { words: 'Other words' }, { statement: 'It says something else' }, { holds: 'the Netherlands' }]) assert.equal(shown(withFact(change)), before, JSON.stringify(change));
+  assert.equal(shown({}, { 'guide/guide.css': 'a new template' }), before);
+  assert.notEqual(shown(withFact({ source: 'Another document · The museum of ME-3' })), before);
+  // The page numbers the documents, and two facts of one document have one number.
+  assert.notEqual(shown(withFact({ link: 'https://example.org/me-2' })), before);
+  for (const language of ['en', 'nl']) assert.notEqual(shown({ [language]: goodText(language).replace('Alma', 'Anna') }), before, language);
+  assert.notEqual(shown({ en: goodText('en').replace('[ME-3]', '[ME-3, ME-4]') }), before);
+  assert.notEqual(shown({}, { 'guide/pictures/gold/laptop.webp': 'another still' }), before);
+  assert.notEqual(shown({}, { 'guide/scenes/gold.js': 'export async function build() { return null; }\n' }), before);
 });
 
 test('a still belongs to the scene and its figures: other words beside them make no other still', () => {

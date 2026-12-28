@@ -5,7 +5,7 @@
 import { next } from '../../tools/guide/next.mjs';
 import { confirmCommand, keepCommand, openCommand } from '../../tools/guide/commands.mjs';
 import { readArticle } from '../../tools/guide/article.mjs';
-import { noteShots, noteStills, picturesIn3D } from '../../tools/guide/look.mjs';
+import { noteRefusal, noteShots, noteStills, picturesIn3D } from '../../tools/guide/look.mjs';
 import { readText } from '../../tools/guide/text.mjs';
 import { factFile, factsFor, goodText, memoryRepo, numbered, plan, randomFrom, stills, webp, GUIDE, HOW } from './guide.js';
 
@@ -38,9 +38,9 @@ export function webOf() {
 }
 
 /** How the lines of a text stand on a list, and which English line stands beside which Dutch one. */
-function truthOf(repo, language) {
+function truthOf(repo, id, language) {
   const linesOf = (which) => {
-    const source = repo.read(`docs/guide/gold/${which}.md`);
+    const source = repo.read(`docs/guide/${id}/${which}.md`);
     return source === null ? [] : readText(source, which).lines;
   };
   const shown = (line) => `${line.kind === 'position' ? `${line.name} | ` : ''}${line.text}${line.mark && line.kind !== 'source' ? ` [${line.mark.text}]` : ''}`;
@@ -56,6 +56,7 @@ export class Thread {
 
   constructor({ repo = memoryRepo({ main: COMMON }), at = '2026-12-28T09:00:00Z', seed = 1, web = webOf() } = {}) {
     this.repo = repo;
+    this.runPath = `docs/guide/runs/${repo.branch.slice(6)}.json`;
     this.time = Date.parse(at);
     this.random = randomFrom(seed);
     this.web = web;
@@ -66,11 +67,13 @@ export class Thread {
   later(hours) { this.time += hours * 3_600_000; return this; }
   /** The run file, parsed anew when it has changed. */
   get run() {
-    const text = this.repo.read('docs/guide/runs/gold.json');
+    const text = this.repo.read(this.runPath);
     if (text !== this.#read.text) this.#read = { text, run: JSON.parse(text) };
     return this.#read.run;
   }
-  get passes() { return JSON.parse(this.repo.read('docs/guide/gold/check.json') ?? '{}'); }
+  /** The article in hand: that of the run, or the one that a recheck is at. */
+  get id() { return (this.repo.exists(this.runPath) && this.run.handed?.article) || 'gold'; }
+  get passes() { return JSON.parse(this.repo.read(`docs/guide/${this.id}/check.json`) ?? '{}'); }
   /** The brief that the lead was told to pass on. */
   get brief() { return this.repo.read(this.step.brief); }
   get said() { return this.step.lines.join('\n'); }
@@ -97,7 +100,7 @@ export class Thread {
 
   /** The writer writes a text. */
   write(language, change = (text) => text) {
-    const path = `docs/guide/gold/${language}.md`;
+    const path = `docs/guide/${this.id}/${language}.md`;
     this.repo.write(path, change(this.repo.read(path) ?? goodText(language), language));
     return this.report();
   }
@@ -111,7 +114,7 @@ export class Thread {
   async check(but = () => null, { opens = true } = {}) {
     const { language, verdicts } = this.run.handed;
     const list = this.brief;
-    const isRight = truthOf(this.repo, language);
+    const isRight = truthOf(this.repo, this.id, language);
     const asked = numbered(list);
     const facts = new Set([...list.matchAll(/^\((?:\d+|-)\) ([A-Z]{2}-\d+) · /gm)].map((match) => match[1]));
     if (opens) for (const what of facts) await openCommand({ repo: this.repo, what, now: this.later(0.001).now, web: this.web });
@@ -134,20 +137,24 @@ export class Thread {
 
   /** The scene builder: the module, its stills, and what `shots` finds. */
   build({ faults = [], module = 'export async function build() {}' } = {}) {
-    this.repo.write('guide/scenes/gold.js', module);
+    this.repo.write(`guide/scenes/${this.id}.js`, module);
     return this.stills(module).shots(faults).report();
   }
 
   /** What `stills` makes: of the scene, and of the pictures in 3D that the text names. */
   stills(of) {
-    const view = readArticle('gold', this.repo, GUIDE);
-    const made = { ...(view.article.scene ? stills('gold') : {}), ...Object.fromEntries(picturesIn3D(view).map(({ file }) => [`guide/pictures/gold/${file}`, webp(1320, 348)])) };
-    for (const [path, picture] of Object.entries(made)) this.repo.write(path, Buffer.concat([picture, Buffer.from(of)]));
-    noteStills({ repo: this.repo, id: 'gold' });
+    const { id, repo } = this;
+    const view = readArticle(id, repo, GUIDE);
+    const made = { ...(view.article.scene ? stills(id) : {}), ...Object.fromEntries(picturesIn3D(view).map(({ file }) => [`guide/pictures/${id}/${file}`, webp(1320, 348)])) };
+    for (const [path, picture] of Object.entries(made)) repo.write(path, Buffer.concat([picture, Buffer.from(of)]));
+    noteStills({ repo, id });
     return this;
   }
 
-  shots(faults = []) { noteShots({ repo: this.repo, id: 'gold', pictures: ['en-laptop.png', 'nl-phone.png', 'phone-ring.png'], faults }); return this; }
+  /** What `stills` leaves when the scene does not let it make them. */
+  refusesStills(why = 'The scene did not start: it is not there') { noteRefusal({ repo: this.repo, id: this.id, why }); return this; }
+
+  shots(faults = []) { noteShots({ repo: this.repo, id: this.id, pictures: ['en-laptop.png', 'nl-phone.png', 'phone-ring.png'], faults }); return this; }
 
   /** The checker of the look answers its six questions. */
   look(...faults) {

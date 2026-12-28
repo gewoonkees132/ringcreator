@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readArticle } from '../tools/guide/article.mjs';
-import { deal, itemsOf, judge, makeReading, readVerdicts } from '../tools/guide/reading.mjs';
+import { deal, itemsOf, judge, makeReading, missing, readVerdicts } from '../tools/guide/reading.mjs';
 import { articleFiles, fact, factsFor, filesOf, goodText, notFound, numbered, randomFrom, sentence, GUIDE, TODAY } from './helpers/guide.js';
 
 const view = (changes = {}) => readArticle('gold', filesOf(articleFiles('gold', changes)), GUIDE);
@@ -112,6 +112,32 @@ test('the same Dutch line beside two English lines is asked twice', () => {
 test('with a doubt both facts are on the list', () => {
   const article = view({ facts: factsFor('gold', { 'ME-6': { answers: null } }).concat(fact('ME-7', { extra: ['Doubt: ME-1, the museum says something else now'] })) });
   assert.ok(itemsOf(article, 'en').some((item) => item.number === 'ME-7'), 'the older fact, which no line uses');
+});
+
+test('the two facts of a doubt go to one checker, who has to lay them side by side', () => {
+  const facts = [...factsFor(), ...Array.from({ length: 20 }, (_, index) => fact(`ME-${index + 7}`, index % 2 ? { extra: [`Doubt: ME-${index + 6}, the museum says something else now`] } : {}))];
+  // The lines rest on the newer facts of ten doubts, and the older ones have no line.
+  const newer = Array.from({ length: 10 }, (_, index) => `ME-${7 + 2 * index}`);
+  const article = view({ facts, en: goodText('en', { facts: newer }), nl: goodText('nl', { facts: newer }) });
+  for (let seed = 1; seed <= 10; seed += 1) {
+    const parts = round(article, 'en', { seed });
+    assert.equal(parts.length, 2);
+    for (let number = 7; number < 27; number += 2) {
+      const [part] = parts.filter(({ keys }) => keys.includes(`fact:ME-${number}`));
+      assert.ok(part.keys.includes(`fact:ME-${number + 1}`), `seed ${seed}: ME-${number} and ME-${number + 1}`);
+    }
+    for (const part of parts) assert.ok(numbered(part.text).length <= 80);
+  }
+});
+
+test('in the run of an article the older fact of a doubt is only asked, and in a recheck both need a PASS', () => {
+  const files = filesOf(articleFiles('gold', { facts: [...factsFor('gold', { 'ME-1': { extra: ['Doubt: ME-7, the museum says something else now'] } }), fact('ME-7'), fact('ME-8', { extra: ['Doubt: ME-2, it is older'] })] }));
+  const names = (article, check) => missing(article, check, 'en').filter((item) => item.kind === 'fact').map((item) => item.number).sort();
+  const [own, recheck] = [{}, { both: true }].map((options) => readArticle('gold', files, GUIDE, options));
+  // ME-7 and ME-8 have no line. A doubt can stand under either of the two.
+  assert.deepEqual(names(own, NONE), ['ME-1', 'ME-2', 'ME-3', 'ME-4', 'ME-5', 'ME-6']);
+  assert.deepEqual(names(recheck, NONE), ['ME-1', 'ME-2', 'ME-3', 'ME-4', 'ME-5', 'ME-6', 'ME-7', 'ME-8']);
+  assert.deepEqual(names(recheck, passes(recheck, 'en', (item) => item.number === 'ME-7')), ['ME-7']);
 });
 
 // ── The two wrong lines ─────────────────────────────────────────────────────
@@ -273,6 +299,20 @@ test('a reading does not count when something passed whose source the checker di
     ? `UNREACHABLE ${n} | it answers 403` : verdicts.split('\n').find((line) => line.split(' ')[1] === String(n)))).join('\n') + (part ? '' : ''), { opened: but('me-3') });
   assert.equal(careful.why, null);
   assert.ok(careful.results.some((result) => result.verdict === 'UNREACHABLE'));
+});
+
+test('of a line that was not reached the reading tells which of its sources stayed shut', () => {
+  const article = view({ en: goodText('en').replace(/^([^:\n]*\.) \[ME-1\]$/m, '$1 [ME-1, ME-2]') });
+  const [line] = article.texts.en.lines.filter(({ mark }) => mark?.text === 'ME-1, ME-2');
+  const [, ...others] = allOpened(article).filter(({ address }) => !address.endsWith('/me-2'));
+  const unreached = (opened) => {
+    const all = round(article, 'en').flatMap(({ text, record }) => judge({ record, verdicts: numbered(text).map(({ n }) => `UNREACHABLE ${n} | it answers 403`).join('\n'), opened, view: article }).results);
+    return all.find(({ key }) => key.includes(article.idOf(line, 'en'))).closed;
+  };
+  assert.deepEqual(unreached([...others, { address: 'https://example.org/me-1', ok: true }]), ['ME-2']);
+  assert.deepEqual(unreached([...others, { address: 'https://example.org/me-1', ok: true }, { address: 'https://example.org/me-2', ok: false }]), ['ME-2'], 'tried, and shut');
+  assert.deepEqual(unreached(allOpened(article)), [], 'both opened: the words may be missing in either of them');
+  assert.deepEqual(unreached(others), ['ME-1', 'ME-2']);
 });
 
 test('"Not proven" and "Not found" pass only when the places that open were opened', () => {

@@ -35,9 +35,7 @@ export function runOf(branch) {
 /** The run of the branch that is checked out, `{ name }`, or `{ why }` when a command has nothing to do here. */
 export function runHere(repo, command) {
   const name = runOf(repo.branch);
-  if (!name) return { why: `\`${command}\` works on the branch of a run, guide/<id>, and this is ${repo.branch || 'no branch'}` };
-  if (name.kind === 'recheck') return { why: `The route of ${repo.branch} is not built yet: step 9 of section 25` };
-  return { name };
+  return name ? { name } : { why: `\`${command}\` works on the branch of a run, guide/<id>, and this is ${repo.branch || 'no branch'}` };
 }
 
 /** The runs that took an article back, `{ run, file }` each. The day at the end of their names puts the newest last. */
@@ -81,12 +79,16 @@ export function mayChange(path, { kind, run, id, theme = null, articles = [] }) 
 }
 
 const COUNTS = () => ({ rounds: { en: 0, nl: 0 }, uncounted: 0, looks: 0, researcher: 0, starts: {}, idle: 0, tries: 0 });
+/** What a recheck counts for each article by itself (section 19). `scene` says who found a fault in its scene once: `stills`, `shots` or the look. */
+const OWN_COUNTS = () => ({ rounds: { en: 0, nl: 0 }, looks: 0, starts: {}, scene: [] });
+/** What a recheck keeps of one article. `back` is why it gives the article up, and `told` when the lead heard last of the command that takes it off the site. */
+export const newArticle = () => ({ counts: OWN_COUNTS(), lines: {}, back: null, told: null });
 
-export const newRun = ({ run, id }, now) => ({
+export const newRun = ({ run, id = null, kind, theme = null }, now) => ({
   run,
   article: id,
-  /** The theme whose fact file it writes in, from the plan on (section 18). */
-  theme: null,
+  /** The theme whose fact file it writes in: that of a recheck, and in the run of an article from the plan on (section 18). */
+  theme,
   state: 'open',
   why: null,
   began: now.toISOString(),
@@ -128,11 +130,26 @@ export const newRun = ({ run, id }, now) => ({
   /** Every word of the owner, and those that have not reached their agent yet. */
   owner: [],
   words: [],
+  ...(kind === 'recheck' ? {
+    /** Its articles, each as `newArticle` makes it. */
+    articles: {},
+    /** What came of the sources that it opened, number to `{ ok, opened, why, places }`, until it has looked at all of them. */
+    tried: {},
+    /** What was not found today and has its time, number to the words and the address for which was looked: others may be there. */
+    sought: {},
+    /** The older fact of each doubt, and the article whose checkers judge it. The doubts that are over because they let both facts stand are in `cleared`. */
+    doubts: {},
+    cleared: [],
+    /** Why it was due, and what it found, in lines for the last message. */
+    due: null,
+    found: [],
+  } : {}),
 });
 
 /** A run goes on at the owner's word: every count begins at zero. */
 export function anew(run, now) {
   Object.assign(run, { state: 'open', why: null, last: now.toISOString(), worked: 0, wakes: [], counts: COUNTS(), waits: null });
+  for (const article of Object.values(run.articles ?? {})) article.counts = OWN_COUNTS();
 }
 
 /** Lets the clock run. While a run waits for somebody no time counts; `last` of a run that stopped stays the moment it did. */

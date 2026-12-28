@@ -4,12 +4,14 @@
 // It can be run again and again, and each time does what is left. Git, GitHub, the tests and the clock are handed in.
 
 import { articlePath, readJson, withStatus } from './article.mjs';
+import { answer, sleep, stop } from './faults.mjs';
 import { judge, told } from './gate.mjs';
 import { LIMITS } from './limits.mjs';
 import { makeCommand } from './make.mjs';
-import { answer, commit, contextOf, onward, planOfRun, rest, save, settle, sleep, stop, wakeUp } from './next.mjs';
 import { NoAnswer } from './repo.mjs';
 import { isMade, runHere, runPath } from './runs.mjs';
+import { commit, contextOf, onward, planOfRun, rest, save, settle, wakeUp } from './work.mjs';
+import { settleArticles, themeOf } from './yearly.mjs';
 
 /** What has to be green on the commit itself (D200). Both come from GitHub Actions. */
 export const CHECKS = ['tests', 'guide gate'];
@@ -24,8 +26,9 @@ const list = (words) => (words.length > 1 ? `${words.slice(0, -1).join(', ')} an
 /** What the pull request says: what it brings, and how it merges. */
 function wordsOf(ctx) {
   const { name, id, view } = ctx;
-  const question = view.texts.en?.title?.text ?? id;
   const how = 'It merges by itself once the checks `tests` and `guide gate` are green (docs/design/ring-guide.md, sections 17 and 18). The conversation is locked: a mistake in an article is an issue of its own.';
+  if (name.kind === 'recheck') return { title: `The yearly check: ${themeOf(ctx).en.name}`, body: `The facts of this theme of the Ring guide were looked for again at their sources, and what rests on one that changed says so now. What was found stands in \`${runPath(name.run)}\`.\n\n${how}` };
+  const question = view.texts.en?.title?.text ?? id;
   if (name.kind === 'withdraw') return { title: `Taken back: ${question}`, body: `The article \`${id}\` leaves the Ring guide. Its page keeps its address and says that it was taken back, and \`${runPath(name.run)}\` says why.\n\n${how}` };
   return { title: question, body: `The article \`${id}\` of the Ring guide: its texts, its facts, its scene, and the pages that are made from them.\n\n${how}` };
 }
@@ -39,6 +42,7 @@ function back(ctx, reasons) {
 }
 
 const isBack = (ctx) => ctx.name.kind === 'withdraw';
+const isYearly = (ctx) => ctx.name.kind === 'recheck';
 
 /** GitHub is at work. A run has its wake-up; a withdrawal may not, and the signal of T3 can fail to come. */
 const wait = (ctx, pull, why) => answer(ctx, 'wait', 9, [
@@ -129,6 +133,8 @@ function attempt(ctx, { hub, test }) {
   if (conflicts.length) return stopIt(ctx, `main and this run both changed ${conflicts.join(', ')}`);
   if (tool) { save(ctx); return answer(ctx, 'again', null, ['The tool itself has changed on main, so it starts anew.']); }
   if (isBack(ctx)) markBack(ctx);
+  // An article that has just gone off the site is as it is on `main`, whatever the check had changed in it.
+  if (isYearly(ctx)) settleArticles(ctx);
   makeCommand({ repo, now }); // what keeps the pages from being made, the gate names too
   commit(ctx);
   const { reasons } = judge({ branch: repo.branch, change: repo.change(), main: repo.main, now });
@@ -176,6 +182,7 @@ export async function land({ repo, hub, clock, test }) {
   const wake = (why) => { if (ctx.run) save(ctx); return answer(ctx, 'wake', 9, [`GitHub does not answer (${why}).`, rest(ctx)]); };
   const net = repo.fetch();
   if (!net.ok) return wake(net.why);
+  if (isYearly(ctx) && !themeOf(ctx)) return refuse(`${repo.branch} names no theme`);
   try {
     if (repo.main.exists(runPath(name.run))) return await merged(ctx, hub, clock.pause);
     if (!ctx.run) return refuse(`There is no run on ${repo.branch} yet: \`${onward(ctx)}\` begins one`);

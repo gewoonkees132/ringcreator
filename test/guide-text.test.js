@@ -303,8 +303,11 @@ test('refused: a sentence on one second-hand fact alone that does not say whose 
   // Every line says it, whatever its kind, and a story beside the fact does not back it.
   for (const line of ['## Gold is soft [ME-7]', '| Metal | Soft |\n|---|---|\n| Gold | yes [ME-7] |', '::: picture\nfile: ring.webp\nalt: A ring.\ncaption: Gold is soft. [ME-7]\n:::']) refuses(say('en', line, 'ME-7'), /ME-7.*according to/);
   const scene = (row) => check(articleFiles('gold', { facts, en: goodText('en').replace(/\nlabel-rest: [^\n]*/, `\n${row}`).replace('\nME-1: ', '\nME-7: What it shows.\nME-1: ') }), { language: 'en' });
-  refuses(scene('label-rest: Other metals [ME-7]'), /ME-7.*according to/);
-  // A figure has no words: a sentence beside it says whose it is, and rests on the same source.
+  // A label has no room for it, and a figure has no words: a sentence beside them says whose it is, and rests on the same source.
+  refuses(scene('label-rest: Other metals [ME-7]'), /ME-7 is second-hand.*A label has no room to say whose it is, and no sentence of the scene on the same source says it/);
+  assert.deepEqual(scene('label-rest: Other metals\nnote: The mixture is one of a newspaper, according to its own count. [ME-7]'), []);
+  assert.deepEqual(scene('label-rest: Other metals [ME-7]\nnote: The mixture is one of a newspaper, according to its own count. [ME-7]'), []);
+  assert.deepEqual(scene('label-rest: The rest, according to a newspaper [ME-7]'), [], 'one that has the room says it itself');
   refuses(scene('share-18: 75 [ME-7]'), /ME-7 is second-hand.*no sentence of the scene on the same source says it/);
   refuses(scene('share-18: 75 [ME-7]\nnote: The share is a common one. [ME-1, ME-7]'), /A figure cannot say whose it is, and no sentence of the scene on the same source says it/);
   assert.deepEqual(scene('share-18: 75 [ME-7]\nnote: The share is that of the museum of ME-7. [ME-1, ME-7]'), []);
