@@ -16,6 +16,7 @@ A web app in which a couple designs a pair of wedding bands in 3D. Plain JavaScr
 ## Commands
 - `npm test`: every test, on `node --test` alone.
 - `node --test test/<name>.test.js`: one test file.
+- `node test/check.mjs`: the checks beside the tests, from any folder: the quick tests, the download, the same files as before, random rings, Cura, and every picture before and after. It lists them with their options.
 - `node tools/serve.mjs`: the app on localhost.
 - `npm run schema`: rewrites `library/design.schema.json`.
 - `node tools/check-push.mjs`: what runs before every push.

@@ -44,12 +44,11 @@ After step 3, with the pictures: **5. Is a raised edge good on domed shapes too?
 
 ## Before you begin
 
-- Start from the newest `origin/main`. The local `main` was behind on 27 December 2026. Use a branch and worktree of its own: `raised-edge`.
-- This file was not committed when it was written. If it is missing in the new worktree, copy it from the main checkout.
-- Pull request #10 changes the design document and `docs/build-plan-m2.md`. Ask the owner whether it goes in first. The Ring guide is being built beside this; both add to `i18n/`.
-- **Numbers.** Decisions up to D204 are taken, the last ones in `docs/design/ring-guide.md`, and questions up to Q122. Check again, and take the next free ones.
-- The check scripts are not in git. They are in `.scratch/` of the worktree `m2-document-2128687be40a457b`, with a README. Copy that folder.
-- Run `npm test`, and take the 720 pictures of "before" (`8b/shots.sh`).
+- Start from the newest `origin/main`. Use a branch and worktree of its own: `raised-edge`.
+- Pull request #10, which changed the design document and `docs/build-plan-m2.md`, is in since 28 December 2026. The Ring guide is being built beside this; both add to `i18n/`.
+- **Numbers.** On 28 December 2026 the next free decision was D211 and the next question Q124. Check again.
+- **The checks** are in git: `node test/check.mjs` lists them. The scripts of M2 stayed on the computer where it was built.
+- Run `npm test`. The pictures of "before" need not be taken first: `node test/check.mjs pictures` makes them from the commit where the branch left `main`, on any day, and keeps them.
 
 ## The steps
 

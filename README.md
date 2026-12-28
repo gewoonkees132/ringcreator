@@ -21,6 +21,7 @@ You need [Node.js](https://nodejs.org) 26. There is nothing to install or build.
 ```
 node tools/serve.mjs     # the app on http://localhost:8030/
 npm test                 # every test
+node test/check.mjs      # the checks that take longer, or need Chrome or Cura
 ```
 
 ## Where to read more

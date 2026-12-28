@@ -177,7 +177,7 @@ For whoever starts M3 or repairs something: what is there and how it is put toge
 - **The files.** 40 of them are pinned in `test/golden/`, which is guarded. Of the twelve of M1 two changed, both rings of Bold (D112). The file itself says of every other hash why it is as it is. A hash changes only when the owner asks for another shape or another file.
 - **After the build,** on 26 December 2026, the owner answered part 7 of the review and had three small flaws repaired: the rows of Metal keep their height, the two heads on page 1 stand level (`levelNames` in `ui/optionsheet.js`), and a narrow phone shows the names on the row Details. The branches of M1 and those of M2 that were merged are gone, here and on GitHub.
 - **Numbers.** The next free decision is D211, the next question Q124. D158 to D210 and Q116 to Q123 stand in `docs/design/ring-guide.md`; Q113 to Q115 stand in the review, with their answers.
-- **The check scripts are not in git.** They lie in `.scratch/` of the checkout this was built in, with a README that says how each is called and what it gives. Copy that folder before the checkout goes.
+- **The check scripts of M2 are not in git.** They lie in `.scratch/` of the checkout this was built in, with a README that says how each is called and what it gives. Copy that folder before the checkout goes. Five checks were made anew on 28 December 2026 and are in git, so that every checkout has them: `node test/check.mjs` lists them.
 
 ### The document
 
@@ -359,7 +359,7 @@ What was held against something other than our own code at the end of M2, on 25 
 
 ### After a change, run
 
-`npm test` always, and the `verify` skill for anything a visitor sees. Then these, all in `.scratch/`; its README says how each is called and what is good. Never more than six browsers at a time. A check that fails on a busy computer is run once more by itself before you believe it.
+`npm test` always, and the `verify` skill for anything a visitor sees. Where the folder `.scratch/` of M2 is not there, `node test/check.mjs` has a check for the rows that matter most: `pictures` for all 720 pictures, `same` and `random` for the document, the outline, beads and patterns, `slice` for a file, and `size` for the download. Then these, all in `.scratch/`; its README says how each is called and what is good. Never more than six browsers at a time. A check that fails on a busy computer is run once more by itself before you believe it.
 
 | After a change to | Run | Takes |
 |---|---|---|
