@@ -1,7 +1,7 @@
 // The drawing on the cut (design document, sections 3.2, 9, 17 and 26): the sizes of the band in
 // drafting blue, laid over the stage. It shows only in the pose the app sets: turning hides it.
 
-import { formatDiameter, formatMm, formatParts, formatRounding, say } from '../core/describe.js';
+import { choiceKey, formatDiameter, formatMm, formatParts, formatRounding, say } from '../core/describe.js';
 import { builtRing, spanAt } from '../core/details.js';
 import { findDetail } from '../core/library.js';
 import { ringSizes } from '../core/measure.js';
@@ -83,7 +83,7 @@ export function measured(ring, using, library, words) {
   const rest = isEdge ? formatParts({ thickness, dome, inside, depth: isBeads ? 0 : depth }, words).side : formatDiameter(high - low, words);
   const across = isEdge || isBeads || isPlace ? mm(text) : say(words, 'line.size', { width: text, thickness: formatDiameter(depth, words) });
   return [
-    size(isPlace ? 'drawing.place' : `${place}.${type}.inline`, across, true, surface(isPlace ? -half : left), surface(isPlace ? middle : right)),
+    size(isPlace ? 'drawing.place' : `${choiceKey(place, detail)}.inline`, across, true, surface(isPlace ? -half : left), surface(isPlace ? middle : right)),
     size(isEdge ? 'drawing.side' : 'drawing.under', mm(rest), false, { x, y: high }, { x, y: low }),
   ];
 }

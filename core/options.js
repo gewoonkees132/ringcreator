@@ -2,7 +2,7 @@
 // it is there, the rows of its table, which cross-sections it has, and its foot. Everything goes by the
 // rings as they are built (section 28). The page itself is ui/optionsheet.js.
 
-import { formatDiameter, say } from './describe.js';
+import { choiceKey, formatDiameter, say } from './describe.js';
 import { builtRing } from './details.js';
 import { fileKinds } from './files.js';
 import { PLACES, PLAIN, findDetail } from './library.js';
@@ -67,7 +67,7 @@ function detailOf(ring, place, library, words) {
     if (inset) sizes.push(t('inset', { value: mm(inset) }));
     lines.push(sizes.join(say(words, 'format.list.middle')));
   }
-  const name = say(words, `${place}.${type}.name`);
+  const name = say(words, `${choiceKey(place, ring[place])}.name`);
   const term = words[`${place}.${type}.term`] ?? '';
   // In Dutch "IJsmat" is the term itself.
   return { name, term: term === name.toLowerCase() ? '' : term, about: about.join(say(words, 'format.list.middle')), lines };

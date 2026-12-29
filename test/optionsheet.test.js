@@ -43,7 +43,7 @@ test('the sizes on the cross-section: which there are, where they stand and what
   };
   // A bevel from the side at −2 to −1.2, 0.6 deep: of the 1.7 of side 1.1 is left.
   check({ edges: bevel(0.8) }, [['above', 'bevel 0.8', -2, -1.2], ['left', 'side 1.1', -2, -2, 1.1, 0]], ['schuine rand 0,8', 'zijkant 1,1']);
-  check({ edges: step(1.1) }, [['above', 'step 1.1', -2, -0.9], ['left', 'side 1.35', -2, -2, 1.35, 0]], ['verlaagde rand 1,1', 'zijkant 1,35']);
+  check({ edges: step(1.1) }, [['above', 'lowered edge 1.1', -2, -0.9], ['left', 'side 1.35', -2, -2, 1.35, 0]], ['verlaagde rand 1,1', 'zijkant 1,35']);
   // Beads begin 0.17 mm from the side, and leave the side as it is.
   check({ edges: beads(0.6) }, [['above', 'beads 0.6', -1.83, -1.23], ['left', 'side 1.7', -2, -2, 1.7, 0]], ['bolletjes 0,6', 'zijkant 1,7']);
   // The middle of the groove at 0.33 × 4 = 1.32 from the left: from −1.08 to −0.28. Under its 0.5 mm of depth 1.2 is left.

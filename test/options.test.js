@@ -83,7 +83,7 @@ test('a bevel and matte: the example of sections 30 and 35, in both languages', 
 test('every choice for the edges and the middle: its name, the term of the trade, where it is and its sizes', () => {
   const row = (values, words) => read(pairOf(values), words)[0].replace(/^[^:]*: /, '');
   const same = (values, english, dutch) => assert.deepEqual([row(values, en), row(values, nl)], [english, dutch]);
-  same({ edges: step(1.1) }, 'Step, on both edges, polished | 1.1 mm wide, 0.35 mm deep', 'Verlaagde rand, op beide randen, gepolijst | 1,1 mm breed, 0,35 mm diep');
+  same({ edges: step(1.1) }, 'Lowered edge, on both edges, polished | 1.1 mm wide, 0.35 mm deep', 'Verlaagde rand, op beide randen, gepolijst | 1,1 mm breed, 0,35 mm diep');
   // The channel is half a bead deep, and the row lies 0.17 mm from the side (section 33).
   same({ edges: beads(0.6) }, 'Beads (milgrain), on both edges, polished | 0.6 mm across, in a channel 0.3 mm deep, 0.17 mm from the side',
     'Bolletjes (milgrain), op beide randen, gepolijst | 0,6 mm groot, in een geul van 0,3 mm diep, 0,17 mm van de zijkant');
@@ -268,7 +268,7 @@ test('over every combination the table says what is built, where it lies and wha
       if (!row[place]) continue;
       const { type, size, width, depth, at } = ring[place];
       const { about, lines } = row[place];
-      assert.equal(row[place].name, en[`${place}.${type}.name`], name);
+      assert.equal(row[place].name, en[[place, type, ring[place].level, 'name'].filter(Boolean).join('.')], name);
       assert.equal(row[place].term, type === 'beads' ? 'milgrain' : '', name);
       assert.ok(about.endsWith(`, ${finish(which)}`), `${name}: ${about}`);
       const sizes = figures(lines.join(' '));

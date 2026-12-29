@@ -266,17 +266,17 @@ export function adviceOn(design, ring, place, value, library) {
 /**
  * What is left off, by place and by ring; the same choice on every ring is one, with null for its ring.
  * @param {0|1|null} [only] one ring by itself, as on Each ring
- * @returns {{place: string, type: string, reason: string, ring: 0|1|null, advice: () => object}[]}
+ * @returns {{place: string, type: string, level?: string, reason: string, ring: 0|1|null, advice: () => object}[]}
  */
 export function leftOffs(design, library, only = null) {
   const lost = design.rings.flatMap((_, ring) => {
     const wish = ringDesign(design, ring);
     return (only ?? ring) !== ring ? [] : builtRing(design, ring, library).leftOff.map(({ place, reason }) => ({
-      place, type: wish[place].type, reason, ring, advice: () => adviceOn(design, only ?? (ring || null), place, wish[place], library),
+      place, type: wish[place].type, level: wish[place].level, reason, ring, advice: () => adviceOn(design, only ?? (ring || null), place, wish[place], library),
     }));
   });
   return PLACES.flatMap((place) => {
     const here = lost.filter((one) => one.place === place);
-    return here.length === design.rings.length && here.every(({ type }) => type === here[0].type) ? [{ ...here[0], ring: null }] : here;
+    return here.length === design.rings.length && here.every(({ type, level }) => type === here[0].type && level === here[0].level) ? [{ ...here[0], ring: null }] : here;
   });
 }

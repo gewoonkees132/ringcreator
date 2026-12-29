@@ -2,7 +2,7 @@
 // Metal and for an open row of Each ring: which place is open, its choices as cards, the sentence
 // of the choice, and what can be set on it. It shows and changes the ring in hand.
 
-import { factAbout } from '../../core/describe.js';
+import { choiceKey, factAbout } from '../../core/describe.js';
 import { fitDetails, innerPart } from '../../core/details.js';
 import { PLACES, PLAIN, SETTINGS, standardDetail, standardProfile } from '../../core/library.js';
 import { createCards } from '../controls/cards.js';
@@ -27,7 +27,9 @@ export function createPlaces({ model, info, onShape }) {
   let phone = false;
   let asked = null; // the choice without room that was pressed: { place, id, ring, design }
 
-  const nameOf = (place, { type }) => words.t(`${place}.${type}.name`);
+
+  /** What a choice is, in one sentence: of a step that goes by its level. */
+  const sentenceOf = (place, choice) => words.t(`${choiceKey(place, choice)}.sentence`);
 
   function createChoices(place) {
     const choices = library.details[place];
@@ -93,7 +95,7 @@ export function createPlaces({ model, info, onShape }) {
           name: words.t(`details.${place}`),
           sorted: { matching: choices, others: [], none: false },
           // Neither the sentence nor the reason is on the card, but its name says both to a screen reader.
-          words: (id) => ({ title: words.t(`${place}.${id}.name`), lines: [[words.t(`${place}.${id}.sentence`), note(id)?.text].filter(Boolean).join(' ')] }),
+          words: (id) => ({ title: words.t(`${place}.${id}.name`), lines: [[sentenceOf(place, id === type ? model.ring()[place] : standardDetail(library, place, id)), note(id)?.text].filter(Boolean).join(' ')] }),
           chosen: type,
           barred: (id) => advice.get(id) !== null,
         });
@@ -229,7 +231,7 @@ export function createPlaces({ model, info, onShape }) {
       const hadFocus = settings.contains(document.activeElement) && document.activeElement;
       picks.update({
         name: words.t('details.title'), chosen: place,
-        items: Object.fromEntries(PLACES.map((one) => [one, { name: words.t(`details.${one}`), value: nameOf(one, built[one]) }])),
+        items: Object.fromEntries(PLACES.map((one) => [one, { name: words.t(`details.${one}`), value: words.t(`${choiceKey(one, built[one])}.name`) }])),
       });
       for (const one of PLACES) places[one].cards.element.hidden = one !== place;
       update();
@@ -249,8 +251,8 @@ export function createPlaces({ model, info, onShape }) {
       // Undo can take away the setting that has the focus.
       if (hadFocus && hadFocus.closest('[hidden]')) cards.focus();
 
-      setText(name, `${nameOf(place, wish)}.`);
-      setText(says, words.t(`${place}.${wish.type}.sentence`));
+      setText(name, `${words.t(`${place}.${wish.type}.name`)}.`);
+      setText(says, sentenceOf(place, wish));
       setText(term, termOf(place, wish.type));
       info?.update(factAbout(`${place}.${wish.type}`, library, words.all));
       // Side by side what is left off stands at the foot. Stacked there is room for one note: under the cards where

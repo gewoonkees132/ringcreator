@@ -493,11 +493,10 @@ test('what a ring has in the three places: edges, middle, surface, and polished 
   assert.equal(detailsName(ring('bevel', 'none', 'matte'), library, en, true), 'Bevel, matte');
   assert.equal(detailsName(ring('bevel', 'none', 'matte'), library, en), 'bevel, matte');
   assert.equal(detailsName(ring('none', 'none', 'polished'), library, en, true), 'Polished');
-  assert.equal(detailsName(ring('step', 'none', 'polished'), library, en, true), 'Step');
   assert.equal(detailsName(ring('beads', 'groove', 'sandblasted'), library, en, true), 'Beads, groove, sandblasted');
   // The names of section 35. A capital is a name of its own: "IJsmat", not "Ijsmat".
   assert.equal(detailsName(ring('none', 'none', 'ice-matte'), library, nl, true), 'IJsmat');
-  assert.equal(detailsName(ring('step', 'beads', 'ice-matte'), library, nl, true), 'Verlaagde rand, rij bolletjes, ijsmat');
+  assert.equal(detailsName(ring('bevel', 'beads', 'ice-matte'), library, nl, true), 'Schuine rand, rij bolletjes, ijsmat');
   assert.equal(detailsName(ring('none', 'grooves', 'hammered'), library, nl), 'twee groeven, hamerslag');
 });
 
@@ -540,14 +539,45 @@ test('both rings brushed, each in its own direction: the name alone would not sa
   assert.equal(otherRingLine(beads, 0, 'details', library, en), 'Ring A: brushed');
 });
 
-test('a lowered and a raised edge beside each other: the lines about the two rings say which is which', () => {
-  const step = (level) => ({ type: 'step', level, width: 0.8 });
+test('wherever a line names the edge of a ring with a step, it is the lowered or the raised edge (section 35)', () => {
+  const step = (level, width = 0.8) => ({ type: 'step', level, width });
+  for (const [level, english, dutch] of [['lowered', 'lowered edge', 'verlaagde rand'], ['raised', 'raised edge', 'verhoogde rand']]) {
+    const design = apply(classic, 'setEdges', { edges: step(level) });
+    const [English, Dutch] = [english, dutch].map((name) => name[0].toUpperCase() + name.slice(1));
+    // The row, the rail, Done, undo, and what a screen reader hears of the picture.
+    assert.deepEqual([en, nl].map((words) => detailsRow(design, library, words).text), [English, Dutch]);
+    assert.deepEqual([en, nl].map((words) => railLines(design, library, words).details), [English, Dutch]);
+    assert.equal(doneLines(design, library, en)[0], `Rounded all round · 4.0 × 1.7 mm · yellow gold, 14 karat · ${english}`);
+    assert.equal(doneLines(design, library, nl)[0], `Rondom bol · 4,0 × 1,7 mm · geelgoud, 14 karaat · ${dutch}`);
+    assert.equal(readerSentence(design, library, en), `Two rings, rounded all round, 4 mm wide, yellow gold, ${english}.`);
+    assert.equal(redoLine({ property: 'edges', ring: null }, design, library, nl, classic), `Opnieuw gedaan: randen ${dutch}`);
+    // With another surface beside it.
+    assert.equal(detailsRow(apply(design, 'setSurface', { surface: { type: 'matte', where: 'between' } }), library, en).text, `${English}, matte`);
+  }
+});
+
+test('a lowered and a raised edge beside each other: the name says which is which, and does not say it twice', () => {
+  const step = (level, width = 0.8) => ({ type: 'step', level, width });
   const design = own(apply(classic, 'setEdges', { edges: step('lowered') }), 'edges', step('raised'));
-  // The words of section 35: "Lowered · Raised", "Verlaagd · Verhoogd".
-  assert.match(otherRingLine(design, 0, 'details', library, en), /^Ring A: .*lowered/);
-  assert.match(otherRingLine(design, 1, 'details', library, en), /^Ring B: .*raised/);
-  assert.match(otherRingLine(design, 1, 'details', library, nl), /^Ring B: .*verhoogd/);
-  assert.match(doneLines(design, library, en)[1], /^Ring B: .*raised/);
+  assert.equal(otherRingLine(design, 0, 'details', library, en), 'Ring A: lowered edge');
+  assert.equal(otherRingLine(design, 1, 'details', library, en), 'Ring B: raised edge');
+  assert.equal(otherRingLine(design, 1, 'details', library, nl), 'Ring B: verhoogde rand');
+  assert.equal(doneLines(design, library, en)[1], 'Ring B: raised edge');
+  assert.equal(readerSentence(design, library, en), 'Two rings, rounded all round, 4 mm wide, yellow gold, lowered edge. Ring B: raised edge.');
+  assert.equal(line(design, 'edges', 'choice', nl), 'Ring B heeft eigen randen: verhoogde rand. Dit verandert ring A. Maak ze gelijk');
+  // Where the width differs as well it is named, as for every other choice.
+  assert.equal(otherRingLine(own(design, 'edges', step('raised', 1.1)), 1, 'details', library, en), 'Ring B: raised edge, 1.1 mm');
+  assert.equal(otherRingLine(own(design, 'edges', step('lowered', 1.1)), 1, 'details', library, en), 'Ring B: lowered edge, 1.1 mm');
+});
+
+test('undo and redo over the switch name the level they come to', () => {
+  const step = (level) => ({ type: 'step', level, width: 0.8 });
+  const [lowered, raised] = ['lowered', 'raised'].map((level) => apply(classic, 'setEdges', { edges: step(level) }));
+  const change = { property: 'edges', ring: null };
+  assert.equal(undoLine(change, lowered, library, en, raised), 'Undone: edges back to lowered edge');
+  assert.equal(undoLine(change, lowered, library, nl, raised), 'Ongedaan gemaakt: randen terug naar verlaagde rand');
+  assert.equal(redoLine(change, raised, library, en, lowered), 'Redone: edges raised edge');
+  assert.equal(redoLine(change, raised, library, nl, lowered), 'Opnieuw gedaan: randen verhoogde rand');
 });
 
 // ── The info button (sections 26 and 35) ────────────────────────────────────
@@ -968,6 +998,7 @@ test('every sentence can be made for every choice of section 27, in both languag
   // The draw came past every choice.
   for (const [language, words] of [['en', en], ['nl', nl]]) {
     const all = [...said[language]].join('\n');
-    for (const place of PLACES) for (const { id } of library.details[place]) assert.ok(all.includes(words[`${place}.${id}.inline`]), `${language} ${place}.${id}`);
+    const names = PLACES.flatMap((place) => library.details[place].flatMap(({ id, level }) => (level?.options ?? ['']).map((one) => [place, id, one].filter(Boolean).join('.'))));
+    for (const name of names) assert.ok(all.includes(words[`${name}.inline`]), `${language} ${name}`);
   }
 });

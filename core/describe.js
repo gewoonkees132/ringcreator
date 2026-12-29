@@ -162,13 +162,20 @@ const familyName = (metalId, library, words) => word(words, `metal.${metalOf(met
 const shapeName = (profile, words) => word(words, `shape.${profile.type}.name`);
 
 /**
- * What is set on a choice, in a sentence: "1.1 mm", "one third", "2.0 mm from the left", "across", "raised".
+ * The key of the words for a choice: "edges.bevel". A step on a ring goes by its level, "edges.step.raised"; without one it is
+ * the card, which has a name of its own (section 35).
+ * @param {{type: string, level?: string}} choice
+ */
+export const choiceKey = (place, { type, level }) => [place, type, level].filter(Boolean).join('.');
+
+/**
+ * What is set on a choice, in a sentence: "1.1 mm", "one third", "2.0 mm from the left", "across".
  * Null for what a surface covers where it has nothing to stop at (D156).
  * @param {object} ring what a ring shows, as it is built or as it was asked for
  */
 export function settingText(ring, place, key, library, words) {
   const { type, at, [key]: value } = ring[place];
-  if (key === 'direction' || key === 'level') return word(words, `${key}.${value}`).toLowerCase();
+  if (key === 'direction') return word(words, `direction.${value}`).toLowerCase();
   if (key === 'where') {
     const part = innerPart(builtOf(ring, library));
     return part && word(words, `where.${value === 'all' ? 'all' : part}.inline`);
@@ -181,13 +188,13 @@ export function settingText(ring, place, key, library, words) {
 
 /**
  * The choice for one of the three places: "bevel", "matte". Beside another ring that has the same
- * one, what is set on it otherwise is named too: "brushed, across", "bevel, 1.1 mm".
+ * one, what is set on it otherwise is named too: "brushed, across", "bevel, 1.1 mm". The level is in the name already.
  */
 function detailName(ring, place, library, words, capitalFirst = false, beside = null) {
   const { type } = ring[place];
-  const items = [word(words, `${place}.${type}.${capitalFirst ? 'name' : 'inline'}`)];
+  const items = [word(words, `${choiceKey(place, ring[place])}.${capitalFirst ? 'name' : 'inline'}`)];
   if (beside?.[place].type === type) {
-    for (const key of settingsOf(findDetail(library, place, type))) {
+    for (const key of settingsOf(findDetail(library, place, type)).filter((one) => one !== 'level')) {
       const text = beside[place][key] !== ring[place][key] && settingText(ring, place, key, library, words);
       if (text) items.push(text);
     }
@@ -422,11 +429,11 @@ export function onlyLine(design, property, control, library, words) {
  * The line about a choice that has no room, with the words of its button, or null where nothing
  * helps: "Beads need a band of at least 3.0 mm." and "Make it 3.0 mm wide".
  * @param {object} advice what `adviceOn` of core/details.js gives
- * @param {{place: string, type: string, off?: boolean, ring?: 0|1|null}} about `off` where the rings
- *   had it, with the one ring of a pair that lacks it: "The beads are left off …"
+ * @param {{place: string, type: string, level?: string, off?: boolean, ring?: 0|1|null}} about `level` where it is about
+ *   that and not about the card; `off` where the rings had it, with the one ring of a pair that lacks it: "The beads are left off …"
  */
-export function roomLine({ reason, change, shape, lacks, limit }, { place, type, off = false, ring = null }, design, library, words) {
-  const inline = word(words, `${place}.${type}.inline`);
+export function roomLine({ reason, change, shape, lacks, limit }, { place, type, level, off = false, ring = null }, design, library, words) {
+  const inline = word(words, `${choiceKey(place, { type, level })}.inline`);
   // "{need|needs}": for several things, and for one.
   const many = ['edges.beads', 'middle.grooves'].includes(`${place}.${type}`);
   const pattern = (key, values) => fill(word(words, key).replace(/\{([^{}|]*)\|([^{}|]*)\}/g, many ? '$1' : '$2'), values);

@@ -92,7 +92,9 @@ test('every id of the library has its words', () => {
   for (const place of PLACES) {
     keys.push(`details.${place}`, `each.own.${place}`, `each.now.${place}`);
     for (const choice of library.details[place]) {
-      keys.push(`${place}.${choice.id}.sentence`);
+      const levels = choice.level?.options.map((level) => `${place}.${choice.id}.${level}`);
+      for (const one of levels ?? [`${place}.${choice.id}`]) keys.push(`${one}.sentence`);
+      for (const one of levels ?? []) keys.push(`${one}.name`, `${one}.inline`);
       for (const key of settingsOf(choice)) {
         const { options = [], marks = [] } = choice[key];
         keys.push(key, ...options.map((option) => `${key}.${option}`), ...marks.map(({ id }) => `mark.${id}`));
@@ -202,7 +204,7 @@ test('copied from sections 13, 31 and 35: the starting designs, and the line for
 
 test('copied from section 35: the names of the choices for the edges, the middle and the surface', () => {
   const names = {
-    edges: { none: ['None', 'Geen'], beads: ['Beads', 'Bolletjes'], bevel: ['Bevel', 'Schuine rand'], step: ['Step', 'Verlaagde rand'] },
+    edges: { none: ['None', 'Geen'], beads: ['Beads', 'Bolletjes'], bevel: ['Bevel', 'Schuine rand'], step: ['Step', 'Getrapte rand'] },
     middle: { none: ['Nothing', 'Niets'], groove: ['Groove', 'Groef'], grooves: ['Two grooves', 'Twee groeven'], beads: ['Bead line', 'Rij bolletjes'] },
     surface: {
       polished: ['Polished', 'Gepolijst'], matte: ['Matte', 'Mat'], brushed: ['Brushed', 'Geborsteld'], 'ice-matte': ['Ice matte', 'IJsmat'],
@@ -233,7 +235,13 @@ test('copied from section 35: the row Details and the panel behind it', () => {
   same('edges.beads.sentence', 'A row of tiny beads along both edges.', 'Een rij kleine bolletjes langs beide randen.');
   same('edges.beads.term', 'milgrain', 'milgrain');
   same('edges.bevel.sentence', 'Both edges are cut at a slant.', 'Beide randen zijn schuin afgesneden.');
-  same('edges.step.sentence', 'Both edges lie a little lower.', 'Beide randen liggen iets lager.');
+  // Of a step the sentence follows the level, and so does the name wherever a line is about the edge of a ring.
+  same('edges.step.lowered.sentence', 'Both edges lie a little lower.', 'Beide randen liggen iets lager.');
+  same('edges.step.raised.sentence', 'Both edges lie a little higher.', 'Beide randen liggen iets hoger.');
+  same('edges.step.lowered.name', 'Lowered edge', 'Verlaagde rand');
+  same('edges.step.lowered.inline', 'lowered edge', 'verlaagde rand');
+  same('edges.step.raised.name', 'Raised edge', 'Verhoogde rand');
+  same('edges.step.raised.inline', 'raised edge', 'verhoogde rand');
   same('middle.none.sentence', 'The middle stays as it is.', 'Het midden blijft zoals het is.');
   same('middle.groove.sentence', 'One fine line round the ring.', 'Eén fijne lijn rondom de ring.');
   same('middle.grooves.sentence', 'A line near each edge.', 'Een lijn langs elke rand.');
