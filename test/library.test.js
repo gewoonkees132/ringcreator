@@ -193,6 +193,7 @@ test('the rules are in order', () => {
   assert.ok(rules.width.min <= rules.width.recommended.min && rules.width.recommended.min < rules.width.recommended.max
     && rules.width.recommended.max <= rules.width.max);
   assert.ok(rules.thickness.min < rules.thickness.warnBelow && rules.thickness.warnBelow <= rules.suggestion.min);
+  assert.ok(rules.thickness.warnBelow <= rules.thickness.warnBelowRaised && rules.thickness.warnBelowRaised <= rules.suggestion.max && onStep(rules.thickness.warnBelowRaised, rules.thickness.step));
   assert.ok(rules.suggestion.min <= rules.suggestion.max && rules.suggestion.max <= rules.thickness.max);
   assert.ok(rules.suggestion.rangeAbove >= 0);
   assert.ok(rules.tuning.recommendedShare > 0 && rules.tuning.recommendedShare < 1);
@@ -224,6 +225,8 @@ test('what fits is in order', () => {
   // Section 28: "0.25 mm of side always stays under them", under a step at its full depth and under a bevel at any.
   const [bevel, step] = ['bevel', 'step'].map((id) => ({ ...fits.edges[id], depth: findDetail(library, 'edges', id).depth }));
   assert.ok(bevel.side > side.least && bevel.depth > 0 && step.side - step.depth >= side.least - 1e-9);
+  const { depth, least } = findDetail(library, 'edges', 'step');
+  assert.ok(0 < least && least <= depth, 'a raised step may be less deep');
   for (const id of ['groove', 'grooves']) {
     const { depth } = findDetail(library, 'middle', id);
     assert.ok(0 < depth.min && depth.min <= depth.max, id);
@@ -444,6 +447,8 @@ test('section 27: the choices for the edges and the middle, with their sliders a
   assert.deepEqual(row(findDetail(library, 'edges', 'beads').size), beads);
   assert.deepEqual(row(findDetail(library, 'edges', 'bevel').width), cut);
   assert.deepEqual(row(findDetail(library, 'edges', 'step').width), cut);
+  // "Height: [Lowered | Raised] … It starts on Lowered."
+  assert.deepEqual(findDetail(library, 'edges', 'step').level, { options: ['lowered', 'raised'], start: 'lowered' });
   assert.deepEqual(details.middle.map(({ id }) => id), ['none', 'groove', 'grooves', 'beads']);
   assert.deepEqual(row(findDetail(library, 'middle', 'groove').width), groove);
   // Section 32: "one third is 0.33 and two thirds 0.67".
@@ -504,6 +509,8 @@ test('section 28: the limits of what fits', () => {
 test('sections 27 and 33: how deep the details are cut, and where beads and two grooves lie', () => {
   const figure = (place, id, key) => findDetail(library, place, id)[key];
   assert.deepEqual([figure('edges', 'bevel', 'depth'), figure('edges', 'step', 'depth')], [0.6, 0.35]);
+  // Section 28, a raised step: "cut 0.35 mm deep. … down to 0.30 mm"
+  assert.equal(figure('edges', 'step', 'least'), 0.3);
   // "as deep as it is wide, at least 0.3 and at most 0.5", "the same groove twice, at 0.22 and 0.78 of the free outside"
   for (const id of ['groove', 'grooves']) assert.deepEqual(figure('middle', id, 'depth'), { min: 0.3, max: 0.5 }, id);
   assert.deepEqual(figure('middle', 'grooves', 'places'), [0.22, 0.78]);
@@ -552,7 +559,7 @@ test('section 34: how the seven surfaces look', () => {
 
 test('sections 3.3, 3.5, 5, 7 and 15: limits, bands, thresholds and rounding', () => {
   assert.deepEqual(rules.width, { min: 1.5, max: 10, step: 0.1, sliderStep: 0.5, recommended: { min: 3, max: 6 } });
-  assert.deepEqual(rules.thickness, { min: 0.8, max: 3, step: 0.1, sliderStep: 0.1, warnBelow: 1.5 });
+  assert.deepEqual(rules.thickness, { min: 0.8, max: 3, step: 0.1, sliderStep: 0.1, warnBelow: 1.5, warnBelowRaised: 1.8 }); // D213: "under 1.8 mm instead of 1.5"
   assert.deepEqual(rules.suggestion, { min: 1.5, max: 3, rangeAbove: 0.3 });
   assert.deepEqual(rules.tuning, { step: 0.01, recommendedShare: 0.2 });
   assert.deepEqual(rules.widthForSize, { min: 0.16, max: 0.32, step: 0.5 });

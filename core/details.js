@@ -6,7 +6,7 @@
 
 import { ringDesign } from './design.js';
 import { isOwn } from './diff.js';
-import { PLACES, PLAIN, findDetail, standardProfile } from './library.js';
+import { PLACES, PLAIN, findDetail, isRaised, standardProfile } from './library.js';
 import { applyOperation } from './ops.js';
 import { buildOutline, resolveProfile } from './profile.js';
 
@@ -41,7 +41,8 @@ export function spanAt({ count, points }, x) {
  * @returns {{edges: object, middle: object, surface: object, strips: {from: number, to: number, bright: boolean}[], stops: boolean, leftOff: {place: string, reason: 'ridge'|'side'|'narrow'|'room'|'thin'}[]}}
  *   Each choice as it is built, in millimetres, with its `depth`; a line in the middle also with
  *   `at`, its places from the middle of the band (left is negative), and `under`, the metal below
- *   it. `strips` cover the outside from left to right, and `stops` is whether the two positions of
+ *   it. The `depth` of a raised step is that of the outside between the edges, and it has `under` too:
+ *   the metal left there at the thinnest place. `strips` cover the outside from left to right, and `stops` is whether the two positions of
  *   "Where" give other ones (D156)
  */
 export function fitDetails(ring, library) {
@@ -78,10 +79,22 @@ export function fitDetails(ring, library) {
 
   let outline;
   const plain = () => (outline ??= buildOutline(ring, 'rest', library));
+  /** The metal of the plain band, straight down, so far from its middle. Both curves take more of it the farther out that is. */
+  const metalAt = (x) => {
+    const [low, high] = spanAt(plain(), mm(x));
+    return nm(high - low);
+  };
   let free = width; // the free outside: what lies between the edge details
   const edges = fill('edges', (size, choice, isBeads) => {
     const reach = isBeads ? nm(choice.inset) + size / 2 + Math.round(choice.channel.rim * size) : size;
     if (width - 2 * reach < beside) return 'narrow';
+    if (isRaised(ring.edges)) {
+      // Measured with the narrowest edge, so that the slider changes neither whether it fits nor how deep it is (D213).
+      const depth = Math.min(nm(choice.depth), metalAt(width / 2 - nm(choice.width.min)) - nm(fits.under));
+      if (depth < nm(choice.least)) return 'thin';
+      free = width - 2 * reach;
+      return { depth: mm(depth), under: mm(metalAt(free / 2) - depth) };
+    }
     free = width - 2 * reach;
     if (isBeads) return { depth: mm(size / 2) };
     // The rounding of the inside corner does not change, so an edge stays clear of it.
@@ -89,6 +102,7 @@ export function fitDetails(ring, library) {
     return { depth: mm(Math.min(nm(choice.depth), nm(shape.side) - stays)) };
   });
 
+  const lower = isRaised(edges) ? nm(edges.depth) : 0; // how much lower the outside between raised edges lies
   let ends = [-free / 2, free / 2]; // the free outside, and where each line in it begins and ends
   const middle = fill('middle', (size, choice, isBeads) => {
     const half = isBeads ? Math.round(choice.channel.rim * size) : size / 2;
@@ -99,8 +113,7 @@ export function fitDetails(ring, library) {
       const lines = [-free / 2, ...at.flatMap((x) => [x - half, x + half]), free / 2];
       if (lines.some((x, k) => k % 2 === 1 && x - lines[k - 1] < beside)) return edges.type === 'none' ? 'narrow' : 'room';
       // There is least metal where the floor lies farthest from the middle.
-      const [low, high] = spanAt(plain(), mm(Math.max(...at.map(Math.abs)) + floor));
-      const metal = nm(high - low);
+      const metal = metalAt(Math.max(...at.map(Math.abs)) + floor) - lower;
       const depth = Math.min(Math.max(size, least), most, metal - nm(fits.under));
       if (depth < least) return 'thin';
       ends = lines;

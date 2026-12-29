@@ -22,7 +22,7 @@ const SHAPES = library.profiles.map(({ id }) => id);
 
 const beads = (size = 0.5) => ({ type: 'beads', size });
 const bevel = (width = 0.8) => ({ type: 'bevel', width });
-const step = (width = 0.8) => ({ type: 'step', level: 'lowered', width });
+const step = (width = 0.8, level = 'lowered') => ({ type: 'step', level, width });
 const groove = (width = 0.5, place = 0.5) => ({ type: 'groove', width, place });
 const grooves = (width = 0.5) => ({ type: 'grooves', width });
 const hammered = { type: 'hammered', size: 1.25, where: 'between' };
@@ -99,6 +99,16 @@ test('the same sentence for the other choices, one or several of them', () => {
   assert.equal(says(pairOf('flat', 5, 0.8), null, 'middle', groove(), nl), 'Voor een groef moet de ring minstens 1,1 mm dik zijn. [Maak de ring 1,1 mm dik]');
   // Sparkle has no article either, as Hammered.
   assert.equal(says(pairOf('flat', 5, 1), null, 'surface', { type: 'sparkle', where: 'between' }), 'Sparkle needs a band of at least 1.5 mm thick. [Make it 1.5 mm thick]');
+});
+
+test('too thin for a raised edge: the sentence and the button have the thickness it needs, and the note about one that is lost too', () => {
+  // Section 35: "A raised edge needs a band of at least 1.1 mm thick. Make it 1.1 mm thick"
+  const raised = step(0.8, 'raised');
+  assert.match(says(pairOf('flat', 5, 1), null, 'edges', raised), /^[^\d]* needs a band of at least 1\.1 mm thick\. \[Make it 1\.1 mm thick\]$/);
+  assert.match(says(pairOf('flat', 5, 1), null, 'edges', raised, nl), /^[^\d]* moet de ring minstens 1,1 mm dik zijn\. \[Maak de ring 1,1 mm dik\]$/);
+  assert.match(notes(pairOf('flat', 5, 1, { edges: raised }))[0], / left off: this band is too thin for it\. It comes back from a thickness of 1\.1 mm\. \[Make it 1\.1 mm thick\]$/);
+  // Rounded all round, 4.0 mm wide, needs 1.7 mm (see the limits of section 28 in test/details.test.js).
+  assert.match(says(pairOf('court', 4, 1.6), 1, 'edges', raised), / 1\.7 mm thick\. \[Make [^\]]* 1\.7 mm thick\]$/);
 });
 
 test('too little side: thicker helps, or a narrower band, and the button says which', () => {
@@ -427,8 +437,9 @@ test('a card can be chosen and is built, or its sentence has the right figure an
   const widths = [1.5, 2, 2.5, 3, 4, 6.5, 10];
   const thicknesses = [undefined, 0.8, 1.2, 2.1, 3];
   // What stands on the band already. A second place is filled where the first is asked for.
-  const present = [{}, { edges: bevel() }, { edges: beads(0.6) }, { middle: groove(0.8, 0.33) }, { middle: grooves() }, { edges: step(1.1), middle: groove() }];
+  const present = [{}, { edges: bevel() }, { edges: beads(0.6) }, { middle: groove(0.8, 0.33) }, { middle: grooves() }, { edges: step(1.1), middle: groove() }, { edges: step(0.8, 'raised'), middle: groove() }];
   const choices = PLACES.flatMap((place) => library.details[place].filter(({ id }) => id !== PLAIN[place]).map(({ id }) => [place, standardDetail(library, place, id)]));
+  choices.push(['edges', step(0.8, 'raised')]);
   const isBuilt = (design, index) => { const ring = built(design, index); return PLACES.filter((place) => ring[place].type !== PLAIN[place]); };
   const steps = (property, from) => Array.from({ length: property === 'width' ? 18 : 23 }, (_, k) => (property === 'width' ? (15 + 5 * k) / 10 : (8 + k) / 10))
     .map((value) => ({ property, value, by: Math.round(Math.abs(value - from) * 10) }));

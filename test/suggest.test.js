@@ -168,6 +168,64 @@ test('widthClass', () => {
   assert.equal(widthClass(10, library), 'wide');
 });
 
+// ── With a raised edge (section 28, D213) ───────────────────────────────────
+
+const RAISED = { type: 'step', level: 'raised', width: 0.8 };
+
+test('with a raised edge the suggestion starts from 1.8 mm, on a band of 2.5 mm wide or more', () => {
+  // The formulas of section 3.3: court 1.3 + 0.4 = 1.7, d-shape 1.2 + 0.3, flat 1.4 + 0.25 = 1.65, all under 1.8.
+  for (const [shape, width, without] of [['court', 4, 1.7], ['court', 2.5, 1.6], ['d-shape', 3, 1.5], ['flat', 5, 1.7], ['half-round', 2.5, 1.5]]) {
+    assert.deepEqual([suggestThickness(shape, width, library), suggestThickness(shape, width, library, RAISED)], [without, 1.8], `${shape} ${width}`);
+  }
+  // Over it the formula counts as ever: court 1.3 + 0.8, half-round 0.9 + 1.5, knife-edge 1.2 + 0.8, and at most 3.0.
+  for (const [shape, width, thickness] of [['court', 8, 2.1], ['half-round', 6, 2.4], ['knife-edge', 4, 2], ['half-round', 10, 3], ['court', 5, 1.8]]) {
+    assert.deepEqual([suggestThickness(shape, width, library), suggestThickness(shape, width, library, RAISED)], [thickness, thickness], `${shape} ${width}`);
+  }
+  // "On a band wide enough for a step": under 2.5 mm it is not built, and the 1.5 mm stays. Court 1.3 + 0.24 = 1.54.
+  assert.equal(suggestThickness('court', 2.4, library, RAISED), 1.5);
+  assert.equal(suggestThickness('flat', 1.5, library, RAISED), 1.5);
+});
+
+test('with a raised edge the recommended range, the stops and the class of a thickness start from 1.8 mm too', () => {
+  assert.deepEqual(recommendedThickness('court', 4, library, RAISED), { min: 1.8, max: 2.1 }); // the suggestion plus 0.3
+  assert.deepEqual(recommendedThickness('half-round', 10, library, RAISED), { min: 1.8, max: 3 });
+  assert.deepEqual(recommendedThickness('court', 2.4, library, RAISED), { min: 1.5, max: 1.8 });
+  // "Slim = bottom of the range"; where that is the suggestion the stop is Comfortable.
+  assert.deepEqual(thicknessStops('court', 4, library, RAISED), [{ id: 'comfortable', value: 1.8 }, { id: 'substantial', value: 2.1 }]);
+  assert.deepEqual(thicknessStops('court', 8, library, RAISED), [{ id: 'slim', value: 1.8 }, { id: 'comfortable', value: 2.1 }, { id: 'substantial', value: 2.4 }]);
+  assert.deepEqual(thicknessStops('half-round', 10, library, RAISED), [{ id: 'slim', value: 1.8 }, { id: 'comfortable', value: 3 }]);
+  // Against 1.8: 0.2 under is light, 0.2 over is solid.
+  assert.deepEqual([1.6, 1.7, 1.8, 1.9, 2].map((thickness) => thicknessClass(thickness, 'court', 4, library, RAISED)), ['light', 'balanced', 'balanced', 'balanced', 'solid']);
+});
+
+test('every other edge, and none, leaves each suggestion as it was, on every shape and width', () => {
+  const others = [undefined, { type: 'none' }, { type: 'beads', size: 0.5 }, { type: 'bevel', width: 0.8 }, { type: 'step', level: 'lowered', width: 0.8 }];
+  // Section 3.3, with the numbers of the table there: a + b × width, a half up to 0.1 mm, within 1.5 and 3.0 mm.
+  const FORMULAS = { flat: [1400, 50], court: [1300, 100], 'd-shape': [1200, 100], 'flat-court': [1400, 50], 'half-round': [900, 250], 'knife-edge': [1200, 200] };
+  for (const [shape, [base, perWidth]] of Object.entries(FORMULAS)) {
+    for (let tenths = 15; tenths <= 100; tenths += 1) {
+      const suggested = Math.min(30, Math.max(15, Math.round((base + (perWidth * tenths) / 10) / 100))) / 10;
+      const top = Math.min(3, (suggested * 10 + 3) / 10);
+      for (const edges of others) {
+        const name = `${shape} ${tenths / 10} ${JSON.stringify(edges)}`;
+        assert.equal(suggestThickness(shape, tenths / 10, library, edges), suggested, name);
+        assert.deepEqual(recommendedThickness(shape, tenths / 10, library, edges), { min: 1.5, max: top }, name);
+        assert.deepEqual(thicknessStops(shape, tenths / 10, library, edges).map(({ value }) => value), [...new Set([1.5, suggested, top])], name);
+        assert.equal(thicknessClass(suggested - 0.2, shape, tenths / 10, library, edges), 'light', name);
+        assert.equal(thicknessClass(suggested, shape, tenths / 10, library, edges), 'balanced', name);
+      }
+    }
+  }
+});
+
+test('from which thickness and which width a raised edge counts is the library\'s', () => {
+  const tuned = copyOf(library);
+  tuned.rules.thickness.warnBelowRaised = 2;
+  tuned.rules.fits.edges.step.width = 3;
+  assert.equal(suggestThickness('court', 3, tuned, RAISED), 2);
+  assert.equal(suggestThickness('court', 2.9, tuned, RAISED), 1.6); // 1.3 + 0.29 = 1.59
+});
+
 test('thicknessClass', () => {
   // court 4 mm: suggestion 1.7
   assert.equal(thicknessClass(1.5, 'court', 4, library), 'light'); // 0.2 under

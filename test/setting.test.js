@@ -108,7 +108,7 @@ test('a place ends on both sides where the groove has no room further out', () =
 test('every value between the two ends of a slider is built as it is, and none beyond them is', () => {
   const rings = [];
   for (const { id } of library.profiles) for (const width of [2.5, 3, 4, 6.5]) for (const thickness of [1.1, 1.6, 2.5]) {
-    for (const details of [{ edges: beads(0.6) }, { edges: step(1.1), middle: groove(1.2, 0.25) }, { middle: groove(0.8, 0.7) }, { middle: grooves(1.2) }, { edges: beads(), middle: beads(0.6) }]) {
+    for (const details of [{ edges: beads(0.6) }, { edges: step(1.1), middle: groove(1.2, 0.25) }, { edges: { ...step(1.1), level: 'raised' }, middle: groove(0.8, 0.33) }, { middle: groove(0.8, 0.7) }, { middle: grooves(1.2) }, { edges: beads(), middle: beads(0.6) }]) {
       rings.push(ringOf(width, details, id, thickness));
     }
   }

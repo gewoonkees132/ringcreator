@@ -327,6 +327,30 @@ test('setWidth sets the width, and the thickness follows while it should', () =>
   assert.equal(byHand.base.thickness, 2.2);
 });
 
+test('with a raised edge the thickness follows the suggestion for it, and choosing one leaves the thickness as it is (D213)', () => {
+  const raised = { type: 'step', level: 'raised', width: 0.8 };
+  // "Choosing Raised never changes the thickness by itself, also not while it follows."
+  const chosen = run(pair(), 'setEdges', { edges: raised }).design;
+  assert.deepEqual([chosen.base.thickness, follows(chosen)], [1.7, true]);
+  // "The next change of shape or width then follows the new suggestion": court 3 mm is 1.6 without it, flat 4 mm too.
+  for (const [design, plain, other] of [[after(chosen, ['setWidth', { width: 3 }]), 1.6, ['setWidth', { width: 3 }]], [after(chosen, ['setProfile', { profile: 'flat' }]), 1.6, ['setProfile', { profile: 'flat' }]]]) {
+    assert.deepEqual([design.base.thickness, follows(design), after(pair(), other).base.thickness], [1.8, true, plain]);
+  }
+  // Over 1.8 the formula counts, and under 2.5 mm wide there is no room for a step: 1.3 + 0.8, and 1.3 + 0.24 = 1.54.
+  assert.equal(after(chosen, ['setWidth', { width: 8 }]).base.thickness, 2.1);
+  assert.equal(after(chosen, ['setWidth', { width: 2.4 }]).base.thickness, 1.5);
+  // "Use 1.8 mm", and by hand it stays where it is.
+  assert.equal(after(chosen, ['followThickness', {}]).base.thickness, 1.8);
+  assert.equal(after(chosen, ['setThickness', { thickness: 1.5 }], ['setWidth', { width: 3 }]).base.thickness, 1.5);
+  // Lowered again: nothing moves by itself, and the next change follows the suggestion there was.
+  const back = after(chosen, ['setWidth', { width: 3 }], ['setEdges', { edges: { ...raised, level: 'lowered' } }]);
+  assert.equal(back.base.thickness, 1.8);
+  assert.equal(after(back, ['setWidth', { width: 3.5 }]).base.thickness, 1.7); // 1.3 + 0.35 = 1.65
+  // "The base thickness becomes the suggestion for the base": raised edges that are ring B's own have no say in it.
+  const onB = after(pair(), ['overrideRing', { ring: 1, property: 'edges', value: raised }], ['setWidth', { width: 3 }]);
+  assert.deepEqual([onB.base.thickness, follows(onB)], [1.6, true]);
+});
+
 test('a width that cannot be made moves to the nearest end, and the operation says so', () => {
   let result = run(pair(), 'setWidth', { width: 12 });
   assert.equal(result.design.base.width, 10);

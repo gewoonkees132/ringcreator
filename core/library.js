@@ -38,6 +38,8 @@ export const PLACES = ['edges', 'middle', 'surface'];
 export const PLAIN = { edges: 'none', middle: 'none', surface: 'polished' };
 /** Whether a ring has a detail: any choice other than none and polished (section 26). */
 export const hasDetail = (ring) => PLACES.some((place) => ring[place].type !== PLAIN[place]);
+/** Whether these edges, chosen or built, stand higher than the outside between them (D212). */
+export const isRaised = (edges) => edges?.type === 'step' && edges.level === 'raised';
 /**
  * Everything that can be set on a choice, in the order in which the document writes it. In
  * the library a setting is a range with a start value and marks, or a list of options.

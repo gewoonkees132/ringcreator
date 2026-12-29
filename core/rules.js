@@ -10,7 +10,10 @@
 import { ringDesign } from './design.js';
 import { fitDetails } from './details.js';
 import { limitsOf } from './fields.js';
-import { PROFILE_PARTS, findMetal } from './library.js';
+import { PROFILE_PARTS, findMetal, isRaised } from './library.js';
+
+/** Under which thickness a ring is thin (D56), with the edges it is built with: a raised one asks for more (D213). */
+export const thinBelow = (edges, library) => library.rules.thickness[isRaised(edges) ? 'warnBelowRaised' : 'warnBelow'];
 
 /**
  * Everything the rules have to say about a design.
@@ -38,8 +41,9 @@ export function checkDesign(design, library) {
     outside(ring.size.diameter, limitsOf('diameter', library), 'size', 'size');
     if (ring.name !== undefined && Array.from(ring.name).length > library.rules.nameLength) add('block', 'name-long', 'name');
 
-    if (shown.thickness < library.rules.thickness.warnBelow) add('warning', 'thin', 'thickness');
-    for (const { place, reason } of fitDetails(shown, library).leftOff) findings.push({ level: 'warning', code: 'left-off', ring: index, property: place, reason });
+    const { edges, leftOff } = fitDetails(shown, library);
+    if (shown.thickness < thinBelow(edges, library)) add('warning', 'thin', 'thickness');
+    for (const { place, reason } of leftOff) findings.push({ level: 'warning', code: 'left-off', ring: index, property: place, reason });
 
     if (shown.width >= library.rules.wideRingFrom) add('note', 'wide-ring', 'width');
     for (const code of findMetal(library, shown.metal)?.notes ?? []) add('note', code, 'metal');
