@@ -174,10 +174,14 @@ export function raisedFaults({ edges, ...ring }, library) {
   const metal = (reach) => Math.min(...Array.from({ length: STEPS + 1 }, (_, k) => (reach * k) / STEPS).map((x) => top(x) - bottom(x)));
   // "The metal is measured with the narrowest edge (0.50 mm), whatever width is chosen."
   const depth = Math.min(0.35, metal(half - NARROWEST) - 0.8);
-  const left = metal(half - edges.width) - edges.depth;
+  // A pattern takes off more: "0.8 mm stays under that too, measured with the narrowest edge", and what is left is counted under it (D218).
+  const deep = DEEPEST[ring.surface?.type] ?? 0;
+  const left = metal(half - edges.width) - edges.depth - deep;
+  const under = metal(half - NARROWEST) - edges.depth - deep;
   return [
     ...(depth < 0.3 - slack ? [`a raised edge on a band that is too thin for it: it could be ${depth.toFixed(4)} mm deep`] : []),
     ...(Math.abs(edges.depth - depth) > slack ? [`a raised edge ${edges.depth} mm deep, not ${depth.toFixed(4)}`] : []),
+    ...(deep && under < 0.8 - slack ? [`${ring.surface.type} between raised edges where only ${under.toFixed(4)} mm stays under it`] : []),
     ...(Math.abs(edges.under - left) > slack ? [`${edges.under} mm of metal is said to be left, and it is ${left.toFixed(4)}`] : []),
   ];
 }

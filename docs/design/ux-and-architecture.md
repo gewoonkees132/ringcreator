@@ -887,7 +887,7 @@ A later server would hold nothing: a design or a link comes in with an operation
 
 - **M1 · the plain band.** Parts 1 and 2. Built and approved on 22 December 2026.
 - **M2 · details.** Part 4. Built on 25 December 2026; the owner's review is open.
-- **The raised edge,** added to the step of M2 (D211–D216). It is described in Part 4, and built from `docs/build-plan-raised-edge.md`.
+- **The raised edge,** added to the step of M2 (D211–D218). It is described in Part 4, and built from `docs/build-plan-raised-edge.md`.
 - **M3 · image relief** (D28, D71). Faceting has moved to M2, as the surface Sparkle (D115).
 
 How each was built is in `docs/build-plan.md` and `docs/build-plan-m2.md`.
@@ -898,7 +898,7 @@ How each was built is in `docs/build-plan.md` and `docs/build-plan-m2.md`.
 
 ### 23. Decisions
 
-Decisions D40–D83, D96 and D97 are the owner's answers in the interview (the question number is in brackets). D84–D95 came out of the design sections, and D98–D103 out of the check of this document; they have no question number. D104 and D105 are the owner's answers to questions of the M1 build, which numbers its questions from Q50. D106–D123 are the owner's answers in the design session of M2, on 22 December 2026 (Q59–Q82 and Q87–Q94); D124–D127 came out of its design sections, which the owner approved as a whole. D128–D140 are the owner's answers at the review of M1, also on 22 December 2026 (Q51, Q52, Q54–Q58, Q96 and Q97, the look and the amount of text). The owner approved M1 that day (D29), and no question of its build is open. D141–D143 are the owner's answers to the plan of the M2 build, on the same day (Q98–Q100). D144 and later are the owner's answers to questions of that build, which numbers them from Q101. D158–D210 are in `docs/design/ring-guide.md`. D211–D215 are the owner's answers about the raised edge, on 29 December 2026 (Q124–Q128); D216 follows from them.
+Decisions D40–D83, D96 and D97 are the owner's answers in the interview (the question number is in brackets). D84–D95 came out of the design sections, and D98–D103 out of the check of this document; they have no question number. D104 and D105 are the owner's answers to questions of the M1 build, which numbers its questions from Q50. D106–D123 are the owner's answers in the design session of M2, on 22 December 2026 (Q59–Q82 and Q87–Q94); D124–D127 came out of its design sections, which the owner approved as a whole. D128–D140 are the owner's answers at the review of M1, also on 22 December 2026 (Q51, Q52, Q54–Q58, Q96 and Q97, the look and the amount of text). The owner approved M1 that day (D29), and no question of its build is open. D141–D143 are the owner's answers to the plan of the M2 build, on the same day (Q98–Q100). D144 and later are the owner's answers to questions of that build, which numbers them from Q101. D158–D210 are in `docs/design/ring-guide.md`. D211–D218 are the owner's answers about the raised edge, on 29 December 2026 (Q124–Q128, Q130 and Q131); D216 follows from them.
 
 | No. | Decision | Changes or adds to |
 |---|---|---|
@@ -1026,6 +1026,8 @@ Decisions D40–D83, D96 and D97 are the owner's answers in the interview (the q
 | D214 [Q127] | In the file for wax the middle that is cut lower gets the extra 0.1 mm for polishing too. The owner: "yes, give the middle the extra 0.1 mm too". | adds to D117; section 33 |
 | D215 [Q128] | Beside the metal value the app says that the weight is that of the plain ring, and what a lowered edge takes off. The owner: "just say weight is calculated base on the plain ring, a lower edge, takes about 15% of the gold of of a 3m mband." | adds to D94, D118; section 7 |
 | D216 | Version 3 of the design document: a step carries its `level`. | adds to D126 |
+| D217 [Q130] | Domed shapes take a raised edge too. The ring is thinner there than its number says, because its highest part is cut away. So the cut-open view shows the plain band as a dashed line, and it is clear where the thickness is measured. The sentence of D211 stays, also where the middle comes up as high as the edges. | adds to D41, D212 |
+| D218 [Q131] | Between raised edges 0.8 mm of metal also stays under the deepest dent of hammered and the deepest facet of sparkle. Where the band is too thin for that, the surface is left off. | adds to D213; section 28 |
 
 ### 24. Changes to the brief
 
@@ -1074,7 +1076,7 @@ Three words have a fixed meaning in this part. A *detail* is any choice other th
 **The view** (D108).
 
 - For as long as the panel is open, the pair turns further, so that the outside of the bands shows: 62° instead of 34°, with the camera 16° above the floor *(starting values)*. On Done the pair stands the same way when either ring has a detail.
-- While a slider of Edges or Middle is in use, the band is cut open (D41). The drawing shows the size that is changing, filled blue, and what it leaves: the metal under a groove or a bead line, the side under a bevel, a lowered step or a row of beads, and with a raised step the metal left between the two edges, at its thinnest place. The view goes back 1.5 s after release. Choosing a card, and everything under Surface, leaves the band whole.
+- While a slider of Edges or Middle is in use, the band is cut open (D41). The drawing shows the size that is changing, filled blue, and what it leaves: the metal under a groove or a bead line, the side under a bevel, a lowered step or a row of beads, and with a raised step the metal left between the two edges, at its thinnest place. Whenever a band with a raised step is cut open, the plain band stands round the cut as a dashed line, as on page 2 of the sheet, so that the thickness has something to end on (D217). The view goes back 1.5 s after release. Choosing a card, and everything under Surface, leaves the band whole.
 
 **The info button** (D111). At most one shows on a screen, beside the sentence of the choice: on Shape, on Width, on Metal and in the panel. A tap opens a small note with one short fact, mostly about how something is made or how it wears. It never opens by itself. Every fact has a source in the research; a choice without a fact has no button (section 35). A place for a link to an article is kept in the data and stays empty for now.
 
@@ -1099,8 +1101,9 @@ Three words have a fixed meaning in this part. A *detail* is any choice other th
 
 The *free outside* is the part of the outside between the edge details, or between the two sides of the band where there is no edge detail.
 
-**Lowered or raised** (D211, D212). A step is one card with a switch under it, Height: [Lowered | Raised], above the slider for its width. It starts on Lowered. Raised is the lowered step the other way round: the edges keep the outside of the plain band, and everything between them is cut lower. So nothing stands above the plain band (D125), and the ring is as thick as its number says. The card's picture keeps the start value, a lowered step; the sentence under the cards follows the switch. No sentence says that the edges are higher than the middle: on a wide domed band the middle comes up as high as they are.
+**Lowered or raised** (D211, D212). A step is one card with a switch under it, Height: [Lowered | Raised], above the slider for its width. It starts on Lowered. Raised is the lowered step the other way round: the edges keep the outside of the plain band, and everything between them is cut lower. So nothing stands above the plain band (D125), and the ring is never thicker than its number says. The card's picture keeps the start value, a lowered step; the sentence under the cards follows the switch. No sentence says that the edges are higher than the middle: on a wide domed band the middle comes up as high as they are.
 
+- *On a domed shape* (D217) the ring comes out thinner than its number, because its highest part is cut away: at 1.8 mm, Rounded all round of 4.0 mm wide is 1.58 mm at its thickest, and Rounded outside of 5.0 mm wide 1.45. The thickness stays that of the plain band, everywhere in the app. The drawing shows where it is measured (section 26).
 - *The switch* is one undo step, and so is the slider. Changing the level keeps the width.
 - *No room for Raised.* Width and side ask the same of both levels, but a thin band can have too little metal for Raised alone. A tap on Raised then changes nothing. It shows the reason with its button, as a dimmed card does (section 28), and the button also sets the level.
 
@@ -1138,13 +1141,15 @@ The *free outside* is the part of the outside between the edge details, or betwe
 | two grooves, bead line | 4.0 mm wide or more; not on Ridge |
 | groove, two grooves, bead line | 0.8 mm of metal left underneath, measured straight down to the inside |
 | two details beside each other, and a detail beside the edge of the band | 0.3 mm of surface between them |
-| hammered, sparkle | a band of 1.5 mm thick or more |
+| hammered, sparkle | a band of 1.5 mm thick or more; between raised edges also 0.8 mm of metal under their deepest point (D218) |
 
 Fine surfaces fit every band. The *side* is the straight part of the band's side before rounding: the thickness less the two curves. A limit that is met exactly counts as met (D141).
 
 **Smaller before nothing.** The core places the edges first, then the middle, then the surface. A detail for which there is no room at the chosen size is built at the largest size that fits; one that does not fit at its smallest size is left off. A groove off the middle first moves towards the middle, as far as it must, and only then gets narrower. The design keeps what was asked for, and it shows again when there is room. The slider shows what is built, as in 3.2: the thumb stops there, the track beyond it is greyed out, and one line says why ("This band has room for 0.35 mm.").
 
 **A raised step** (D212, D213) is cut 0.35 mm deep. Where 0.8 mm would not remain it is less deep, down to 0.30 mm; where that is too deep as well it is left off, because the band is too thin. The metal is measured with the narrowest edge (0.50 mm), whatever width is chosen, so that the slider changes neither whether a raised step fits nor how deep it is. A line in the middle is cut into the lower part: its own 0.8 mm counts from there.
+
+**Hammered and sparkle between raised edges** (D218) take metal off that lower part once more: at the deepest 0.12 mm for hammered and 0.3 mm for sparkle (section 33). 0.8 mm stays under that too, measured with the narrowest edge, as for the step itself. Where it would not, the surface is left off, because the band is too thin for it; the raised step stays. What the app says is left between the edges is then what is left under the deepest point of the pattern. At the standard fine-tuning, 4.0 mm wide, hammered fits from 1.9 mm thick on Rounded all round, 1.8 on Rounded outside and 1.5 on the two flat shapes; sparkle from 2.2, 2.0, 1.7 (Flat with a soft inside) and 1.5 (Flat).
 
 **Thin, with a raised edge** (D213). For a ring with a raised edge 1.8 mm takes the place of the 1.5 mm of D56 *(starting value)*. The warning, the amber stripes, the blue band, the suggested thickness and the three named stops of 3.3 all start from there, and so does the sentence for the two numbers.
 

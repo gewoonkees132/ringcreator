@@ -4,7 +4,7 @@ Written on 27 December 2026. The owner answered its questions on 29 December, an
 
 **What a couple gets.** Under Details, Edges, the tile "Verlaagde rand" becomes **"Getrapte rand"** (English stays "Step"). Under it stands a switch **Verlaagd | Verhoogd**, and then the width slider that is there now. A new Step starts lowered. Every saved design and every link keeps the ring it has.
 
-**The design** is in `docs/design/ux-and-architecture.md`: decisions D211 to D216, and what they change in sections 26, 27, 28, 30, 32, 33 and 35. This plan says how it is built. Where the two differ, the design counts.
+**The design** is in `docs/design/ux-and-architecture.md`: decisions D211 to D218, and what they change in sections 26, 27, 28, 30, 32, 33 and 35. This plan says how it is built. Where the two differ, the design counts.
 
 ## How it is run
 
@@ -14,9 +14,10 @@ The owner approved this on 29 December 2026 (Q129). One agent at a time, because
 |---|---|---|---|---|
 | 1 | orchestrator | the answers in the design document and in this plan | | done, 29 December 2026 |
 | 2 | builder 1 | steps 1 and 2 | `xhigh` | done, 29 December 2026 |
-| 3 | builder 2 | step 3 | `max` | next |
-| 4 | reviewer | the upgrade step and the outline, with fresh eyes | `high` | |
-| | **the owner** | **looks at the pictures, and answers what is open below** | | |
+| 3 | builder 2 | step 3 | `max` | done, 29 December 2026 |
+| 4 | reviewer | the upgrade step and the outline, with fresh eyes | `high` | done, one finding (D218) |
+| | **the owner** | **looks at the pictures, and answers what is open** | | done, 29 December 2026 |
+| | builder 1 | repairs the finding (step 2, D218) | `xhigh` | next |
 | 5 | builder 3 | step 4 | `high` | |
 | 6 | spec-check | the changed sections against the code | `high` | |
 | 7 | orchestrator | step 5 | | |
@@ -24,15 +25,14 @@ The owner approved this on 29 December 2026 (Q129). One agent at a time, because
 
 The orchestrator checks every step before the next one begins, and is the only one that pushes, opens the pull request and merges. `docs/orchestrator-m2.md` says how, except that the efforts are those above and that the check scripts of M2 are now `node test/check.mjs`.
 
-**Open, for the owner, with the pictures:**
+**What the owner answered with the pictures,** on 29 December 2026: "yes yes".
 
-- **Q130. Is a raised edge good on domed shapes too?** Recommended: yes. On a dome the strip stands above what lies beside it, but not always above the middle. With a strip of 0.8 mm the middle is as high as the strip from about 6 mm wide on Rounded all round, and from about 4.5 mm on Rounded outside. The [Raised Rails Band of Krikawa](https://www.krikawa.com/unique-mens-wedding-bands/modern-mens-wedding-bands/mens-lathed-wedding-bands) looks like that. There "Both edges lie a little higher." is a little loose: show the owner the sentence again.
-- **Q131. Hammered and Sparkle between raised edges.** They need a band of 1.5 mm, and that counts for the whole band. Between raised edges they then lie on as little as 1.15 mm, and on a domed shape on 0.8 mm right beside the edge. Is that good, or should the 1.5 mm count from the lower part?
-- The change to `docs/brief.md` (D8, D13): the `update-brief` agent asks the owner for each edit, so it is done while the owner is there.
+- **Q130.** A raised edge is good on domed shapes too, with the plain band as a dashed line in the cut-open view (D217). The sentence "Both edges lie a little higher." stays.
+- **Q131.** 0.8 mm also stays under the deepest dent or facet between raised edges, or the surface is left off (D218). The reviewer had found 0.62 mm there with Sparkle and 0.72 with Hammered. It found nothing else.
 
 ## For a builder
 
-- Read this plan, the decisions D211 to D216, the sections they changed (`git log -p -1 -- docs/design/ux-and-architecture.md` shows them together) and the Handover of `docs/build-plan-m2.md`. Then the code you change.
+- Read this plan, the decisions D211 to D218, the sections they changed (`git diff 3938048..HEAD -- docs/design/ux-and-architecture.md` shows them together) and the Handover of `docs/build-plan-m2.md`. Then the code you change.
 - Build the numbers, names and sentences as the design says. What it leaves open you decide, and report. What cannot be built as written you leave out, and report: nothing else in its place.
 - `core/` is built test-first, with expected values from the design or from a calculation written out in the test.
 - **While you build** run `node test/check.mjs quick` (12 s) and the slow test files of what you change, such as `node test/check.mjs quick --with lines`. Run `npm test` once at the end (about 3 minutes here). Run slow things that do not depend on each other at the same time, but never two of the heavy ones.
@@ -47,7 +47,7 @@ One branch, one pull request, one commit or more per step.
 
 ### 1. The document
 
-1. The decisions are written (D211 to D216). The brief follows while the owner is there.
+1. The decisions are written (D211 to D218), and the brief says so too (D8, D13).
 2. **Version 3 of the document.** The step gets a setting `level`: `{"type":"step","level":"lowered","width":0.8}`, or `"raised"`. Version 2 is live, so this needs a new version. Without one, a tab that still runs the old app would open a raised ring as a lowered one, without a word.
    - `library/details.json`: `level` with options `lowered` and `raised`, start `lowered`.
    - `core/library.js`: `SETTINGS` becomes `size, level, width, place, direction, where`. The cleaner, the operations and the panel all follow that list.
@@ -65,6 +65,7 @@ The switch shows in the panel by itself as soon as `level` is in `SETTINGS`: giv
 
 - `fitDetails`: for a raised step the depth and the metal as in section 28, in whole nanometres (D141). It also gives `under`, the metal left at the thinnest place at the chosen width: the drawing shows that figure.
 - The middle takes the depth of a raised edge off its metal before it works out its own depth.
+- Hammered and Sparkle between raised edges need 0.8 mm under their deepest point too, measured with the narrowest edge, or they are left off as too thin. `under` of the edges is then what is left under that point (D218).
 - `makeRoom` and `adviceOn` need no rule of their own. Test them: "too thin" has to lead to a button with a thickness.
 - The least depth, 0.30, is a new number in `details.json`. The 0.8 mm is `fits.under`, which is there.
 - **Thin** (D213): 1.8 mm is a new number in `rules.json`, beside `warnBelow`. `checkDesign` reports `thin` by it where a raised edge is built. The suggestion, the recommended range, the stops and the class of a thickness start from it for a raised step on a band of 2.5 mm wide or more. The operations that let the thickness follow use that suggestion; `setEdges` still leaves the thickness as it is.
@@ -82,7 +83,7 @@ The switch shows in the panel by itself as soon as `level` is in `SETTINGS`: giv
 
 *Proof:* `test/lines.test.js` and the solids with raised in every list. "Every choice with every other" grows from 5,376 to 6,720 rings, and from 2,304 to 2,880 solids: `npm test` may take at most 15 s longer for all of step 3 on this laptop, so say what it takes before and after, and test fewer combinations of what does not touch each other when it is more. No point above the plain band. Volumes against a calculation of their own. `node test/check.mjs same random slice`: the same files as before without a raised step, and thousands of random rings with more than one seed. **No hash in `test/golden/` moves.**
 
-**Then the owner looks** at real renders: Flat, Flat with a soft inside, Rounded all round and Rounded outside, at 3, 5 and 7 mm wide, with strips of 0.5, 0.8 and 1.1, polished, and matte or hammered between the edges, with the lowered step beside them. If the answer to Q130 is no, the limit goes in `rules.json` and the table of section 28 changes.
+**Then the owner looked** at real renders: Flat, Flat with a soft inside, Rounded all round and Rounded outside, at 3, 5 and 7 mm wide, with strips of 0.5, 0.8 and 1.1, polished, and matte or hammered between the edges, with the lowered step beside them.
 
 ### 4. The words, the panel, the drawing and the sheet
 
@@ -95,7 +96,7 @@ The words are in section 35 of the design.
 | the same, no room | "Verhoogd" on a band that is too thin may not be stored as it is: it would be left off, and the switch would vanish with it. Do as a dimmed card does: change nothing, and show the reason with the button "Maak de ring 1,1 mm dik". `asked` then has to hold the whole value and not only the type |
 | the same, thin | the note of D213 under the choices of Edges, with the button "Maak de ring 1,8 mm dik" |
 | `ui/values/measure.js`, `ui/hand.js`, `core/describe.js` | the amber stripes, the note and its button, the blue band, the stops, "voorstel" and the sentence for the two numbers, all by the limit of the ring in hand |
-| `ui/draw.js` | `measured`: for a raised edge the top of the side does not come down, and the second size is "blijft eronder" at the thinnest place, not the side. Sizes of lines in the middle count from the lowered floor. `sizesOnCut`: the R stays where it is on the plain band |
+| `ui/draw.js` | `measured`: for a raised edge the top of the side does not come down, and the second size is "blijft eronder" at the thinnest place, not the side. Sizes of lines in the middle count from the lowered floor. `sizesOnCut`: the R stays where it is on the plain band. The plain band stands round the cut of a raised edge as a dashed line, whatever is in use (D217) |
 | `ui/optionsheet.js`, `core/options.js` | page 2 names the level, and the cross-section shows what is left underneath |
 | `core/describe.js`, `ui/price.js` | the line about the weight (D215), where a ring is built with a shaped detail. A test holds its 15 % against the volume of a 3 mm band |
 | `docs/goldsmith-questions.md` and `.nl.md` | question 8 also about the raised edge; question 14 about 0.8 mm under a wide floor; and from which thickness a raised edge wears well (the app says 1.8 mm) |
