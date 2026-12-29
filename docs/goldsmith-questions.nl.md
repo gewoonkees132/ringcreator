@@ -8,7 +8,7 @@ Ringcreator is een gratis webapp waarin een stel zelf een paar trouwringen ontwe
 |---|---|---|---|
 | 1 | Hoe dun mag een trouwring zijn op het dikste punt: minimaal, en om een leven lang goed te dragen? | minimaal 0,8 mm; 1,5 mm om goed te dragen, in elk metaal | |
 | 2 | Heeft zilver meer nodig dan goud en platina? | nee | |
-| 3 | Hoe hoog moet de rechte zijkant van een bolle ring zijn? | 0,25 mm; 0,6 mm met milgrain langs de randen, een schuine of een verlaagde rand | |
+| 3 | Hoe hoog moet de rechte zijkant van een bolle ring zijn? | 0,25 mm; 0,6 mm met milgrain langs de randen, een schuine of een getrapte rand | |
 | 4 | Hoe ver moeten de randen worden afgerond, binnen en buiten, om prettig te dragen? | nog geen ondergrens | |
 | 5 | Hoe scherp mag de rug zijn van een ring met twee schuine vlakken? | afgerond tot ongeveer 0,1 mm | |
 | 6 | Milgrain: welke maten bolletjes, en vanaf welke ringbreedte? | 0,4, 0,5 of 0,6 mm; langs de randen vanaf 3 mm breed, als rij in het midden vanaf 4 mm | |
