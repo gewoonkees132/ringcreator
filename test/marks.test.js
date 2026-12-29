@@ -26,6 +26,16 @@ test('a drag beyond an end stays at the end, also when the end is no mark', () =
   assert.equal(snap(9.8, { ...width, max: 9.7 }), 9.7);
 });
 
+test('an end that lies between two marks can be reached: with a drag to it or past it, and with a key', () => {
+  // A band with room for a bevel of 0.464 mm, on a slider that goes in steps of 0.05 (section 27).
+  const depth = { min: 0.3, max: 1, step: 0.05, mark: 0.05, low: 0.3, cap: 0.464, names: [{ at: 0.3 }, { at: 0.6 }, { at: 1 }] };
+  assert.deepEqual([0.44, 0.46, 0.464, 0.47, 0.6, 1].map((at) => snap(at, depth)), [0.45, 0.45, 0.464, 0.464, 0.464, 0.464]);
+  assert.deepEqual([nextMark(0.45, 1, depth), nextMark(0.464, 1, depth), nextMark(0.464, -1, depth)], [0.464, 0.464, 0.45]);
+  assert.deepEqual([valueForKey('End', 0.3, depth), valueForKey('PageUp', 0.3, depth), valueForKey('PageDown', 0.464, depth)], [0.464, 0.464, 0.3]);
+  // And one below which there is no room.
+  assert.deepEqual([0.31, 0.33, 0.35].map((at) => snap(at, { ...depth, low: 0.33, cap: 1 })), [0.33, 0.33, 0.35]);
+});
+
 test('from 4.3 mm an arrow key goes to 4.5 or to 4.0', () => {
   assert.equal(nextMark(4.3, 1, width), 4.5);
   assert.equal(nextMark(4.3, -1, width), 4);

@@ -1029,8 +1029,8 @@ test('beside the metal value: the weight is that of the plain ring, and what a l
   const edge = (level) => ({ edges: { type: 'step', level, width: 0.8, depth: 0.35 } });
   const lines = (design) => [en, nl].map((words) => weightLine(design, library, words));
   const said = [
-    'Weight is calculated from the plain ring. A lowered edge takes about 15 % of the gold off a 3 mm band.',
-    'Het gewicht is berekend op basis van de gladde ring. Een verlaagde rand haalt bij een ring van 3 mm ongeveer 15 % van het goud weg.',
+    'Weight is calculated from the plain ring. A lowered edge 0.35 mm deep takes about 15 % of the gold off a 3 mm band.',
+    'Het gewicht is berekend op basis van de gladde ring. Een verlaagde rand van 0,35 mm diep haalt bij een ring van 3 mm ongeveer 15 % van het goud weg.',
   ];
   // Where a ring is built with a shaped detail, whichever it is and on whichever ring; also for one ring.
   assert.deepEqual(lines(apply(classic, 'setEdges', edge('lowered'))), said);

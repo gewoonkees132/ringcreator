@@ -107,6 +107,53 @@ function saysAndSpans(ring, using, words, [over, beside]) {
   return sizes;
 }
 
+// --- The depth in use: "two sizes stand beside the cut, one above the other: the depth itself, filled blue, and what it leaves" (section 26, D219).
+
+/** What is said above the cut, and what stands beside it, with where each is measured. */
+function depthOf(ring, place, words = en) {
+  const [over, ...beside] = measured(ring, `${place}.depth`, library, words);
+  return { over: [over.value, over.name, over.on, over.from.x, over.to.x], beside: beside.map(({ value, name, on, from, to }) => [value, name, on, from.x, from.y, to.x, to.y]) };
+}
+const nearly = (found, expected) => found.flat().forEach((value, k) => (typeof value === 'number' ? near(value, expected.flat()[k], `figure ${k}`) : assert.equal(value, expected.flat()[k])));
+
+test('the depth of a bevel stands at the side: from the upper corner of the plain band to the foot of the slant, and under it the side', () => {
+  // Flat, 5.0 × 1.8 mm, 0.8 wide and 0.6 deep.
+  const { over, beside } = depthOf(flat({ edges: { type: 'bevel', width: 0.8, depth: 0.6 } }), 'edges');
+  nearly(over, ['0.8 mm', 'bevel', false, 1.7, 2.5]);
+  nearly(beside, [['0.6 mm', 'depth', true, 2.5, 1.8, 2.5, 1.2], ['1.2 mm', 'side', false, 2.5, 1.2, 2.5, 0]]);
+  // On Rounded all round, 4.0 × 1.7 mm, the upper corner lies at 1.088 and 0.464 fits: "On a court of 4.0 × 1.7 mm that is 0.46 mm at the most".
+  const round = depthOf(builtWith('court', 4, 1.7, { edges: { type: 'bevel', width: 0.8, depth: 1 } }), 'edges', nl);
+  nearly(round.beside, [['0,46 mm', 'diepte', true, 2, 1.088, 2, 0.624], ['0,26 mm', 'zijkant', false, 2, 0.624, 2, 0.374]]); // what the others leave as they are written: 1.70 − 0.61 − 0.46 − 0.37 (D145)
+});
+
+test('the depth of a step stands at its wall, and what it leaves is the side, or with raised edges what stays between them', () => {
+  const step = (level, depth) => ({ type: 'step', level, width: 0.8, depth });
+  const low = depthOf(flat({ edges: step('lowered', 0.45) }), 'edges');
+  nearly(low.over, ['0.8 mm', 'lowered edge', false, 1.7, 2.5]);
+  nearly(low.beside, [['0.45 mm', 'depth', true, 1.7, 1.8, 1.7, 1.35], ['1.35 mm', 'side', false, 2.5, 1.35, 2.5, 0]]);
+  const high = depthOf(flat({ edges: step('raised', 0.6) }), 'edges', nl);
+  nearly(high.over, ['0,8 mm', 'verhoogde rand', false, 1.7, 2.5]);
+  nearly(high.beside, [['0,6 mm', 'diepte', true, 1.7, 1.8, 1.7, 1.2], ['1,2 mm', 'blijft eronder', false, 1.7, 1.2, 1.7, 0]]);
+  // On a dome the wall begins on it: Rounded outside of 5.0 × 1.8 mm, with 1.7 of 2.5 mm from the middle. The dome is 0.99 high.
+  const radius = (2.5 ** 2 + 0.99 ** 2) / (2 * 0.99);
+  const top = 1.8 - radius + Math.sqrt(radius ** 2 - 1.7 ** 2);
+  const [[, , , x, from, , to]] = depthOf(builtWith('d-shape', 5, 1.8, { edges: step('lowered', 0.35) }), 'edges').beside;
+  assert.ok(Math.abs(x - 1.7) < 1e-9 && Math.abs(from - top) < 0.002 && Math.abs(from - to - 0.35) < 1e-9, `${x}, ${from} to ${to}, not from ${top}`);
+});
+
+test('the depth of a groove stands at the wall where least metal is left, and between raised edges it counts from the lower outside', () => {
+  const groove = (depth, place = 0.33) => ({ type: 'groove', width: 0.5, depth, place });
+  // At one third of 5.0 mm: 0.85 left of the middle, so from −1.1 to −0.6.
+  const one = depthOf(flat({ middle: groove(0.4) }), 'middle');
+  nearly(one.over, ['0.5 mm', 'groove', false, -1.1, -0.6]);
+  nearly(one.beside, [['0.4 mm', 'depth', true, -1.1, 1.8, -1.1, 1.4], ['1.4 mm', 'left underneath', false, -1.1, 1.4, -1.1, 0]]);
+  // Of two grooves the one on the right: at 1.4, out to 1.65.
+  nearly(depthOf(flat({ middle: { type: 'grooves', width: 0.5, depth: 0.3 } }), 'middle').beside, [['0.3 mm', 'depth', true, 1.65, 1.8, 1.65, 1.5], ['1.5 mm', 'left underneath', false, 1.65, 1.5, 1.65, 0]]);
+  // Between edges raised by 0.5 the outside lies at 1.3, and a groove of 0.5 would leave 0.8 of it.
+  const between = flat({ edges: { type: 'step', level: 'raised', width: 0.8, depth: 0.5 }, middle: groove(0.5, 0.5) });
+  nearly(depthOf(between, 'middle').beside, [['0.5 mm', 'depth', true, 0.25, 1.3, 0.25, 0.8], ['0.8 mm', 'left underneath', false, 0.25, 0.8, 0.25, 0]]);
+});
+
 test('without a slider of a detail in use the drawing measures the width and the thickness', () => {
   for (const [using, isWidth, isThickness] of [[null, false, false], ['width', true, false], ['thickness', false, true], ['dome', false, false]]) {
     saysAndSpans(flat({ middle: GROOVE }), using, en, [

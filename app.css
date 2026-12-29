@@ -1023,6 +1023,7 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .settings > .setting:not(.scale, [hidden]) ~ .pick { align-self: center; } /* level with a switch */
   .settings > :is(.scale, .note, .left-off) { flex: 1; min-width: 0; }
   .settings > .scale { min-width: 170px; } /* beside a long word the row can be swiped */
+  .settings:has(> .pick ~ .pick:not([hidden])) > .scale { min-width: 150px; } /* and beside two chips it fits a phone of 360 px */
   .settings > :is(.note, .left-off) { align-self: start; }
   .left-off .note ~ .note { display: none; }
   .setting-name { display: none; }

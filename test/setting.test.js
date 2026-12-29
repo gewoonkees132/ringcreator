@@ -10,7 +10,8 @@ import { firstDesign, ringDesign } from '../core/design.js';
 import { builtOf, fitDetails, innerPart } from '../core/details.js';
 import { PLACES, settingsOf, standardDetail } from '../core/library.js';
 import { applyOperation } from '../core/ops.js';
-import { settingScale, settingsShown } from '../ui/values/setting.js';
+import { askedAt, settingScale, settingsShown } from '../ui/values/setting.js';
+import { nextMark, snap } from '../ui/controls/marks.js';
 
 const library = loadLibrary();
 const [en, nl] = ['en', 'nl'].map((language) => JSON.parse(readFileSync(new URL(`../i18n/${language}.json`, import.meta.url), 'utf8')));
@@ -36,6 +37,9 @@ test('section 27, the table: every slider with its range, its step, its marks an
     [{ edges: bevel() }, 'edges', 'width', 'Width', 'Breedte', 0.5, 1.1, 0.05, 'small 0.5 · medium 0.8 · large 1.1', 'klein 0.5 · middel 0.8 · groot 1.1'],
     [{ edges: step() }, 'edges', 'width', 'Width', 'Breedte', 0.5, 1.1, 0.05, 'small 0.5 · medium 0.8 · large 1.1', 'klein 0.5 · middel 0.8 · groot 1.1'],
     [{ middle: groove() }, 'middle', 'width', 'Width', 'Breedte', 0.3, 1.2, 0.05, 'fine 0.5 · medium 0.8 · wide 1.2', 'fijn 0.5 · middel 0.8 · breed 1.2'],
+    [{ edges: bevel() }, 'edges', 'depth', 'Depth', 'Diepte', 0.3, 1, 0.05, 'shallow 0.3 · medium 0.6 · deep 1', 'ondiep 0.3 · middel 0.6 · diep 1'],
+    ...['lowered', 'raised'].map((level) => [{ edges: step(0.8, 0.35, level) }, 'edges', 'depth', 'Depth', 'Diepte', 0.3, 0.6, 0.05, 'shallow 0.35 · medium 0.45 · deep 0.6', 'ondiep 0.35 · middel 0.45 · diep 0.6']),
+    ...[groove(), grooves()].map((middle) => [{ middle }, 'middle', 'depth', 'Depth', 'Diepte', 0.3, 0.5, 0.05, 'shallow 0.3 · medium 0.4 · deep 0.5', 'ondiep 0.3 · middel 0.4 · diep 0.5']),
     [{ middle: groove() }, 'middle', 'place', 'Place', 'Plek', 0.25, 0.75, 0.01, 'one third 0.33 · middle 0.5 · two thirds 0.67', 'een derde 0.33 · midden 0.5 · twee derde 0.67'],
     [{ middle: grooves() }, 'middle', 'width', 'Width', 'Breedte', 0.3, 1.2, 0.05, 'fine 0.5 · medium 0.8 · wide 1.2', 'fijn 0.5 · middel 0.8 · breed 1.2'],
     [{ middle: beads() }, 'middle', 'size', 'Size', 'Maat', 0.4, 0.6, 0.05, 'small 0.4 · medium 0.5 · large 0.6', 'klein 0.4 · middel 0.5 · groot 0.6'],
@@ -68,6 +72,51 @@ test('the thumb stands at what is built, the track beyond it is grey, and one li
   assert.equal(scale(ringOf(3, { edges: bevel() }), 'edges', 'width').hint, null);
 });
 
+test('a depth ends where the band does, also between two steps, and one line says why (section 28)', () => {
+  // "On a court of 4.0 × 1.7 mm that is 0.46 mm at the most": 0.714 of side less 0.25. A bevel starts at 0.6, so it stands there from the start.
+  const court = (edges, thickness = 1.7) => scale(ringOf(4, { edges }, 'court', thickness), 'edges', 'depth');
+  assert.deepEqual(pick(court(bevel()), 'value', 'text', 'unit', 'low', 'cap', 'hint', 'end', 'spoken', 'disabled'), {
+    value: 0.464, text: '0.46', unit: 'mm', low: 0.3, cap: 0.464, hint: 'This band has room for 0.46 mm.', end: 'This band has room for 0.46 mm.', spoken: '0.46 mm deep. This band has room for 0.46 mm.', disabled: false,
+  });
+  assert.equal(scale(ringOf(4, { edges: bevel() }, 'court', 1.7), 'edges', 'depth', nl).spoken, '0,46 mm diep. Op deze ring is plaats voor 0,46 mm.');
+  // Under the end the thumb is where it was put, and the line stays under the grey part.
+  assert.deepEqual(pick(court(step(0.8, 0.4)), 'value', 'cap', 'hint', 'end', 'spoken'), { value: 0.4, cap: 0.464, hint: 'This band has room for 0.46 mm.', end: null, spoken: '0.4 mm deep' });
+  // Raised, 1.8 mm thick: "to 0.43". A slider counts in ten-thousandths, so that its thumb and its end are the same.
+  const { value, cap } = court(raised(0.8, 0.6), 1.8);
+  assert.ok(value === cap && Math.abs(value - 0.43) < 0.005 && Number(value.toFixed(4)) === value, String(value));
+  // A flat band has room for all of it.
+  assert.deepEqual(pick(scale(ringOf(5, { edges: step(0.8, 0.45) }), 'edges', 'depth'), 'value', 'cap', 'hint', 'spoken'), { value: 0.45, cap: 0.6, hint: null, spoken: '0.45 mm deep, medium' });
+});
+
+test('a groove that is narrower than the slider goes ends its depth itself, and the line says so (section 28)', () => {
+  const depth = (middle, thickness = 1.8, words = en) => pick(scale(ringOf(5, { middle }, 'flat', thickness), 'middle', 'depth', words), 'value', 'cap', 'hint', 'end', 'disabled');
+  const line = 'A groove is never deeper than it is wide.';
+  assert.deepEqual(depth(groove(0.4)), { value: 0.4, cap: 0.4, hint: line, end: line, disabled: false });
+  assert.deepEqual(depth(grooves(0.45, 0.35), 1.8, nl), { value: 0.35, cap: 0.45, hint: 'Een groef is nooit dieper dan breed.', end: null, disabled: false });
+  // The narrowest has one depth only.
+  assert.deepEqual(depth(groove(0.3)), { value: 0.3, cap: 0.3, hint: line, end: line, disabled: true });
+  // Where the band has less room than that, it is the band: 1.2 less 0.8.
+  assert.deepEqual(depth(groove(0.5), 1.2), { value: 0.4, cap: 0.4, hint: 'This band has room for 0.4 mm.', end: 'This band has room for 0.4 mm.', disabled: false });
+  // A bevel that is as deep as it is wide where the side ends it has the line of the band: 0.75 of side less 0.25 is 0.5.
+  assert.equal(scale(ringOf(4, { edges: bevel(0.5, 1) }, 'flat', 0.8), 'edges', 'depth').hint, 'This band has room for 0.55 mm.');
+});
+
+test('a slider that ends between two steps asks for the next one there, so that all there is room for is built (section 27)', () => {
+  const scaleOf = (depth) => scale(ringOf(4, { edges: bevel(0.8, depth) }, 'court', 1.7), 'edges', 'depth');
+  const built = (asked) => scaleOf(asked).value;
+  const state = scaleOf(0.45);
+  // With a drag to the end, and with a key: 0.464 has to be asked for as 0.5.
+  for (const to of [snap(1, state), snap(0.47, state), nextMark(0.45, 1, state), nextMark(0.45, Infinity, state)]) {
+    assert.equal(to, 0.464);
+    assert.ok(Math.abs(askedAt(to, state) - 0.5) < 1e-9);
+    assert.equal(built(Number(askedAt(to, state).toFixed(2))), 0.464);
+  }
+  // Back from there to a step, and every step is asked for as it is.
+  assert.equal(nextMark(0.464, -1, state), 0.45);
+  for (let k = 6; k <= 20; k += 1) assert.ok(Math.abs(askedAt(k / 20, state) - k / 20) < 1e-9, String(k / 20));
+  for (let k = 25; k <= 75; k += 1) assert.ok(Math.abs(askedAt(k / 100, { step: 0.01 }) - k / 100) < 1e-9, String(k / 100));
+});
+
 test('a slider says its value with its unit, and the name of the mark it stands at', () => {
   const says = (details, place, key, words = en) => scale(ringOf(5, details), place, key, words).spoken;
   assert.equal(says({ middle: groove(0.5) }, 'middle', 'width'), '0.5 mm, fine');
@@ -75,6 +124,8 @@ test('a slider says its value with its unit, and the name of the mark it stands 
   assert.equal(says({ middle: groove(0.65) }, 'middle', 'width'), '0.65 mm');
   assert.equal(says({ edges: beads(0.6) }, 'edges', 'size', nl), '0,6 mm, groot');
   assert.equal(says({ edges: bevel(1.05) }, 'edges', 'width', nl), '1,05 mm');
+  assert.equal(says({ edges: bevel(0.8, 1) }, 'edges', 'depth'), '1.0 mm deep, deep');
+  assert.equal(says({ middle: groove(0.5, 0.5, 0.45) }, 'middle', 'depth', nl), '0,45 mm diep');
   assert.equal(says({ middle: groove(0.5, 0.33) }, 'middle', 'place'), 'one third');
   assert.equal(says({ middle: groove(0.5, 0.5) }, 'middle', 'place', nl), 'midden');
   // Between two marks a place is measured from the left side: 0.4 of 5.0 mm, and with bevels of 0.8 it is 0.8 + 0.4 × 3.4 = 2.16.
@@ -109,7 +160,7 @@ test('a place ends on both sides where the groove has no room further out', () =
 test('every value between the two ends of a slider is built as it is, and none beyond them is', () => {
   const rings = [];
   for (const { id } of library.profiles) for (const width of [2.5, 3, 4, 6.5]) for (const thickness of [1.1, 1.6, 2.5]) {
-    for (const details of [{ edges: beads(0.6) }, { edges: step(1.1), middle: groove(1.2, 0.25) }, { edges: { ...step(1.1), level: 'raised' }, middle: groove(0.8, 0.33) }, { middle: groove(0.8, 0.7) }, { middle: grooves(1.2) }, { edges: beads(), middle: beads(0.6) }]) {
+    for (const details of [{ edges: beads(0.6) }, { edges: step(1.1), middle: groove(1.2, 0.25) }, { edges: raised(1.1, 0.6), middle: groove(0.8, 0.33, 0.4) }, { edges: bevel(0.5, 1), middle: groove(0.4, 0.5) }, { edges: step(0.8, 0.6) }, { middle: groove(0.8, 0.7) }, { middle: grooves(1.2) }, { edges: beads(), middle: beads(0.6) }]) {
       rings.push(ringOf(width, details, id, thickness));
     }
   }
@@ -119,12 +170,14 @@ test('every value between the two ends of a slider is built as it is, and none b
     for (const key of settingsShown({ ...ring, ...built }, place, library).filter((one) => one !== 'level')) {
       const { min, max, step: by, low, cap, value } = scale(ring, place, key);
       const name = `${ring.profile.type} ${ring.width} × ${ring.thickness} ${JSON.stringify(ring[place])} ${key}`;
-      assert.equal(value, built[place][key], name);
+      // In ten-thousandths, as far as a thumb can tell.
+      const near = (one, other) => Math.abs(one - other) <= 5e-5;
+      assert.ok(near(value, built[place][key]), name);
       assert.ok(low <= value && value <= cap, name);
       for (let k = 0; k <= Math.round((max - min) / by); k += 1) {
         const at = Number((min + k * by).toFixed(2));
         const shown = fitDetails({ ...ring, [place]: { ...ring[place], [key]: at } }, library)[place][key];
-        assert.equal(shown, Math.max(low, Math.min(cap, at)), `${name} at ${at}`);
+        assert.ok(near(shown, Math.max(low, Math.min(cap, at))), `${name} at ${at}`);
         count += 1;
       }
     }
