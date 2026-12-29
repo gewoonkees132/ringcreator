@@ -13,14 +13,15 @@ Ringcreator is a free web app in which a couple designs a pair of wedding bands.
 | 5 | How sharp may the ridge of a knife-edge band be? | rounded to about 0.1 mm | |
 | 6 | Milgrain: which bead sizes, and from which band width? | 0.4, 0.5 or 0.6 mm; along the edges from 3 mm wide, as a line in the middle from 4 mm | |
 | 7 | Groove, 0.3 mm wide or wider: how deep may it be for its width, and how much metal must stay under it? | as deep as it is wide, 0.5 mm at the most; 0.8 mm left; from 2.5 mm wide, two grooves from 4 mm | |
-| 8 | Bevelled or stepped edge: which sizes look right on a band of 4 to 6 mm? | 0.5, 0.8 or 1.1 mm wide; a bevel takes up to 0.6 mm off the side, a step lies 0.35 mm lower; from 2.5 mm wide | |
+| 8 | Bevelled or stepped edge, lowered or raised: which sizes look right on a band of 4 to 6 mm? | 0.5, 0.8 or 1.1 mm wide; a bevel takes up to 0.6 mm off the side; a lowered edge lies 0.35 mm lower; for a raised edge the outside between the two edges is cut 0.35 mm lower, or 0.30 mm where the metal is thin; from 2.5 mm wide | |
 | 9 | Hammered: how large and how deep are the marks, and from which thickness? | 1.0, 1.25 or 1.6 mm across, 0.12 mm deep; from 1.5 mm thick | |
 | 10 | Sparkle, a surface of tiny cut facets all round: can you make it or have it made, how, and at what price? | facets about 0.6 mm apart and 0.17 mm high, cut into the finished ring; from 1.5 mm thick | |
 | 11 | From which width do you advise a larger ring size? | 6 mm | |
 | 12 | A 3D file for wax: how much extra metal for polishing, and who allows for shrinkage? | 0.1 mm extra on the outside and the sides, none on the inside; no shrinkage in the file, the caster adds it | |
 | 13 | Which finishes can stop at a groove or a bevel, with the edges left polished? | all: matte, brushed, ice matte, sandblasted, hammered, sparkle | |
-| 14 | How much metal must stay under milgrain along the edges, and under a step? | no limit yet: on the thinnest flat band, 0.8 mm, 0.5 mm stays under the beads and 0.45 mm under a step | |
+| 14 | How much metal must stay under milgrain along the edges, and under a lowered edge? And between two raised edges, where the floor is wide? | no limit yet for the first two: on the thinnest flat band, 0.8 mm, 0.5 mm stays under the beads and 0.45 mm under a lowered edge; 0.8 mm between raised edges, also under the deepest dent or facet, as under a groove | |
 | 15 | May the file for wax leave out the dents and the facets, because they are made in the finished ring? | yes; edges, grooves and beads are in it | |
+| 16 | From which thickness does a band with a raised edge wear well? The thickness is that of the plain band, before the middle is cut lower. | 1.8 mm, where a plain band has 1.5 mm; the app warns under that | |
 
 **Three open questions**
 
