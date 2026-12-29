@@ -8,7 +8,7 @@ import { rowsOf } from '../helpers/lines.js';
 // What this calculation knows of a choice. Something new has to be written down here first, from the
 // design document: until then a check stops, and does not pass it by.
 const KNOWN = {
-  edges: { none: [], bevel: ['width', 'depth'], step: ['width', 'depth'], beads: ['size', 'depth'] },
+  edges: { none: [], bevel: ['width', 'depth'], step: ['level', 'width', 'depth', 'under'], beads: ['size', 'depth'] },
   middle: { none: [], groove: ['width', 'place', 'depth', 'at', 'under'], grooves: ['width', 'depth', 'at', 'under'], beads: ['size', 'depth', 'at', 'under'] },
 };
 const DEEPEST = { sparkle: 0.3, hammered: 0.12 }; // mm, the patterns of section 33
@@ -16,7 +16,8 @@ function checkKnown(ring, library) {
   for (const [place, choices] of Object.entries(KNOWN)) {
     const { type, ...settings } = ring[place];
     const strange = Object.keys(settings).filter((key) => !choices[type]?.includes(key));
-    if (!choices[type] || strange.length) throw new Error(`test/checks/section.mjs has no calculation for ${JSON.stringify(ring[place])}. Add it from the design document.`);
+    const isLevel = type !== 'step' || ['lowered', 'raised'].includes(settings.level);
+    if (!choices[type] || strange.length || !isLevel) throw new Error(`test/checks/section.mjs has no calculation for ${JSON.stringify(ring[place])}. Add it from the design document.`);
   }
   const { type } = ring.surface;
   if (library.details.surface.find(({ id }) => id === type).shaped && !DEEPEST[type]) throw new Error(`test/checks/section.mjs does not know how deep ${type} goes. Add it from the design document.`);
@@ -101,7 +102,10 @@ export function sectionOf(ring, library) {
   // "The outside line and the two sides are moved outward …, square to themselves"; "bevels move with the outside".
   outside = further(outside, extra);
   // "Straight down by 0.35 mm at b from the side, then along the outside line moved down by 0.35 mm, to the side."
-  const isStep = edges.type === 'step';
+  const isStep = edges.type === 'step' && edges.level === 'lowered';
+  // Raised it is the other way round: "the plain outline up to b from the side, then straight down by g, and between the two walls along
+  // the outside line moved down by g". A groove is cut into that lower outside. For wax it "moves outward by 0.1 mm like the rest".
+  const lower = edges.level === 'raised' ? (x) => (Math.abs(x) < line ? edges.depth : 0) : () => 0;
   const corner = isStep && Math.min(plain.outer, 0.9 * (plain.side - edges.depth - plain.inner)); // how much of the side its outer corner takes
   const tread = isStep && plain.tread(line, edges.depth, corner);
 
@@ -139,11 +143,34 @@ export function sectionOf(ring, library) {
     bottom,
     top: (x) => {
       if (isStep && Math.abs(x) > line) return floor(Math.min(Math.abs(x), side));
-      return grooves.some(([from, to]) => x > from && x < to) ? plain.top(x) - middle.depth : height(x);
+      return (grooves.some(([from, to]) => x > from && x < to) ? plain.top(x) - middle.depth : height(x)) - lower(x);
     },
     walls,
     stops: [...new Set([...[...outside, ...under].flatMap(([x]) => [-x, x]), ...walls])].sort((a, b) => a - b),
   };
+}
+
+const NARROWEST = 0.5; // mm, the narrowest edge
+const STEPS = 400; // places at which the metal is measured
+// mm: what the straight pieces of the core's outline can be beside the curve itself. On the highest dome that is 0.005; and in a rounded
+// corner that reaches past the narrowest edge 0.0085 for each mm of it: it has 7 pieces (test/details.test.js has the calculation).
+const besideCurve = ({ outer, inner }) => 0.006 + 0.0085 * [outer, inner].filter((reach) => reach > NARROWEST).reduce((sum, reach) => sum + reach, 0);
+
+/** What section 28 asks of a raised step, worked out once more: how deep it is, and what stays under the lower outside. @returns {string[]} what is wrong */
+export function raisedFaults({ edges, ...ring }, library) {
+  if (edges.level !== 'raised') return [];
+  const plain = plainBand(ring, library);
+  const { half, top, bottom } = plain;
+  const slack = besideCurve(plain);
+  const metal = (reach) => Math.min(...Array.from({ length: STEPS + 1 }, (_, k) => (reach * k) / STEPS).map((x) => top(x) - bottom(x)));
+  // "The metal is measured with the narrowest edge (0.50 mm), whatever width is chosen."
+  const depth = Math.min(0.35, metal(half - NARROWEST) - 0.8);
+  const left = metal(half - edges.width) - edges.depth;
+  return [
+    ...(depth < 0.3 - slack ? [`a raised edge on a band that is too thin for it: it could be ${depth.toFixed(4)} mm deep`] : []),
+    ...(Math.abs(edges.depth - depth) > slack ? [`a raised edge ${edges.depth} mm deep, not ${depth.toFixed(4)}`] : []),
+    ...(Math.abs(edges.under - left) > slack ? [`${edges.under} mm of metal is said to be left, and it is ${left.toFixed(4)}`] : []),
+  ];
 }
 
 const ROUND = 0.09; // mm beside a wall in which the curve of 0.08 mm in its corner can lie
@@ -190,7 +217,7 @@ export function volumeOf(ring, library) {
   const plain = plainBand(ring, library);
   let taken = 0;
   for (const { x, size } of rowsOf(ring)) {
-    const out = inner + plain.top(x);
+    const out = inner + plain.top(x) - (ring.edges.level === 'raised' ? ring.edges.depth : 0); // in the middle, between raised edges
     taken += 2 * Math.PI * (out - 0.22 * size) * (0.75 * size ** 2 + 1.5 * size * extra);
     taken -= Math.round((2 * Math.PI * out) / size) * ((2 * Math.PI) / 3) * (size / 2) ** 2 * (size / 2 + extra);
   }

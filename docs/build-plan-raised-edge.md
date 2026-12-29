@@ -13,8 +13,8 @@ The owner approved this on 29 December 2026 (Q129). One agent at a time, because
 | | Who | What | Effort | Status |
 |---|---|---|---|---|
 | 1 | orchestrator | the answers in the design document and in this plan | | done, 29 December 2026 |
-| 2 | builder 1 | steps 1 and 2 | `xhigh` | next |
-| 3 | builder 2 | step 3 | `max` | |
+| 2 | builder 1 | steps 1 and 2 | `xhigh` | done, 29 December 2026 |
+| 3 | builder 2 | step 3 | `max` | next |
 | 4 | reviewer | the upgrade step and the outline, with fresh eyes | `high` | |
 | | **the owner** | **looks at the pictures, and answers what is open below** | | |
 | 5 | builder 3 | step 4 | `high` | |
@@ -37,7 +37,7 @@ The orchestrator checks every step before the next one begins, and is the only o
 - `core/` is built test-first, with expected values from the design or from a calculation written out in the test.
 - **While you build** run `node test/check.mjs quick` (12 s) and the slow test files of what you change, such as `node test/check.mjs quick --with lines`. Run `npm test` once at the end (about 3 minutes here). Run slow things that do not depend on each other at the same time, but never two of the heavy ones.
 - Leave alone: `docs/brief.md`, the design document, `test/golden/`, `test/architecture.test.js`, `test/math.test.js`, `tools/check-push.mjs`, `tools/guard-brief.mjs`, `.github/`, `.claude/`. No hash in `test/golden/` moves; when one does, the code is wrong.
-- `test/checks/` and `test/helpers/` are the judges. `test/checks/section.mjs` works a cross-section out apart from the core: it follows the design, never the code. The orchestrator adds the raised step there before step 3.
+- `test/checks/` and `test/helpers/` are the judges. `test/checks/section.mjs` works a cross-section out apart from the core: it follows the design, never the code. The raised step is in it.
 - Commit each whole piece on this branch, with green tests and a plain message: what changed and why. No AI attribution. Do not push, merge, open a pull request or switch branches. Start no agents.
 - End with a clean `git status`. Report in at most 40 lines: the commits; the end of the test run, and for `core/` the failing run from before the code; the size of the download (`node test/check.mjs size`); what you decided yourself; what can be read in two ways; what is not done, and why.
 
@@ -99,7 +99,10 @@ The words are in section 35 of the design.
 | `ui/optionsheet.js`, `core/options.js` | page 2 names the level, and the cross-section shows what is left underneath |
 | `core/describe.js`, `ui/price.js` | the line about the weight (D215), where a ring is built with a shaped detail. A test holds its 15 % against the volume of a 3 mm band |
 | `docs/goldsmith-questions.md` and `.nl.md` | question 8 also about the raised edge; question 14 about 0.8 mm under a wide floor; and from which thickness a raised edge wears well (the app says 1.8 mm) |
+| the panel on a phone | beside the switch the chip of the width stands a little lower: put the two level |
 | `tools/shots.mjs` | raised: panel, no room, thin, drawing, Each ring, page 2; laptop, phone and small phone, in both languages |
+
+`isRaised` (`core/library.js`) and `thinBelow` (`core/rules.js`) are there for this, and the four functions of `core/suggest.js` take the edges as their last argument.
 
 *Proof:* tests of the words in both languages; the `verify` skill; a walk with the keyboard alone; ring A raised and ring B lowered on Each ring; undo and redo over the switch; the sheet on paper.
 

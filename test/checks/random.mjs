@@ -11,6 +11,7 @@ import { ROOT, coreOf } from './checkout.mjs';
 import { drawer } from './draw.mjs';
 import { judge } from './judge.mjs';
 import { inParallel } from './pool.mjs';
+import { raisedFaults } from './section.mjs';
 
 export const about = 'random rings: every file one closed piece, of the right size and volume, with nothing turned over';
 export const usage = '[--count 200] [--seed 1] [--ring <number>] [--shape <id>] [--edges <id>] [--middle <id>] [--surface <id>]';
@@ -57,6 +58,10 @@ export function faultsOf(core, text) {
       });
     }
     const ring = core.pictureRing(core.ringDesign(design, index), size.diameter, library);
+    holds('what fits', () => {
+      const faults = raisedFaults(ring, library);
+      if (faults.length) throw new Error(faults.join('; '));
+    });
     holds('the mesh', () => {
       if (core.findDetail(library, 'surface', ring.surface.type).shaped) return void checkPattern(ring, 'rest', library, UNSEEN);
       const turned = turnedIn(core, core.buildBand(ring, 'rest', library), ring);
@@ -79,6 +84,7 @@ function provesItself(core) {
   const count = (bytes.length - 84) / 50;
   const altered = (change) => { const other = bytes.slice(); change(new DataView(other.buffer)); return other; };
   const cornerAt = (view, at) => [0, 4, 8].map((more) => view.getFloat32(at + more, true));
+  const raisedBy = (depth) => raisedFaults({ ...ring, edges: { type: 'step', level: 'raised', width: 0.8, depth, under: 1.8 - depth } }, library);
   const deeper = (place, by) => { const other = structuredClone(ring); other[place].depth += by; return other; };
   const missing = bytes.slice(0, -50);
   new DataView(missing.buffer).setUint32(80, count - 1, true);
@@ -110,6 +116,8 @@ function provesItself(core) {
     'a step 0.02 mm less deep than it should be': judged(core, bytes, deeper('edges', 0.02)).some((fault) => fault.includes('outline')),
     'a ring that is 0.01 mm too wide': judged(core, bytes, { ...ring, width: 4.99 }).some((fault) => fault.includes('width')),
     'a triangle that is turned over': turnedIn(core, mesh, ring) > 0,
+    'a raised edge that is as deep as section 28 says': !raisedBy(0.35).length,
+    'a raised edge that is 0.02 mm less deep': raisedBy(0.33).length > 0,
   };
   const missed = Object.keys(found).filter((what) => !found[what]);
   if (missed.length) throw new Error(`This check no longer sees ${missed.join(', ')}.`);
