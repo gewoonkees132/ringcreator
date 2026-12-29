@@ -410,6 +410,7 @@ function checkOutline(subject, detail) {
   const { height, walls, corners } = expectedOutside(subject, plain);
   assert.ok(all.some(([x, y]) => x === 0 && y === 0), `${name} the middle of the inside`);
   const lower = lowerAt(subject)(0);
+  const wall = half - (subject.edges.width ?? 0);
   if (walls.every((x) => Math.abs(x) > 0.08) && height(0) === top(0) - lower) assert.ok(all.some(([x, y]) => x === 0 && y === subject.thickness - lower), `${name} the middle of the outside`);
 
   // From the right side over the outside to the left. It never turns back, and the metal under it is never gone, so no edge crosses another.
@@ -418,6 +419,8 @@ function checkOutline(subject, detail) {
   for (let v = corner - 1; v <= last; v += 1) {
     const [x, y, nx, ny] = all[v];
     assert.ok(Math.abs(x) <= half && y <= top(x) + 1e-9 && y >= bottom(x) - 1e-9, `${name} the point ${x}, ${y} lies outside the plain band`);
+    // "At least 0.8 mm of metal stays under the middle that is cut lower" (D213), and under a groove in it too.
+    if (lower && Math.abs(x) <= wall) assert.ok(y - bottom(x) > 0.8 - 1e-6, `${name} ${y - bottom(x)} mm of metal at ${x}`);
     near(Math.hypot(nx, ny), 1, 1e-12, `${name} the direction at ${v}:`);
     if (v === last) break;
     const [bx, by, mx, my] = all[v + 1];
