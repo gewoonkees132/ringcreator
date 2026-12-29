@@ -211,6 +211,7 @@
   "width.pointer": "A different width for each of you? You set that in Each ring.",
   "rule.thin.title": "Thin",
   "rule.thin.text": "A ring under {limit} mm can bend out of shape with daily wear.",
+  "rule.thin.raised": "With a raised edge, a ring under {limit} mm can bend out of shape with daily wear.",
   "rule.thin.action": "Make it {limit} mm",
   "rule.thickness-min.title": "{limit} mm is the thinnest that can be made",
   "rule.thickness-min.text": "The ring stays at {limit} mm.",

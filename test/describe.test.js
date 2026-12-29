@@ -21,7 +21,7 @@ import { resolveProfile } from '../core/profile.js';
 import {
   fill, formatNumber, formatMm, formatShort, formatDiameter, formatRounding, formatParts, formatGrams, formatEuro, formatDate,
   ringName, metalName, detailsName, detailsText, detailsRow, railLines, designCardLine, designCardLines, doneLines, otherRingLine, readerSentence,
-  linkCardLines, alsoLine, undoLine, redoLine, feelSentence, onlyLine, roomLine, worthSentence, perGramLine, factAbout, metalFact, fileText,
+  linkCardLines, alsoLine, undoLine, redoLine, feelSentence, onlyLine, roomLine, makeLine, worthSentence, perGramLine, factAbout, metalFact, fileText,
 } from '../core/describe.js';
 
 const words = (language) => JSON.parse(readFileSync(new URL(`../i18n/${language}.json`, import.meta.url), 'utf8'));
@@ -817,21 +817,52 @@ test('a fine-tuning of one ring names the ring, as a width of one ring does', ()
 
 // ── The sentence for the two numbers (sections 3.3 and 13) ──────────────────
 
+const bandOf = (shape, width, thickness, edges = { type: 'none' }) => ({
+  profile: standardProfile(library, shape), width, thickness, metal: 'gold-yellow-14k', edges, middle: { type: 'none' }, surface: { type: 'polished' },
+});
+
 test('the sentence for width and thickness starts with the numbers', () => {
-  assert.equal(feelSentence(4, 1.7, 'court', library, en),
+  assert.equal(feelSentence(bandOf('court', 4, 1.7), library, en),
     '4 mm wide and 1.7 mm thick: a balanced band that feels solid without being heavy.');
-  assert.equal(feelSentence(4, 1.7, 'court', library, nl),
+  assert.equal(feelSentence(bandOf('court', 4, 1.7), library, nl),
     '4 mm breed en 1,7 mm dik: een ring in balans, stevig zonder zwaar te zijn.');
   // Ridge, 2.5 mm: the suggestion is 1.2 + 0.2 × 2.5 = 1.7, so 1.5 is 0.2 under it: light.
-  assert.equal(feelSentence(2.5, 1.5, 'knife-edge', library, en),
+  assert.equal(feelSentence(bandOf('knife-edge', 2.5, 1.5), library, en),
     '2.5 mm wide and 1.5 mm thick: a fine, light band that you hardly feel.');
   // Half-round, 6 mm: the suggestion is 0.9 + 0.25 × 6 = 2.4, so 2.6 is 0.2 over it: solid.
-  assert.equal(feelSentence(6, 2.6, 'half-round', library, en),
+  assert.equal(feelSentence(bandOf('half-round', 6, 2.6), library, en),
     '6 mm wide and 2.6 mm thick: a bold, heavy band that is meant to be seen.');
 });
 
 test('under 1.5 mm the warning takes the sentence\'s place', () => {
-  assert.equal(feelSentence(4, 1.4, 'court', library, en), null);
+  assert.equal(feelSentence(bandOf('court', 4, 1.4), library, en), null);
+});
+
+test('with a raised edge the sentence for the two numbers starts from 1.8 mm (section 28, D213)', () => {
+  const [lowered, raised] = ['lowered', 'raised'].map((level) => ({ type: 'step', level, width: 0.8 }));
+  const feel = (...band) => feelSentence(bandOf(...band), library, en);
+  // Rounded all round, 4.0 mm: the suggestion is 1.7 mm, and with a raised edge 1.8. So 1.9 is solid for the one and balanced for the other.
+  assert.match(feel('court', 4, 1.9), /a sturdy band with real weight to it\.$/);
+  assert.match(feel('court', 4, 1.9, lowered), /a sturdy band with real weight to it\.$/);
+  assert.match(feel('court', 4, 1.9, raised), /^4 mm wide and 1\.9 mm thick: a balanced band/);
+  assert.match(feel('court', 4, 1.8, raised), /^4 mm wide and 1\.8 mm thick: a balanced band/);
+  // Under it the warning takes the place of the sentence.
+  assert.equal(feel('court', 4, 1.7, raised), null);
+  assert.notEqual(feel('court', 4, 1.7, lowered), null);
+  // The warning goes by what is built: a High dome of 1.6 mm has no room for a raised edge (it does from 1.9), so 1.5 counts there. The
+  // suggestion goes by what is chosen: 0.9 + 0.25 × 4 = 1.9, and 1.6 is light beside it.
+  assert.match(feel('half-round', 4, 1.6, raised), /a light band that sits low on the finger\.$/);
+  assert.equal(feel('half-round', 4, 1.4, raised), null);
+});
+
+test('the button that makes a band wider or thicker, for both rings or for one', () => {
+  const both = named(named(classic, 0, 'Sam'), 1, 'Robin');
+  const say = (change, design, words) => makeLine({ property: 'thickness', value: 1.8, ring: null, ...change }, design, words);
+  // Section 35, in the panel: "Make it 1.8 mm thick · Maak de ring 1,8 mm dik".
+  assert.deepEqual([en, nl].map((words) => say({}, classic, words)), ['Make it 1.8 mm thick', 'Maak de ring 1,8 mm dik']);
+  assert.deepEqual([en, nl].map((words) => say({ ring: 0 }, classic, words)), ['Make ring A 1.8 mm thick', 'Maak ring A 1,8 mm dik']);
+  assert.equal(say({ ring: 1 }, both, en), "Make Robin's ring 1.8 mm thick");
+  assert.equal(say({ property: 'width', value: 3 }, classic, nl), 'Maak de ring 3,0 mm breed');
 });
 
 test('the R of a drawing: to 0.1 mm, or to 0.01 where it is under 0.1 (section 3.2)', () => {

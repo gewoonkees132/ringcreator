@@ -10,6 +10,7 @@ import { fileKinds } from './files.js';
 import { PLACES, PLAIN, findDesign, findDetail, findMetal, hasDetail, settingsOf } from './library.js';
 import { startingDesignOf } from './ops.js';
 import { countedMetals } from './price.js';
+import { thinBelow } from './rules.js';
 import { widthClass, thicknessClass } from './suggest.js';
 
 // ── Patterns ────────────────────────────────────────────────────────────────
@@ -426,6 +427,15 @@ export function onlyLine(design, property, control, library, words) {
 // ── What fits (sections 28 and 35) ──────────────────────────────────────────
 
 /**
+ * The words of a button that changes the width or the thickness: "Make it 3.0 mm wide", "Make ring B 1.8 mm thick".
+ * @param {{property: 'width'|'thickness', value: number, ring: 0|1|null}} change `ring` is null for both, and for the only one
+ */
+export function makeLine({ property, value, ring }, design, words) {
+  const who = ring === null ? word(words, 'fit.it') : ringName(design, ring, words, 'inline');
+  return say(words, `fit.make.${property}`, { ring: who, value: formatMm(value, words) });
+}
+
+/**
  * The line about a choice that has no room, with the words of its button, or null where nothing
  * helps: "Beads need a band of at least 3.0 mm." and "Make it 3.0 mm wide".
  * @param {object} advice what `adviceOn` of core/details.js gives
@@ -447,11 +457,7 @@ export function roomLine({ reason, change, shape, lacks, limit }, { place, type,
   const lines = [pattern(`fit.${off ? 'off.' : ''}${why}${!off && why === 'thin' && !figure ? '.short' : ''}`, { choice, limit: figure })];
   if (off && change?.more) lines.push(pattern(`fit.back.${change.property}`, { limit: figure }));
 
-  let action = null;
-  if (change) {
-    const who = change.ring === null ? word(words, 'fit.it') : ringName(design, change.ring, words, 'inline');
-    action = say(words, `fit.make.${change.property}`, { ring: who, value: formatMm(change.value, words) });
-  } else if (shape) action = word(words, 'fit.make.shape');
+  const action = change ? makeLine(change, design, words) : shape ? word(words, 'fit.make.shape') : null;
   return { text: lines.map(capital).join(' '), action };
 }
 
@@ -591,11 +597,14 @@ export function redoLine(change, design, library, words, from = design) {
 
 /**
  * "4 mm wide and 1.7 mm thick: a balanced band that feels solid without being heavy." Null where
- * the warning takes its place (section 13).
+ * the warning takes its place (section 13). That goes by the edges as they are built, and the class of the
+ * thickness by those that are chosen, as its suggestion does (section 28).
+ * @param {object} ring what a ring shows, as `ringDesign` gives it
  */
-export function feelSentence(width, thickness, profileId, library, words) {
-  if (Math.round(thickness * 10) < Math.round(library.rules.thickness.warnBelow * 10)) return null;
+export function feelSentence(ring, library, words) {
+  const { profile, width, thickness, edges } = ring;
+  if (Math.round(thickness * 10) < Math.round(thinBelow(builtOf(ring, library).edges, library) * 10)) return null;
   const lead = say(words, 'width.feel.lead', { width: formatShort(width, words), thickness: formatShort(thickness, words) });
-  const feel = word(words, `width.feel.${widthClass(width, library)}-${thicknessClass(thickness, profileId, width, library)}`);
+  const feel = word(words, `width.feel.${widthClass(width, library)}-${thicknessClass(thickness, profile.type, width, library, edges)}`);
   return `${lead} ${feel}`;
 }

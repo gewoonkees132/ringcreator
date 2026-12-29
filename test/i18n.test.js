@@ -162,6 +162,8 @@ test('copied from section 13', () => {
   same('message.copied', 'Link copied. It shows the design as it is now.', 'Link gekopieerd. Hij toont het ontwerp zoals het nu is.');
   same('rule.thin.title', 'Thin', 'Dun');
   same('rule.thin.action', 'Make it {limit} mm', 'Maak er {limit} mm van');
+  same('rule.thin.raised', 'With a raised edge, a ring under {limit} mm can bend out of shape with daily wear.',
+    'Met een verhoogde rand kan een ring onder {limit} mm bij dagelijks dragen vervormen.');
   same('rule.thickness-min.title', '{limit} mm is the thinnest that can be made', '{limit} mm is het dunste dat gemaakt kan worden');
   same('rule.size-max.text', 'Sizes run from {from} to {to} mm. The ring stays at {limit} mm.',
     'De maten lopen van {from} tot {to} mm. De ring blijft {limit} mm.');

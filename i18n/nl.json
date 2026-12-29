@@ -211,6 +211,7 @@
   "width.pointer": "Voor ieder een andere breedte? Dat kan bij Per ring.",
   "rule.thin.title": "Dun",
   "rule.thin.text": "Een ring onder {limit} mm kan bij dagelijks dragen vervormen.",
+  "rule.thin.raised": "Met een verhoogde rand kan een ring onder {limit} mm bij dagelijks dragen vervormen.",
   "rule.thin.action": "Maak er {limit} mm van",
   "rule.thickness-min.title": "{limit} mm is het dunste dat gemaakt kan worden",
   "rule.thickness-min.text": "De ring blijft {limit} mm.",

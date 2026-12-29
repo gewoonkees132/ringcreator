@@ -98,7 +98,7 @@ export function createWidth({ model, say }) {
       }
       for (const part of PARTS) sizes[part].note.update(remarks[part]);
 
-      const sentence = feelSentence(ring.width, ring.thickness, ring.profile.type, library, words.all);
+      const sentence = feelSentence(ring, library, words.all);
       setText(feelText, sentence ?? '');
       feel.hidden = sentence === null || (phone && (says || PARTS.some((part) => remarks[part])));
       info.update(feel.hidden ? null : factAbout('width', library, words.all));
