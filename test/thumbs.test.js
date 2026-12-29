@@ -15,7 +15,7 @@ const apply = (design, ...steps) => steps.reduce((now, [name, args]) => applyOpe
 const SPARKLE = { type: 'sparkle', where: 'between' };
 const HAMMERED = { type: 'hammered', size: 1.25, where: 'between' };
 const MATTE = { type: 'matte', where: 'between' };
-const withDetails = (surface) => apply(firstDesign(library), ['setEdges', { edges: { type: 'bevel', width: 0.8 } }], ['setSurface', { surface }]);
+const withDetails = (surface) => apply(firstDesign(library), ['setEdges', { edges: { type: 'bevel', width: 0.8, depth: 0.6 } }], ['setSurface', { surface }]);
 
 /** A stand-in for a canvas that knows what it shows: the picture that was made on it, or the one of the canvas that was drawn on it. */
 function sheet(shows = null) {
@@ -162,7 +162,7 @@ test('the cards of the shapes show the plain band, without a pattern but with a 
 });
 
 test('a card shows what is on the ring; where the whole ring is on it, beads and a pattern have the spacing for dragging', async () => {
-  const [bevel, beads] = [{ type: 'bevel', width: 0.8 }, { type: 'beads', size: 0.5 }];
+  const [bevel, beads] = [{ type: 'bevel', width: 0.8, depth: 0.6 }, { type: 'beads', size: 0.5 }];
   for (const [edges, surface] of [[bevel, SPARKLE], [bevel, HAMMERED], [bevel, MATTE], [beads, MATTE]]) {
     for (const view of ['detailCard', 'metalRow', 'designCard', 'pairCard']) {
       const detail = (edges === bevel && surface === MATTE) || view === 'detailCard' ? 'rest' : 'drag';

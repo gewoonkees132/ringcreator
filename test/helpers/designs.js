@@ -18,7 +18,7 @@ const KNIFE_EDGE = { type: 'knife-edge', dome: 0.62, inside: 0.14, edge: 0.7 };
  */
 const pair = (profile, [width, other], thickness, metal, { edges = NONE, surface = POLISHED } = {}) => ({
   schema: 'ringcreator.design',
-  version: 3,
+  version: 4,
   base: { profile, width, thickness, thicknessFollows: other === width, metal, edges, middle: NONE, surface },
   rings: [{ size: { diameter: 17.5, method: 'average' } }, { size: { diameter: 20, method: 'average' }, ...(other === width ? {} : { own: { width: other } }) }],
 });
@@ -28,7 +28,7 @@ export const STARTING = {
   classic: pair(COURT, [4, 4], 1.7, 'gold-yellow-14k'),
   slim: pair(COURT, [2.5, 2.5], 1.5, 'gold-rose-14k'),
   soft: pair(D_SHAPE, [3, 5], 1.7, 'gold-yellow-14k'),
-  edge: pair(FLAT, [5, 5], 1.8, 'platinum-950', { edges: { type: 'bevel', width: 0.8 }, surface: { type: 'matte', where: 'between' } }),
+  edge: pair(FLAT, [5, 5], 1.8, 'platinum-950', { edges: { type: 'bevel', width: 0.8, depth: 0.6 }, surface: { type: 'matte', where: 'between' } }),
   sand: pair(FLAT, [4, 4], 1.6, 'gold-yellow-14k', { surface: { type: 'sandblasted', where: 'between' } }),
   heirloom: pair(D_SHAPE, [4, 4], 1.8, 'gold-yellow-14k', { edges: { type: 'beads', size: 0.5 } }),
   hammered: pair(COURT, [4, 6], 2, 'gold-white-14k', { surface: { type: 'hammered', size: 1.25, where: 'between' } }),

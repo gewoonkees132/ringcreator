@@ -15,13 +15,19 @@ function profileOf(profileId, library) {
 }
 
 /**
+ * Under how many tenths a band with raised edges is thin: `warnLeft` of the thickness has to be left between them, so it is that and how
+ * deep they are, rounded down (section 28, D221).
+ */
+export const raisedTenths = ({ depth }, library) => Math.floor(Math.round((library.rules.thickness.warnLeft + depth) * 1e6) / 1e5);
+
+/**
  * Where a suggested thickness starts, in tenths: with a raised step it takes more, on a band that is wide
  * enough for one. This goes by what is chosen: what is built, core/details.js says, and that stands on this.
  */
 function leastTenths(width, library, edges) {
-  const { suggestion, thickness, fits } = library.rules;
+  const { suggestion, fits } = library.rules;
   const raised = isRaised(edges) && Math.round(width * 10) >= Math.round(fits.edges.step.width * 10);
-  return Math.round((raised ? thickness.warnBelowRaised : suggestion.min) * 10);
+  return raised ? raisedTenths(edges, library) : Math.round(suggestion.min * 10);
 }
 
 /** Thickness suggestion in tenths of a millimetre. */

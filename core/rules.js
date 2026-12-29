@@ -11,9 +11,10 @@ import { ringDesign } from './design.js';
 import { fitDetails } from './details.js';
 import { limitsOf } from './fields.js';
 import { PROFILE_PARTS, findMetal, isRaised } from './library.js';
+import { raisedTenths } from './suggest.js';
 
-/** Under which thickness a ring is thin (D56), with the edges it is built with: a raised one asks for more (D213). */
-export const thinBelow = (edges, library) => library.rules.thickness[isRaised(edges) ? 'warnBelowRaised' : 'warnBelow'];
+/** Under which thickness a ring is thin (D56), with the edges it is built with: a raised one asks for more, by how deep it is (D213, D221). */
+export const thinBelow = (edges, library) => (isRaised(edges) ? raisedTenths(edges, library) / 10 : library.rules.thickness.warnBelow);
 
 /**
  * Everything the rules have to say about a design.

@@ -25,8 +25,8 @@ const readJson = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url
 const words = { en: readJson('../i18n/en.json'), nl: readJson('../i18n/nl.json') };
 const { examples } = readJson('./fixtures/left-start.json');
 
-/** The text such a document has today: none of the three has a step, so only the number of the version is another (section 32). */
-const today = (text) => text.replace('"version":2,', '"version":3,');
+/** The text such a document or undo step has today: none of the three has a step or a groove, so but for the number of the version only a bevel is another (section 32). */
+const today = (text) => text.replace('"version":2,', '"version":4,').replaceAll(/"type":"bevel","width":[\d.]+/g, '$&,"depth":0.6');
 
 /** The browser of an example, a visit later. */
 const visit = ({ storage }) => createPersist({ library, openStorage: () => ({ getItem: (key) => storage[key] ?? null, setItem() {}, removeItem() {} }) });
@@ -60,7 +60,7 @@ for (const [name, example] of Object.entries(examples)) {
     const persist = visit(example);
     const loaded = persist.loadDesign();
     assert.deepEqual([loaded.status, loaded.corrected], ['ok', false]);
-    assert.deepEqual(loaded.saved, { texts: kept.texts.map(today), steps: kept.steps, at: kept.at });
+    assert.deepEqual(loaded.saved, { texts: kept.texts.map(today), steps: JSON.parse(today(JSON.stringify(kept.steps))), at: kept.at });
     const { language } = persist.loadInterface();
     assert.equal(language, JSON.parse(example.storage[UI_KEY]).language);
 

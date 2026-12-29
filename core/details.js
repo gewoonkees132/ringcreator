@@ -36,7 +36,7 @@ export function spanAt({ count, points }, x) {
 
 /**
  * What is built of the details of one ring: the edges first, then the middle, then the
- * surface, each at the largest size that fits.
+ * surface, each at the largest size and as deep as was asked for, as far as that fits.
  * @param {object} ring what a ring shows, as `ringDesign` gives it
  * @returns {{edges: object, middle: object, surface: object, strips: {from: number, to: number, bright: boolean}[], stops: boolean, leftOff: {place: string, reason: 'ridge'|'side'|'narrow'|'room'|'thin'}[]}}
  *   Each choice as it is built, in millimetres, with its `depth`; a line in the middle also with
@@ -88,10 +88,11 @@ export function fitDetails(ring, library) {
   const edges = fill('edges', (size, choice, isBeads) => {
     const reach = isBeads ? nm(choice.inset) + size / 2 + Math.round(choice.channel.rim * size) : size;
     if (width - 2 * reach < beside) return 'narrow';
+    const { type, depth: wish } = ring.edges;
     if (isRaised(ring.edges)) {
-      // Measured with the narrowest edge, so that the slider changes neither whether it fits nor how deep it is (D213).
-      const depth = Math.min(nm(choice.depth), metalAt(width / 2 - nm(choice.width.min)) - nm(fits.under));
-      if (depth < nm(choice.least)) return 'thin';
+      // Measured with the narrowest edge, so that the slider of the width changes neither whether it fits nor how deep it is (D213).
+      const depth = Math.min(nm(wish), metalAt(width / 2 - nm(choice.width.min)) - nm(fits.under));
+      if (depth < nm(choice.depth.min)) return 'thin';
       free = width - 2 * reach;
       return { depth: mm(depth), under: mm(metalAt(free / 2) - depth) };
     }
@@ -99,7 +100,9 @@ export function fitDetails(ring, library) {
     if (isBeads) return { depth: mm(size / 2) };
     // The rounding of the inside corner does not change, so an edge stays clear of it.
     const stays = Math.max(nm(side.least), nm(plain().rounding[0] + library.rules.lines.clear));
-    return { depth: mm(Math.min(nm(choice.depth), nm(shape.side) - stays)) };
+    // A lowered step goes deeper than it starts only as far as enough of the thickness stays (D224).
+    const most = type === 'step' ? Math.max(nm(choice.depth.start), nm(shape.thickness) - nm(fits.under)) : Infinity;
+    return { depth: mm(Math.min(nm(wish), nm(shape.side) - stays, most)) };
   });
 
   const lower = isRaised(edges) ? nm(edges.depth) : 0; // how much lower the outside between raised edges lies
@@ -107,13 +110,14 @@ export function fitDetails(ring, library) {
   const middle = fill('middle', (size, choice, isBeads) => {
     const half = isBeads ? Math.round(choice.channel.rim * size) : size / 2;
     const floor = isBeads ? Math.round(choice.channel.floor * size) : half;
-    const [least, most] = isBeads ? [size / 2, size / 2] : [nm(choice.depth.min), nm(choice.depth.max)];
+    const [least, most] = isBeads ? [size / 2, size / 2] : [nm(choice.depth.min), nm(ring.middle.depth)];
     const buildAt = (...places) => {
       const at = places.map((place) => Math.round((place - 0.5) * free));
       const lines = [-free / 2, ...at.flatMap((x) => [x - half, x + half]), free / 2];
       if (lines.some((x, k) => k % 2 === 1 && x - lines[k - 1] < beside)) return edges.type === 'none' ? 'narrow' : 'room';
       // There is least metal where the floor lies farthest from the middle.
       const metal = metalAt(Math.max(...at.map(Math.abs)) + floor) - lower;
+      // Never deeper than it is wide.
       const depth = Math.min(Math.max(size, least), most, metal - nm(fits.under));
       if (depth < least) return 'thin';
       ends = lines;
@@ -170,8 +174,8 @@ export function fitDetails(ring, library) {
   return { edges, middle, surface, strips, stops, leftOff };
 }
 
-/** A ring with its details as they are built. */
-export const builtOf = (ring, library) => ({ ...ring, ...fitDetails(ring, library) });
+/** A ring with its details as they are built. `wish` is the ring as it was given, with what was asked for. */
+export const builtOf = (ring, library) => ({ ...ring, ...fitDetails(ring, library), wish: ring });
 
 /** The same for one ring of a design. */
 export const builtRing = (design, index, library) => builtOf(ringDesign(design, index), library);

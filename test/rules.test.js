@@ -38,11 +38,11 @@ test('warning: a thickness under 1.5 mm, in every metal (D56)', () => {
 
 test('warning: with a raised edge a thickness under 1.8 mm (D213), by what is built', () => {
   const thin = (design, lib = library) => at(checkDesign(design, lib), 'warning').filter(({ code }) => code === 'thin').map(({ ring }) => ring);
-  const step = (level) => ({ type: 'step', level, width: 0.8 });
+  const step = (level) => ({ type: 'step', level, width: 0.8, depth: 0.35 });
   const flat = (width, thickness, edges) => after(pair(), ['setProfile', { profile: 'flat' }], ['setWidth', { width }], ['setThickness', { thickness }], ['setEdges', { edges }]);
   assert.deepEqual([1.7, 1.8].map((thickness) => thin(flat(4, thickness, step('raised')))), [[0, 1], []]);
   // Every other edge, and none, keeps the 1.5 mm of D56.
-  for (const edges of [{ type: 'none' }, { type: 'beads', size: 0.5 }, { type: 'bevel', width: 0.8 }, step('lowered')]) {
+  for (const edges of [{ type: 'none' }, { type: 'beads', size: 0.5 }, { type: 'bevel', width: 0.8, depth: 0.6 }, step('lowered')]) {
     assert.deepEqual([1.4, 1.5, 1.7].map((thickness) => thin(flat(4, thickness, edges))), [[0, 1], [], []], edges.type);
   }
   // "The warning goes by what is built: a raised edge that is left off does not count." Too narrow at 2.4 mm; and too thin, where 1.5 mm counts again.
@@ -56,8 +56,22 @@ test('warning: with a raised edge a thickness under 1.8 mm (D213), by what is bu
   // The finding is the one there was, and the limit is the library's.
   assert.deepEqual(at(check(onB), 'warning'), [{ level: 'warning', code: 'thin', ring: 1, property: 'thickness' }]);
   const tuned = copyOf(library);
-  tuned.rules.thickness.warnBelowRaised = 2;
+  tuned.rules.thickness.warnLeft = 1.7; // and 0.35 is 2.05
   assert.deepEqual([thin(flat(4, 1.9, step('raised')), tuned), thin(flat(4, 1.9, step('lowered')), tuned)], [[0, 1], []]);
+});
+
+test('warning: with a raised edge a thickness under 1.5 mm plus the depth it is built with, rounded down to a tenth (D221)', () => {
+  const thin = (shape, width, thickness, edges) => at(check(after(pair(), ['setProfile', { profile: shape }], ['setWidth', { width }], ['setThickness', { thickness }], ['setEdges', { edges }])), 'warning').filter(({ code }) => code === 'thin').length;
+  const step = (depth, level = 'raised') => ({ type: 'step', level, width: 0.8, depth });
+  // Section 28: "1.8 mm for 0.30 and 0.35 deep, 1.9 for 0.40 and 0.45, 2.0 for 0.50 and 0.55, 2.1 for 0.60". A flat band has room for each.
+  for (const [depth, limit] of [[0.3, 1.8], [0.35, 1.8], [0.4, 1.9], [0.45, 1.9], [0.5, 2], [0.55, 2], [0.6, 2.1]]) {
+    assert.deepEqual([(limit * 10 - 1) / 10, limit].map((thickness) => thin('flat', 5, thickness, step(depth))), [2, 0], String(depth));
+    // A lowered one keeps the 1.5 mm, and so does the deepest bevel.
+    for (const edges of [step(depth, 'lowered'), { type: 'bevel', width: 0.8, depth: 1 }]) assert.deepEqual([1.4, 1.5].map((thickness) => thin('flat', 5, thickness, edges)), [2, 0]);
+  }
+  // "Of one that is less deep than was asked for the depth counts that it has." Rounded all round of 5.0 × 1.8 mm has room for 0.34 of the 0.6, and Rounded
+  // outside of 5.0 × 1.9 for 0.47: 1.8 and 1.9 are enough.
+  assert.deepEqual([thin('court', 5, 1.8, step(0.6)), thin('d-shape', 5, 1.9, step(0.6)), thin('d-shape', 5, 1.7, step(0.6))], [0, 0, 2]);
 });
 
 test('warning: a detail that is left off, with the ring, the place and the reason (section 32)', () => {
@@ -73,13 +87,13 @@ test('warning: a detail that is left off, with the ring, the place and the reaso
   const other = after(narrow, ['setWidth', { width: 4 }], ['overrideRing', { ring: 1, property: 'width', value: 2.5 }]);
   assert.deepEqual(leftOff(other).map(({ ring, property, reason }) => [ring, property, reason]), [[1, 'edges', 'narrow']]);
   // In the order of the places, after what there is to say about the thickness. A court of 1.0 mm has 0.42 mm of side.
-  const thin = after(pair(), ['setRingCount', { count: 1 }], ['setThickness', { thickness: 1 }], ['setEdges', { edges: { type: 'bevel', width: 0.8 } }],
-    ['setMiddle', { middle: { type: 'groove', width: 0.5, place: 0.5 } }], ['setSurface', { surface: { type: 'hammered', size: 1.25, where: 'between' } }]);
+  const thin = after(pair(), ['setRingCount', { count: 1 }], ['setThickness', { thickness: 1 }], ['setEdges', { edges: { type: 'bevel', width: 0.8, depth: 0.6 } }],
+    ['setMiddle', { middle: { type: 'groove', width: 0.5, depth: 0.5, place: 0.5 } }], ['setSurface', { surface: { type: 'hammered', size: 1.25, where: 'between' } }]);
   assert.deepEqual(at(check(thin), 'warning').map(({ code, property, reason }) => [code, property, reason]), [
     ['thin', 'thickness', undefined], ['left-off', 'edges', 'side'], ['left-off', 'middle', 'thin'], ['left-off', 'surface', 'thin'],
   ]);
   // What is built smaller than asked for is built: two grooves of 1.2 on 4.0 mm become 1.15 (0.22 × 4 = 0.88, less 0.3, twice).
-  const smaller = after(pair(), ['setMiddle', { middle: { type: 'grooves', width: 1.2 } }]);
+  const smaller = after(pair(), ['setMiddle', { middle: { type: 'grooves', width: 1.2, depth: 0.5 } }]);
   assert.deepEqual(leftOff(smaller), []);
   // The limit is the library's.
   const tuned = copyOf(library);

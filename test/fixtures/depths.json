@@ -1,0 +1,292 @@
+{
+ "about": "What version 3 of the app made of bevels, steps and grooves, before these had a depth of their own: see test/depths.test.js. Made on 29 December 2026 with the core and the store of commit 37797c3, the app that was live. It stands for what visitors have in their browsers and in their links, so it is never changed.",
+ "examples": {
+  "flat": {
+   "document": "{\"schema\":\"ringcreator.design\",\"version\":3,\"base\":{\"profile\":{\"type\":\"flat\",\"dome\":0,\"inside\":0,\"edge\":0.2},\"width\":5,\"thickness\":1.7,\"thicknessFollows\":false,\"metal\":\"platinum-950\",\"edges\":{\"type\":\"bevel\",\"width\":0.8},\"middle\":{\"type\":\"groove\",\"width\":0.35,\"place\":0.33},\"surface\":{\"type\":\"matte\",\"where\":\"between\"}},\"rings\":[{\"size\":{\"diameter\":17.5,\"method\":\"average\"},\"name\":\"Noor\"},{\"size\":{\"diameter\":20,\"method\":\"average\"},\"own\":{\"width\":6,\"edges\":{\"type\":\"step\",\"level\":\"raised\",\"width\":0.65},\"middle\":{\"type\":\"grooves\",\"width\":0.4}}}]}",
+   "link": "#z.dZDNTsMwEITfZc4mShvSgh-AIy-AOLjxJrHwT-R1E0Hld0dxURVEuc1K8-3OzgXcjeQUJKLxQxdJpRArTWwGD4GZIpvgIRuBk2KCvGCKoTe2yPQ5ESR6qxIEdHAEWQsYz0ZfJelhFdU-CyxGpxGyFUij6T48MUPuquNmfgnWhoUhe2WZBBwlZSExWZWMP7uH57bGdStvApxoJovbhbp6ygLOaP0r5hBDmGlra1qxru5KxKbJAnyOfZlvlFMpFWikeL2VFiKPnEXpjCHfLmDzVSBtlKNEEXJ3rNrywBg0JNRMUQ2ELODV2hNeQ4jI4h67r--TYfGr8Sf_4W8RnGiCgC19SERlmPT240P7fzO8NT7mnN_zNw",
+   "storage": {
+    "ringcreator.design": "{\"version\":1,\"texts\":[\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":3,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"court\\\",\\\"dome\\\":0.36,\\\"inside\\\":0.22,\\\"edge\\\":0.6},\\\"width\\\":4,\\\"thickness\\\":1.7,\\\"thicknessFollows\\\":true,\\\"metal\\\":\\\"gold-yellow-14k\\\",\\\"edges\\\":{\\\"type\\\":\\\"none\\\"},\\\"middle\\\":{\\\"type\\\":\\\"none\\\"},\\\"surface\\\":{\\\"type\\\":\\\"polished\\\"}},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"}},{\\\"size\\\":{\\\"diameter\\\":20,\\\"method\\\":\\\"average\\\"}}]}\",\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":3,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"flat\\\",\\\"dome\\\":0,\\\"inside\\\":0,\\\"edge\\\":0.2},\\\"width\\\":4,\\\"thickness\\\":1.6,\\\"thicknessFollows\\\":true,\\\"metal\\\":\\\"gold-yellow-14k\\\",\\\"edges\\\":{\\\"type\\\":\\\"none\\\"},\\\"middle\\\":{\\\"type\\\":\\\"none\\\"},\\\"surface\\\":{\\\"type\\\":\\\"polished\\\"}},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"}},{\\\"size\\\":{\\\"diameter\\\":20,\\\"method\\\":\\\"average\\\"}}]}\",\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":3,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"flat\\\",\\\"dome\\\":0,\\\"inside\\\":0,\\\"edge\\\":0.2},\\\"width\\\":5,\\\"thickness\\\":1.7,\\\"thicknessFollows\\\":true,\\\"metal\\\":\\\"gold-yellow-14k\\\",\\\"edges\\\":{\\\"type\\\":\\\"none\\\"},\\\"middle\\\":{\\\"type\\\":\\\"none\\\"},\\\"surface\\\":{\\\"type\\\":\\\"polished\\\"}},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"}},{\\\"size\\\":{\\\"diameter\\\":20,\\\"method\\\":\\\"average\\\"}}]}\",\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":3,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"flat\\\",\\\"dome\\\":0,\\\"inside\\\":0,\\\"edge\\\":0.2},\\\"width\\\":5,\\\"thickness\\\":1.7,\\\"thicknessFollows\\\":false,\\\"metal\\\":\\\"gold-yellow-14k\\\",\\\"edges\\\":{\\\"type\\\":\\\"none\\\"},\\\"middle\\\":{\\\"type\\\":\\\"none\\\"},\\\"surface\\\":{\\\"type\\\":\\\"polished\\\"}},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"}},{\\\"size\\\":{\\\"diameter\\\":20,\\\"method\\\":\\\"average\\\"},\\\"own\\\":{\\\"width\\\":6}}]}\",\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":3,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"flat\\\",\\\"dome\\\":0,\\\"inside\\\":0,\\\"edge\\\":0.2},\\\"width\\\":5,\\\"thickness\\\":1.7,\\\"thicknessFollows\\\":false,\\\"metal\\\":\\\"gold-yellow-14k\\\",\\\"edges\\\":{\\\"type\\\":\\\"none\\\"},\\\"middle\\\":{\\\"type\\\":\\\"none\\\"},\\\"surface\\\":{\\\"type\\\":\\\"polished\\\"}},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"},\\\"name\\\":\\\"Noor\\\"},{\\\"size\\\":{\\\"diameter\\\":20,\\\"method\\\":\\\"average\\\"},\\\"own\\\":{\\\"width\\\":6}}]}\",\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":3,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"flat\\\",\\\"dome\\\":0,\\\"inside\\\":0,\\\"edge\\\":0.2},\\\"width\\\":5,\\\"thickness\\\":1.7,\\\"thicknessFollows\\\":false,\\\"metal\\\":\\\"gold-yellow-14k\\\",\\\"edges\\\":{\\\"type\\\":\\\"bevel\\\",\\\"width\\\":0.55},\\\"middle\\\":{\\\"type\\\":\\\"none\\\"},\\\"surface\\\":{\\\"type\\\":\\\"polished\\\"}},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"},\\\"name\\\":\\\"Noor\\\"},{\\\"size\\\":{\\\"diameter\\\":20,\\\"method\\\":\\\"average\\\"},\\\"own\\\":{\\\"width\\\":6}}]}\",\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":3,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"flat\\\",\\\"dome\\\":0,\\\"inside\\\":0,\\\"edge\\\":0.2},\\\"width\\\":5,\\\"thickness\\\":1.7,\\\"thicknessFollows\\\":false,\\\"metal\\\":\\\"gold-yellow-14k\\\",\\\"edges\\\":{\\\"type\\\":\\\"bevel\\\",\\\"width\\\":0.8},\\\"middle\\\":{\\\"type\\\":\\\"none\\\"},\\\"surface\\\":{\\\"type\\\":\\\"polished\\\"}},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"},\\\"name\\\":\\\"Noor\\\"},{\\\"size\\\":{\\\"diameter\\\":20,\\\"method\\\":\\\"average\\\"},\\\"own\\\":{\\\"width\\\":6}}]}\",\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":3,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"flat\\\",\\\"dome\\\":0,\\\"inside\\\":0,\\\"edge\\\":0.2},\\\"width\\\":5,\\\"thickness\\\":1.7,\\\"thicknessFollows\\\":false,\\\"metal\\\":\\\"gold-yellow-14k\\\",\\\"edges\\\":{\\\"type\\\":\\\"bevel\\\",\\\"width\\\":0.8},\\\"middle\\\":{\\\"type\\\":\\\"groove\\\",\\\"width\\\":0.35,\\\"place\\\":0.5},\\\"surface\\\":{\\\"type\\\":\\\"polished\\\"}},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"},\\\"name\\\":\\\"Noor\\\"},{\\\"size\\\":{\\\"diameter\\\":20,\\\"method\\\":\\\"average\\\"},\\\"own\\\":{\\\"width\\\":6}}]}\",\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":3,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"flat\\\",\\\"dome\\\":0,\\\"inside\\\":0,\\\"edge\\\":0.2},\\\"width\\\":5,\\\"thickness\\\":1.7,\\\"thicknessFollows\\\":false,\\\"metal\\\":\\\"gold-yellow-14k\\\",\\\"edges\\\":{\\\"type\\\":\\\"bevel\\\",\\\"width\\\":0.8},\\\"middle\\\":{\\\"type\\\":\\\"groove\\\",\\\"width\\\":0.35,\\\"place\\\":0.33},\\\"surface\\\":{\\\"type\\\":\\\"polished\\\"}},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"},\\\"name\\\":\\\"Noor\\\"},{\\\"size\\\":{\\\"diameter\\\":20,\\\"method\\\":\\\"average\\\"},\\\"own\\\":{\\\"width\\\":6}}]}\",\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":3,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"flat\\\",\\\"dome\\\":0,\\\"inside\\\":0,\\\"edge\\\":0.2},\\\"width\\\":5,\\\"thickness\\\":1.7,\\\"thicknessFollows\\\":false,\\\"metal\\\":\\\"gold-yellow-14k\\\",\\\"edges\\\":{\\\"type\\\":\\\"bevel\\\",\\\"width\\\":0.8},\\\"middle\\\":{\\\"type\\\":\\\"groove\\\",\\\"width\\\":0.35,\\\"place\\\":0.33},\\\"surface\\\":{\\\"type\\\":\\\"matte\\\",\\\"where\\\":\\\"between\\\"}},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"},\\\"name\\\":\\\"Noor\\\"},{\\\"size\\\":{\\\"diameter\\\":20,\\\"method\\\":\\\"average\\\"},\\\"own\\\":{\\\"width\\\":6}}]}\",\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":3,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"flat\\\",\\\"dome\\\":0,\\\"inside\\\":0,\\\"edge\\\":0.2},\\\"width\\\":5,\\\"thickness\\\":1.7,\\\"thicknessFollows\\\":false,\\\"metal\\\":\\\"gold-yellow-14k\\\",\\\"edges\\\":{\\\"type\\\":\\\"bevel\\\",\\\"width\\\":0.8},\\\"middle\\\":{\\\"type\\\":\\\"groove\\\",\\\"width\\\":0.35,\\\"place\\\":0.33},\\\"surface\\\":{\\\"type\\\":\\\"matte\\\",\\\"where\\\":\\\"between\\\"}},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"},\\\"name\\\":\\\"Noor\\\"},{\\\"size\\\":{\\\"diameter\\\":20,\\\"method\\\":\\\"average\\\"},\\\"own\\\":{\\\"width\\\":6,\\\"edges\\\":{\\\"type\\\":\\\"step\\\",\\\"level\\\":\\\"raised\\\",\\\"width\\\":0.65}}}]}\",\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":3,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"flat\\\",\\\"dome\\\":0,\\\"inside\\\":0,\\\"edge\\\":0.2},\\\"width\\\":5,\\\"thickness\\\":1.7,\\\"thicknessFollows\\\":false,\\\"metal\\\":\\\"gold-yellow-14k\\\",\\\"edges\\\":{\\\"type\\\":\\\"bevel\\\",\\\"width\\\":0.8},\\\"middle\\\":{\\\"type\\\":\\\"groove\\\",\\\"width\\\":0.35,\\\"place\\\":0.33},\\\"surface\\\":{\\\"type\\\":\\\"matte\\\",\\\"where\\\":\\\"between\\\"}},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"},\\\"name\\\":\\\"Noor\\\"},{\\\"size\\\":{\\\"diameter\\\":20,\\\"method\\\":\\\"average\\\"},\\\"own\\\":{\\\"width\\\":6,\\\"edges\\\":{\\\"type\\\":\\\"step\\\",\\\"level\\\":\\\"raised\\\",\\\"width\\\":0.65},\\\"middle\\\":{\\\"type\\\":\\\"grooves\\\",\\\"width\\\":0.4}}}]}\",\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":3,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"flat\\\",\\\"dome\\\":0,\\\"inside\\\":0,\\\"edge\\\":0.2},\\\"width\\\":5,\\\"thickness\\\":1.7,\\\"thicknessFollows\\\":false,\\\"metal\\\":\\\"platinum-950\\\",\\\"edges\\\":{\\\"type\\\":\\\"bevel\\\",\\\"width\\\":0.8},\\\"middle\\\":{\\\"type\\\":\\\"groove\\\",\\\"width\\\":0.35,\\\"place\\\":0.33},\\\"surface\\\":{\\\"type\\\":\\\"matte\\\",\\\"where\\\":\\\"between\\\"}},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"},\\\"name\\\":\\\"Noor\\\"},{\\\"size\\\":{\\\"diameter\\\":20,\\\"method\\\":\\\"average\\\"},\\\"own\\\":{\\\"width\\\":6,\\\"edges\\\":{\\\"type\\\":\\\"step\\\",\\\"level\\\":\\\"raised\\\",\\\"width\\\":0.65},\\\"middle\\\":{\\\"type\\\":\\\"grooves\\\",\\\"width\\\":0.4}}}]}\",\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":3,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"flat\\\",\\\"dome\\\":0,\\\"inside\\\":0,\\\"edge\\\":0.2},\\\"width\\\":5,\\\"thickness\\\":1.7,\\\"thicknessFollows\\\":false,\\\"metal\\\":\\\"platinum-950\\\",\\\"edges\\\":{\\\"type\\\":\\\"bevel\\\",\\\"width\\\":0.8},\\\"middle\\\":{\\\"type\\\":\\\"groove\\\",\\\"width\\\":0.35,\\\"place\\\":0.33},\\\"surface\\\":{\\\"type\\\":\\\"matte\\\",\\\"where\\\":\\\"between\\\"}},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"},\\\"name\\\":\\\"Noor\\\"},{\\\"size\\\":{\\\"diameter\\\":20,\\\"method\\\":\\\"average\\\"},\\\"own\\\":{\\\"width\\\":6,\\\"edges\\\":{\\\"type\\\":\\\"step\\\",\\\"level\\\":\\\"raised\\\",\\\"width\\\":0.65}}}]}\",\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":3,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"flat\\\",\\\"dome\\\":0,\\\"inside\\\":0,\\\"edge\\\":0.2},\\\"width\\\":5,\\\"thickness\\\":1.7,\\\"thicknessFollows\\\":false,\\\"metal\\\":\\\"platinum-950\\\",\\\"edges\\\":{\\\"type\\\":\\\"step\\\",\\\"level\\\":\\\"lowered\\\",\\\"width\\\":1.1},\\\"middle\\\":{\\\"type\\\":\\\"groove\\\",\\\"width\\\":0.35,\\\"place\\\":0.33},\\\"surface\\\":{\\\"type\\\":\\\"matte\\\",\\\"where\\\":\\\"between\\\"}},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"},\\\"name\\\":\\\"Noor\\\"},{\\\"size\\\":{\\\"diameter\\\":20,\\\"method\\\":\\\"average\\\"},\\\"own\\\":{\\\"width\\\":6,\\\"edges\\\":{\\\"type\\\":\\\"step\\\",\\\"level\\\":\\\"raised\\\",\\\"width\\\":0.65}}}]}\"],\"steps\":[{\"operation\":\"setProfile\",\"args\":{\"profile\":\"flat\"}},{\"operation\":\"setWidth\",\"args\":{\"width\":5}},{\"operation\":\"overrideRing\",\"args\":{\"ring\":1,\"property\":\"width\",\"value\":6}},{\"operation\":\"setName\",\"args\":{\"ring\":0,\"name\":\"Noor\"}},{\"operation\":\"setEdges\",\"args\":{\"edges\":{\"type\":\"bevel\",\"width\":0.55}}},{\"operation\":\"setEdges\",\"args\":{\"edges\":{\"type\":\"bevel\",\"width\":0.8}}},{\"operation\":\"setMiddle\",\"args\":{\"middle\":{\"type\":\"groove\",\"width\":0.35,\"place\":0.5}}},{\"operation\":\"setMiddle\",\"args\":{\"middle\":{\"type\":\"groove\",\"width\":0.35,\"place\":0.33}}},{\"operation\":\"setSurface\",\"args\":{\"surface\":{\"type\":\"matte\",\"where\":\"between\"}}},{\"operation\":\"overrideRing\",\"args\":{\"ring\":1,\"property\":\"edges\",\"value\":{\"type\":\"step\",\"level\":\"raised\",\"width\":0.65}}},{\"operation\":\"overrideRing\",\"args\":{\"ring\":1,\"property\":\"middle\",\"value\":{\"type\":\"grooves\",\"width\":0.4}}},{\"operation\":\"setMetal\",\"args\":{\"metal\":\"platinum-950\"}},{\"operation\":\"linkRing\",\"args\":{\"ring\":1,\"property\":\"middle\"}},{\"operation\":\"overrideRing\",\"args\":{\"ring\":0,\"property\":\"edges\",\"value\":{\"type\":\"step\",\"level\":\"lowered\",\"width\":1.1}}}],\"at\":12}"
+   },
+   "rings": [
+    {
+     "volume": 511.51253731617584,
+     "files": {
+      "noor-size-17.5-as-designed.stl": "1e89b976d5f77c680774ce174271171eddd771383680b8bcaf36b692d8809c0b",
+      "noor-size-17.5-plain.stl": "9d0097670abd073fa9d70ccec76fb29abf1ea0a816a7fb14623c3c244a90152c",
+      "noor-size-17.5-for-wax.stl": "a4ea76114b74e9d7118817f7d768afed83f2c4bfa064bbd30e0be6487f13a32a"
+     }
+    },
+    {
+     "volume": 694.0090852701474,
+     "files": {
+      "ring-b-size-20.0-as-designed.stl": "e60f3e6c1d25f731e823e3ec1a8a130de2c9be1eddba0e75f89fb2a6fda3ca62",
+      "ring-b-size-20.0-plain.stl": "8db316c8469d8f06c083167a7bf0b0d4be9db1cf8542cd94eb27faa23a112842",
+      "ring-b-size-20.0-for-wax.stl": "9e8d0b661ce848f8bae5c8e25ff6af121f6ebed394ec659801d7186f5f902e07"
+     }
+    }
+   ],
+   "undo": {
+    "back": [
+     {
+      "property": "metal",
+      "ring": null,
+      "document": "{\"schema\":\"ringcreator.design\",\"version\":3,\"base\":{\"profile\":{\"type\":\"flat\",\"dome\":0,\"inside\":0,\"edge\":0.2},\"width\":5,\"thickness\":1.7,\"thicknessFollows\":false,\"metal\":\"gold-yellow-14k\",\"edges\":{\"type\":\"bevel\",\"width\":0.8},\"middle\":{\"type\":\"groove\",\"width\":0.35,\"place\":0.33},\"surface\":{\"type\":\"matte\",\"where\":\"between\"}},\"rings\":[{\"size\":{\"diameter\":17.5,\"method\":\"average\"},\"name\":\"Noor\"},{\"size\":{\"diameter\":20,\"method\":\"average\"},\"own\":{\"width\":6,\"edges\":{\"type\":\"step\",\"level\":\"raised\",\"width\":0.65},\"middle\":{\"type\":\"grooves\",\"width\":0.4}}}]}"
+     },
+     {
+      "property": "middle",
+      "ring": 1,
+      "document": "{\"schema\":\"ringcreator.design\",\"version\":3,\"base\":{\"profile\":{\"type\":\"flat\",\"dome\":0,\"inside\":0,\"edge\":0.2},\"width\":5,\"thickness\":1.7,\"thicknessFollows\":false,\"metal\":\"gold-yellow-14k\",\"edges\":{\"type\":\"bevel\",\"width\":0.8},\"middle\":{\"type\":\"groove\",\"width\":0.35,\"place\":0.33},\"surface\":{\"type\":\"matte\",\"where\":\"between\"}},\"rings\":[{\"size\":{\"diameter\":17.5,\"method\":\"average\"},\"name\":\"Noor\"},{\"size\":{\"diameter\":20,\"method\":\"average\"},\"own\":{\"width\":6,\"edges\":{\"type\":\"step\",\"level\":\"raised\",\"width\":0.65}}}]}"
+     },
+     {
+      "property": "edges",
+      "ring": 1,
+      "document": "{\"schema\":\"ringcreator.design\",\"version\":3,\"base\":{\"profile\":{\"type\":\"flat\",\"dome\":0,\"inside\":0,\"edge\":0.2},\"width\":5,\"thickness\":1.7,\"thicknessFollows\":false,\"metal\":\"gold-yellow-14k\",\"edges\":{\"type\":\"bevel\",\"width\":0.8},\"middle\":{\"type\":\"groove\",\"width\":0.35,\"place\":0.33},\"surface\":{\"type\":\"matte\",\"where\":\"between\"}},\"rings\":[{\"size\":{\"diameter\":17.5,\"method\":\"average\"},\"name\":\"Noor\"},{\"size\":{\"diameter\":20,\"method\":\"average\"},\"own\":{\"width\":6}}]}"
+     },
+     {
+      "property": "surface",
+      "ring": null,
+      "document": "{\"schema\":\"ringcreator.design\",\"version\":3,\"base\":{\"profile\":{\"type\":\"flat\",\"dome\":0,\"inside\":0,\"edge\":0.2},\"width\":5,\"thickness\":1.7,\"thicknessFollows\":false,\"metal\":\"gold-yellow-14k\",\"edges\":{\"type\":\"bevel\",\"width\":0.8},\"middle\":{\"type\":\"groove\",\"width\":0.35,\"place\":0.33},\"surface\":{\"type\":\"polished\"}},\"rings\":[{\"size\":{\"diameter\":17.5,\"method\":\"average\"},\"name\":\"Noor\"},{\"size\":{\"diameter\":20,\"method\":\"average\"},\"own\":{\"width\":6}}]}"
+     },
+     {
+      "property": "middle",
+      "ring": null,
+      "document": "{\"schema\":\"ringcreator.design\",\"version\":3,\"base\":{\"profile\":{\"type\":\"flat\",\"dome\":0,\"inside\":0,\"edge\":0.2},\"width\":5,\"thickness\":1.7,\"thicknessFollows\":false,\"metal\":\"gold-yellow-14k\",\"edges\":{\"type\":\"bevel\",\"width\":0.8},\"middle\":{\"type\":\"groove\",\"width\":0.35,\"place\":0.5},\"surface\":{\"type\":\"polished\"}},\"rings\":[{\"size\":{\"diameter\":17.5,\"method\":\"average\"},\"name\":\"Noor\"},{\"size\":{\"diameter\":20,\"method\":\"average\"},\"own\":{\"width\":6}}]}"
+     },
+     {
+      "property": "middle",
+      "ring": null,
+      "document": "{\"schema\":\"ringcreator.design\",\"version\":3,\"base\":{\"profile\":{\"type\":\"flat\",\"dome\":0,\"inside\":0,\"edge\":0.2},\"width\":5,\"thickness\":1.7,\"thicknessFollows\":false,\"metal\":\"gold-yellow-14k\",\"edges\":{\"type\":\"bevel\",\"width\":0.8},\"middle\":{\"type\":\"none\"},\"surface\":{\"type\":\"polished\"}},\"rings\":[{\"size\":{\"diameter\":17.5,\"method\":\"average\"},\"name\":\"Noor\"},{\"size\":{\"diameter\":20,\"method\":\"average\"},\"own\":{\"width\":6}}]}"
+     },
+     {
+      "property": "edges",
+      "ring": null,
+      "document": "{\"schema\":\"ringcreator.design\",\"version\":3,\"base\":{\"profile\":{\"type\":\"flat\",\"dome\":0,\"inside\":0,\"edge\":0.2},\"width\":5,\"thickness\":1.7,\"thicknessFollows\":false,\"metal\":\"gold-yellow-14k\",\"edges\":{\"type\":\"bevel\",\"width\":0.55},\"middle\":{\"type\":\"none\"},\"surface\":{\"type\":\"polished\"}},\"rings\":[{\"size\":{\"diameter\":17.5,\"method\":\"average\"},\"name\":\"Noor\"},{\"size\":{\"diameter\":20,\"method\":\"average\"},\"own\":{\"width\":6}}]}"
+     },
+     {
+      "property": "edges",
+      "ring": null,
+      "document": "{\"schema\":\"ringcreator.design\",\"version\":3,\"base\":{\"profile\":{\"type\":\"flat\",\"dome\":0,\"inside\":0,\"edge\":0.2},\"width\":5,\"thickness\":1.7,\"thicknessFollows\":false,\"metal\":\"gold-yellow-14k\",\"edges\":{\"type\":\"none\"},\"middle\":{\"type\":\"none\"},\"surface\":{\"type\":\"polished\"}},\"rings\":[{\"size\":{\"diameter\":17.5,\"method\":\"average\"},\"name\":\"Noor\"},{\"size\":{\"diameter\":20,\"method\":\"average\"},\"own\":{\"width\":6}}]}"
+     },
+     {
+      "property": "name",
+      "ring": 0,
+      "document": "{\"schema\":\"ringcreator.design\",\"version\":3,\"base\":{\"profile\":{\"type\":\"flat\",\"dome\":0,\"inside\":0,\"edge\":0.2},\"width\":5,\"thickness\":1.7,\"thicknessFollows\":false,\"metal\":\"gold-yellow-14k\",\"edges\":{\"type\":\"none\"},\"middle\":{\"type\":\"none\"},\"surface\":{\"type\":\"polished\"}},\"rings\":[{\"size\":{\"diameter\":17.5,\"method\":\"average\"}},{\"size\":{\"diameter\":20,\"method\":\"average\"},\"own\":{\"width\":6}}]}"
+     },
+     {
+      "property": "width",
+      "ring": 1,
+      "document": "{\"schema\":\"ringcreator.design\",\"version\":3,\"base\":{\"profile\":{\"type\":\"flat\",\"dome\":0,\"inside\":0,\"edge\":0.2},\"width\":5,\"thickness\":1.7,\"thicknessFollows\":true,\"metal\":\"gold-yellow-14k\",\"edges\":{\"type\":\"none\"},\"middle\":{\"type\":\"none\"},\"surface\":{\"type\":\"polished\"}},\"rings\":[{\"size\":{\"diameter\":17.5,\"method\":\"average\"}},{\"size\":{\"diameter\":20,\"method\":\"average\"}}]}"
+     },
+     {
+      "property": "width",
+      "ring": null,
+      "document": "{\"schema\":\"ringcreator.design\",\"version\":3,\"base\":{\"profile\":{\"type\":\"flat\",\"dome\":0,\"inside\":0,\"edge\":0.2},\"width\":4,\"thickness\":1.6,\"thicknessFollows\":true,\"metal\":\"gold-yellow-14k\",\"edges\":{\"type\":\"none\"},\"middle\":{\"type\":\"none\"},\"surface\":{\"type\":\"polished\"}},\"rings\":[{\"size\":{\"diameter\":17.5,\"method\":\"average\"}},{\"size\":{\"diameter\":20,\"method\":\"average\"}}]}"
+     },
+     {
+      "property": "profile",
+      "ring": null,
+      "document": "{\"schema\":\"ringcreator.design\",\"version\":3,\"base\":{\"profile\":{\"type\":\"court\",\"dome\":0.36,\"inside\":0.22,\"edge\":0.6},\"width\":4,\"thickness\":1.7,\"thicknessFollows\":true,\"metal\":\"gold-yellow-14k\",\"edges\":{\"type\":\"none\"},\"middle\":{\"type\":\"none\"},\"surface\":{\"type\":\"polished\"}},\"rings\":[{\"size\":{\"diameter\":17.5,\"method\":\"average\"}},{\"size\":{\"diameter\":20,\"method\":\"average\"}}]}"
+     }
+    ],
+    "forward": [
+     {
+      "property": "profile",
+      "ring": null,
+      "document": "{\"schema\":\"ringcreator.design\",\"version\":3,\"base\":{\"profile\":{\"type\":\"flat\",\"dome\":0,\"inside\":0,\"edge\":0.2},\"width\":4,\"thickness\":1.6,\"thicknessFollows\":true,\"metal\":\"gold-yellow-14k\",\"edges\":{\"type\":\"none\"},\"middle\":{\"type\":\"none\"},\"surface\":{\"type\":\"polished\"}},\"rings\":[{\"size\":{\"diameter\":17.5,\"method\":\"average\"}},{\"size\":{\"diameter\":20,\"method\":\"average\"}}]}"
+     },
+     {
+      "property": "width",
+      "ring": null,
+      "document": "{\"schema\":\"ringcreator.design\",\"version\":3,\"base\":{\"profile\":{\"type\":\"flat\",\"dome\":0,\"inside\":0,\"edge\":0.2},\"width\":5,\"thickness\":1.7,\"thicknessFollows\":true,\"metal\":\"gold-yellow-14k\",\"edges\":{\"type\":\"none\"},\"middle\":{\"type\":\"none\"},\"surface\":{\"type\":\"polished\"}},\"rings\":[{\"size\":{\"diameter\":17.5,\"method\":\"average\"}},{\"size\":{\"diameter\":20,\"method\":\"average\"}}]}"
+     },
+     {
+      "property": "width",
+      "ring": 1,
+      "document": "{\"schema\":\"ringcreator.design\",\"version\":3,\"base\":{\"profile\":{\"type\":\"flat\",\"dome\":0,\"inside\":0,\"edge\":0.2},\"width\":5,\"thickness\":1.7,\"thicknessFollows\":false,\"metal\":\"gold-yellow-14k\",\"edges\":{\"type\":\"none\"},\"middle\":{\"type\":\"none\"},\"surface\":{\"type\":\"polished\"}},\"rings\":[{\"size\":{\"diameter\":17.5,\"method\":\"average\"}},{\"size\":{\"diameter\":20,\"method\":\"average\"},\"own\":{\"width\":6}}]}"
+     },
+     {
+      "property": "name",
+      "ring": 0,
+      "document": "{\"schema\":\"ringcreator.design\",\"version\":3,\"base\":{\"profile\":{\"type\":\"flat\",\"dome\":0,\"inside\":0,\"edge\":0.2},\"width\":5,\"thickness\":1.7,\"thicknessFollows\":false,\"metal\":\"gold-yellow-14k\",\"edges\":{\"type\":\"none\"},\"middle\":{\"type\":\"none\"},\"surface\":{\"type\":\"polished\"}},\"rings\":[{\"size\":{\"diameter\":17.5,\"method\":\"average\"},\"name\":\"Noor\"},{\"size\":{\"diameter\":20,\"method\":\"average\"},\"own\":{\"width\":6}}]}"
+     },
+     {
+      "property": "edges",
+      "ring": null,
+      "document": "{\"schema\":\"ringcreator.design\",\"version\":3,\"base\":{\"profile\":{\"type\":\"flat\",\"dome\":0,\"inside\":0,\"edge\":0.2},\"width\":5,\"thickness\":1.7,\"thicknessFollows\":false,\"metal\":\"gold-yellow-14k\",\"edges\":{\"type\":\"bevel\",\"width\":0.55},\"middle\":{\"type\":\"none\"},\"surface\":{\"type\":\"polished\"}},\"rings\":[{\"size\":{\"diameter\":17.5,\"method\":\"average\"},\"name\":\"Noor\"},{\"size\":{\"diameter\":20,\"method\":\"average\"},\"own\":{\"width\":6}}]}"
+     },
+     {
+      "property": "edges",
+      "ring": null,
+      "document": "{\"schema\":\"ringcreator.design\",\"version\":3,\"base\":{\"profile\":{\"type\":\"flat\",\"dome\":0,\"inside\":0,\"edge\":0.2},\"width\":5,\"thickness\":1.7,\"thicknessFollows\":false,\"metal\":\"gold-yellow-14k\",\"edges\":{\"type\":\"bevel\",\"width\":0.8},\"middle\":{\"type\":\"none\"},\"surface\":{\"type\":\"polished\"}},\"rings\":[{\"size\":{\"diameter\":17.5,\"method\":\"average\"},\"name\":\"Noor\"},{\"size\":{\"diameter\":20,\"method\":\"average\"},\"own\":{\"width\":6}}]}"
+     },
+     {
+      "property": "middle",
+      "ring": null,
+      "document": "{\"schema\":\"ringcreator.design\",\"version\":3,\"base\":{\"profile\":{\"type\":\"flat\",\"dome\":0,\"inside\":0,\"edge\":0.2},\"width\":5,\"thickness\":1.7,\"thicknessFollows\":false,\"metal\":\"gold-yellow-14k\",\"edges\":{\"type\":\"bevel\",\"width\":0.8},\"middle\":{\"type\":\"groove\",\"width\":0.35,\"place\":0.5},\"surface\":{\"type\":\"polished\"}},\"rings\":[{\"size\":{\"diameter\":17.5,\"method\":\"average\"},\"name\":\"Noor\"},{\"size\":{\"diameter\":20,\"method\":\"average\"},\"own\":{\"width\":6}}]}"
+     },
+     {
+      "property": "middle",
+      "ring": null,
+      "document": "{\"schema\":\"ringcreator.design\",\"version\":3,\"base\":{\"profile\":{\"type\":\"flat\",\"dome\":0,\"inside\":0,\"edge\":0.2},\"width\":5,\"thickness\":1.7,\"thicknessFollows\":false,\"metal\":\"gold-yellow-14k\",\"edges\":{\"type\":\"bevel\",\"width\":0.8},\"middle\":{\"type\":\"groove\",\"width\":0.35,\"place\":0.33},\"surface\":{\"type\":\"polished\"}},\"rings\":[{\"size\":{\"diameter\":17.5,\"method\":\"average\"},\"name\":\"Noor\"},{\"size\":{\"diameter\":20,\"method\":\"average\"},\"own\":{\"width\":6}}]}"
+     },
+     {
+      "property": "surface",
+      "ring": null,
+      "document": "{\"schema\":\"ringcreator.design\",\"version\":3,\"base\":{\"profile\":{\"type\":\"flat\",\"dome\":0,\"inside\":0,\"edge\":0.2},\"width\":5,\"thickness\":1.7,\"thicknessFollows\":false,\"metal\":\"gold-yellow-14k\",\"edges\":{\"type\":\"bevel\",\"width\":0.8},\"middle\":{\"type\":\"groove\",\"width\":0.35,\"place\":0.33},\"surface\":{\"type\":\"matte\",\"where\":\"between\"}},\"rings\":[{\"size\":{\"diameter\":17.5,\"method\":\"average\"},\"name\":\"Noor\"},{\"size\":{\"diameter\":20,\"method\":\"average\"},\"own\":{\"width\":6}}]}"
+     },
+     {
+      "property": "edges",
+      "ring": 1,
+      "document": "{\"schema\":\"ringcreator.design\",\"version\":3,\"base\":{\"profile\":{\"type\":\"flat\",\"dome\":0,\"inside\":0,\"edge\":0.2},\"width\":5,\"thickness\":1.7,\"thicknessFollows\":false,\"metal\":\"gold-yellow-14k\",\"edges\":{\"type\":\"bevel\",\"width\":0.8},\"middle\":{\"type\":\"groove\",\"width\":0.35,\"place\":0.33},\"surface\":{\"type\":\"matte\",\"where\":\"between\"}},\"rings\":[{\"size\":{\"diameter\":17.5,\"method\":\"average\"},\"name\":\"Noor\"},{\"size\":{\"diameter\":20,\"method\":\"average\"},\"own\":{\"width\":6,\"edges\":{\"type\":\"step\",\"level\":\"raised\",\"width\":0.65}}}]}"
+     },
+     {
+      "property": "middle",
+      "ring": 1,
+      "document": "{\"schema\":\"ringcreator.design\",\"version\":3,\"base\":{\"profile\":{\"type\":\"flat\",\"dome\":0,\"inside\":0,\"edge\":0.2},\"width\":5,\"thickness\":1.7,\"thicknessFollows\":false,\"metal\":\"gold-yellow-14k\",\"edges\":{\"type\":\"bevel\",\"width\":0.8},\"middle\":{\"type\":\"groove\",\"width\":0.35,\"place\":0.33},\"surface\":{\"type\":\"matte\",\"where\":\"between\"}},\"rings\":[{\"size\":{\"diameter\":17.5,\"method\":\"average\"},\"name\":\"Noor\"},{\"size\":{\"diameter\":20,\"method\":\"average\"},\"own\":{\"width\":6,\"edges\":{\"type\":\"step\",\"level\":\"raised\",\"width\":0.65},\"middle\":{\"type\":\"grooves\",\"width\":0.4}}}]}"
+     },
+     {
+      "property": "metal",
+      "ring": null,
+      "document": "{\"schema\":\"ringcreator.design\",\"version\":3,\"base\":{\"profile\":{\"type\":\"flat\",\"dome\":0,\"inside\":0,\"edge\":0.2},\"width\":5,\"thickness\":1.7,\"thicknessFollows\":false,\"metal\":\"platinum-950\",\"edges\":{\"type\":\"bevel\",\"width\":0.8},\"middle\":{\"type\":\"groove\",\"width\":0.35,\"place\":0.33},\"surface\":{\"type\":\"matte\",\"where\":\"between\"}},\"rings\":[{\"size\":{\"diameter\":17.5,\"method\":\"average\"},\"name\":\"Noor\"},{\"size\":{\"diameter\":20,\"method\":\"average\"},\"own\":{\"width\":6,\"edges\":{\"type\":\"step\",\"level\":\"raised\",\"width\":0.65},\"middle\":{\"type\":\"grooves\",\"width\":0.4}}}]}"
+     },
+     {
+      "property": "middle",
+      "ring": 1,
+      "document": "{\"schema\":\"ringcreator.design\",\"version\":3,\"base\":{\"profile\":{\"type\":\"flat\",\"dome\":0,\"inside\":0,\"edge\":0.2},\"width\":5,\"thickness\":1.7,\"thicknessFollows\":false,\"metal\":\"platinum-950\",\"edges\":{\"type\":\"bevel\",\"width\":0.8},\"middle\":{\"type\":\"groove\",\"width\":0.35,\"place\":0.33},\"surface\":{\"type\":\"matte\",\"where\":\"between\"}},\"rings\":[{\"size\":{\"diameter\":17.5,\"method\":\"average\"},\"name\":\"Noor\"},{\"size\":{\"diameter\":20,\"method\":\"average\"},\"own\":{\"width\":6,\"edges\":{\"type\":\"step\",\"level\":\"raised\",\"width\":0.65}}}]}"
+     },
+     {
+      "property": "edges",
+      "ring": 0,
+      "document": "{\"schema\":\"ringcreator.design\",\"version\":3,\"base\":{\"profile\":{\"type\":\"flat\",\"dome\":0,\"inside\":0,\"edge\":0.2},\"width\":5,\"thickness\":1.7,\"thicknessFollows\":false,\"metal\":\"platinum-950\",\"edges\":{\"type\":\"step\",\"level\":\"lowered\",\"width\":1.1},\"middle\":{\"type\":\"groove\",\"width\":0.35,\"place\":0.33},\"surface\":{\"type\":\"matte\",\"where\":\"between\"}},\"rings\":[{\"size\":{\"diameter\":17.5,\"method\":\"average\"},\"name\":\"Noor\"},{\"size\":{\"diameter\":20,\"method\":\"average\"},\"own\":{\"width\":6,\"edges\":{\"type\":\"step\",\"level\":\"raised\",\"width\":0.65}}}]}"
+     }
+    ]
+   }
+  },
+  "round": {
+   "document": "{\"schema\":\"ringcreator.design\",\"version\":3,\"base\":{\"profile\":{\"type\":\"court\",\"dome\":0.36,\"inside\":0.22,\"edge\":0.6},\"width\":6,\"thickness\":2,\"thicknessFollows\":false,\"metal\":\"gold-yellow-14k\",\"edges\":{\"type\":\"step\",\"level\":\"lowered\",\"width\":1.05},\"middle\":{\"type\":\"grooves\",\"width\":0.5},\"surface\":{\"type\":\"polished\"}},\"rings\":[{\"size\":{\"diameter\":17.5,\"method\":\"average\"}},{\"size\":{\"diameter\":20,\"method\":\"average\"},\"own\":{\"thickness\":1.9,\"edges\":{\"type\":\"bevel\",\"width\":1.1},\"middle\":{\"type\":\"groove\",\"width\":1.2,\"place\":0.5}}}]}",
+   "link": "#z.dZDdboMwDEbf5btOEdC10_IAe4lqFylxIWrAKE5BHcq7T2TSyrTuzpaPf44XSNNRb6AR3NA2gUzkUFgS1w5QmCiI4wF6r3A2QtALxsAX53MY7yNBo-FbiFCw3BN0WeyPCm4QZ3NW1wpk2xwfk8LsbOygjwqxc811IBHoepO9s_c8C_TFeCGFnqLx0GjZ292d1uKuernie6xsDpFIIxQ8TbQ2eJ4pkMXPzqooD0mhd9b-EmgD80TyAMti5eQWLqbZgiN7Jx1ZpKTyxwT6tEDcZ6asMz1FCtDVa3HIl3dsoWEmCqalte0ZXZfPWAWeh7z88aeqePurfc6-G8vqf8ktViuMPguuvil9pC8",
+   "storage": {
+    "ringcreator.design": "{\"version\":1,\"texts\":[\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":3,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"court\\\",\\\"dome\\\":0.36,\\\"inside\\\":0.22,\\\"edge\\\":0.6},\\\"width\\\":4,\\\"thickness\\\":1.7,\\\"thicknessFollows\\\":true,\\\"metal\\\":\\\"gold-yellow-14k\\\",\\\"edges\\\":{\\\"type\\\":\\\"none\\\"},\\\"middle\\\":{\\\"type\\\":\\\"none\\\"},\\\"surface\\\":{\\\"type\\\":\\\"polished\\\"}},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"}},{\\\"size\\\":{\\\"diameter\\\":20,\\\"method\\\":\\\"average\\\"}}]}\",\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":3,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"court\\\",\\\"dome\\\":0.36,\\\"inside\\\":0.22,\\\"edge\\\":0.6},\\\"width\\\":6,\\\"thickness\\\":1.9,\\\"thicknessFollows\\\":true,\\\"metal\\\":\\\"gold-yellow-14k\\\",\\\"edges\\\":{\\\"type\\\":\\\"none\\\"},\\\"middle\\\":{\\\"type\\\":\\\"none\\\"},\\\"surface\\\":{\\\"type\\\":\\\"polished\\\"}},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"}},{\\\"size\\\":{\\\"diameter\\\":20,\\\"method\\\":\\\"average\\\"}}]}\",\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":3,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"court\\\",\\\"dome\\\":0.36,\\\"inside\\\":0.22,\\\"edge\\\":0.6},\\\"width\\\":6,\\\"thickness\\\":2,\\\"thicknessFollows\\\":false,\\\"metal\\\":\\\"gold-yellow-14k\\\",\\\"edges\\\":{\\\"type\\\":\\\"step\\\",\\\"level\\\":\\\"raised\\\",\\\"width\\\":0.8},\\\"middle\\\":{\\\"type\\\":\\\"none\\\"},\\\"surface\\\":{\\\"type\\\":\\\"polished\\\"}},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"}},{\\\"size\\\":{\\\"diameter\\\":20,\\\"method\\\":\\\"average\\\"}}]}\",\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":3,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"court\\\",\\\"dome\\\":0.36,\\\"inside\\\":0.22,\\\"edge\\\":0.6},\\\"width\\\":6,\\\"thickness\\\":2,\\\"thicknessFollows\\\":false,\\\"metal\\\":\\\"gold-yellow-14k\\\",\\\"edges\\\":{\\\"type\\\":\\\"step\\\",\\\"level\\\":\\\"lowered\\\",\\\"width\\\":0.8},\\\"middle\\\":{\\\"type\\\":\\\"none\\\"},\\\"surface\\\":{\\\"type\\\":\\\"polished\\\"}},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"}},{\\\"size\\\":{\\\"diameter\\\":20,\\\"method\\\":\\\"average\\\"}}]}\",\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":3,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"court\\\",\\\"dome\\\":0.36,\\\"inside\\\":0.22,\\\"edge\\\":0.6},\\\"width\\\":6,\\\"thickness\\\":2,\\\"thicknessFollows\\\":false,\\\"metal\\\":\\\"gold-yellow-14k\\\",\\\"edges\\\":{\\\"type\\\":\\\"step\\\",\\\"level\\\":\\\"lowered\\\",\\\"width\\\":1.05},\\\"middle\\\":{\\\"type\\\":\\\"none\\\"},\\\"surface\\\":{\\\"type\\\":\\\"polished\\\"}},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"}},{\\\"size\\\":{\\\"diameter\\\":20,\\\"method\\\":\\\"average\\\"}}]}\",\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":3,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"court\\\",\\\"dome\\\":0.36,\\\"inside\\\":0.22,\\\"edge\\\":0.6},\\\"width\\\":6,\\\"thickness\\\":2,\\\"thicknessFollows\\\":false,\\\"metal\\\":\\\"gold-yellow-14k\\\",\\\"edges\\\":{\\\"type\\\":\\\"step\\\",\\\"level\\\":\\\"lowered\\\",\\\"width\\\":1.05},\\\"middle\\\":{\\\"type\\\":\\\"grooves\\\",\\\"width\\\":0.5},\\\"surface\\\":{\\\"type\\\":\\\"polished\\\"}},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"}},{\\\"size\\\":{\\\"diameter\\\":20,\\\"method\\\":\\\"average\\\"}}]}\",\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":3,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"court\\\",\\\"dome\\\":0.36,\\\"inside\\\":0.22,\\\"edge\\\":0.6},\\\"width\\\":6,\\\"thickness\\\":2,\\\"thicknessFollows\\\":false,\\\"metal\\\":\\\"gold-yellow-14k\\\",\\\"edges\\\":{\\\"type\\\":\\\"step\\\",\\\"level\\\":\\\"lowered\\\",\\\"width\\\":1.05},\\\"middle\\\":{\\\"type\\\":\\\"grooves\\\",\\\"width\\\":0.5},\\\"surface\\\":{\\\"type\\\":\\\"polished\\\"}},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"}},{\\\"size\\\":{\\\"diameter\\\":20,\\\"method\\\":\\\"average\\\"},\\\"own\\\":{\\\"thickness\\\":1.9}}]}\",\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":3,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"court\\\",\\\"dome\\\":0.36,\\\"inside\\\":0.22,\\\"edge\\\":0.6},\\\"width\\\":6,\\\"thickness\\\":2,\\\"thicknessFollows\\\":false,\\\"metal\\\":\\\"gold-yellow-14k\\\",\\\"edges\\\":{\\\"type\\\":\\\"step\\\",\\\"level\\\":\\\"lowered\\\",\\\"width\\\":1.05},\\\"middle\\\":{\\\"type\\\":\\\"grooves\\\",\\\"width\\\":0.5},\\\"surface\\\":{\\\"type\\\":\\\"polished\\\"}},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"}},{\\\"size\\\":{\\\"diameter\\\":20,\\\"method\\\":\\\"average\\\"},\\\"own\\\":{\\\"thickness\\\":1.9,\\\"edges\\\":{\\\"type\\\":\\\"bevel\\\",\\\"width\\\":1.1}}}]}\",\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":3,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"court\\\",\\\"dome\\\":0.36,\\\"inside\\\":0.22,\\\"edge\\\":0.6},\\\"width\\\":6,\\\"thickness\\\":2,\\\"thicknessFollows\\\":false,\\\"metal\\\":\\\"gold-yellow-14k\\\",\\\"edges\\\":{\\\"type\\\":\\\"step\\\",\\\"level\\\":\\\"lowered\\\",\\\"width\\\":1.05},\\\"middle\\\":{\\\"type\\\":\\\"grooves\\\",\\\"width\\\":0.5},\\\"surface\\\":{\\\"type\\\":\\\"polished\\\"}},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"}},{\\\"size\\\":{\\\"diameter\\\":20,\\\"method\\\":\\\"average\\\"},\\\"own\\\":{\\\"thickness\\\":1.9,\\\"edges\\\":{\\\"type\\\":\\\"bevel\\\",\\\"width\\\":1.1},\\\"middle\\\":{\\\"type\\\":\\\"groove\\\",\\\"width\\\":1.2,\\\"place\\\":0.5}}}]}\",\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":3,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"court\\\",\\\"dome\\\":0.36,\\\"inside\\\":0.22,\\\"edge\\\":0.6},\\\"width\\\":6,\\\"thickness\\\":2,\\\"thicknessFollows\\\":false,\\\"metal\\\":\\\"gold-yellow-14k\\\",\\\"edges\\\":{\\\"type\\\":\\\"step\\\",\\\"level\\\":\\\"lowered\\\",\\\"width\\\":1.05},\\\"middle\\\":{\\\"type\\\":\\\"grooves\\\",\\\"width\\\":0.3},\\\"surface\\\":{\\\"type\\\":\\\"polished\\\"}},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"}},{\\\"size\\\":{\\\"diameter\\\":20,\\\"method\\\":\\\"average\\\"},\\\"own\\\":{\\\"thickness\\\":1.9,\\\"edges\\\":{\\\"type\\\":\\\"bevel\\\",\\\"width\\\":1.1},\\\"middle\\\":{\\\"type\\\":\\\"groove\\\",\\\"width\\\":1.2,\\\"place\\\":0.5}}}]}\",\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":3,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"court\\\",\\\"dome\\\":0.36,\\\"inside\\\":0.22,\\\"edge\\\":0.6},\\\"width\\\":6,\\\"thickness\\\":2,\\\"thicknessFollows\\\":false,\\\"metal\\\":\\\"gold-yellow-14k\\\",\\\"edges\\\":{\\\"type\\\":\\\"step\\\",\\\"level\\\":\\\"lowered\\\",\\\"width\\\":1.05},\\\"middle\\\":{\\\"type\\\":\\\"grooves\\\",\\\"width\\\":0.3},\\\"surface\\\":{\\\"type\\\":\\\"hammered\\\",\\\"size\\\":1.25,\\\"where\\\":\\\"between\\\"}},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"}},{\\\"size\\\":{\\\"diameter\\\":20,\\\"method\\\":\\\"average\\\"},\\\"own\\\":{\\\"thickness\\\":1.9,\\\"edges\\\":{\\\"type\\\":\\\"bevel\\\",\\\"width\\\":1.1},\\\"middle\\\":{\\\"type\\\":\\\"groove\\\",\\\"width\\\":1.2,\\\"place\\\":0.5}}}]}\",\"{\\\"schema\\\":\\\"ringcreator.design\\\",\\\"version\\\":3,\\\"base\\\":{\\\"profile\\\":{\\\"type\\\":\\\"court\\\",\\\"dome\\\":0.36,\\\"inside\\\":0.22,\\\"edge\\\":0.6},\\\"width\\\":6,\\\"thickness\\\":2,\\\"thicknessFollows\\\":false,\\\"metal\\\":\\\"gold-yellow-14k\\\",\\\"edges\\\":{\\\"type\\\":\\\"step\\\",\\\"level\\\":\\\"lowered\\\",\\\"width\\\":1.05},\\\"middle\\\":{\\\"type\\\":\\\"beads\\\",\\\"size\\\":0.5},\\\"surface\\\":{\\\"type\\\":\\\"hammered\\\",\\\"size\\\":1.25,\\\"where\\\":\\\"between\\\"}},\\\"rings\\\":[{\\\"size\\\":{\\\"diameter\\\":17.5,\\\"method\\\":\\\"average\\\"}},{\\\"size\\\":{\\\"diameter\\\":20,\\\"method\\\":\\\"average\\\"},\\\"own\\\":{\\\"thickness\\\":1.9,\\\"edges\\\":{\\\"type\\\":\\\"bevel\\\",\\\"width\\\":1.1},\\\"middle\\\":{\\\"type\\\":\\\"groove\\\",\\\"width\\\":1.2,\\\"place\\\":0.5}}}]}\"],\"steps\":[{\"operation\":\"setWidth\",\"args\":{\"width\":6}},{\"operation\":\"setEdges\",\"args\":{\"edges\":{\"type\":\"step\",\"level\":\"raised\",\"width\":0.8}}},{\"operation\":\"setEdges\",\"args\":{\"edges\":{\"type\":\"step\",\"level\":\"lowered\",\"width\":0.8}}},{\"operation\":\"setEdges\",\"args\":{\"edges\":{\"type\":\"step\",\"level\":\"lowered\",\"width\":1.05}}},{\"operation\":\"setMiddle\",\"args\":{\"middle\":{\"type\":\"grooves\",\"width\":0.5}}},{\"operation\":\"overrideRing\",\"args\":{\"ring\":1,\"property\":\"thickness\",\"value\":1.9}},{\"operation\":\"overrideRing\",\"args\":{\"ring\":1,\"property\":\"edges\",\"value\":{\"type\":\"bevel\",\"width\":1.1}}},{\"operation\":\"overrideRing\",\"args\":{\"ring\":1,\"property\":\"middle\",\"value\":{\"type\":\"groove\",\"width\":1.2,\"place\":0.5}}},{\"operation\":\"setMiddle\",\"args\":{\"middle\":{\"type\":\"grooves\",\"width\":0.3}}},{\"operation\":\"setSurface\",\"args\":{\"surface\":{\"type\":\"hammered\",\"size\":1.25,\"where\":\"between\"}}},{\"operation\":\"setMiddle\",\"args\":{\"middle\":{\"type\":\"beads\",\"size\":0.5}}}],\"at\":8}"
+   },
+   "rings": [
+    {
+     "volume": 590.8280348436248,
+     "files": {
+      "ring-a-size-17.5-as-designed.stl": "7b14ad346e934470f91adc97b0b099a66e7cb7d7a0b1a6bb3f5e4ce076bcb6ba",
+      "ring-a-size-17.5-plain.stl": "3d835c946d1af04d057dd976811c88d6df6953d403770c6df0670519ebff5522",
+      "ring-a-size-17.5-for-wax.stl": "17f534ecd6f7d6b5bcae50314bdea4461f732f114fdab4e59c10c0ecac64a36d"
+     }
+    },
+    {
+     "volume": 630.5432374793845,
+     "files": {
+      "ring-b-size-20.0-as-designed.stl": "320184902a23175bace3b30039458d02461ff9fa87b85bd5f16a559700a4a562",
+      "ring-b-size-20.0-plain.stl": "6cce01658feb5ef486d619cba30a6f31aa68f197d9ff1cd9d0ed88dac4ef6f68",
+      "ring-b-size-20.0-for-wax.stl": "286cb91412756b8ae47dde7c050e1a9ed89568af5ba015795cefe9fc01120a06"
+     }
+    }
+   ],
+   "undo": {
+    "back": [
+     {
+      "property": "middle",
+      "ring": 1,
+      "document": "{\"schema\":\"ringcreator.design\",\"version\":3,\"base\":{\"profile\":{\"type\":\"court\",\"dome\":0.36,\"inside\":0.22,\"edge\":0.6},\"width\":6,\"thickness\":2,\"thicknessFollows\":false,\"metal\":\"gold-yellow-14k\",\"edges\":{\"type\":\"step\",\"level\":\"lowered\",\"width\":1.05},\"middle\":{\"type\":\"grooves\",\"width\":0.5},\"surface\":{\"type\":\"polished\"}},\"rings\":[{\"size\":{\"diameter\":17.5,\"method\":\"average\"}},{\"size\":{\"diameter\":20,\"method\":\"average\"},\"own\":{\"thickness\":1.9,\"edges\":{\"type\":\"bevel\",\"width\":1.1}}}]}"
+     },
+     {
+      "property": "edges",
+      "ring": 1,
+      "document": "{\"schema\":\"ringcreator.design\",\"version\":3,\"base\":{\"profile\":{\"type\":\"court\",\"dome\":0.36,\"inside\":0.22,\"edge\":0.6},\"width\":6,\"thickness\":2,\"thicknessFollows\":false,\"metal\":\"gold-yellow-14k\",\"edges\":{\"type\":\"step\",\"level\":\"lowered\",\"width\":1.05},\"middle\":{\"type\":\"grooves\",\"width\":0.5},\"surface\":{\"type\":\"polished\"}},\"rings\":[{\"size\":{\"diameter\":17.5,\"method\":\"average\"}},{\"size\":{\"diameter\":20,\"method\":\"average\"},\"own\":{\"thickness\":1.9}}]}"
+     },
+     {
+      "property": "thickness",
+      "ring": 1,
+      "document": "{\"schema\":\"ringcreator.design\",\"version\":3,\"base\":{\"profile\":{\"type\":\"court\",\"dome\":0.36,\"inside\":0.22,\"edge\":0.6},\"width\":6,\"thickness\":2,\"thicknessFollows\":false,\"metal\":\"gold-yellow-14k\",\"edges\":{\"type\":\"step\",\"level\":\"lowered\",\"width\":1.05},\"middle\":{\"type\":\"grooves\",\"width\":0.5},\"surface\":{\"type\":\"polished\"}},\"rings\":[{\"size\":{\"diameter\":17.5,\"method\":\"average\"}},{\"size\":{\"diameter\":20,\"method\":\"average\"}}]}"
+     },
+     {
+      "property": "middle",
+      "ring": null,
+      "document": "{\"schema\":\"ringcreator.design\",\"version\":3,\"base\":{\"profile\":{\"type\":\"court\",\"dome\":0.36,\"inside\":0.22,\"edge\":0.6},\"width\":6,\"thickness\":2,\"thicknessFollows\":false,\"metal\":\"gold-yellow-14k\",\"edges\":{\"type\":\"step\",\"level\":\"lowered\",\"width\":1.05},\"middle\":{\"type\":\"none\"},\"surface\":{\"type\":\"polished\"}},\"rings\":[{\"size\":{\"diameter\":17.5,\"method\":\"average\"}},{\"size\":{\"diameter\":20,\"method\":\"average\"}}]}"
+     },
+     {
+      "property": "edges",
+      "ring": null,
+      "document": "{\"schema\":\"ringcreator.design\",\"version\":3,\"base\":{\"profile\":{\"type\":\"court\",\"dome\":0.36,\"inside\":0.22,\"edge\":0.6},\"width\":6,\"thickness\":2,\"thicknessFollows\":false,\"metal\":\"gold-yellow-14k\",\"edges\":{\"type\":\"step\",\"level\":\"lowered\",\"width\":0.8},\"middle\":{\"type\":\"none\"},\"surface\":{\"type\":\"polished\"}},\"rings\":[{\"size\":{\"diameter\":17.5,\"method\":\"average\"}},{\"size\":{\"diameter\":20,\"method\":\"average\"}}]}"
+     },
+     {
+      "property": "edges",
+      "ring": null,
+      "document": "{\"schema\":\"ringcreator.design\",\"version\":3,\"base\":{\"profile\":{\"type\":\"court\",\"dome\":0.36,\"inside\":0.22,\"edge\":0.6},\"width\":6,\"thickness\":2,\"thicknessFollows\":false,\"metal\":\"gold-yellow-14k\",\"edges\":{\"type\":\"step\",\"level\":\"raised\",\"width\":0.8},\"middle\":{\"type\":\"none\"},\"surface\":{\"type\":\"polished\"}},\"rings\":[{\"size\":{\"diameter\":17.5,\"method\":\"average\"}},{\"size\":{\"diameter\":20,\"method\":\"average\"}}]}"
+     },
+     {
+      "property": "edges",
+      "ring": null,
+      "document": "{\"schema\":\"ringcreator.design\",\"version\":3,\"base\":{\"profile\":{\"type\":\"court\",\"dome\":0.36,\"inside\":0.22,\"edge\":0.6},\"width\":6,\"thickness\":1.9,\"thicknessFollows\":true,\"metal\":\"gold-yellow-14k\",\"edges\":{\"type\":\"none\"},\"middle\":{\"type\":\"none\"},\"surface\":{\"type\":\"polished\"}},\"rings\":[{\"size\":{\"diameter\":17.5,\"method\":\"average\"}},{\"size\":{\"diameter\":20,\"method\":\"average\"}}]}"
+     },
+     {
+      "property": "width",
+      "ring": null,
+      "document": "{\"schema\":\"ringcreator.design\",\"version\":3,\"base\":{\"profile\":{\"type\":\"court\",\"dome\":0.36,\"inside\":0.22,\"edge\":0.6},\"width\":4,\"thickness\":1.7,\"thicknessFollows\":true,\"metal\":\"gold-yellow-14k\",\"edges\":{\"type\":\"none\"},\"middle\":{\"type\":\"none\"},\"surface\":{\"type\":\"polished\"}},\"rings\":[{\"size\":{\"diameter\":17.5,\"method\":\"average\"}},{\"size\":{\"diameter\":20,\"method\":\"average\"}}]}"
+     }
+    ],
+    "forward": [
+     {
+      "property": "width",
+      "ring": null,
+      "document": "{\"schema\":\"ringcreator.design\",\"version\":3,\"base\":{\"profile\":{\"type\":\"court\",\"dome\":0.36,\"inside\":0.22,\"edge\":0.6},\"width\":6,\"thickness\":1.9,\"thicknessFollows\":true,\"metal\":\"gold-yellow-14k\",\"edges\":{\"type\":\"none\"},\"middle\":{\"type\":\"none\"},\"surface\":{\"type\":\"polished\"}},\"rings\":[{\"size\":{\"diameter\":17.5,\"method\":\"average\"}},{\"size\":{\"diameter\":20,\"method\":\"average\"}}]}"
+     },
+     {
+      "property": "edges",
+      "ring": null,
+      "document": "{\"schema\":\"ringcreator.design\",\"version\":3,\"base\":{\"profile\":{\"type\":\"court\",\"dome\":0.36,\"inside\":0.22,\"edge\":0.6},\"width\":6,\"thickness\":2,\"thicknessFollows\":false,\"metal\":\"gold-yellow-14k\",\"edges\":{\"type\":\"step\",\"level\":\"raised\",\"width\":0.8},\"middle\":{\"type\":\"none\"},\"surface\":{\"type\":\"polished\"}},\"rings\":[{\"size\":{\"diameter\":17.5,\"method\":\"average\"}},{\"size\":{\"diameter\":20,\"method\":\"average\"}}]}"
+     },
+     {
+      "property": "edges",
+      "ring": null,
+      "document": "{\"schema\":\"ringcreator.design\",\"version\":3,\"base\":{\"profile\":{\"type\":\"court\",\"dome\":0.36,\"inside\":0.22,\"edge\":0.6},\"width\":6,\"thickness\":2,\"thicknessFollows\":false,\"metal\":\"gold-yellow-14k\",\"edges\":{\"type\":\"step\",\"level\":\"lowered\",\"width\":0.8},\"middle\":{\"type\":\"none\"},\"surface\":{\"type\":\"polished\"}},\"rings\":[{\"size\":{\"diameter\":17.5,\"method\":\"average\"}},{\"size\":{\"diameter\":20,\"method\":\"average\"}}]}"
+     },
+     {
+      "property": "edges",
+      "ring": null,
+      "document": "{\"schema\":\"ringcreator.design\",\"version\":3,\"base\":{\"profile\":{\"type\":\"court\",\"dome\":0.36,\"inside\":0.22,\"edge\":0.6},\"width\":6,\"thickness\":2,\"thicknessFollows\":false,\"metal\":\"gold-yellow-14k\",\"edges\":{\"type\":\"step\",\"level\":\"lowered\",\"width\":1.05},\"middle\":{\"type\":\"none\"},\"surface\":{\"type\":\"polished\"}},\"rings\":[{\"size\":{\"diameter\":17.5,\"method\":\"average\"}},{\"size\":{\"diameter\":20,\"method\":\"average\"}}]}"
+     },
+     {
+      "property": "middle",
+      "ring": null,
+      "document": "{\"schema\":\"ringcreator.design\",\"version\":3,\"base\":{\"profile\":{\"type\":\"court\",\"dome\":0.36,\"inside\":0.22,\"edge\":0.6},\"width\":6,\"thickness\":2,\"thicknessFollows\":false,\"metal\":\"gold-yellow-14k\",\"edges\":{\"type\":\"step\",\"level\":\"lowered\",\"width\":1.05},\"middle\":{\"type\":\"grooves\",\"width\":0.5},\"surface\":{\"type\":\"polished\"}},\"rings\":[{\"size\":{\"diameter\":17.5,\"method\":\"average\"}},{\"size\":{\"diameter\":20,\"method\":\"average\"}}]}"
+     },
+     {
+      "property": "thickness",
+      "ring": 1,
+      "document": "{\"schema\":\"ringcreator.design\",\"version\":3,\"base\":{\"profile\":{\"type\":\"court\",\"dome\":0.36,\"inside\":0.22,\"edge\":0.6},\"width\":6,\"thickness\":2,\"thicknessFollows\":false,\"metal\":\"gold-yellow-14k\",\"edges\":{\"type\":\"step\",\"level\":\"lowered\",\"width\":1.05},\"middle\":{\"type\":\"grooves\",\"width\":0.5},\"surface\":{\"type\":\"polished\"}},\"rings\":[{\"size\":{\"diameter\":17.5,\"method\":\"average\"}},{\"size\":{\"diameter\":20,\"method\":\"average\"},\"own\":{\"thickness\":1.9}}]}"
+     },
+     {
+      "property": "edges",
+      "ring": 1,
+      "document": "{\"schema\":\"ringcreator.design\",\"version\":3,\"base\":{\"profile\":{\"type\":\"court\",\"dome\":0.36,\"inside\":0.22,\"edge\":0.6},\"width\":6,\"thickness\":2,\"thicknessFollows\":false,\"metal\":\"gold-yellow-14k\",\"edges\":{\"type\":\"step\",\"level\":\"lowered\",\"width\":1.05},\"middle\":{\"type\":\"grooves\",\"width\":0.5},\"surface\":{\"type\":\"polished\"}},\"rings\":[{\"size\":{\"diameter\":17.5,\"method\":\"average\"}},{\"size\":{\"diameter\":20,\"method\":\"average\"},\"own\":{\"thickness\":1.9,\"edges\":{\"type\":\"bevel\",\"width\":1.1}}}]}"
+     },
+     {
+      "property": "middle",
+      "ring": 1,
+      "document": "{\"schema\":\"ringcreator.design\",\"version\":3,\"base\":{\"profile\":{\"type\":\"court\",\"dome\":0.36,\"inside\":0.22,\"edge\":0.6},\"width\":6,\"thickness\":2,\"thicknessFollows\":false,\"metal\":\"gold-yellow-14k\",\"edges\":{\"type\":\"step\",\"level\":\"lowered\",\"width\":1.05},\"middle\":{\"type\":\"grooves\",\"width\":0.5},\"surface\":{\"type\":\"polished\"}},\"rings\":[{\"size\":{\"diameter\":17.5,\"method\":\"average\"}},{\"size\":{\"diameter\":20,\"method\":\"average\"},\"own\":{\"thickness\":1.9,\"edges\":{\"type\":\"bevel\",\"width\":1.1},\"middle\":{\"type\":\"groove\",\"width\":1.2,\"place\":0.5}}}]}"
+     },
+     {
+      "property": "middle",
+      "ring": null,
+      "document": "{\"schema\":\"ringcreator.design\",\"version\":3,\"base\":{\"profile\":{\"type\":\"court\",\"dome\":0.36,\"inside\":0.22,\"edge\":0.6},\"width\":6,\"thickness\":2,\"thicknessFollows\":false,\"metal\":\"gold-yellow-14k\",\"edges\":{\"type\":\"step\",\"level\":\"lowered\",\"width\":1.05},\"middle\":{\"type\":\"grooves\",\"width\":0.3},\"surface\":{\"type\":\"polished\"}},\"rings\":[{\"size\":{\"diameter\":17.5,\"method\":\"average\"}},{\"size\":{\"diameter\":20,\"method\":\"average\"},\"own\":{\"thickness\":1.9,\"edges\":{\"type\":\"bevel\",\"width\":1.1},\"middle\":{\"type\":\"groove\",\"width\":1.2,\"place\":0.5}}}]}"
+     },
+     {
+      "property": "surface",
+      "ring": null,
+      "document": "{\"schema\":\"ringcreator.design\",\"version\":3,\"base\":{\"profile\":{\"type\":\"court\",\"dome\":0.36,\"inside\":0.22,\"edge\":0.6},\"width\":6,\"thickness\":2,\"thicknessFollows\":false,\"metal\":\"gold-yellow-14k\",\"edges\":{\"type\":\"step\",\"level\":\"lowered\",\"width\":1.05},\"middle\":{\"type\":\"grooves\",\"width\":0.3},\"surface\":{\"type\":\"hammered\",\"size\":1.25,\"where\":\"between\"}},\"rings\":[{\"size\":{\"diameter\":17.5,\"method\":\"average\"}},{\"size\":{\"diameter\":20,\"method\":\"average\"},\"own\":{\"thickness\":1.9,\"edges\":{\"type\":\"bevel\",\"width\":1.1},\"middle\":{\"type\":\"groove\",\"width\":1.2,\"place\":0.5}}}]}"
+     },
+     {
+      "property": "middle",
+      "ring": null,
+      "document": "{\"schema\":\"ringcreator.design\",\"version\":3,\"base\":{\"profile\":{\"type\":\"court\",\"dome\":0.36,\"inside\":0.22,\"edge\":0.6},\"width\":6,\"thickness\":2,\"thicknessFollows\":false,\"metal\":\"gold-yellow-14k\",\"edges\":{\"type\":\"step\",\"level\":\"lowered\",\"width\":1.05},\"middle\":{\"type\":\"beads\",\"size\":0.5},\"surface\":{\"type\":\"hammered\",\"size\":1.25,\"where\":\"between\"}},\"rings\":[{\"size\":{\"diameter\":17.5,\"method\":\"average\"}},{\"size\":{\"diameter\":20,\"method\":\"average\"},\"own\":{\"thickness\":1.9,\"edges\":{\"type\":\"bevel\",\"width\":1.1},\"middle\":{\"type\":\"groove\",\"width\":1.2,\"place\":0.5}}}]}"
+     }
+    ]
+   }
+  }
+ }
+}

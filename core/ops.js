@@ -67,12 +67,12 @@ export const OPERATIONS = [
   {
     name: 'setEdges',
     description: 'Sets what runs along both edges of the outside, for both rings.',
-    arguments: [{ name: 'edges', type: 'edges', description: 'One whole value: { type: "none" }, { type: "beads", size }, { type: "bevel", width } or { type: "step", level, width }, in millimetres; level is "lowered" or "raised".' }],
+    arguments: [{ name: 'edges', type: 'edges', description: 'One whole value: { type: "none" }, { type: "beads", size }, { type: "bevel", width, depth } or { type: "step", level, width, depth }, in millimetres; level is "lowered" or "raised".' }],
   },
   {
     name: 'setMiddle',
     description: 'Sets what runs round the middle of the outside, for both rings.',
-    arguments: [{ name: 'middle', type: 'middle', description: 'One whole value: { type: "none" }, { type: "groove", width, place }, { type: "grooves", width } or { type: "beads", size }, in millimetres; place is a share of the free outside.' }],
+    arguments: [{ name: 'middle', type: 'middle', description: 'One whole value: { type: "none" }, { type: "groove", width, depth, place }, { type: "grooves", width, depth } or { type: "beads", size }, in millimetres; place is a share of the free outside.' }],
   },
   {
     name: 'setSurface',
@@ -416,7 +416,7 @@ const operations = {
  *   The new design, or the very same one when nothing changed. A note says that a value was
  *   moved to the nearest one that can be made: `width-min`, `width-max`, `thickness-min`,
  *   `thickness-max`, `size-min`, `size-max`, `average-moved`, `tuning-min`, `tuning-max`, `name-cut`;
- *   `edges-min` to `surface-max`, with the setting that moved (size, width, place) as the property.
+ *   `edges-min` to `surface-max`, with the setting that moved (size, width, depth, place) as the property.
  */
 export function applyOperation(design, name, args, library) {
   if (!Object.hasOwn(operations, name)) throw new RangeError(`Unknown operation: ${name}`);

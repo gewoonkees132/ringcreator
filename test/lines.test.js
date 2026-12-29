@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { copyOf, loadLibrary } from './helpers/library.js';
-import { KINDS, NONE, PAIRS, bevel, groove, grooves, named, raised, ringWith, shapesOf, smallestBand, step, troubleSpots, tunings } from './helpers/lines.js';
+import { DEEP, KINDS, NONE, PAIRS, bevel, groove, grooves, named, raised, ringWith, shapesOf, smallestBand, step, troubleSpots, tunings } from './helpers/lines.js';
 import { has, list, rounds } from './helpers/outline.js';
 import { lowerAt, plainBand } from './helpers/plain.js';
 import { buildOutline, linedOutline } from '../core/profile.js';
@@ -61,6 +61,32 @@ test('a bevel: a straight line from the outside at b from the side, to the side 
     // "the left edge as the mirror image of the right"
     rounds(outline, corner, mirrored([1.62, 1.8]), mirrored([1.7, 1.8]), mirrored([1.764, 1.752]));
     rounds(outline, corner, mirrored([2.436, 1.248]), mirrored([2.5, 1.2]), mirrored([2.5, 1.12]));
+  }
+});
+
+test('as deep as was asked for: a steeper bevel, and the walls of a step, of raised edges and of a groove as high as each is deep', () => {
+  for (const [detail, corner] of [['rest', 8], ['drag', 4]]) {
+    const outline = (details) => linedOutline(ring('flat', 5, 1.8, details), detail, library);
+    // 0.75 wide and 1.0 deep: from (1.75, 1.8) to (2.5, 0.8), a line of exactly 1.25 mm. 0.08 mm along it is 0.048 and 0.064.
+    const steep = outline({ edges: bevel(0.75, 1) });
+    rounds(steep, corner, [2.5, 0.72], [2.5, 0.8], [2.452, 0.864]);
+    rounds(steep, corner, [1.798, 1.736], [1.75, 1.8], [1.67, 1.8]);
+    has(steep, [2.452, 0.864], [0.8, 0.6]);
+    // A step of 0.6: the tread at 1.2, and the rounding of the shape at its outer corner, 0.178.
+    const low = outline({ edges: step(0.8, 'lowered', 0.6) });
+    rounds(low, corner, [2.5, 1.2 - 0.178], [2.5, 1.2], [2.5 - 0.178, 1.2]);
+    rounds(low, corner, [1.78, 1.2], [1.7, 1.2], [1.7, 1.28]);
+    rounds(low, corner, [1.7, 1.72], [1.7, 1.8], [1.62, 1.8]);
+    // Raised edges of 0.6, and in the lower outside a groove of 0.8 that is 0.3 deep: from 1.2 down to 0.9.
+    const high = outline({ edges: raised(0.8, 0.6), middle: groove(0.8, 0.5, 0.3) });
+    rounds(high, corner, [1.78, 1.8], [1.7, 1.8], [1.7, 1.72]);
+    rounds(high, corner, [1.7, 1.28], [1.7, 1.2], [1.62, 1.2]);
+    rounds(high, corner, [0.48, 1.2], [0.4, 1.2], [0.4, 1.12]);
+    rounds(high, corner, [0.4, 0.98], [0.4, 0.9], [0.32, 0.9]);
+    // Two grooves of 0.8 that are 0.4 deep, at 1.4 from the middle.
+    const two = outline({ middle: grooves(0.8, 0.4) });
+    for (const [out, inn] of [[1.8, 1.72], [1, 1.08]]) for (const side of [1, -1]) has(two, [side * inn, 1.4], [0, 1], `the floor beside the wall at ${side * out}:`);
+    rounds(two, corner, [1.8, 1.48], [1.8, 1.4], [1.72, 1.4]);
   }
 });
 
@@ -430,11 +456,11 @@ function checkOutline(subject, detail) {
     if (v > corner + side && v < last - side - 1) assert.ok(long <= apart + 1e-9, `${name} ${long} mm without a point at ${x}, ${y}`);
     // The light: the face between two points looks no other way than its ends do, and these do not differ by more than a step of
     // a square corner. So a flat face is flat up to its corner, and a corner is never spread over a face. Only a face too short
-    // to see may turn more: in a sharper corner, or where a corner has far less room along one of its parts.
+    // to see may turn more: in a sharper corner, or where a corner has far less room along one of its parts, such as the side under a step.
     const face2 = [(by - y) / long, (x - bx) / long];
     const turn = angleBetween([nx, ny], [mx, my]);
     near(angleBetween(face2, [nx, ny]) + angleBetween(face2, [mx, my]), turn, 1e-4, `${name} the light at ${x}, ${y}:`);
-    assert.ok(turn < { rest: 17, drag: 38 }[detail] || long < { rest: 0.03, drag: 0.06 }[detail], `${name} the light turns ${turn} degrees over ${long} mm at ${x}, ${y}`);
+    assert.ok(turn < { rest: 17, drag: 38 }[detail] || long < { rest: 0.04, drag: 0.07 }[detail], `${name} the light turns ${turn} degrees over ${long} mm at ${x}, ${y}`);
     // Away from the new corners it is exactly where section 33 puts it.
     if (v <= corner + side || v >= last - side) continue;
     if (corners.some(([cx, cy]) => Math.hypot(x - cx, y - cy) < 0.1)) continue;
@@ -469,18 +495,18 @@ test('every pair of an edge and a middle, at its smallest and largest, on every 
       }
     }
   }
-  assert.ok(count > 2900, `${count} rings`);
+  assert.ok(count > 4100, `${count} rings`);
 });
 
 test('every kind of edge with every kind of middle, on the smallest band of each shape that has room for both', () => {
-  const found = shapesOf(library).map((type) => KINDS.map((pair) => {
+  const found = shapesOf(library).map((type) => [...KINDS, ...DEEP].map((pair) => {
     const subject = smallestBand(library, type, pair);
     if (!subject) return null;
     for (const detail of DETAILS) checkOutline(subject, detail);
     return `${subject.width} × ${subject.thickness}`;
   }));
   // A line in the middle of a Ridge is left off (section 28); everything else has a band.
-  assert.deepEqual(found.map((row) => row.filter((band) => band !== null).length), [11, 11, 11, 11, 11, 3]);
+  assert.deepEqual(found.map((row) => row.filter((band) => band !== null).length), [15, 15, 15, 15, 15, 4]);
 });
 
 test('the places where it is most likely to go wrong', () => {
@@ -509,6 +535,14 @@ test('the places where it is most likely to go wrong', () => {
   assert.ok(steep(spot('raised edges on a High dome')) > 40 && steep(spot('raised edges on the steepest Ridge')) > 59);
   const { half, over } = plainBand(spot('raised edges on the ridge itself'), library);
   assert.ok(half - 1.1 < over.tip, 'the wall stands on the rounded ridge');
+  // The deepest there are, each as deep as its name says. Section 28: 0.42 × 2.0 of side less 0.25 is 0.59.
+  const depthOf = (name, place = 'edges') => spot(name)[place].depth;
+  assert.deepEqual([depthOf('the deepest bevels'), depthOf('the steepest bevels on the narrowest band'), depthOf('the deepest steps, with 0.25 mm of side')], [1, 1, 0.59]);
+  // Where the inside corner is rounded over more than that, a hair of side stays above it: on 0.42 × 3.0 = 1.26 mm of side 0.02 + 0.6 × (0.45 × 1.26 − 0.02).
+  near(depthOf('the deepest bevels on a dome'), 1.26 - 0.3482 - 0.01, 1e-6);
+  near(depthOf('the deepest bevels, with a hair of side above the softest inside corner'), 1.7 - 0.45 * 1.7 - 0.01, 1e-6); // 0.925
+  assert.deepEqual([depthOf('the deepest steps on the thinnest band for them'), depthOf('the deepest steps on the softest edges'), depthOf('the deepest raised edges'), depthOf('raised edges that are deeper than they are wide'), depthOf('the deepest raised edges on the softest edges'), depthOf('the deepest raised edges on a High dome')], [0.6, 0.6, 0.6, 0.6, 0.6, 0.6]);
+  assert.deepEqual([depthOf('the deepest raised edges with a groove that got shallower', 'middle'), depthOf('the shallowest raised edges and grooves'), depthOf('the shallowest raised edges and grooves', 'middle')], [0.4, 0.3, 0.3]);
 });
 
 // ── The numbers are the library's ───────────────────────────────────────────

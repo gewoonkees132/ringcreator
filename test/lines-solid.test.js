@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { HALF, loadLibrary } from './helpers/library.js';
-import { KINDS, bevel, groove, grooves, named, raised, ringWith, shapesOf, smallestBand, step, troubleSpots } from './helpers/lines.js';
+import { DEEP, KINDS, bevel, groove, grooves, named, raised, ringWith, shapesOf, smallestBand, step, troubleSpots } from './helpers/lines.js';
 import { highestOf, plainBand } from './helpers/plain.js';
 import { cornersOf, crossOf, isGrid, measuresOf, topologyOf } from './helpers/solid.js';
 import { buildBand, buildCutBand } from '../core/band.js';
@@ -200,8 +200,11 @@ function checkSolid(subject, detail) {
 
   const exact = outlineVolume(outline, subject.diameter);
   near(volume / (exact * flatSteps(around)), 1, 1e-6, `${name} the volume:`);
-  // "the weight of the plain band is never less than that of the ring as designed"
-  assert.ok(exact < outlineVolume(buildOutline(subject, 'rest', library), subject.diameter), `${name} more metal than the plain band`);
+  // "the weight of the plain band is never less than that of the ring as designed". A bevel that hardly comes out of a soft rounding has more points on it than the
+  // 7 pieces of the plain band, which leave out a 49th of what lies between such a curve and its chord: r² ÷ 3 at the most, on either side.
+  const { outer: r } = plainBand(subject, library);
+  const between = ((2 * r ** 2) / (3 * 49)) * 2 * Math.PI * outer;
+  assert.ok(exact < outlineVolume(buildOutline(subject, 'rest', library), subject.diameter) + between, `${name} more metal than the plain band`);
   return { around, along, indices };
 }
 
@@ -209,7 +212,7 @@ test('every kind of edge with every kind of middle, on every shape at the ends o
   let count = 0;
   for (const type of shapesOf(library)) {
     for (const [width, thickness] of [[2.5, 1.5], [2.5, 3], [10, 1.5], [10, 3]]) {
-      for (const pair of KINDS) {
+      for (const pair of [...KINDS, ...DEEP]) {
         const diameter = count % 2 === 0 ? 14 : 24;
         const subject = ring(type, width, thickness, { ...pair, diameter });
         if (subject.edges.type === 'none' && subject.middle.type === 'none') continue;
@@ -218,12 +221,12 @@ test('every kind of edge with every kind of middle, on every shape at the ends o
       }
     }
   }
-  assert.ok(count > 170, `${count} rings`);
+  assert.ok(count > 230, `${count} rings`);
 });
 
 test('the smallest band of every shape for every pair, at the spacing of the file', () => {
   for (const type of shapesOf(library)) {
-    for (const pair of KINDS) {
+    for (const pair of [...KINDS, ...DEEP]) {
       const subject = smallestBand(library, type, pair);
       if (subject) checkSolid(subject, 'rest');
     }

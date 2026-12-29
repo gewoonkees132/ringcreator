@@ -170,7 +170,7 @@ const shapeName = (profile, words) => word(words, `shape.${profile.type}.name`);
 export const choiceKey = (place, { type, level }) => [place, type, level].filter(Boolean).join('.');
 
 /**
- * What is set on a choice, in a sentence: "1.1 mm", "one third", "2.0 mm from the left", "across".
+ * What is set on a choice, in a sentence: "1.1 mm", "0.45 mm deep", "one third", "2.0 mm from the left", "across".
  * Null for what a surface covers where it has nothing to stop at (D156).
  * @param {object} ring what a ring shows, as it is built or as it was asked for
  */
@@ -181,22 +181,28 @@ export function settingText(ring, place, key, library, words) {
     const part = innerPart(builtOf(ring, library));
     return part && word(words, `where.${value === 'all' ? 'all' : part}.inline`);
   }
+  if (key === 'depth') return say(words, 'depth.of', { value: formatDiameter(value, words) });
   if (key !== 'place') return mm(formatDiameter(value, words), words);
   const mark = findDetail(library, place, type).place.marks.find((one) => one.value === value);
   if (mark) return word(words, `mark.${mark.id}`);
   return at ? say(words, 'place.from-left', { value: formatDiameter(ring.width / 2 + at[0], words) }) : null;
 }
 
+/** What was asked for in one of the three places of a ring, also where that is as it is built. */
+const wishOf = (ring, place) => (ring.wish ?? ring)[place];
+
 /**
  * The choice for one of the three places: "bevel", "matte". Beside another ring that has the same
- * one, what is set on it otherwise is named too: "brushed, across", "bevel, 1.1 mm". The level is in the name already.
+ * one, what is set on it otherwise is named too: "brushed, across", "bevel, 1.1 mm". The level is in the name already, and
+ * a depth is named only where another one was asked for: that one band has less room is no difference to tell of (section 29).
  */
 function detailName(ring, place, library, words, capitalFirst = false, beside = null) {
   const { type } = ring[place];
   const items = [word(words, `${choiceKey(place, ring[place])}.${capitalFirst ? 'name' : 'inline'}`)];
   if (beside?.[place].type === type) {
-    for (const key of settingsOf(findDetail(library, place, type)).filter((one) => one !== 'level')) {
-      const text = beside[place][key] !== ring[place][key] && settingText(ring, place, key, library, words);
+    const isSame = (key) => beside[place][key] === ring[place][key] || (key === 'depth' && wishOf(beside, place).depth === wishOf(ring, place).depth);
+    for (const key of settingsOf(findDetail(library, place, type)).filter((one) => one !== 'level' && !isSame(one))) {
+      const text = settingText(ring, place, key, library, words);
       if (text) items.push(text);
     }
   }
@@ -554,9 +560,8 @@ export function alsoLine(also, words) {
 
 /** What a step chose for a ring: as it is built, or the choice itself where it is left off. */
 function chosenOn(design, index, library) {
-  const [ring, built] = [ringDesign(design, index), builtRing(design, index, library)];
-  for (const place of PLACES) if (built[place].type === ring[place].type) ring[place] = built[place];
-  return ring;
+  const built = builtRing(design, index, library);
+  return { ...built, ...Object.fromEntries(PLACES.filter((place) => built[place].type !== built.wish[place].type).map((place) => [place, built.wish[place]])) };
 }
 
 function stepLine(direction, change, design, library, words, from) {

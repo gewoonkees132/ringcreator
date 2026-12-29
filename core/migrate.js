@@ -36,7 +36,12 @@ function baseOf({ details, ...base }) {
   return { ...withSurface(base), edges: { type: 'none' }, middle: { type: 'none' } };
 }
 
-const ringOf = (ring) => (isObject(ring) && isObject(ring.own) ? { ...ring, own: withSurface(ring.own) } : ring);
+/** A document with `change` made to the values of its base and to those of each ring's own; the base can have a change of its own. */
+const inAll = (document, change, changeBase = change) => ({
+  ...document,
+  base: isObject(document.base) ? changeBase(document.base) : document.base,
+  rings: Array.isArray(document.rings) ? document.rings.map((ring) => (isObject(ring) && isObject(ring.own) ? { ...ring, own: change(ring.own) } : ring)) : document.rings,
+});
 
 // ── From version 2 to version 3 (section 32, D216) ──────────────────────────
 
@@ -48,20 +53,23 @@ const lowered = ({ type, level, ...settings }) => ({ type, level: 'lowered', ...
  * Values of version 2, of the base or of one ring's own: every step was a lowered one. A level that
  * stands there says nothing, because version 2 dropped it as unknown.
  */
-const withLevel = (values) => (isObject(values) && isStep(values.edges) ? { ...values, edges: lowered(values.edges) } : values);
+const withLevel = (values) => (isStep(values.edges) ? { ...values, edges: lowered(values.edges) } : values);
+
+// ── From version 3 to version 4 (section 32, D223) ──────────────────────────
+
+/** How deep version 3 made them, by place and choice. A groove was as deep as it is wide and at most this, which is what this gives today. */
+const DEPTHS = { edges: new Map([['bevel', 0.6], ['step', 0.35]]), middle: new Map([['groove', 0.5], ['grooves', 0.5]]) };
+/** What a place holds, with the depth it had; anything without one as it is. */
+const deepened = (place, value) => (isObject(value) && DEPTHS[place].has(value.type) ? { ...value, depth: DEPTHS[place].get(value.type) } : value);
+
+/** Values of version 3, of the base or of one ring's own. A depth that stands there says nothing, because version 3 dropped it as unknown. */
+const withDepths = (values) => ({ ...values, ...Object.fromEntries(Object.keys(DEPTHS).filter((place) => place in values).map((place) => [place, deepened(place, values[place])])) });
 
 /** UPGRADES[n] turns a document of version n into the same design at version n + 1. */
 export const UPGRADES = {
-  1: (document) => ({
-    ...document,
-    base: isObject(document.base) ? baseOf(document.base) : document.base,
-    rings: Array.isArray(document.rings) ? document.rings.map(ringOf) : document.rings,
-  }),
-  2: (document) => ({
-    ...document,
-    base: withLevel(document.base),
-    rings: Array.isArray(document.rings) ? document.rings.map((ring) => (isObject(ring) && isObject(ring.own) ? { ...ring, own: withLevel(ring.own) } : ring)) : document.rings,
-  }),
+  1: (document) => inAll(document, withSurface, baseOf),
+  2: (document) => inAll(document, withLevel),
+  3: (document) => inAll(document, withDepths),
 };
 
 /**
@@ -85,8 +93,9 @@ export function upgradeDesign(document, target = VERSION, upgrades = UPGRADES) {
  * A step of a saved history, with the names and values of today. The history keeps the
  * operation of every step, and an operation of version 1 is no operation now: without this
  * an old history is cut off at the first change of the finish (section 32). A step says
- * nothing of its version, so it goes by the names, which mean the same thing for good, and a
- * step along the edges that names no level is one of version 2.
+ * nothing of its version, so it goes by the names, which mean the same thing for good: a step
+ * along the edges that names no level is one of version 2, and what names no depth is older
+ * than version 4.
  * @param {unknown} step as it was saved, whatever it is
  * @returns the very same step when there is nothing to upgrade
  */
@@ -101,8 +110,13 @@ export function upgradeStep(step) {
   if ((operation === 'overrideRing' || operation === 'linkRing') && isObject(args) && args.property === 'finish') {
     return { ...step, args: { ...args, property: 'surface', ...('value' in args ? { value: surfaceOf(args.value) } : {}) } };
   }
-  // The choice for the edges that a step makes, under the name of its argument.
-  const key = operation === 'setEdges' ? 'edges' : operation === 'overrideRing' && args?.property === 'edges' ? 'value' : null;
-  if (key && isObject(args) && isStep(args[key]) && args[key].level === undefined) return { ...step, args: { ...args, [key]: lowered(args[key]) } };
-  return step;
+  // The place a step makes a choice for, and the name of the argument that holds it.
+  if (!isObject(args)) return step;
+  const place = operation === 'setEdges' ? 'edges' : operation === 'setMiddle' ? 'middle' : operation === 'overrideRing' ? args.property : null;
+  if (typeof place !== 'string' || !Object.hasOwn(DEPTHS, place)) return step;
+  const key = operation === 'overrideRing' ? 'value' : place;
+  let value = args[key];
+  if (place === 'edges' && isStep(value) && value.level === undefined) value = lowered(value);
+  if (value?.depth === undefined) value = deepened(place, value);
+  return value === args[key] ? step : { ...step, args: { ...args, [key]: value } };
 }

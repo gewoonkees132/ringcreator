@@ -1168,6 +1168,7 @@ Fine surfaces fit every band. The *side* is the straight part of the band's side
 | step, raised | what leaves 0.8 mm of metal between the edges; where that is less than 0.30 mm it is left off |
 | one groove, two grooves | the width of the groove, and what leaves 0.8 mm of metal; where that is less than 0.30 mm it is left off |
 
+- The rounding of the inside corner does not change (section 33). Where that takes more than 0.25 mm of the side, a bevel and a lowered step end just above it.
 - The depth never decides whether its own choice fits, nor how wide it is or where it lies. The slider ends where the room does and says so, as for a width: "This band has room for 0.46 mm." Of a groove that is narrower than 0.5 mm it says: "A groove is never deeper than it is wide."
 - Deeper raised edges leave less metal for what comes after them. A line in the middle then gets shallower, and is left off where no 0.30 mm remains; so are hammered and sparkle. Each has its amber note, as everywhere.
 - On a domed shape of the suggested thickness there is little room: on Rounded all round of 4.0 × 1.7 mm a bevel and a lowered step go to 0.46 mm, and a raised one of 1.8 mm thick to 0.43. A thicker band has room for more.
