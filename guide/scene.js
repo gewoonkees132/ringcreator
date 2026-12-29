@@ -21,7 +21,7 @@ import { buildBand, buildPicture } from '../core/band.js';
 import { startValues } from '../core/design.js';
 import { pictureRing } from '../core/details.js';
 import { drawGrain } from '../core/grain.js';
-import { LIBRARY_FILES, findDesign, findFinish, findMetal, findProfile, standardProfile } from '../core/library.js';
+import { LIBRARY_FILES, PLACES, findDesign, findFinish, findMetal, findProfile, standardDetail, standardProfile } from '../core/library.js';
 import { sizeIn } from '../core/sizes.js';
 import { suggestThickness } from '../core/suggest.js';
 import { SHIFTS, createBlender, createFader } from '../render/blend.js';
@@ -152,7 +152,8 @@ const LINE_FRAGMENT = /* glsl */ `
 
 /**
  * What a ring looks like. What is not named is that of the starting design `design`, by itself Classic. Without `thickness`
- * a ring of another `width` or `profile` has the thickness that the app suggests.
+ * a ring of another `width` or `profile` has the thickness that the app suggests. Of `edges`, `middle` and `surface` only the
+ * `type` has to be there.
  * @typedef {{ design?: string, profile?: string | object, width?: number, thickness?: number, diameter?: number, metal?: string,
  *   edges?: object, middle?: object, surface?: object, open?: [number, number] | null, fine?: boolean, shadow?: boolean }} Look
  *   `diameter` is the inside; `open` is the part that is kept of a ring cut open, as shares of the circle clockwise from the
@@ -253,7 +254,9 @@ export function createWorld(library, settings, { sharpest = 1, prepare = async (
     const { base } = startValues(library, design);
     if (typeof profile === 'string' && !findProfile(library, profile)) throw new RangeError(`The app has no shape "${profile}": it has ${library.profiles.map((each) => each.id).join(', ')}`);
     const shape = { ...base, diameter, width: width ?? base.width, profile: typeof profile === 'string' ? standardProfile(library, profile) : profile ?? base.profile };
-    for (const key of ['edges', 'middle', 'surface', 'metal']) if (own[key] !== undefined) shape[key] = own[key];
+    if (own.metal !== undefined) shape.metal = own.metal;
+    // Of a choice a scene says what it wants, such as how wide a bevel is. The rest is as the app starts with it.
+    for (const place of PLACES) if (own[place] !== undefined) shape[place] = { ...standardDetail(library, place, own[place].type), ...own[place] };
     shape.thickness = thickness ?? (width === undefined && profile === undefined ? base.thickness : suggestThickness(shape.profile.type, shape.width, library));
     return shape;
   }
