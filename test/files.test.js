@@ -201,7 +201,7 @@ test('the file for wax has every edge and every middle, and is that of the same 
   const wax = (design) => ringStl(fileRing(design, 0, 'for-wax', library), library);
   const files = new Set();
   const others = [sparkle(), sparkle('all'), ...FINE];
-  for (const edges of [NONE, bevel(), step(), beads()]) {
+  for (const edges of [NONE, bevel(), step(), raised(), beads()]) {
     for (const middle of [NONE, groove(), grooves(), beads()]) {
       const bare = apply(wide, set('edges', edges), set('middle', middle));
       const smooth = wax(bare);
@@ -215,5 +215,5 @@ test('the file for wax has every edge and every middle, and is that of the same 
       }
     }
   }
-  assert.equal(files.size, 16, 'every edge and every middle gives a file of its own');
+  assert.equal(files.size, 20, 'every edge and every middle gives a file of its own');
 });

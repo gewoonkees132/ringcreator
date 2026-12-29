@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { waxOf } from './helpers/files.js';
 import { loadLibrary } from './helpers/library.js';
-import { NONE, beadSpots, beads, bevel, groove, grooves, named, ringWith, shapesOf, smallestBand, step, tunings } from './helpers/lines.js';
+import { NONE, beadSpots, beads, bevel, groove, grooves, named, raised, ringWith, shapesOf, smallestBand, step, tunings } from './helpers/lines.js';
 import { topologyOf } from './helpers/solid.js';
 import { beadsRound, checkSections, checkSolid, closeUp, sharesOf } from './helpers/wax.js';
 import { buildBand } from '../core/band.js';
@@ -25,7 +25,7 @@ test('every edge with every middle on every shape, the bands and the fine-tuning
   for (const type of shapesOf(library)) {
     const ends = [...tunings(library, type)];
     let turn = 0;
-    for (const edges of [NONE, bevel(0.5), bevel(1.1), step(0.5), step(1.1), beads(0.4), beads(0.6)]) {
+    for (const edges of [NONE, bevel(0.5), bevel(1.1), step(0.5), step(1.1), raised(0.5), raised(1.1), beads(0.4), beads(0.6)]) {
       for (const middle of [NONE, groove(0.3, 0.25), groove(1.2, 0.5), grooves(0.3), grooves(1.2), beads(0.4), beads(0.6)]) {
         for (const [width, thickness] of [[3.5, 1.6], [4.3, 3], [6.5, 2.4]]) {
           turn += 1;
@@ -48,7 +48,7 @@ test('every edge with every middle on every shape, the bands and the fine-tuning
 });
 
 test('the places where beads and lines are most likely to go wrong', () => {
-  for (const subject of Object.values(beadSpots(library)).filter(({ edges }) => edges.level !== 'raised')) { // the file for wax of raised edges comes next
+  for (const subject of Object.values(beadSpots(library))) {
     checkSections(subject, 'rest', sharesOf(subject, library), fine);
     for (const detail of DETAILS) checkSolid(subject, detail, library);
   }
@@ -59,7 +59,7 @@ test('as a solid: beads with every edge and every middle, at the ends of width, 
   for (const type of shapesOf(library)) {
     const ends = [...tunings(library, type)];
     for (const [width, thickness] of [[3, 1.5], [4.1, 3], [10, 1.5]]) {
-      for (const edges of [NONE, bevel(), step(), beads()]) {
+      for (const edges of [NONE, bevel(), step(), raised(), beads()]) {
         for (const middle of [NONE, groove(), grooves(), beads()]) {
           turn += 1;
           const subject = ring(type, width, thickness, { edges, middle, tuning: ends[turn % ends.length], diameter: turn % 2 ? 14 : 24 });
@@ -70,13 +70,13 @@ test('as a solid: beads with every edge and every middle, at the ends of width, 
       }
     }
   }
-  // Seven of the 16 pairs have beads, where the band has room for them.
-  assert.ok(count > (6 * 3 * 7) / 2, `${count} rings`);
+  // Eight of the 20 pairs have beads, where the band has room for them.
+  assert.ok(count > (6 * 3 * 8) / 2, `${count} rings`);
 });
 
 test('the smallest band of every shape for every row of beads, at the spacing of the file', () => {
   for (const type of shapesOf(library)) {
-    for (const pair of [{ edges: beads(), middle: NONE }, { edges: beads(), middle: groove() }, { edges: NONE, middle: beads() }, { edges: step(), middle: beads() }]) {
+    for (const pair of [{ edges: beads(), middle: NONE }, { edges: beads(), middle: groove() }, { edges: NONE, middle: beads() }, { edges: step(), middle: beads() }, { edges: raised(), middle: beads() }]) {
       const subject = smallestBand(library, type, pair);
       if (!subject) continue;
       checkSections(subject, 'rest', sharesOf(subject, library), fine);
@@ -86,7 +86,7 @@ test('the smallest band of every shape for every row of beads, at the spacing of
 });
 
 test('every edge occurs once in each direction; points − edges + triangles = 0; one piece', () => {
-  for (const pair of [{ edges: beads(), middle: groove() }, { edges: step(), middle: beads() }]) {
+  for (const pair of [{ edges: beads(), middle: groove() }, { edges: step(), middle: beads() }, { edges: raised(), middle: beads() }]) {
     const { around, along, indices } = checkSolid(ring('court', 6, 1.9, pair), 'drag', library);
     const topology = topologyOf(indices, around * along);
     assert.deepEqual([topology.closed, topology.pieces, topology.used, around * along - topology.edges + indices.length / 3], [true, 1, around * along, 0], JSON.stringify(pair));
@@ -100,7 +100,7 @@ test('the largest file for wax stays under 1,000,000 triangles and 50 MB', () =>
   const sizes = [0.4, 0.45, 0.5, 0.55, 0.6];
   for (const type of shapesOf(library)) {
     for (const tuning of tunings(library, type)) {
-      for (const edges of [NONE, bevel(1.1), step(0.5), step(1.1), ...sizes.map(beads)]) {
+      for (const edges of [NONE, bevel(1.1), step(0.5), step(1.1), raised(0.5), raised(1.1), ...sizes.map(beads)]) {
         for (const middle of [NONE, groove(1.2), grooves(1.2), ...sizes.map(beads)]) {
           const subject = ring(type, 10, 3, { edges, middle, tuning, diameter: 24 });
           if (!hasBeads(subject)) continue;

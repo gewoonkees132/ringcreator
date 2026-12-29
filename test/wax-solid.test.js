@@ -7,15 +7,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { waxOf } from './helpers/files.js';
 import { loadLibrary } from './helpers/library.js';
-import * as lines from './helpers/lines.js';
+import { KINDS, NONE, PAIRS, bevel, groove, grooves, raised, ringWith, shapesOf, smallestBand, step, troubleSpots, tunings } from './helpers/lines.js';
 import { topologyOf } from './helpers/solid.js';
 import { checkSections, checkSolid } from './helpers/wax.js';
 import { buildBand } from '../core/band.js';
 import { ringStl } from '../core/stl.js';
 
-const { NONE, bevel, groove, grooves, ringWith, shapesOf, smallestBand, step, tunings } = lines;
-const isKnown = ({ edges }) => edges.level !== 'raised'; // the file for wax of raised edges comes next
-const [KINDS, PAIRS] = [lines.KINDS, lines.PAIRS].map((pairs) => pairs.filter(isKnown));
 const library = loadLibrary();
 const DETAILS = ['rest', 'drag'];
 const ring = (...band) => ringWith(library, ...band);
@@ -24,11 +21,17 @@ const BARE = { edges: NONE, middle: NONE };
 
 // ── The volume, without the mesh (Pappus) ───────────────────────────────────
 
-test('a flat band of 5.0 × 1.8 mm with a groove holds what its cross-section for wax says', () => {
-  const { volume } = checkSolid(ring('flat', 5, 1.8, { middle: groove() }), 'rest', library);
-  // A rectangle of 5.2 × 1.9 less a groove of 0.5 × 0.6: its floor stayed at 1.3.
+test('a flat band of 5.0 × 1.8 mm with a groove, or with raised edges, holds what its cross-section for wax says', () => {
+  // A rectangle of 5.2 × 1.9 less a groove of 0.5 × 0.6, whose floor stayed at 1.3; or less the 3.4 mm between the walls of raised edges of 0.8, still 0.35 deep: their
+  // floor came out with the rest, to 1.55.
+  for (const [details, wide, floor] of [[{ middle: groove() }, 0.5, 1.3], [{ edges: raised() }, 3.4, 1.55]]) holds(ring('flat', 5, 1.8, details), wide, floor);
+});
+
+/** Holds the volume of a flat band of 5.0 × 1.8 mm for wax with one thing cut into it: `wide` mm, down to `floor` above the inside. */
+function holds(subject, wide, floor) {
+  const { volume } = checkSolid(subject, 'rest', library);
   const swept = (width, from, to) => Math.PI * width * ((8.75 + to) ** 2 - (8.75 + from) ** 2);
-  const sharp = swept(5.2, 0, 1.9) - swept(0.5, 1.3, 1.9);
+  const sharp = swept(5.2, 0, 1.9) - swept(wide, floor, 1.9);
   // What the corners take. A curve that reaches a and b along two parts that stand square to each other takes a × b ÷ 6, and drawn in 7 steps a 49th of
   // twice that more. At the inside it is 0.278 along the band and 0.178 along the side; at the walls 0.08 both ways, and in the floor that adds metal.
   const off = (a, b, height) => 2 * Math.PI * (8.75 + height) * a * b * (1 / 6 + 1 / (3 * 49));
@@ -38,12 +41,13 @@ test('a flat band of 5.0 × 1.8 mm with a groove holds what its cross-section fo
   const moved = r ** 2 / 6 + 0.1 * r * (2 - 1.6232) + 0.1 ** 2 * (1 - Math.PI / 4);
   // Its 7 straight steps are 0.0637 mm long on average and turn a right angle in all: a twelfth of the step squared times that angle.
   const steps = (((1.6232 * r + (0.1 * Math.PI) / 2) / 7) ** 2 * Math.PI) / 2 / 12;
-  const corners = 2 * (off(0.278, 0.178, 0) + 2 * Math.PI * (8.75 + 1.9) * (moved + steps) + off(0.08, 0.08, 1.9) - off(0.08, 0.08, 1.3));
+  const corners = 2 * (off(0.278, 0.178, 0) + 2 * Math.PI * (8.75 + 1.9) * (moved + steps) + off(0.08, 0.08, 1.9) - off(0.08, 0.08, floor));
   const flat = Math.sin((2 * Math.PI) / 360) / ((2 * Math.PI) / 360); // a ring of 360 flat steps
   near(volume, sharp * flat - corners, 0.05);
-  // The ring as designed is 0.1 mm smaller all round: some 60 mm³ less.
-  assert.ok(sharp > 560 && corners < 4, `${sharp}, ${corners}`);
-});
+  // The ring as designed is 0.1 mm smaller all round: some 55 mm³ less.
+  const designed = swept(5, 0, 1.8) - swept(wide, wide < 1 ? floor : floor - 0.1, 1.8);
+  assert.ok(sharp - designed > 50 && corners < 4, `${sharp}, ${designed}, ${corners}`);
+}
 
 // ── Every combination ───────────────────────────────────────────────────────
 
@@ -64,7 +68,7 @@ test('every edge with every middle, at its smallest and largest, on every shape 
       }
     }
   }
-  assert.ok(count > 2000 && moved > 45 * count && stayed > 40 * count, `${count} rings, ${moved} points that moved and ${stayed} that stayed`);
+  assert.ok(count > 2900 && moved > 45 * count && stayed > 40 * count, `${count} rings, ${moved} points that moved and ${stayed} that stayed`);
 });
 
 test('the narrowest and the thinnest bands there are, and the smallest that hold a line', () => {
@@ -86,7 +90,7 @@ test('the narrowest and the thinnest bands there are, and the smallest that hold
 });
 
 test('the places where the outline is most likely to go wrong, at both spacings', () => {
-  for (const subject of Object.values(lines.troubleSpots(library)).filter(isKnown)) {
+  for (const subject of Object.values(troubleSpots(library))) {
     for (const detail of DETAILS) {
       checkSections(subject, detail, [0], library);
       checkSolid(subject, detail, library);
@@ -122,7 +126,7 @@ test('two points that follow each other never fall together, so that no triangle
   for (const type of shapesOf(library)) {
     for (const edge of [0, 0.25, 0.5, 0.75, 1]) {
       for (const thickness of [1.2, 1.5, 1.8, 2.1, 2.4, 3]) {
-        for (const edges of [NONE, bevel(0.5), bevel(1.1), step(0.5), step(1.1)]) {
+        for (const edges of [NONE, bevel(0.5), bevel(1.1), step(0.5), step(1.1), raised(0.5), raised(1.1)]) {
           for (const middle of [NONE, grooves(0.3)]) {
             const subject = ring(type, 5, thickness, { edges, middle, tuning: { edge } });
             const { along, positions } = buildBand(waxOf(library, subject), 'drag', library, 3);

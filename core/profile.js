@@ -340,12 +340,12 @@ function cut(row, from, to, down = 0) {
   });
 }
 
-/** The same row `down` lower, with points at most `most` apart: the outside between raised edges. */
-const lowered = (row, down, most) => row.map((part) => ({
+/** The same row `down` lower, with points at most `most` apart: the outside between raised edges. It is no floor, so for wax it moves as it did (D214). */
+const sunk = (row, down, most) => row.map((part) => ({
   ...part,
   at: (s) => {
     const p = part.at(s);
-    return { ...p, y: p.y - down, lift: 0 };
+    return { ...p, y: p.y - down };
   },
   apart: Math.min(part.apart ?? Infinity, shareOf(part) * most),
 }));
@@ -458,7 +458,7 @@ export function linedOutline(ring, detail, library) {
     from -= part.length;
     return { ...part, at: (s) => ({ ...part.at(s), across: start - s }) };
   });
-  const inner = isHigh ? lowered(way, edges.depth, lines.apart[detail]) : way; // the outside between the edges, into which a line is cut
+  const inner = isHigh ? sunk(way, edges.depth, lines.apart[detail]) : way; // the outside between the edges, into which a line is cut
   const across = (x) => where(way, (p) => p.x <= x);
   // Where a wall ends the outside. A wall stays where it is, so for wax that is where the moved outside stands above it.
   const meets = extra ? (x) => where(way, (p) => placed(p).x <= x) : across;
@@ -468,6 +468,7 @@ export function linedOutline(ring, detail, library) {
   const edge = [];
   let start = 0;
   if (isHigh) {
+    // The wall goes from the one outside down to the other, and for wax both have moved: it stands where they come to it.
     const x = half - edges.width;
     start = meets(x);
     edge.push(cut(way, 0, start), [line(x, placed(pointOn(way, start)).y, x, heightAt(start))]);
