@@ -97,8 +97,8 @@ test('a groove that is narrower than the slider goes ends its depth itself, and 
   assert.deepEqual(depth(groove(0.3)), { value: 0.3, cap: 0.3, hint: line, end: line, disabled: true });
   // Where the band has less room than that, it is the band: 1.2 less 0.8.
   assert.deepEqual(depth(groove(0.5), 1.2), { value: 0.4, cap: 0.4, hint: 'This band has room for 0.4 mm.', end: 'This band has room for 0.4 mm.', disabled: false });
-  // A bevel that is as deep as it is wide where the side ends it has the line of the band: 0.75 of side less 0.25 is 0.5.
-  assert.equal(scale(ringOf(4, { edges: bevel(0.5, 1) }, 'flat', 0.8), 'edges', 'depth').hint, 'This band has room for 0.55 mm.');
+  // A bevel that is as deep as it is wide where the side ends it has the line of the band: 0.8 of side less 0.25 is 0.55.
+  assert.deepEqual(pick(scale(ringOf(4, { edges: bevel(0.55, 1) }, 'flat', 0.8), 'edges', 'depth'), 'cap', 'hint'), { cap: 0.55, hint: 'This band has room for 0.55 mm.' });
 });
 
 test('a slider that ends between two steps asks for the next one there, so that all there is room for is built (section 27)', () => {

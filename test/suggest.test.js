@@ -246,6 +246,10 @@ test('from which thickness and which width a raised edge counts is the library\'
   tuned.rules.thickness.warnLeft = 1.7;
   tuned.rules.fits.edges.step.width = 3;
   assert.equal(suggestThickness('court', 3, tuned, RAISED), 2); // 1.7 + 0.35 = 2.05
+  // In whole numbers: 1.9 + 0.3 is a hair under 2.2 in plain arithmetic.
+  tuned.rules.thickness.warnLeft = 1.9;
+  assert.equal(suggestThickness('court', 3, tuned, { ...RAISED, depth: 0.3 }), 2.2);
+  tuned.rules.thickness.warnLeft = 1.7;
   assert.equal(suggestThickness('court', 2.9, tuned, RAISED), 1.6); // 1.3 + 0.29 = 1.59
 });
 
