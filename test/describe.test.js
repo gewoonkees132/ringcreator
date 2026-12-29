@@ -12,16 +12,18 @@ import { readFileSync } from 'node:fs';
 import { copyOf, loadLibrary } from './helpers/library.js';
 import { randomSource } from './helpers/random.js';
 import { firstDesign } from '../core/design.js';
-import { builtRing, leftOffs } from '../core/details.js';
+import { builtRing, leftOffs, pictureRing } from '../core/details.js';
+import { outlineVolume } from '../core/measure.js';
+import { buildOutline, linedOutline, resolveProfile } from '../core/profile.js';
+import { suggestThickness } from '../core/suggest.js';
 import { ROW_ORDER, changeOf, compareDesigns } from '../core/diff.js';
 import { FILE_KINDS } from '../core/files.js';
 import { applyOperation } from '../core/ops.js';
 import { PLACES, settingsOf, standardDetail, standardProfile } from '../core/library.js';
-import { resolveProfile } from '../core/profile.js';
 import {
   fill, formatNumber, formatMm, formatShort, formatDiameter, formatRounding, formatParts, formatGrams, formatEuro, formatDate,
   ringName, metalName, detailsName, detailsText, detailsRow, railLines, designCardLine, designCardLines, doneLines, otherRingLine, readerSentence,
-  linkCardLines, alsoLine, undoLine, redoLine, feelSentence, onlyLine, roomLine, makeLine, worthSentence, perGramLine, factAbout, metalFact, fileText,
+  linkCardLines, alsoLine, undoLine, redoLine, feelSentence, onlyLine, roomLine, makeLine, worthSentence, weightLine, perGramLine, factAbout, metalFact, fileText,
 } from '../core/describe.js';
 
 const words = (language) => JSON.parse(readFileSync(new URL(`../i18n/${language}.json`, import.meta.url), 'utf8'));
@@ -978,6 +980,41 @@ test('perGramLine gives each counted metal once, in the order gold, palladium, p
   assert.equal(line(en, 'platinum-950', 'gold-yellow-14k'), 'Gold €109.47 and platinum €39.98 per gram before VAT, 21 December 2026.');
   assert.equal(line(en, 'platinum-950', 'gold-white-14k'), 'Gold €109.47, palladium €27.79 and platinum €39.98 per gram before VAT, 21 December 2026.');
   assert.equal(line(nl, 'platinum-950', 'gold-white-14k'), 'Goud € 109,47, palladium € 27,79 en platina € 39,98 per gram zonder btw, 21 december 2026.');
+});
+
+test('beside the metal value: the weight is that of the plain ring, and what a lowered edge takes off (section 35, D215)', () => {
+  const edge = (level) => ({ edges: { type: 'step', level, width: 0.8 } });
+  const lines = (design) => [en, nl].map((words) => weightLine(design, library, words));
+  const said = [
+    'Weight is calculated from the plain ring. A lowered edge takes about 15 % of the gold off a 3 mm band.',
+    'Het gewicht is berekend op basis van de gladde ring. Een verlaagde rand haalt bij een ring van 3 mm ongeveer 15 % van het goud weg.',
+  ];
+  // Where a ring is built with a shaped detail, whichever it is and on whichever ring; also for one ring.
+  assert.deepEqual(lines(apply(classic, 'setEdges', edge('lowered'))), said);
+  assert.deepEqual(lines(apply(classic, 'setEdges', edge('raised'))), said);
+  assert.deepEqual(lines(own(classic, 'surface', { type: 'sparkle', where: 'between' })), said);
+  assert.deepEqual(lines(apply(single, 'setMiddle', { middle: { type: 'groove', width: 0.5, place: 0.5 } })), said);
+  // It names the metal as the sentence before it does.
+  const inMetal = (metal) => weightLine(apply(apply(classic, 'setMetal', { metal }), 'setEdges', edge('lowered')), library, en);
+  assert.match(inMetal('platinum-950'), / 15 % of the platinum off /);
+  assert.match(inMetal('gold-white-14k'), / 15 % of the gold and palladium off /);
+  // Not for plain rings, not for a fine surface, and not where the detail is left off.
+  for (const design of [classic, matte, own(apply(classic, 'setWidth', { width: 2 }), 'edges', { type: 'beads', size: 0.5 })]) assert.deepEqual(lines(design), [null, null]);
+});
+
+test('a lowered edge does take about 15 % of the metal off a band of 3 mm (section 30)', () => {
+  // The start width of 0.8 mm at the suggested thickness, at 17.5 mm: 15 % for Rounded all round, and between 12 and 16 % for the shapes that have room for it.
+  const edges = standardDetail(library, 'edges', 'step');
+  assert.deepEqual(edges, { type: 'step', level: 'lowered', width: 0.8 });
+  const share = (shape) => {
+    const ring = { ...bandOf(shape, 3, suggestThickness(shape, 3, library)), diameter: 17.5 };
+    const lined = pictureRing({ ...ring, edges }, 17.5, library);
+    assert.equal(lined.edges.type, 'step', shape);
+    return 1 - outlineVolume(linedOutline(lined, 'rest', library), 17.5) / outlineVolume(buildOutline(ring, 'rest', library), 17.5);
+  };
+  assert.equal(Math.round(100 * share('court')), 15);
+  for (const shape of ['court', 'd-shape', 'flat-court', 'flat']) assert.ok(share(shape) > 0.12 && share(shape) < 0.16, `${shape}: ${share(shape)}`);
+  for (const words of [en, nl]) assert.match(words['price.weight'], / 3 mm.* 15 %|15 %.* 3 mm/);
 });
 
 // ── Whatever stands in the three places ─────────────────────────────────────

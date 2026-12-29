@@ -4,7 +4,7 @@
 // pair's below it. A tap opens the details: a small panel under the figure, or a sheet from
 // the bottom of a phone.
 
-import { formatDate, formatEuro, formatGrams, perGramLine, ringName, worthSentence } from '../core/describe.js';
+import { formatDate, formatEuro, formatGrams, perGramLine, ringName, weightLine, worthSentence } from '../core/describe.js';
 import { el, icon, isStacked, setAttribute, setText, whole } from './dom.js';
 
 const UNDER = 8; // pixels between the figure and the panel under it
@@ -25,9 +25,10 @@ export function createPrice({ model, say }) {
     return { name, weight, value, element: el('tr', {}, name, weight, value) };
   });
   const worth = el('p.price-worth');
+  const weight = el('p.price-worth');
   const gram = el('p.price-gram');
   const details = el('dialog.dialog.price-details', { 'aria-labelledby': 'price-title' },
-    el('div.dialog-body', {}, title, close, el('table', {}, el('tbody', {}, ...rows.map((row) => row.element))), worth, gram));
+    el('div.dialog-body', {}, title, close, el('table', {}, el('tbody', {}, ...rows.map((row) => row.element))), worth, weight, gram));
   // A press outside the panel closes it.
   details.addEventListener('click', (event) => { if (event.target === details) details.close(); });
 
@@ -49,6 +50,9 @@ export function createPrice({ model, say }) {
       row.classList.toggle('sum', index === 2);
     });
     setText(worth, whole(worthSentence(design, library, words.all)));
+    const plain = weightLine(design, library, words.all);
+    weight.hidden = plain === null;
+    setText(weight, whole(plain ?? ''));
     const prices = model.prices.current();
     const failed = model.prices.failed();
     setText(gram, failed ? words.t('price.stale', { date: formatDate(prices.date, words.all) }) : whole(perGramLine(design, prices, library, words.all)));

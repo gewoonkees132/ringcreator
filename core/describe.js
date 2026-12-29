@@ -496,13 +496,21 @@ const countedIn = (design, library) => countedMetals(design.rings.map((_, index)
 
 /** What the sentence calls them, by the metals that count; every other mix is "the metal". */
 const COUNTED = { au: 'gold', pt: 'platinum', ag: 'silver', 'au pd': 'gold-palladium' };
+const countedKey = (design, library) => COUNTED[countedIn(design, library).join(' ')] ?? 'metal';
 
 /** "What the gold in your rings is worth today, with 21 % VAT. A jeweller's price is higher: …" */
 export function worthSentence(design, library, words) {
-  const counted = COUNTED[countedIn(design, library).join(' ')] ?? 'metal';
+  const counted = countedKey(design, library);
   const key = `price.explain${counted === 'gold-palladium' ? '.plural' : ''}${design.rings.length === 1 ? '.one' : ''}`;
   return say(words, key, { counted: word(words, `price.counted.${counted}`) });
 }
+
+/**
+ * What goes with it where a ring is built with a shaped detail, or null (D215): "Weight is calculated from the plain ring. A lowered
+ * edge takes about 15 % of the gold off a 3 mm band."
+ */
+export const weightLine = (design, library, words) => (fileKinds(design, library).includes('as-designed')
+  ? say(words, 'price.weight', { counted: word(words, `price.counted.${countedKey(design, library)}`) }) : null);
 
 /** "Gold €109.47 and palladium €27.79 per gram before VAT, 21 December 2026." */
 export function perGramLine(design, prices, library, words) {

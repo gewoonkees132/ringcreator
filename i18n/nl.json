@@ -539,6 +539,7 @@
   "price.explain.plural": "Wat {counted} in jullie ringen vandaag waard zijn, met 21 % btw. De prijs bij een juwelier is hoger: daar zit ook het maken van de ringen in.",
   "price.explain.one": "Wat {counted} in je ring vandaag waard is, met 21 % btw. De prijs bij een juwelier is hoger: daar zit ook het maken van de ring in.",
   "price.explain.plural.one": "Wat {counted} in je ring vandaag waard zijn, met 21 % btw. De prijs bij een juwelier is hoger: daar zit ook het maken van de ring in.",
+  "price.weight": "Het gewicht is berekend op basis van de gladde ring. Een verlaagde rand haalt bij een ring van 3 mm ongeveer 15 % van {counted} weg.",
   "price.per-gram": "{items} per gram zonder btw, {date}.",
   "price.item": "{metal} {price}",
   "price.counted.gold": "het goud",

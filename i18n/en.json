@@ -539,6 +539,7 @@
   "price.explain.plural": "What {counted} in your rings are worth today, with 21 % VAT. A jeweller's price is higher: it also covers making the rings.",
   "price.explain.one": "What {counted} in your ring is worth today, with 21 % VAT. A jeweller's price is higher: it also covers making the ring.",
   "price.explain.plural.one": "What {counted} in your ring are worth today, with 21 % VAT. A jeweller's price is higher: it also covers making the ring.",
+  "price.weight": "Weight is calculated from the plain ring. A lowered edge takes about 15 % of {counted} off a 3 mm band.",
   "price.per-gram": "{items} per gram before VAT, {date}.",
   "price.item": "{metal} {price}",
   "price.counted.gold": "the gold",
