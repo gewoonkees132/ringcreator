@@ -151,6 +151,8 @@ export function sectionOf(ring, library) {
 }
 
 const NARROWEST = 0.5; // mm, the narrowest edge
+const SHALLOWEST = 0.3; // mm, the least depth there is
+const ANYWHERE = 0.35; // mm: a lowered step goes this deep on every band that takes one
 const STEPS = 400; // places at which the metal is measured
 const PIECES = 26; // straight pieces of the core's outline from corner to corner of a curve, at the least
 
@@ -165,15 +167,49 @@ const besideCurve = ({ half, over, below, outer, inner }, x) => 0.001 + [[over, 
   return sum + curve + (reach > half - x ? 0.0085 * reach : 0);
 }, 0);
 
-/** What section 28 asks of a raised step, worked out once more: how deep it is, and what stays under the lower outside. @returns {string[]} what is wrong */
-export function raisedFaults({ edges, ...ring }, library) {
+/** The least metal there is on the plain band, straight down, from its middle out to `reach`. */
+const metalOf = ({ top, bottom }) => (reach) => Math.min(...Array.from({ length: STEPS + 1 }, (_, k) => (reach * k) / STEPS).map((x) => top(x) - bottom(x)));
+
+/**
+ * What section 28 says of how deep a bevel, a lowered step and a groove are, worked out once more.
+ * @param {object} asked the edges and the middle as they were asked for
+ * @returns {string[]} what is wrong
+ */
+export function depthFaults({ edges, middle, ...ring }, asked, library) {
+  const plain = plainBand(ring, library);
+  const wrong = [];
+  const holds = (what, is, should, slack) => { if (Math.abs(is - should) > slack) wrong.push(`${what} ${is} mm deep, not ${should.toFixed(4)}`); };
+  if (edges.type === 'bevel' || edges.level === 'lowered') {
+    // "What leaves 0.25 mm of side." Where the rounding of the inside corner comes higher than that, 0.01 mm stays straight above it.
+    const room = plain.side - Math.max(0.25, plain.inner + 0.01);
+    // "Deeper than 0.35 mm only as far as 0.8 mm of the thickness stays."
+    const most = edges.type === 'step' ? Math.max(ANYWHERE, ring.thickness - 0.8) : Infinity;
+    holds(edges.level === 'lowered' ? 'a lowered edge' : 'a bevel', edges.depth, Math.min(asked.edges.depth, room, most), 2e-6);
+  }
+  if (middle.type.startsWith('groove')) {
+    const far = Math.max(...middle.at.map(Math.abs)) + middle.width / 2;
+    // "The width of the groove, and what leaves 0.8 mm of metal", which between raised edges counts from the lower outside.
+    const left = metalOf(plain)(far) - (edges.level === 'raised' ? edges.depth : 0);
+    holds('a groove', middle.depth, Math.min(asked.middle.depth, middle.width, left - 0.8), besideCurve(plain, far));
+    if (middle.depth < SHALLOWEST || middle.under < 0.8) wrong.push(`a groove ${middle.depth} mm deep with ${middle.under} mm under it`);
+    if (Math.abs(middle.under - (left - middle.depth)) > besideCurve(plain, far)) wrong.push(`${middle.under} mm is said to be left under a groove, and it is ${(left - middle.depth).toFixed(4)}`);
+  }
+  return wrong;
+}
+
+/**
+ * What section 28 asks of a raised step, worked out once more: how deep it is, and what stays under the lower outside.
+ * @param {object} asked the edges as they were asked for, among the rest
+ * @returns {string[]} what is wrong
+ */
+export function raisedFaults({ edges, ...ring }, asked, library) {
   if (edges.level !== 'raised') return [];
   const plain = plainBand(ring, library);
-  const { half, top, bottom } = plain;
+  const { half } = plain;
   const slack = besideCurve(plain, half - NARROWEST);
-  const metal = (reach) => Math.min(...Array.from({ length: STEPS + 1 }, (_, k) => (reach * k) / STEPS).map((x) => top(x) - bottom(x)));
+  const metal = metalOf(plain);
   // "The metal is measured with the narrowest edge (0.50 mm), whatever width is chosen."
-  const depth = Math.min(0.35, metal(half - NARROWEST) - 0.8);
+  const depth = Math.min(asked.edges.depth, metal(half - NARROWEST) - 0.8);
   // A pattern takes off more: "0.8 mm stays under that too, measured where the pattern lies: where it comes up to the edges, with the narrowest edge …; where
   // two grooves keep it away from them, beside those grooves" (D218). They do unless it covers all of the outside: "the strips outside two grooves" stay bright.
   const { middle, surface } = ring;
@@ -183,7 +219,7 @@ export function raisedFaults({ edges, ...ring }, library) {
   // "What is left at the foot of their walls, and under the deepest point of the pattern where that comes up to them."
   const left = metal(half - edges.width) - edges.depth - (isAway ? 0 : deep);
   return [
-    ...(depth < 0.3 - slack ? [`a raised edge on a band that is too thin for it: it could be ${depth.toFixed(4)} mm deep`] : []),
+    ...(depth < SHALLOWEST - slack ? [`a raised edge on a band that is too thin for it: it could be ${depth.toFixed(4)} mm deep`] : []),
     ...(Math.abs(edges.depth - depth) > slack ? [`a raised edge ${edges.depth} mm deep, not ${depth.toFixed(4)}`] : []),
     ...(deep && under < 0.8 - slack ? [`${ring.surface.type} between raised edges where only ${under.toFixed(4)} mm stays under it`] : []),
     ...(Math.abs(edges.under - left) > slack ? [`${edges.under} mm of metal is said to be left, and it is ${left.toFixed(4)}`] : []),
