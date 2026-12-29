@@ -8,7 +8,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { STARTING_M1 } from './helpers/designs.js';
 import { loadLibrary } from './helpers/library.js';
-import { NONE, beads, bevel, groove, grooves, step } from './helpers/lines.js';
+import { NONE, beads, bevel, groove, grooves, raised, step } from './helpers/lines.js';
 import { hammered, sparkle } from './helpers/pattern.js';
 import { buildBand, buildPicture } from '../core/band.js';
 import { firstDesign, ringDesign } from '../core/design.js';
@@ -22,7 +22,7 @@ const library = loadLibrary();
 const FINE = [{ type: 'matte', where: 'between' }, { type: 'brushed', direction: 'along', where: 'all' }, { type: 'ice-matte', where: 'all' }, { type: 'sandblasted', where: 'between' }];
 /** Every detail with a shape. "Edges, grooves, beads, hammering and sparkle." */
 const SHAPED = [
-  ...[bevel(), step(), beads()].map((value) => ['edges', value]),
+  ...[bevel(), step(), raised(), beads()].map((value) => ['edges', value]),
   ...[groove(), grooves(), beads()].map((value) => ['middle', value]),
   ...[hammered(), sparkle()].map((value) => ['surface', value]),
 ];
@@ -71,6 +71,11 @@ test('a detail that does not fit its band is in no file', () => {
   const thin = apply(classic, ['setThickness', { thickness: 1.4 }], set('surface', hammered()));
   assert.deepEqual(fileKinds(thin, library), TWO);
   assert.deepEqual(fileKinds(apply(thin, ['setThickness', { thickness: 1.5 }]), library), ALL);
+  // A raised edge of at least 0.30 mm deep leaves 0.8 mm under it on a court of 4.0 mm wide from 1.7 mm thick, and a lowered one fits there from 1.5.
+  const low = apply(classic, ['setThickness', { thickness: 1.6 }], set('edges', raised()));
+  assert.deepEqual(fileKinds(low, library), TWO);
+  assert.deepEqual(fileKinds(apply(low, set('edges', step())), library), ALL);
+  assert.deepEqual(fileKinds(apply(low, ['setThickness', { thickness: 1.7 }]), library), ALL);
 });
 
 test('a file of another kind is a mistake of the caller', () => {
@@ -117,6 +122,7 @@ const DETAILED = [
   ['classic', ['setWidth', { width: 6 }], set('edges', step()), set('middle', beads()), set('surface', sparkle())],
   ['slim', set('edges', bevel(0.5)), set('surface', sparkle('all'))],
   ['flat', set('edges', step(1.1)), set('middle', grooves()), set('surface', FINE[1])],
+  ['flat', set('edges', raised(1.1)), set('middle', groove(0.8, 0.33)), set('surface', FINE[0])],
   ['soft', own('middle', groove(0.8, 0.33)), own('surface', hammered(1.6, 'all'))],
   ['bold', set('middle', grooves(1.2)), set('surface', sparkle())],
   ['ridge', ['setWidth', { width: 6.5 }], set('edges', bevel(1.1)), own('surface', hammered(1))],

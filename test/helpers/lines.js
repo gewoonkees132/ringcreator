@@ -1,4 +1,4 @@
-// Rings with a bevel, a step, grooves or beads, for the tests of the outline (test/lines.test.js), of
+// Rings with a bevel, a step, lowered or raised, grooves or beads, for the tests of the outline (test/lines.test.js), of
 // the beads (test/beads.test.js) and of the solid (test/lines-solid.test.js, test/beads-solid.test.js).
 
 import { pictureRing } from '../../core/details.js';
@@ -7,6 +7,7 @@ import { standardProfile, tuningRange } from '../../core/library.js';
 export const NONE = { type: 'none' };
 export const bevel = (width = 0.8) => ({ type: 'bevel', width });
 export const step = (width = 0.8, level = 'lowered') => ({ type: 'step', level, width });
+export const raised = (width) => step(width, 'raised');
 export const groove = (width = 0.5, place = 0.5) => ({ type: 'groove', width, place });
 export const grooves = (width = 0.5) => ({ type: 'grooves', width });
 export const beads = (size = 0.5) => ({ type: 'beads', size });
@@ -44,12 +45,12 @@ export function* tunings(library, type) {
 }
 
 /** Every pair of an edge and a middle that has a line in it: each at its smallest and its largest, a groove at the ends of its place too. */
-export const PAIRS = [NONE, bevel(0.5), bevel(1.1), step(0.5), step(1.1)].flatMap((edges) => [
+export const PAIRS = [NONE, bevel(0.5), bevel(1.1), step(0.5), step(1.1), raised(0.5), raised(1.1)].flatMap((edges) => [
   NONE, groove(0.3, 0.25), groove(0.3, 0.75), groove(1.2, 0.25), groove(1.2, 0.5), grooves(0.3), grooves(1.2),
 ].map((middle) => ({ edges, middle }))).slice(1);
 
-/** The eight pairs of kinds, each at its start values. */
-export const KINDS = [NONE, bevel(), step()].flatMap((edges) => [NONE, groove(), grooves()].map((middle) => ({ edges, middle }))).slice(1);
+/** The eleven pairs of kinds, each at its start values. */
+export const KINDS = [NONE, bevel(), step(), raised()].flatMap((edges) => [NONE, groove(), grooves()].map((middle) => ({ edges, middle }))).slice(1);
 
 /** The seven pairs of kinds with beads in them, each at its start values. */
 export const BEAD_KINDS = [
@@ -104,6 +105,20 @@ export const troubleSpots = (library) => {
     'the crispest edges': ring('flat', 5, 1.8, { edges: step(), middle: groove(), tuning: { edge: 0 } }),
     'the smallest finger': ring('court', 10, 3, { edges: bevel(1.1), middle: grooves(1.2), diameter: 14 }),
     'the largest finger': ring('court', 10, 3, { edges: step(1.1), middle: grooves(1.2), diameter: 24 }),
+    'the widest raised edges on the narrowest band': ring('flat', 2.5, 1.8, { edges: raised(1.1) }),
+    'raised edges narrower than the softest edges are round': ring('flat', 3, 3, { edges: raised(0.5), tuning: soft }),
+    'the widest raised edges with a hair of the rounding between them': ring('flat', 2.5, 3, { edges: raised(1.1), tuning: soft }),
+    'raised edges and a groove on the softest edges': ring('flat', 3, 3, { edges: raised(0.5), middle: groove(0.5, 0.75), tuning: soft }),
+    'raised edges on the crispest edges': ring('flat', 5, 1.8, { edges: raised(), middle: groove(), tuning: { edge: 0 } }),
+    'raised edges that got less deep on the thinnest band': ring('flat', 5, 1.1, { edges: raised() }),
+    'raised edges and a groove, with 0.8 mm under it': ring('flat', 5, 1.5, { edges: raised(), middle: groove() }),
+    'a groove with 0.3 mm to a raised edge': ring('flat', 3.8, 1.8, { edges: raised(), middle: groove(0.5, 0.25) }),
+    'two grooves with 0.3 mm to a raised edge': ring('d-shape', 4.1, 1.8, { edges: raised(), middle: grooves() }),
+    'raised edges on a High dome': ring('half-round', 3, 3, { edges: raised(0.5) }),
+    'raised edges and a wide groove on a High dome': ring('half-round', 4, 2.8, { edges: raised(0.5), middle: groove(1.2, 0.3) }),
+    'raised edges on the steepest Ridge': ring('knife-edge', 2.5, 3, { edges: raised(0.5), tuning: { dome: 0.7, inside: 0 } }),
+    'raised edges on the ridge itself': ring('knife-edge', 2.5, 1.8, { edges: raised(1.1), tuning: { dome: 0.15 } }),
+    'raised edges on the largest finger': ring('court', 10, 3, { edges: raised(1.1), middle: grooves(1.2), diameter: 24 }),
   };
 };
 

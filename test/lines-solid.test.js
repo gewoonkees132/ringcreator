@@ -1,11 +1,12 @@
-// A ring with a bevel, a step or grooves as a solid (design document, sections 16, 33 and 34): one
+// A ring with a bevel, a step, lowered or raised, or grooves as a solid (design document, sections 16, 33 and 34): one
 // closed piece that measures what the design says. Its outline is held against section 33 in
 // test/lines.test.js.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { HALF, loadLibrary } from './helpers/library.js';
-import { KINDS, bevel, groove, grooves, named, ringWith, shapesOf, smallestBand, step, troubleSpots } from './helpers/lines.js';
+import { KINDS, bevel, groove, grooves, named, raised, ringWith, shapesOf, smallestBand, step, troubleSpots } from './helpers/lines.js';
+import { plainBand } from './helpers/plain.js';
 import { cornersOf, crossOf, isGrid, measuresOf, topologyOf } from './helpers/solid.js';
 import { buildBand, buildCutBand } from '../core/band.js';
 import { outlineArea, outlineVolume } from '../core/measure.js';
@@ -78,6 +79,23 @@ test('a flat band with a step and two grooves holds what its cross-section says'
   near(volume, swept(section, 21) * flatSteps(360) - corners, 0.03);
 });
 
+test('a flat band of 5.0 × 1.8 mm with raised edges and a groove holds what its cross-section says', () => {
+  const subject = ring('flat', 5, 1.8, { edges: raised(), middle: groove() });
+  // Between edges of 0.8 mm the outside lies at 1.45, and a groove of 0.5 × 0.5 in the middle goes down to 0.95.
+  const right = [[2.5, 0], [2.5, 1.8], [1.7, 1.8], [1.7, 1.45], [0.25, 1.45], [0.25, 0.95]];
+  const section = [...right, ...right.map(([x, y]) => [-x, y]).reverse()];
+  // What is cut away: 3.4 × 0.35 mm with its middle at 8.75 + 1.625 from the axis, and the groove with its middle at 8.75 + 1.2. Together 93.2 mm³.
+  near(swept([[2.5, 0], [2.5, 1.8], [-2.5, 1.8], [-2.5, 0]], 17.5) - swept(section, 17.5), 2 * Math.PI * (10.375 * 3.4 * 0.35 + 9.95 * 0.5 * 0.5), 1e-9);
+  for (const [detail, around, steps] of [['rest', 360, 7], ['drag', 192, 3]]) {
+    const off = (r, height) => 2 * roundedOff(r, 1, height, steps, 17.5);
+    // All four corners of the band are rounded over 0.178. The top of a wall takes metal away and its foot adds some, at a raised edge and at the groove alike.
+    const corners = off(0.178, 0) + off(0.178, 1.8) + off(0.08, 1.8) - off(0.08, 1.45) + off(0.08, 1.45) - off(0.08, 0.95);
+    const { positions, indices } = buildBand(subject, detail, library);
+    const { volume } = measuresOf(positions, indices);
+    near(volume, swept(section, 17.5) * flatSteps(around) - corners, 0.02, `${detail}:`);
+  }
+});
+
 test('a court of 4.0 × 1.7 mm with a step and a groove at a third holds what its cross-section says', () => {
   const subject = ring('court', 4, 1.7, { edges: step(), middle: groove(0.5, 0.33) });
   // The outside is an arc 0.612 high over 4 mm, the inside one of 0.374. Each is written out here in steps so fine that they are round.
@@ -114,6 +132,41 @@ test('a court of 4.0 × 1.7 mm with a step and a groove at a third holds what it
   near(volume, expected - most / 2, most / 2 + 0.03);
 });
 
+test('a court of 4.0 × 1.7 mm with raised edges and a groove at a third holds what its cross-section says', () => {
+  const subject = ring('court', 4, 1.7, { edges: raised(), middle: groove(0.5, 0.33) });
+  const arc = (rise) => (4 + rise ** 2) / (2 * rise);
+  const [above, below] = [arc(0.612), arc(0.374)];
+  const top = (x) => 1.7 - above + Math.sqrt(above ** 2 - x ** 2);
+  const bottom = (x) => below - Math.sqrt(below ** 2 - x ** 2);
+  const along = (from, to, height) => Array.from({ length: 401 }, (_, k) => from + ((to - from) * k) / 400).map((x) => [x, height(x)]);
+  // The edges are 0.8 wide, so the groove lies where it does between lowered ones: 0.17 × 2.4 = 0.408 left of the middle. Everything between the walls lies
+  // 0.35 lower. At the far side of the groove 1.6389 − 0.0393 − 0.35 = 1.2496 mm of metal is left, so with 0.8 under it the groove goes 0.4496 deep, and
+  // 0.0012 less because the metal is measured between straight pieces of 0.146 and 0.14 mm, which lie 0.146² ÷ 8 ÷ 3.57 and 0.14² ÷ 8 ÷ 5.53 inside the arcs.
+  const [near0, far0] = [-0.158, -0.658];
+  const { depth } = subject.middle;
+  near(depth, top(far0) - bottom(far0) - 0.35 - 0.8 - 0.0006, 0.0007);
+  const [low, floor] = [0.35, 0.35 + depth].map((down) => (x) => top(x) - down);
+  const section = [
+    ...along(-2, 2, bottom), ...along(2, 1.2, top), ...along(1.2, near0, low), ...along(near0, far0, floor), ...along(far0, -1.2, low), ...along(-1.2, -2, top),
+  ];
+  const { positions, indices } = buildBand(subject, 'rest', library);
+  const { volume } = measuresOf(positions, indices);
+  const off = (r, sine, height) => roundedOff(r, sine, height, 7, 17.5);
+  const slope = (radius, x) => x / radius;
+  const square = (sine) => Math.sqrt(1 - sine ** 2);
+  // The four corners of the band keep their 0.20078. A corner of 0.08 at the top of every wall takes metal away, and one at its foot adds some.
+  const r = 0.20078;
+  const wall = (x, high, foot) => off(0.08, square(slope(above, x)), high(x)) - off(0.08, square(slope(above, x)), foot(x));
+  const corners = 2 * off(r, square(slope(below, 2)), 0.374) + 2 * off(r, square(slope(above, 2)), 1.088) + 2 * wall(1.2, top, low) + wall(near0, low, floor) + wall(far0, low, floor);
+  // The straight steps between the points, as above: 26 along the inside, and at most 0.1 mm long on the outside.
+  const inside = 2 * below * Math.asin(2 / below) - 2 * r;
+  const chords = (length, one, radius, height) => (2 * Math.PI * (8.75 + height) * length * one ** 2) / 12 / radius;
+  const most = chords(4, 0.1, above, 1.3);
+  const expected = swept(section, 17.5) * flatSteps(360) - corners - chords(inside, inside / 26, below, 0.1);
+  assert.ok(most < 0.07, `${most}`);
+  near(volume, expected - most / 2, most / 2 + 0.03);
+});
+
 // ── One closed solid ────────────────────────────────────────────────────────
 
 function checkSolid(subject, detail) {
@@ -142,7 +195,17 @@ function checkSolid(subject, detail) {
   near(box.max[2], subject.width, 1e-6, `${name} above:`);
   const outer = subject.diameter / 2 + subject.thickness;
   assert.ok(mostRadius <= outer + 1e-6, `${name} ${mostRadius} is more than ${outer}`);
-  if ((subject.middle.at ?? [1]).every((at) => Math.abs(at) > (subject.middle.width ?? 0) / 2 + 0.08)) near(mostRadius, outer, 1e-6, `${name} the outside radius:`);
+  const isWhole = (subject.middle.at ?? [1]).every((at) => Math.abs(at) > (subject.middle.width ?? 0) / 2 + 0.08);
+  if (subject.edges.level === 'raised') {
+    // Its highest place is the top of a wall, or of the part that was cut lower: its middle, or beside a groove there. On a slope the corner of 0.08 takes a little
+    // off either. On a flat band that is the whole thickness.
+    const { half, top } = plainBand(subject, library);
+    const { edges, middle } = subject;
+    const beside = isWhole ? 0 : Math.min(...middle.at.flatMap((at) => [at - middle.width / 2, at + middle.width / 2]).map(Math.abs));
+    const highest = (off) => subject.diameter / 2 + Math.max(top(half - edges.width + off), top(isWhole ? 0 : beside + off) - edges.depth);
+    const [least, most] = [highest(0.08), highest(0)];
+    assert.ok(mostRadius > least - 1e-6 && mostRadius < most + 1e-6, `${name} the outside radius: ${mostRadius}, not from ${least} to ${most}`);
+  } else if (isWhole) near(mostRadius, outer, 1e-6, `${name} the outside radius:`);
 
   const exact = outlineVolume(outline, subject.diameter);
   near(volume / (exact * flatSteps(around)), 1, 1e-6, `${name} the volume:`);
@@ -164,7 +227,7 @@ test('every kind of edge with every kind of middle, on every shape at the ends o
       }
     }
   }
-  assert.ok(count > 120, `${count} rings`);
+  assert.ok(count > 170, `${count} rings`);
 });
 
 test('the smallest band of every shape for every pair, at the spacing of the file', () => {
@@ -192,8 +255,10 @@ test('the largest ring with lines stays far under 1,000,000 triangles', () => {
   // Section 33: "Every ring the app can make stays under 1,000,000 triangles and 50 MB."
   const { indices } = buildBand(ring('half-round', 10, 3, { middle: grooves(1.2), diameter: 24 }), 'rest', library);
   assert.ok(indices.length / 3 < 250_000, `${indices.length / 3}`);
-  const wide = buildBand(ring('court', 10, 3, { edges: step(1.1), middle: grooves(1.2), diameter: 24 }), 'rest', library);
-  assert.ok(wide.indices.length / 3 < 250_000, `${wide.indices.length / 3}`);
+  for (const edges of [step(1.1), raised(1.1)]) {
+    const wide = buildBand(ring('court', 10, 3, { edges, middle: grooves(1.2), diameter: 24 }), 'rest', library);
+    assert.ok(wide.indices.length / 3 < 250_000, `${wide.indices.length / 3}`);
+  }
 });
 
 // ── Cut open ────────────────────────────────────────────────────────────────

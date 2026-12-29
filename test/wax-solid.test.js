@@ -7,12 +7,15 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { waxOf } from './helpers/files.js';
 import { loadLibrary } from './helpers/library.js';
-import { KINDS, NONE, PAIRS, bevel, groove, grooves, ringWith, shapesOf, smallestBand, step, troubleSpots, tunings } from './helpers/lines.js';
+import * as lines from './helpers/lines.js';
 import { topologyOf } from './helpers/solid.js';
 import { checkSections, checkSolid } from './helpers/wax.js';
 import { buildBand } from '../core/band.js';
 import { ringStl } from '../core/stl.js';
 
+const { NONE, bevel, groove, grooves, ringWith, shapesOf, smallestBand, step, tunings } = lines;
+const isKnown = ({ edges }) => edges.level !== 'raised'; // the file for wax of raised edges comes next
+const [KINDS, PAIRS] = [lines.KINDS, lines.PAIRS].map((pairs) => pairs.filter(isKnown));
 const library = loadLibrary();
 const DETAILS = ['rest', 'drag'];
 const ring = (...band) => ringWith(library, ...band);
@@ -83,7 +86,7 @@ test('the narrowest and the thinnest bands there are, and the smallest that hold
 });
 
 test('the places where the outline is most likely to go wrong, at both spacings', () => {
-  for (const subject of Object.values(troubleSpots(library))) {
+  for (const subject of Object.values(lines.troubleSpots(library)).filter(isKnown)) {
     for (const detail of DETAILS) {
       checkSections(subject, detail, [0], library);
       checkSolid(subject, detail, library);
