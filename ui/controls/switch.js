@@ -16,17 +16,19 @@ export function createSwitch({ options, onChoose, small = false, notes = [] }) {
   return {
     element,
     /**
-     * @param {{name: string, labels: string[], names?: string[], chosen: string | null, shown?: string[]}} state
+     * @param {{name: string, labels: string[], names?: string[], chosen: string | null, shown?: string[], barred?: string | null}} state
      *   `name` is what the switch is about; `names` are fuller names where a label is short; `shown`
-     *   are the options there are now, where that changes
+     *   are the options there are now, where that changes; `barred` is one that can be reached and pressed, and
+     *   `onChoose` says why it does not fit
      */
-    update({ name, labels, names, chosen, shown = options }) {
+    update({ name, labels, names, chosen, shown = options, barred = null }) {
       setAttribute(element, 'aria-label', name);
       buttons.forEach((button, index) => {
         button.hidden = !shown.includes(options[index]);
         setText(button, labels[index]);
         setAttribute(button, 'aria-label', names?.[index]);
         setAttribute(button, 'aria-checked', String(options[index] === chosen));
+        setAttribute(button, 'aria-disabled', options[index] === barred ? 'true' : null);
       });
       setTabStop(inSight(), buttons[options.indexOf(chosen)]);
     },
