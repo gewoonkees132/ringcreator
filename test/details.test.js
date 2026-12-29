@@ -287,6 +287,34 @@ test('the slider of a raised step changes neither whether it fits nor how deep i
   assert.ok(seen.full > 400 && seen.less > 30 && seen.thin > 100 && seen.near < 80 && seen.patterned > 900 && seen.bare > 300, JSON.stringify(seen));
 });
 
+test('hammered and sparkle beside a line between raised edges: fit and metal by where section 27 lets the pattern lie, on random bands', () => {
+  const random = randomSource(218);
+  const seen = { away: 0, up: 0, off: 0 };
+  for (let round = 0; round < 1500; round += 1) {
+    const shape = random.pick(['court', 'd-shape', 'flat-court', 'flat', 'half-round']);
+    const [width, thickness, edge] = [(40 + random.below(61)) / 10, (15 + random.below(16)) / 10, (10 + random.below(13)) / 20];
+    const [middle, surface] = [random.pick([grooves(0.3 + random.below(10) / 10), grooves(), groove(0.5, 0.33), groove(), beads()]), random.pick([hammered(), sparkle(), hammered('all'), sparkle('all')])];
+    const ring = ringOf(shape, width, thickness, { edges: raised(edge), middle, surface });
+    const [answer, bare] = [ring, { ...ring, surface: POLISHED }].map((one) => fitDetails(one, library));
+    if (answer.edges.type === 'none') continue;
+    const name = `${shape} ${width} × ${thickness}, ${JSON.stringify([edge, middle, surface])}: ${JSON.stringify(answer)}`;
+    assert.deepEqual([answer.edges.depth, answer.middle], [bare.edges.depth, bare.middle], name);
+    // Section 27: "so do the strips outside two grooves" stay bright. Nothing else keeps a pattern away from both edges, and "All of the outside" does not.
+    const isAway = answer.middle.type === 'grooves' && surface.where === 'between';
+    const plain = plainBand(ring, library);
+    const metal = (x) => plain.top(x) - plain.bottom(x) - answer.edges.depth;
+    const deep = DEEPEST[surface.type];
+    // Beside the grooves as they are built: at 0.28 of what lies between the edges, less half their width.
+    const spare = metal(isAway ? 0.28 * (width - 2 * edge) - answer.middle.width / 2 : width / 2 - 0.5) - deep - 0.8;
+    const slack = polygonAt(plain);
+    if (Math.abs(spare) < 2 * slack) continue;
+    assert.deepEqual([answer.surface.type, leftOff(answer).surface], spare > 0 ? [surface.type, undefined] : ['polished', 'thin'], name);
+    near(answer.edges.under, metal(width / 2 - edge) - (spare > 0 && !isAway ? deep : 0), slack, name);
+    seen[spare < 0 ? 'off' : isAway ? 'away' : 'up'] += 1;
+  }
+  assert.ok(Object.values(seen).every((count) => count > 150), JSON.stringify(seen));
+});
+
 test('section 28: much thicker than the suggestion a raised step fits a High dome too, from 1.9 mm, and a Ridge from 2.5', () => {
   const thinnestOf = (shape) => {
     for (let tenths = 8; tenths <= 30; tenths += 1) {
@@ -360,6 +388,39 @@ test('what is said to be left between raised edges is what is left under the dee
   for (const width of [0.5, 0.8, 1.1]) near(under(['d-shape', 4, 2], { edges: raised(width), surface: sparkle() }), 2 - onArc(4, 1.1, 2 - width) - 0.35 - 0.3, 0.0025, String(width));
   // It is the design that has the last word on how deep the raised step is: no pattern makes it less deep.
   assert.equal(fit('d-shape', 4, 2, { edges: raised(), surface: sparkle() }).edges.depth, 0.35);
+});
+
+test('where two grooves keep a pattern away from raised edges, the 0.8 mm is measured beside the grooves and nothing of it is counted at the edges', () => {
+  /** The metal of Rounded all round, 6.0 mm wide, under the lower outside at x: less what the two curves have taken there, and the 0.35. */
+  const metal = (thickness, x) => thickness - onArc(6, 0.36 * thickness, x) - onArc(6, 0.22 * thickness, x) - 0.35;
+  const of = (thickness, middle, surface) => fit('court', 6, thickness, { edges: raised(), middle, surface });
+  // Edges of 0.8 begin 2.2 mm from the middle. Between them lie 4.4 mm, so two grooves lie at 0.28 × 4.4 = 1.232, and 0.5 wide they end at 0.982.
+  // 6.0 × 2.4 mm: at the foot of the wall 1.32 is left. The facets end at the grooves, so nothing goes off that.
+  near(metal(2.4, 2.2), 1.3234, 0.0001);
+  const wide = of(2.4, grooves(), sparkle());
+  assert.deepEqual([wide.surface.type, wide.strips.filter(({ bright }) => !bright)], ['sparkle', [{ from: -0.982, to: 0.982, bright: false }]]);
+  near(wide.edges.under, 1.3234, 0.0025);
+  assert.equal(wide.edges.under, of(2.4, grooves(), POLISHED).edges.under);
+  // 6.0 × 2.0 mm: beside the grooves 1.23 stays under the facets, and at the foot of the wall there is 1.04. Half a millimetre from the side there is
+  // 0.86, too little for a pattern that comes up to there.
+  near(metal(2, 0.982) - 0.3, 1.2304, 0.0001);
+  near(metal(2, 2.5), 0.8555, 0.0001);
+  const low = of(2, grooves(), sparkle());
+  assert.deepEqual([low.surface.type, low.leftOff], ['sparkle', []]);
+  near(low.edges.under, 1.0389, 0.0025);
+  for (const [middle, surface] of [[NONE, sparkle()], [grooves(), sparkle('all')], [groove(0.5, 0.33), sparkle()], [groove(), sparkle()], [beads(), sparkle()]]) {
+    assert.deepEqual(leftOff(of(2, middle, surface)), { surface: 'thin' }, JSON.stringify([middle, surface]));
+  }
+  // "With one groove off the middle it still does, on the wide side. On 'All of the outside' it always does."
+  for (const [middle, surface] of [[groove(0.5, 0.33), sparkle()], [groove(0.5, 0.67), sparkle()], [groove(), sparkle()], [beads(), sparkle()], [NONE, sparkle()], [grooves(), sparkle('all')], [groove(0.5, 0.33), sparkle('all')]]) {
+    near(of(2.5, middle, surface).edges.under, metal(2.5, 2.2) - 0.3, 0.0025, JSON.stringify([middle, surface]));
+  }
+  // Flat, 5.0 × 1.8 mm, has 1.45 everywhere between the edges.
+  const flat = (middle, surface) => fit('flat', 5, 1.8, { edges: raised(), middle, surface }).edges.under;
+  assert.deepEqual([[grooves(), sparkle()], [grooves(), hammered()], [grooves(), sparkle('all')], [grooves(), hammered('all')], [groove(0.5, 0.33), sparkle()], [grooves(), matte()]].map((one) => flat(...one)), [1.45, 1.45, 1.15, 1.33, 1.15, 1.45]);
+  // How much a pattern may take beside the grooves: 1.5304 − 0.8 = 0.7304 of the 2.0 mm. Facets that would be deeper are left off there as well.
+  const deep = (depth) => { const tuned = copyOf(library); tuned.details.surface.find(({ id }) => id === 'sparkle').depth = depth; return leftOff(fitDetails(ringOf('court', 6, 2, { edges: raised(), middle: grooves(), surface: sparkle() }), tuned)); };
+  assert.deepEqual([deep(0.72), deep(0.74)], [{}, { surface: 'thin' }]);
 });
 
 test('a raised step that is left off takes nothing from the band: no metal, and no room between the edges', () => {
@@ -641,10 +702,13 @@ function checkAnswer(ring, answer, name) {
   const lower = edges.level === 'raised' ? edges.depth : 0;
   if (lower) {
     assert.ok(lower >= 0.3 && lower <= 0.35 && edges.under >= 0.8, name);
-    // Never more than the arcs leave at the wall, less the edge and the pattern.
+    // Never more than the arcs leave at the wall, less the edge, and less the pattern where a strip that carries it comes up to there.
+    const isAtWall = parts.some((part) => !part.bright && (Math.abs(part.from) >= width / 2 - edges.width - SLACK || part.to >= width / 2 - edges.width - SLACK));
+    const bare = fitDetails({ ...ring, surface: { type: 'polished' } }, library).edges.under;
+    near(edges.under, bare - (isAtWall ? DEEPEST[answer.surface.type] ?? 0 : 0), SLACK, name);
     const [inside, wall] = [Math.min(profile.inside * thickness, width / 2), width / 2 - edges.width];
     const dome = Math.min(profile.dome * thickness, profile.type === 'knife-edge' ? Infinity : width / 2, thickness - inside - 0.25);
-    if (profile.type !== 'knife-edge') assert.ok(edges.under + lower + (DEEPEST[answer.surface.type] ?? 0) <= thickness - onArc(width, dome, wall) - onArc(width, inside, wall) + SLACK, name);
+    if (profile.type !== 'knife-edge') assert.ok(edges.under + lower + (isAtWall ? DEEPEST[answer.surface.type] ?? 0 : 0) <= thickness - onArc(width, dome, wall) - onArc(width, inside, wall) + SLACK, name);
   }
   else if (edges.type === 'bevel' || edges.type === 'step') assert.ok(edges.depth >= 0.35 - SLACK && edges.depth <= 0.6, name);
   if (middle.type !== 'none') {
@@ -901,6 +965,9 @@ test('makeRoom: hammered and sparkle between raised edges lead to a button with 
     const chosen = apply(band(1.8, details), ['setEdges', { edges: raised() }]);
     assert.deepEqual(both(chosen, 'surface', surface), { reason: 'thin', change: thicker(thickness) });
   }
+  // Two grooves keep it away from the edges, so it fits; on "All of the outside" it needs as much as without them.
+  assert.equal(both(band(1.7, { edges: raised(0.5), middle: grooves(0.3) }), 'surface', sparkle()), null);
+  assert.deepEqual(both(band(1.7, { edges: raised(0.5), middle: grooves(0.3) }), 'surface', sparkle('all')), { reason: 'thin', change: thicker(2.2) });
   // A lowered step costs a surface nothing.
   assert.equal(both(band(1.5, { edges: step() }), 'surface', sparkle()), null);
 });

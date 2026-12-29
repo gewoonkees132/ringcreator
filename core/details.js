@@ -42,8 +42,8 @@ export function spanAt({ count, points }, x) {
  *   Each choice as it is built, in millimetres, with its `depth`; a line in the middle also with
  *   `at`, its places from the middle of the band (left is negative), and `under`, the metal below
  *   it. The `depth` of a raised step is that of the outside between the edges, and it has `under` too:
- *   the metal left there at the thinnest place, below hammering and sparkle as well. `strips` cover the
- *   outside from left to right, and `stops` is whether the two positions of "Where" give other ones (D156)
+ *   the metal left there at the foot of their walls, below hammering and sparkle where those come up to
+ *   them. `strips` cover the outside from left to right, and `stops` is whether the two positions of "Where" give other ones (D156)
  */
 export function fitDetails(ring, library) {
   const { fits, side } = library.rules;
@@ -85,16 +85,13 @@ export function fitDetails(ring, library) {
     return nm(high - low);
   };
   let free = width; // the free outside: what lies between the edge details
-  let spare = Infinity; // how much deeper than raised edges leave it a pattern may go there
   const edges = fill('edges', (size, choice, isBeads) => {
     const reach = isBeads ? nm(choice.inset) + size / 2 + Math.round(choice.channel.rim * size) : size;
     if (width - 2 * reach < beside) return 'narrow';
     if (isRaised(ring.edges)) {
       // Measured with the narrowest edge, so that the slider changes neither whether it fits nor how deep it is (D213).
-      const most = metalAt(width / 2 - nm(choice.width.min)) - nm(fits.under);
-      const depth = Math.min(nm(choice.depth), most);
+      const depth = Math.min(nm(choice.depth), metalAt(width / 2 - nm(choice.width.min)) - nm(fits.under));
       if (depth < nm(choice.least)) return 'thin';
-      spare = most - depth;
       free = width - 2 * reach;
       return { depth: mm(depth), under: mm(metalAt(free / 2) - depth) };
     }
@@ -134,29 +131,39 @@ export function fitDetails(ring, library) {
     return { place: mm(place), ...built };
   });
 
-  // Hammering and sparkle take metal off the lower outside once more, and the same is left under them (D218).
-  const deepest = ({ type }) => nm(findDetail(library, 'surface', type).depth ?? 0);
-  const surface = fill('surface', null, deepest(ring.surface) > spare ? 'thin' : null);
-  if (isRaised(edges)) edges.under = mm(nm(edges.under) - deepest(surface));
-
-  // What stays bright (D116). Between the borders lie, by turns, a line and a strip beside it:
+  // What a surface leaves bright (D116). Between the borders lie, by turns, a line and a strip beside it:
   // the left edge, a strip, a line in the middle, a strip, the right edge.
-  const isPattern = findDetail(library, 'surface', surface.type).shaped;
   const borders = [-width / 2, ...ends, width / 2];
-  const isBright = (k, all) => {
-    if (surface.type === 'polished') return true;
-    if (k % 2 === 0) return !all || isPattern || (k === 0 || k === borders.length - 2 ? edges : middle).type === 'beads';
+  const isBright = ({ type, where }, k, all = where === 'all') => {
+    if (type === PLAIN.surface) return true;
+    if (k % 2 === 0) return !all || findDetail(library, 'surface', type).shaped || (k === 0 || k === borders.length - 2 ? edges : middle).type === 'beads';
     if (all) return false;
     // The strips outside two grooves, and the narrower side beside one that is off the middle.
     if (middle.type === 'grooves') return k !== 3;
     return middle.type === 'groove' && (k === 1 ? middle.at[0] < 0 : middle.at[0] > 0);
   };
+
+  let lack = null;
+  let taken = 0; // how much of the metal at the foot of raised edges the pattern asked for takes
+  const { depth: deepest } = findDetail(library, 'surface', ring.surface.type);
+  if (isRaised(edges) && deepest) {
+    // It takes metal off the lower outside once more, and as much is left under it, measured where it lies: up to the edges, and then
+    // with the narrowest one, or only beside two grooves (D218).
+    const reach = Math.max(...borders.slice(1).flatMap((x, k) => (isBright(ring.surface, k) ? [] : [Math.abs(borders[k]), Math.abs(x)])));
+    const isAtEdges = reach === free / 2;
+    const metal = metalAt(isAtEdges ? width / 2 - nm(findDetail(library, 'edges', edges.type).width.min) : reach) - lower;
+    if (metal - nm(deepest) < nm(fits.under)) lack = 'thin';
+    if (isAtEdges) taken = nm(deepest);
+  }
+  const surface = fill('surface', null, lack);
+  if (surface.type !== PLAIN.surface && taken) edges.under = mm(nm(edges.under) - taken);
+
   const strips = [];
   let stops = false;
   for (let k = 0; k < borders.length - 1; k += 1) {
-    const [from, to, bright] = [mm(borders[k]), mm(borders[k + 1]), isBright(k, surface.where === 'all')];
+    const [from, to, bright] = [mm(borders[k]), mm(borders[k + 1]), isBright(surface, k)];
     if (to === from) continue;
-    stops ||= isBright(k, false) !== isBright(k, true);
+    stops ||= isBright(surface, k, false) !== isBright(surface, k, true);
     if (strips.at(-1)?.bright === bright) strips.at(-1).to = to;
     else strips.push({ from, to, bright });
   }
