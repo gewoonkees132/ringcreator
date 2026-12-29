@@ -152,16 +152,25 @@ export function sectionOf(ring, library) {
 
 const NARROWEST = 0.5; // mm, the narrowest edge
 const STEPS = 400; // places at which the metal is measured
-// mm: what the straight pieces of the core's outline can be beside the curve itself. On the highest dome that is 0.005; and in a rounded
-// corner that reaches past the narrowest edge 0.0085 for each mm of it: it has 7 pieces (test/details.test.js has the calculation).
-const besideCurve = ({ outer, inner }) => 0.006 + 0.0085 * [outer, inner].filter((reach) => reach > NARROWEST).reduce((sum, reach) => sum + reach, 0);
+const PIECES = 26; // straight pieces of the core's outline from corner to corner of a curve, at the least
+
+/**
+ * How far straight down the core's outline can be beside the curves themselves, so far from the middle: the middle of a piece c of a circle lies
+ * c² / 8r inside it, and on a slope that is more straight down. A rounded corner that comes this far has 7 pieces: 0.0085 mm for each mm of it.
+ */
+const besideCurve = ({ half, over, below, outer, inner }, x) => 0.001 + [[over, outer], [below, inner]].reduce((sum, [{ length, height, tip }, reach]) => {
+  const rise = height(0) - height(half);
+  const radius = (half ** 2 + rise ** 2) / (2 * rise);
+  const curve = tip || !(rise > 0) ? 0 : (length / PIECES) ** 2 / 8 / Math.sqrt(radius ** 2 - x ** 2);
+  return sum + curve + (reach > half - x ? 0.0085 * reach : 0);
+}, 0);
 
 /** What section 28 asks of a raised step, worked out once more: how deep it is, and what stays under the lower outside. @returns {string[]} what is wrong */
 export function raisedFaults({ edges, ...ring }, library) {
   if (edges.level !== 'raised') return [];
   const plain = plainBand(ring, library);
   const { half, top, bottom } = plain;
-  const slack = besideCurve(plain);
+  const slack = besideCurve(plain, half - NARROWEST);
   const metal = (reach) => Math.min(...Array.from({ length: STEPS + 1 }, (_, k) => (reach * k) / STEPS).map((x) => top(x) - bottom(x)));
   // "The metal is measured with the narrowest edge (0.50 mm), whatever width is chosen."
   const depth = Math.min(0.35, metal(half - NARROWEST) - 0.8);
@@ -178,6 +187,7 @@ const ROUND = 0.09; // mm beside a wall in which the curve of 0.08 mm in its cor
 /**
  * How far from the axis the metal begins and ends at x from the middle of the band: the least and the most of either, and where the
  * `walls` of its lines stand. Beside a wall it ends anywhere from the floor to the outside, and under beads and a pattern anywhere below it.
+ * `metal` is the least there is between the two.
  */
 export function radiiOf(ring, library) {
   const { half, top, bottom, walls } = sectionOf(ring, library);
@@ -188,7 +198,9 @@ export function radiiOf(ring, library) {
     at: (x) => {
       const isBeside = walls.some((wall) => Math.abs(x - wall) < ROUND);
       const heights = isBeside ? [-2, -1, 0, 1, 2].map((k) => top(Math.max(-half, Math.min(half, x + k * ROUND)))) : [top(x)];
-      return { walls, inside: [inner + bottom(x), inner + bottom(x)], outside: [isRelief ? inner + bottom(x) : inner + Math.min(...heights), inner + Math.max(...heights)] };
+      // What is left of the metal where beads or a pattern go deepest.
+      const cut = (DEEPEST[ring.surface.type] ?? 0) + Math.max(0, ...rowsOf(ring).filter((row) => Math.abs(x - row.x) < 0.95 * row.size).map(({ size }) => size / 2));
+      return { walls, metal: Math.min(...heights) - bottom(x) - cut, inside: [inner + bottom(x), inner + bottom(x)], outside: [isRelief ? inner + bottom(x) : inner + Math.min(...heights), inner + Math.max(...heights)] };
     },
   };
 }

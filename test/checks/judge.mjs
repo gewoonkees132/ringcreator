@@ -11,6 +11,7 @@ const FLOAT = 2e-6; // mm: what a number of 32 bits can be beside the real one, 
 const CUTS = 20; // places along the finger where the file is cut across
 const SIDE = 0.06; // mm from the side, where the rounded edge falls too steeply to say how high it is
 const BESIDE = 0.01; // mm: what M2 held its walls to. Without the curves in the corners of a line it is at most 0.007
+const NEARBY = Array.from({ length: 41 }, (_, k) => (k - 20) * 0.0005); // mm to either side of a place
 const MINUS = 0x80000000; // −0, which is 0
 const EMPTY = 1e-7; // mm²: a triangle smaller than this is none
 
@@ -93,10 +94,12 @@ function besideOf(solid, ring, library) {
   const sections = sectionsOf(solid, places.map((x) => x + half));
   let worst = { off: 0 };
   sections.forEach((points, n) => {
-    const { inside, outside } = at(places[n]);
+    const offAt = (x, far) => { const { inside, outside } = at(x); return Math.min(...[inside, outside].map(([from, to]) => Math.max(from - far, far - to, 0))); };
     for (let k = 0; k < points.length; k += 2) {
       const far = Math.sqrt(points[k] ** 2 + points[k + 1] ** 2);
-      const off = Math.min(...[inside, outside].map(([from, to]) => Math.max(from - far, far - to, 0)));
+      let off = offAt(places[n], far);
+      // Straight up the way can be long where the outside falls steeply. What counts is how near its place the metal ends.
+      if (off > BESIDE) off = Math.min(off, ...NEARBY.map((dx) => Math.hypot(dx, offAt(places[n] + dx, far))));
       if (off > worst.off) worst = { off, x: places[n] };
     }
   });

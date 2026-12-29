@@ -2,7 +2,7 @@
 // a triangle turned over, from five causes, and no list had one" (docs/build-plan-m2.md). Every ring is
 // judged twice: its files by their bytes alone, and its meshes by the judges of the tests.
 
-import { groove, ringWith, rowsOf, step } from '../helpers/lines.js';
+import { groove, raised, ringWith, rowsOf, step } from '../helpers/lines.js';
 import { checkPattern } from '../helpers/pattern.js';
 import { randomSource } from '../helpers/random.js';
 import { surveyOf, waysOut } from '../helpers/solid.js';
@@ -84,12 +84,14 @@ function provesItself(core) {
   const count = (bytes.length - 84) / 50;
   const altered = (change) => { const other = bytes.slice(); change(new DataView(other.buffer)); return other; };
   const cornerAt = (view, at) => [0, 4, 8].map((more) => view.getFloat32(at + more, true));
+  const high = ringWith(library, 'court', 4, 1.8, { edges: raised(), middle: groove() });
+  const highBytes = core.ringStl(high, library);
   const raisedBy = (depth) => raisedFaults({ ...ring, edges: { type: 'step', level: 'raised', width: 0.8, depth, under: 1.8 - depth } }, library);
   const deeper = (place, by) => { const other = structuredClone(ring); other[place].depth += by; return other; };
   const missing = bytes.slice(0, -50);
   new DataView(missing.buffer).setUint32(80, count - 1, true);
   // One point of the outside 0.001 mm further out, in every triangle that has it.
-  const raised = altered((view) => {
+  const higher = altered((view) => {
     let high = 0;
     for (let k = 0, most = 0; k < 3 * count; k += 1) {
       const at = 84 + 50 * Math.floor(k / 3) + 12 + 12 * (k % 3);
@@ -111,11 +113,13 @@ function provesItself(core) {
   const found = {
     'a good ring that is good': !judged(core, bytes, ring).length,
     'a triangle that is missing': judged(core, missing, ring).some((fault) => fault.includes('closed')),
-    'a point 0.001 mm above the band': judged(core, raised, ring).some((fault) => fault.includes('above')),
+    'a point 0.001 mm above the band': judged(core, higher, ring).some((fault) => fault.includes('above')),
     'a groove 0.05 mm less deep than it should be': judged(core, bytes, deeper('middle', 0.05)).some((fault) => fault.includes('volume')),
     'a step 0.02 mm less deep than it should be': judged(core, bytes, deeper('edges', 0.02)).some((fault) => fault.includes('outline')),
     'a ring that is 0.01 mm too wide': judged(core, bytes, { ...ring, width: 4.99 }).some((fault) => fault.includes('width')),
     'a triangle that is turned over': turnedIn(core, mesh, ring) > 0,
+    'a good raised edge that is good': !judged(core, highBytes, high).length,
+    'raised edges 0.02 mm less high than they should be': judged(core, highBytes, { ...high, edges: { ...high.edges, depth: high.edges.depth + 0.02 } }).some((fault) => fault.includes('outline')),
     'a raised edge that is as deep as section 28 says': !raisedBy(0.35).length,
     'a raised edge that is 0.02 mm less deep': raisedBy(0.33).length > 0,
   };
