@@ -199,6 +199,7 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
 .picture .drawing { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; pointer-events: none; }
 .drawing line { stroke: var(--blue); stroke-width: 1.4; }
 .drawing line.help { stroke-width: 1; opacity: .6; }
+.drawing .plain { fill: none; stroke: var(--blue); stroke-width: 1.2; stroke-dasharray: 4 3; }
 .drawing line.quiet { stroke: var(--ink-3); stroke-width: 1.2; }
 .drawing :is(.arrow, .dot, .pill) { fill: var(--blue); }
 .drawing .dot.quiet { fill: var(--ink-3); }

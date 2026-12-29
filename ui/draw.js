@@ -3,7 +3,7 @@
 
 import { choiceKey, formatDiameter, formatMm, formatParts, formatRounding, say } from '../core/describe.js';
 import { builtRing, spanAt } from '../core/details.js';
-import { findDetail } from '../core/library.js';
+import { findDetail, isRaised } from '../core/library.js';
 import { ringSizes } from '../core/measure.js';
 import { buildOutline } from '../core/profile.js';
 import { el, svg } from './dom.js';
@@ -27,7 +27,7 @@ export function sizesOnCut(ring, library) {
   ].filter((row) => row.to > row.from);
 
   // The largest of the four: at the outside edge on the left, unless the inside is rounder. A bevel
-  // takes that edge away and beads break it up; a step lowers it (section 33).
+  // takes that edge away and beads break it up; a lowered step takes it down (section 33).
   const outline = buildOutline(ring, 'rest', library);
   const [, , outer, inner] = outline.rounding;
   const { type, depth } = ring.edges ?? {};
@@ -39,8 +39,21 @@ export function sizesOnCut(ring, library) {
     const away = (x - corner.x) ** 2 + (y - corner.y) ** 2;
     if (away < nearest.away) nearest = { x, y, away };
   }
-  const lower = !isInside && type === 'step' ? depth : 0;
+  const lower = !isInside && type === 'step' && !isRaised(ring.edges) ? depth : 0;
   return { width, thickness, dome, inside, rows, rounding: { value: rounding, x: nearest.x, y: nearest.y - lower } };
+}
+
+/**
+ * Between raised edges the band is cut lower: the outside of the plain band there, from wall to wall, on which the thickness
+ * ends (D217). Nothing for any other ring.
+ * @param {object} ring a ring as it is built (core/details.js)
+ * @returns {{x: number, y: number}[]}
+ */
+export function plainTop(ring, library) {
+  if (!isRaised(ring.edges)) return [];
+  const outline = buildOutline(ring, 'rest', library);
+  const end = ring.width / 2 - ring.edges.width;
+  return Array.from({ length: 25 }, (_, k) => (end * (k - 12)) / 12).map((x) => ({ x, y: spanAt(outline, x)[1] }));
 }
 
 /**
@@ -72,19 +85,22 @@ export function measured(ring, using, library, words) {
   const middle = isEdge ? half - (isBeads ? findDetail(library, place, type).inset : 0) - long / 2 : detail.at.at(-1);
   const [left, right] = [middle - long / 2, middle + long / 2];
   const outline = buildOutline(ring, 'rest', library);
-  // A bevel and a step bring the top of the side down.
-  const top = thickness - dome - (ring.edges.type === 'beads' ? 0 : ring.edges.depth ?? 0);
-  const surface = (x) => ({ x, y: half - Math.abs(x) < 1e-9 ? top : spanAt(outline, x)[1] - (isBeads ? depth : 0) });
-  // There is least metal where the floor lies farthest from the middle.
-  const x = isEdge ? half : -left > right ? left : right;
-  const low = isEdge ? inside : spanAt(outline, x)[0];
-  const high = isEdge ? top : low + under;
+  // A bevel and a lowered step bring the top of the side down; raised edges what lies between them.
+  const raised = isRaised(ring.edges);
+  const top = thickness - dome - (raised || ring.edges.type === 'beads' ? 0 : ring.edges.depth ?? 0);
+  const floor = (raised && !isEdge ? ring.edges.depth : 0) + (isBeads ? depth : 0);
+  const surface = (x) => ({ x, y: half - Math.abs(x) < 1e-9 ? top : spanAt(outline, x)[1] - floor });
+  // The side under an edge, or the metal left under what is cut away. There is least of that where the floor lies farthest from the middle.
+  const isSide = isEdge && !raised;
+  const x = isSide ? half : isEdge ? left : -left > right ? left : right;
+  const low = isSide ? inside : spanAt(outline, x)[0];
+  const high = isSide ? top : low + under;
   const text = formatDiameter(isPlace ? half + middle : long, words);
-  const rest = isEdge ? formatParts({ thickness, dome, inside, depth: isBeads ? 0 : depth }, words).side : formatDiameter(high - low, words);
+  const rest = isSide ? formatParts({ thickness, dome, inside, depth: isBeads ? 0 : depth }, words).side : formatDiameter(high - low, words);
   const across = isEdge || isBeads || isPlace ? mm(text) : say(words, 'line.size', { width: text, thickness: formatDiameter(depth, words) });
   return [
     size(isPlace ? 'drawing.place' : `${choiceKey(place, detail)}.inline`, across, true, surface(isPlace ? -half : left), surface(isPlace ? middle : right)),
-    size(isEdge ? 'drawing.side' : 'drawing.under', mm(rest), false, { x, y: high }, { x, y: low }),
+    size(isSide ? 'drawing.side' : 'drawing.under', mm(rest), false, { x, y: high }, { x, y: low }),
   ];
 }
 
@@ -191,6 +207,8 @@ export function createDrawing({ model, tools }) {
     const rows = sizes.rows.map((row, k) => ({ ...row, upper: k === 0 ? top.y : places[8 + k - 1].y, lower: places[8 + k].y }));
     const inner = places.slice(8 + rows.length);
     const mm = (value) => words.t('format.mm', { value: formatMm(value, all) });
+    const plain = stage.project(plainTop(ring, library).map(({ x, y }) => at(x, y)));
+    if (plain.length && !plain.includes(null)) parts.push(svg('polyline', { class: 'plain', points: plain.map(({ x, y }) => `${x} ${y}`).join(' ') }));
 
     // The size along the finger, above the cut.
     const above = Math.max(44, top.y - (small ? 32 : 37));

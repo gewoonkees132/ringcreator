@@ -10,14 +10,14 @@ import { loadLibrary } from './helpers/library.js';
 import { formatParts } from '../core/describe.js';
 import { builtOf } from '../core/details.js';
 import { standardProfile } from '../core/library.js';
-import { measured, sizesOnCut, spread } from '../ui/draw.js';
+import { measured, plainTop, sizesOnCut, spread } from '../ui/draw.js';
 
 const library = loadLibrary();
 const [en, nl] = ['en', 'nl'].map((language) => JSON.parse(readFileSync(new URL(`../i18n/${language}.json`, import.meta.url), 'utf8')));
 const ringWith = (shape, width, thickness) => ({ profile: standardProfile(library, shape), width, thickness, diameter: 17.5 });
 const NONE = { type: 'none' };
-const builtWith = (shape, width, thickness, { edges = NONE, middle = NONE }) => builtOf(
-  { ...ringWith(shape, width, thickness), edges, middle, surface: { type: 'polished', where: 'between' } }, library,
+const builtWith = (shape, width, thickness, { edges = NONE, middle = NONE, surface = { type: 'polished', where: 'between' } }) => builtOf(
+  { ...ringWith(shape, width, thickness), edges, middle, surface }, library,
 );
 const near = (actual, expected, what) => assert.ok(Math.abs(actual - expected) < 1e-9, `${what}: ${actual}, not ${expected}`);
 const rowsNear = (rows, expected) => {
@@ -199,6 +199,65 @@ test('on a curved band the metal and the side are measured between the curves', 
   assert.ok(Math.abs(from.y - to.y - under) < 2e-3 && Math.abs(to.y - bend(0.374, 0.275)) < 1e-3, `${from.y} to ${to.y}`);
 });
 
+const RAISED = { type: 'step', level: 'raised', width: 0.8 };
+/** How far an arc over a band of this half width, h high in the middle, has come down at x: R − √(R² − x²), with R = (half² + h²) / 2h. */
+const bend = (half, h, x) => { const R = (half * half + h * h) / (2 * h); return R - Math.sqrt(R * R - x * x); };
+
+test('a raised edge is measured on the plain band, with the metal left between the two edges at its thinnest place (section 26)', () => {
+  // 0.35 lower between them: 1.8 − 0.35 = 1.45, from the wall at 2.5 − 0.8 = 1.7. The top of the edge does not come down.
+  const edge = (words, value, name, under, rest) => saysAndSpans(flat({ edges: RAISED }), 'edges.width', words, [
+    { says: [value, name, true], x: [1.7, 2.5] }, { says: [under, rest, false], y: [1.45, 0] },
+  ]);
+  const [over, beside] = edge(en, '0.8 mm', 'raised edge', '1.45 mm', 'left underneath');
+  edge(nl, '0,8 mm', 'verhoogde rand', '1,45 mm', 'blijft eronder');
+  assert.deepEqual([over.from.y, over.to.y], [1.8, 1.8]);
+  near(beside.from.x, 1.7, 'where the metal is measured');
+
+  // Rounded all round, 4.0 × 1.8 mm: dome 0.36 × 1.8 = 0.648, inside curve 0.22 × 1.8 = 0.396. At 2 − 0.8 = 1.2 from the middle both have
+  // taken their share, and 0.35 comes off.
+  const under = 1.8 - bend(2, 0.648, 1.2) - bend(2, 0.396, 1.2) - 0.35;
+  const [, { from, to, value }] = measured(builtWith('court', 4, 1.8, { edges: RAISED }), 'edges.width', library, en);
+  assert.ok(Math.abs(from.y - to.y - under) < 2e-3 && Math.abs(to.y - bend(2, 0.396, 1.2)) < 1e-3, `${from.y} to ${to.y}, not ${under}`);
+  assert.equal(value, `${Math.round(under * 100) / 100} mm`);
+  near(from.x, 1.2, 'where the metal of a court is measured');
+
+  // Under hammering 0.12 mm less, below the deepest dent (D218): 1.33.
+  const hammered = flat({ edges: RAISED, surface: { type: 'hammered', size: 1.25, where: 'between' } });
+  assert.deepEqual(measured(hammered, 'edges.width', library, en).map((size) => size.value), ['0.8 mm', '1.33 mm']);
+});
+
+test('between raised edges the sizes of a line count from the lower outside', () => {
+  // The floor of a groove of 0.5 lies at 1.8 − 0.35 − 0.5 = 0.95.
+  const middle = { type: 'groove', width: 0.5, place: 0.5 };
+  const [over] = saysAndSpans(flat({ edges: RAISED, middle }), 'middle.width', en, [
+    { says: ['0.5 × 0.5 mm', 'groove', true], x: [-0.25, 0.25] }, { says: ['0.95 mm', 'left underneath', false], y: [0.95, 0] },
+  ]);
+  [over.from.y, over.to.y].forEach((y) => near(y, 1.45, 'the groove'));
+  // Its place runs from the side of the band, where the edge stands as high as it did.
+  const [place] = measured(flat({ edges: RAISED, middle }), 'middle.place', library, en);
+  near(place.from.y, 1.8, 'the side of the band');
+  near(place.to.y, 1.45, 'the middle of the groove');
+  // Beads from the foot of the ball: 0.25 under that.
+  near(measured(flat({ edges: RAISED, middle: { type: 'beads', size: 0.5 } }), 'middle.size', library, en)[0].from.y, 1.2, 'a bead');
+});
+
+test('with a raised edge the plain band goes on over what is cut away, from wall to wall, and with no other edge (D217)', () => {
+  for (const edges of [NONE, { type: 'step', level: 'lowered', width: 0.8 }, { type: 'bevel', width: 0.8 }, { type: 'beads', size: 0.5 }]) assert.deepEqual(plainTop(flat({ edges }), library), []);
+  // A step that is left off has nothing cut away: 1.0 mm is too thin for it.
+  assert.deepEqual(plainTop(builtWith('flat', 5, 1, { edges: RAISED }), library), []);
+  for (const { x, y } of plainTop(flat({ edges: RAISED }), library)) assert.ok(Math.abs(x) < 1.7 + 1e-9 && Math.abs(y - 1.8) < 1e-9);
+  const line = plainTop(builtWith('court', 4, 1.8, { edges: RAISED }), library);
+  near(line[0].x, -1.2, 'the left wall');
+  near(line.at(-1).x, 1.2, 'the right wall');
+  for (const { x, y } of line) assert.ok(Math.abs(y - (1.8 - bend(2, 0.648, Math.abs(x)))) < 2e-3, `${x}, ${y}`);
+  // The thickness ends on it.
+  const [, thickness] = measured(builtWith('court', 4, 1.8, { edges: RAISED }), 'thickness', library, en);
+  const top = line.find(({ x }) => x === thickness.from.x);
+  assert.ok(Math.abs(top.y - thickness.from.y) < 1e-9 && thickness.from.y === 1.8);
+  // And the ridge of a Ridge is on it.
+  assert.ok(plainTop(builtWith('knife-edge', 4, 3, { edges: RAISED }), library).some(({ x, y }) => x === 0 && y > 2.9));
+});
+
 test('the drawing gives what is built', () => {
   // Beads of 0.5 on a band of 3.0 mm take 0.17 + 0.25 + 0.95 × 0.5 = 0.895 on either side, which leaves 1.21 mm: with 0.3 mm
   // beside the groove on both sides 0.61, so 0.6 in steps of 0.05.
@@ -221,6 +280,8 @@ test('while fine-tuning, the R points at an edge that is there', () => {
   close(at('flat', 5, 1.8, NONE), [-2.5, 1.8], 'plain');
   // A step lowers it by 0.35 and leaves it its rounding (section 33).
   close(at('flat', 5, 1.8, { type: 'step', level: 'lowered', width: 0.8 }), [-2.5, 1.45], 'step');
+  // A raised one keeps the outside of the plain band.
+  close(at('flat', 5, 1.8, { type: 'step', level: 'raised', width: 0.8 }), [-2.5, 1.8], 'raised');
   // A bevel takes it away and beads break it up: the inside edge does not change.
   for (const edges of [{ type: 'bevel', width: 0.8 }, { type: 'beads', size: 0.5 }]) close(at('flat', 5, 1.8, edges), [-2.5, 0], edges.type);
   // On a court the inside edge lies at 0.22 × 1.7 = 0.374.
