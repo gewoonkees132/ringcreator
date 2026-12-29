@@ -155,7 +155,7 @@ export function createPlaces({ model, info, onShape }) {
         const reasons = options.map((option) => (key === 'level' ? places[place].note(set(key, option), option)?.text : null));
         setText(label, words.t(key));
         toggle.update({
-          name: words.t(key), labels, chosen: built[place][key], barred: options.find((_, at) => reasons[at]),
+          name: words.t(key), labels, chosen: built[place][key] ?? model.ring()[place][key], barred: options.find((_, at) => reasons[at]),
           names: labels.map((said, at) => (reasons[at] ? `${said}. ${reasons[at]}` : null)),
         });
       },
@@ -222,6 +222,7 @@ export function createPlaces({ model, info, onShape }) {
   const under = createNote(); // under the settings: why the other level has no room, or that the band is thin with a raised edge
   const leftOff = createLeftOff({ model, onShape });
   let shown = []; // the place and the choice on show
+  let lost = null; // the ring whose raised step is left off and has its switch on show, or null
 
   /** That the ring is thin with the raised edge it has, with a button (section 28, D213). */
   function thinNote(built) {
@@ -254,6 +255,16 @@ export function createPlaces({ model, info, onShape }) {
     setText(otherValue, away.says(built));
   }
 
+  /**
+   * Side by side, in a window as low as a phone held sideways: brings the switch of a raised step that is left off in sight together
+   * with the note under it, which on Each ring hangs over what is behind it.
+   */
+  function revealSwitch() {
+    if (phone || lost === null) return;
+    settings.style.scrollMarginBottom = `${leftOff.element.offsetHeight + 28}px`;
+    settings.scrollIntoView({ block: 'nearest' });
+  }
+
   return {
     picks: picks.element,
 
@@ -272,6 +283,7 @@ export function createPlaces({ model, info, onShape }) {
       const place = model.place();
       if (phone) picks.reveal(place);
       places[place].cards.reveal(model.ring()[place].type);
+      revealSwitch();
     },
 
     /** @param {boolean} [taken] stacked: another line has the place of the sentence */
@@ -299,7 +311,7 @@ export function createPlaces({ model, info, onShape }) {
       if (shown[0] !== place || shown[1] !== wish.type) second = false;
       shown = [place, wish.type];
       // Stacked the reason stands where the settings were, under the cards.
-      const keys = phone && onCard ? [] : settingsShown(built, place, library);
+      const keys = phone && onCard ? [] : settingsShown(built, place, library, model.ring());
       updateSettings(keys, built);
       // Undo can take away the setting that has the focus.
       if (hadFocus && hadFocus.closest('[hidden]')) cards.focus();
@@ -310,11 +322,14 @@ export function createPlaces({ model, info, onShape }) {
       info?.update(factAbout(`${place}.${wish.type}`, library, words.all));
       // Side by side what is left off stands at the foot. Stacked there is room for one note: under the cards where
       // nothing can be set, or else in the place of the sentence, which Each ring does not have.
+      const before = lost;
+      lost = keys.includes('level') && !isRaised(built.edges) && isRaised(wish) ? model.ringInHand() : null;
       const about = asked?.level ? reason : place === 'edges' ? thinNote(built) : null;
       if (!phone) {
         leftOff.update(place);
         under.update(about);
         sentence.hidden = onCard;
+        if (lost !== before) revealSwitch();
         return;
       }
       const isFree = keys.length === 0;

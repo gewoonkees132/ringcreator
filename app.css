@@ -320,8 +320,8 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
 
 .switch { align-self: flex-start; display: inline-flex; flex: none; padding: 2px; border: 1px solid var(--line); border-radius: 10px; background: var(--veil); }
 .segment { height: 30px; padding: 0 13px; border-radius: 8px; color: var(--ink-2); font-size: 12.5px; white-space: nowrap; }
-.segment[aria-checked='true'] { background: var(--ink); color: var(--on-ink); font-weight: 500; }
 .segment[aria-disabled] { color: #726D67; }
+.segment[aria-checked='true'] { background: var(--ink); color: var(--on-ink); font-weight: 500; }
 .switch.small { padding: 0; border: 0; background: none; align-self: center; }
 .switch.small .segment { height: 36px; padding: 0 6px; }
 .switch.small .segment[aria-checked='true'] { background: none; color: var(--ink); font-weight: 600; }

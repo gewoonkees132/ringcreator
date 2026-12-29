@@ -322,6 +322,7 @@ export const SHOTS = [
         shot(`${small}raised-panel`, `${FLAT(5)} ${PLACE('edges', 'step')} ${RAISE}`, layouts),
         shot(`${small}raised-no-room`, `${FLAT(5)} ${THICK(1)} ${PLACE('edges', 'step')} ${RAISE}`, layouts),
         shot(`${small}raised-off`, `${FLAT(5)} ${RAISED_PAIR} ${THICK(1)} ${PLACE('edges')}`, layouts),
+        shot(`${small}raised-off-each`, `${NAMES} ${change(['setWidth', { width: 4 }], ['setThickness', { thickness: 1.6 }])} ${LOWERED_B} ${change(['overrideRing', { ring: 0, property: 'edges', value: RAISED }])} ${ROW(0, null, null, 'edges')}`, layouts),
         shot(`${small}raised-thin`, `${FLAT(5)} ${THICK(1.6)} ${RAISED_PAIR} ${PLACE('edges')}`, layouts),
         shot(`${small}raised-width`, `${FLAT(5)} ${THICK(1.6)} ${RAISED_PAIR} ${GO(2)} ${USE('thickness')}`, layouts),
         shot(`${small}raised-draw`, `${THICK(1.8)} ${RAISED_PAIR} ${PLACE('edges')} ${HOLD('edges.width')}`, layouts),
