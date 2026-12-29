@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { loadLibrary } from './helpers/library.js';
-import { NONE, beads, bevel, groove, grooves, step } from './helpers/lines.js';
+import { NONE, beads, bevel, groove, grooves, raised, step } from './helpers/lines.js';
 import { firstDesign } from '../core/design.js';
 import { builtRing } from '../core/details.js';
 import { fileKinds } from '../core/files.js';
@@ -84,6 +84,9 @@ test('every choice for the edges and the middle: its name, the term of the trade
   const row = (values, words) => read(pairOf(values), words)[0].replace(/^[^:]*: /, '');
   const same = (values, english, dutch) => assert.deepEqual([row(values, en), row(values, nl)], [english, dutch]);
   same({ edges: step(1.1) }, 'Lowered edge, on both edges, polished | 1.1 mm wide, 0.35 mm deep', 'Verlaagde rand, op beide randen, gepolijst | 1,1 mm breed, 0,35 mm diep');
+  // A raised edge is not deep itself: the outside between the two lies 0.35 lower (section 27).
+  same({ edges: raised(0.8) }, 'Raised edge, on both edges, polished | 0.8 mm wide, the outside between them 0.35 mm lower',
+    'Verhoogde rand, op beide randen, gepolijst | 0,8 mm breed, de buitenkant ertussen 0,35 mm lager');
   // The channel is half a bead deep, and the row lies 0.17 mm from the side (section 33).
   same({ edges: beads(0.6) }, 'Beads (milgrain), on both edges, polished | 0.6 mm across, in a channel 0.3 mm deep, 0.17 mm from the side',
     'Bolletjes (milgrain), op beide randen, gepolijst | 0,6 mm groot, in een geul van 0,3 mm diep, 0,17 mm van de zijkant');
@@ -203,7 +206,7 @@ test('the same choice in another size, or with sizes that follow the width of th
 
 // ── Every combination ───────────────────────────────────────────────────────
 
-const EDGES = [NONE, bevel(0.75), step(0.55), beads(0.45)];
+const EDGES = [NONE, bevel(0.75), step(0.55), raised(0.7), beads(0.45)];
 const MIDDLES = [NONE, groove(0.4), groove(0.65, 0.3), groove(0.3, 0.72), grooves(0.35), beads(0.55)];
 const SURFACES = [
   { type: 'polished' }, ...['between', 'all'].flatMap((where) => [surface('matte', where), brushed('across', where), surface('ice-matte', where), surface('sandblasted', where), hammered(1.15, where), surface('sparkle', where)]),
@@ -305,7 +308,7 @@ test('over every combination the table says what is built, where it lies and wha
     assert.deepEqual(all(dutch), all(rows), name);
     count += 1;
   }
-  assert.equal(count, 6 * 2 * 4 * 6 * 13);
+  assert.equal(count, 6 * 2 * 5 * 6 * 13);
   assert.ok(seen.size >= 12, `${seen.size} ways to lie`);
 });
 

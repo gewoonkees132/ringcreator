@@ -5,7 +5,7 @@
 import { ringDesign } from '../core/design.js';
 import { formatDiameter, formatMm, say } from '../core/describe.js';
 import { builtRing, pictureRing } from '../core/details.js';
-import { PLAIN } from '../core/library.js';
+import { PLAIN, isRaised } from '../core/library.js';
 import { hasOptions, optionFoot, optionRows, optionSections } from '../core/options.js';
 import { buildOutline, curvesBeside, linedOutline, ringOf } from '../core/profile.js';
 import { reliefOf } from '../core/relief.js';
@@ -22,7 +22,7 @@ const TOP = 0.25; // the share of the circle where a ring is cut: there through 
 
 /**
  * The sizes to draw on the cross-section of a ring, with their words: "bevel 0.8", "side 1.2", "groove 0.5 × 0.5",
- * "1.3 left underneath" (section 35), and for grooves off the middle "1.65 from the left".
+ * "1.3 left underneath" (section 35), with a raised edge that instead of the side, and for grooves off the middle "1.65 from the left".
  * @param {object} ring a ring as it is built (core/details.js)
  * @returns {{at: 'above'|'left'|'right'|'below', words: string[], from: {x: number, y: number}, to: {x: number, y: number}}[]}
  *   `at` is the side of the drawing where the size stands, and `from` and `to` in millimetres of the band what it measures.
@@ -37,8 +37,9 @@ export function sectionSizes(ring, library, words) {
   const sizes = [];
   if (edges.type !== PLAIN.edges) {
     const [wide, side] = sizesOf('edges');
+    const said = [side.name, bare(side.value)];
     sizes.push({ at: 'above', words: [wide.name, bare(wide.value)], from: mirrored(wide.to), to: mirrored(wide.from) });
-    sizes.push({ at: 'left', words: [side.name, bare(side.value)], from: mirrored(side.from), to: mirrored(side.to) });
+    sizes.push({ at: 'left', words: isRaised(edges) ? said.reverse() : said, from: mirrored(side.from), to: mirrored(side.to) });
   }
   if (middle.type !== PLAIN.middle) {
     const [wide, under] = sizesOf('middle');
@@ -119,25 +120,29 @@ export function createOptionSheet({ model }) {
   /** What the drawing of one ring needs to know before two of them are given one height. */
   function planOf(design, { ring: index, both }, scale) {
     const built = builtRing(design, index, library);
+    const { edges } = built;
     const { diameter } = design.rings[index].size;
     // The surface is a line of its own on the drawing, so its dents and facets are not in the outline.
     const ring = pictureRing({ ...ringDesign(design, index), surface: { type: PLAIN.surface } }, diameter, library);
     const sizes = sectionSizes(built, library, words.all);
     const levels = sizes.filter(({ at }) => at === 'above').length;
-    const left = sizes.find(({ at }) => at === 'left');
+    // The words at the left. Those of a raised edge stand under each other where the ones at the right need room too.
+    const { words: beside } = sizes.find(({ at }) => at === 'left') ?? {};
+    const isStacked = isRaised(edges) && sizes.some(({ at }) => at === 'right');
+    const left = beside ? (isStacked ? beside.join(' ').split(' ').map((word) => [word]) : [beside]) : [];
     // One drawing for the two shows the surface only where they have the same one.
     const [own, other] = [built, builtRing(design, both ? 1 : index, library)].map(({ surface, strips }) => JSON.stringify([surface, strips]));
     return {
       index, ring, sizes, levels, plain: buildOutline(ringOf(design, index), 'rest', library), outline: sectionOutline(ring, library),
       surface: own === other && built.surface.type !== PLAIN.surface ? built.surface.type : null, strips: built.strips,
-      before: left ? widthOf(left.words.join(' '), 600, FONT.word) + 4.8 : 1, half: (built.width * scale) / 2, high: built.thickness * scale,
+      left, before: left.length ? Math.max(...left.map((list) => widthOf(list.join(' '), 600, FONT.word))) + 4.8 : 1, half: (built.width * scale) / 2, high: built.thickness * scale,
       above: 1 + levels * LEVEL, below: sizes.some(({ at }) => at === 'below') ? 5.4 : 0.8,
     };
   }
 
   /** The cross-section with its details, and what it says: which ring it is of, its scale and what the lines mean. */
   function drawSection(plan, head, scale, bottom, below) {
-    const { index, ring, plain, outline, sizes, levels, surface, strips, before, half, high } = plan;
+    const { index, ring, plain, outline, sizes, levels, surface, strips, left: beside, before, half, high } = plan;
     const [middle, top] = [before + half, bottom - high];
     const [left, right] = [middle - half, middle + half];
     const at = (x, y) => [middle + x * scale, bottom - y * scale];
@@ -149,18 +154,21 @@ export function createOptionSheet({ model }) {
     let level = levels;
     for (const { at: side, words: said, from, to } of sizes) {
       const [[x1, y1], [x2, y2]] = [at(from.x, from.y), at(to.x, to.y)];
-      const strong = (k, last) => (/\d/.test(said[k]) ? svg('tspan', { class: 'strong' }, said[k] + last) : said[k] + last);
+      const parted = (list) => list.map((text, k) => (k < list.length - 1 ? `${text} ` : text)).map((text) => (/\d/.test(text) ? svg('tspan', { class: 'strong' }, text) : text));
       if (side === 'above' || side === 'below') {
         const y = side === 'above' ? top - 2.6 - (level -= 1) * LEVEL : bottom + 3.4;
         const end = y + (side === 'above' ? -1 : 1);
         const label = write('', x2 + 1.8, y + 0.9, 'word');
-        label.append(strong(0, ' '), strong(1, ''));
+        label.append(...parted(said));
         parts.push(line(x1, y1, x1, end, 'help'), line(x2, y2, x2, end, 'help'), ...bar(x1, y, x2, y), label);
       } else if (side === 'left') {
         const x = left - 3;
-        const label = write('', x - 1.8, (y1 + y2) / 2 + 0.9, 'word', 'end');
-        label.append(strong(0, ' '), strong(1, ''));
-        parts.push(line(x1, y1, x - 1, y1, 'help'), line(x2, y2, x - 1, y2, 'help'), ...bar(x, y1, x, y2), label);
+        parts.push(line(x1, y1, x - 1, y1, 'help'), line(x2, y2, x - 1, y2, 'help'), ...bar(x, y1, x, y2));
+        beside.forEach((list, k) => {
+          const label = write('', x - 1.8, (y1 + y2) / 2 + 0.9 + (k - (beside.length - 1) / 2) * 3, 'word', 'end');
+          label.append(...parted(list));
+          parts.push(label);
+        });
       } else {
         // The words stand under each other where the paper ends.
         const x = right + 3;

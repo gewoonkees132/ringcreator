@@ -5,7 +5,7 @@
 import { choiceKey, formatDiameter, say } from './describe.js';
 import { builtRing } from './details.js';
 import { fileKinds } from './files.js';
-import { PLACES, PLAIN, findDetail } from './library.js';
+import { PLACES, PLAIN, findDetail, isRaised } from './library.js';
 
 const builtRings = (design, library) => design.rings.map((_, index) => builtRing(design, index, library));
 const isSame = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -63,7 +63,7 @@ function detailOf(ring, place, library, words) {
       at?.[0] === 0 || !at ? t(place) : t(type, { value: mm(ring.width / 2 + x) }),
       say(words, `surface.${bright ? PLAIN.surface : ring.surface.type}.inline`),
     );
-    const sizes = [t(type === 'beads' ? 'beads' : 'size', { size: size && mm(size), width: width && mm(width), depth: mm(depth) })];
+    const sizes = [t(type === 'beads' ? 'beads' : isRaised(ring[place]) ? 'raised' : 'size', { size: size && mm(size), width: width && mm(width), depth: mm(depth) })];
     if (inset) sizes.push(t('inset', { value: mm(inset) }));
     lines.push(sizes.join(say(words, 'format.list.middle')));
   }

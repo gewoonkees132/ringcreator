@@ -666,6 +666,7 @@
   "sheet.options.groove": "het midden op {value} mm van links",
   "sheet.options.grooves": "het midden van elk op {value} mm van de zijkant",
   "sheet.options.size": "{width} mm breed, {depth} mm diep",
+  "sheet.options.raised": "{width} mm breed, de buitenkant ertussen {depth} mm lager",
   "sheet.options.beads": "{size} mm groot, in een geul van {depth} mm diep",
   "sheet.options.inset": "{value} mm van de zijkant",
   "sheet.options.hammered": "deukjes van ongeveer {size} mm, hooguit {depth} mm diep",

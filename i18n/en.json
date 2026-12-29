@@ -666,6 +666,7 @@
   "sheet.options.groove": "its middle {value} mm from the left",
   "sheet.options.grooves": "the middle of each {value} mm from the side",
   "sheet.options.size": "{width} mm wide, {depth} mm deep",
+  "sheet.options.raised": "{width} mm wide, the outside between them {depth} mm lower",
   "sheet.options.beads": "{size} mm across, in a channel {depth} mm deep",
   "sheet.options.inset": "{value} mm from the side",
   "sheet.options.hammered": "dents about {size} mm across, at most {depth} mm deep",
