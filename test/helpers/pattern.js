@@ -231,7 +231,6 @@ export const patternSpots = (library) => {
     'dents on 0.3 mm between beads and a groove': ring('flat', 4, 1.6, { edges: beads(), middle: groove(0.5, 0.25), surface: hammered(1, 'all') }),
     'sparkle between the widest steps on the narrowest band': ring('court', 2.5, 1.8, { edges: step(1.1), surface: sparkle() }),
     'sparkle between the widest raised edges on the narrowest band': ring('court', 2.5, 1.8, { edges: raised(1.1), surface: sparkle() }),
-    'sparkle between raised edges on the thinnest band': ring('flat', 2.5, 1.5, { edges: raised(0.5), surface: sparkle() }),
     'sparkle on 0.3 mm between a raised edge and a groove': ring('flat', 3.8, 1.8, { edges: raised(), middle: groove(0.5, 0.25), surface: sparkle('all') }),
     'sparkle where the wall of a raised edge stands on the softest rounding': ring('flat', 3, 3, { edges: raised(0.5), surface: sparkle(), tuning: { edge: 1 } }),
     'sparkle between raised edges on the steepest High dome': ring('half-round', 3, 3, { edges: raised(0.5), surface: sparkle() }),

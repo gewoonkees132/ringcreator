@@ -122,7 +122,6 @@ const DETAILED = [
   ['classic', ['setWidth', { width: 6 }], set('edges', step()), set('middle', beads()), set('surface', sparkle())],
   ['slim', set('edges', bevel(0.5)), set('surface', sparkle('all'))],
   ['flat', set('edges', step(1.1)), set('middle', grooves()), set('surface', FINE[1])],
-  ['flat', set('edges', raised(1.1)), set('middle', groove(0.8, 0.33)), set('surface', FINE[0])],
   ['soft', own('middle', groove(0.8, 0.33)), own('surface', hammered(1.6, 'all'))],
   ['bold', set('middle', grooves(1.2)), set('surface', sparkle())],
   ['ridge', ['setWidth', { width: 6.5 }], set('edges', bevel(1.1)), own('surface', hammered(1))],

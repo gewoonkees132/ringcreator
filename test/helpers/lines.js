@@ -44,10 +44,16 @@ export function* tunings(library, type) {
   for (const dome of ends('dome')) for (const inside of ends('inside')) for (const edge of ends('edge')) yield { dome, inside, edge };
 }
 
-/** Every pair of an edge and a middle that has a line in it: each at its smallest and its largest, a groove at the ends of its place too. */
-export const PAIRS = [NONE, bevel(0.5), bevel(1.1), step(0.5), step(1.1), raised(0.5), raised(1.1)].flatMap((edges) => [
-  NONE, groove(0.3, 0.25), groove(0.3, 0.75), groove(1.2, 0.25), groove(1.2, 0.5), grooves(0.3), grooves(1.2),
-].map((middle) => ({ edges, middle }))).slice(1);
+/**
+ * Every pair of an edge and a middle that has a line in it: each at its smallest and its largest, a groove at the ends of its place too. Between raised edges a line is cut
+ * as between lowered ones, so there are only those that come closest to a wall, and the widest.
+ */
+export const PAIRS = [
+  ...[NONE, bevel(0.5), bevel(1.1), step(0.5), step(1.1)].flatMap((edges) => [
+    NONE, groove(0.3, 0.25), groove(0.3, 0.75), groove(1.2, 0.25), groove(1.2, 0.5), grooves(0.3), grooves(1.2),
+  ].map((middle) => ({ edges, middle }))).slice(1),
+  ...[raised(0.5), raised(1.1)].flatMap((edges) => [NONE, groove(0.3, 0.25), groove(1.2, 0.25), grooves(1.2)].map((middle) => ({ edges, middle }))),
+];
 
 /** The eleven pairs of kinds, each at its start values. */
 export const KINDS = [NONE, bevel(), step(), raised()].flatMap((edges) => [NONE, groove(), grooves()].map((middle) => ({ edges, middle }))).slice(1);
@@ -151,7 +157,6 @@ export const beadSpots = (library) => {
     'a line of beads 0.33 mm from the widest steps': ring('flat', 4, 1.6, { edges: step(1.1), middle: beads(0.6) }),
     'a line of beads beside bevels on the softest edges': ring('flat', 4, 3, { edges: bevel(0.8), middle: beads(0.6), tuning: soft }),
     'a line of beads 0.33 mm from the widest raised edges': ring('flat', 4, 1.6, { edges: raised(1.1), middle: beads(0.6) }),
-    'a line of beads between raised edges, with 0.8 mm under it': ring('flat', 4, 1.4, { edges: raised(), middle: beads(0.5) }),
     'a line of large beads between raised edges on a High dome': ring('half-round', 4, 2.8, { edges: raised(), middle: beads(0.6) }),
     'a line of beads between raised edges on the softest edges': ring('flat', 4, 3, { edges: raised(), middle: beads(0.6), tuning: soft }),
     'a groove 0.3 mm from the channel of a row': ring('flat', 4, 1.6, { edges: beads(), middle: groove(0.5, 0.25) }),

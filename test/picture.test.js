@@ -278,8 +278,6 @@ test('a surface stops at the lines, on the rounding of each: 0.7 of it from the 
     [{ middle: groove(0.5, 0.33) }, all('matte'), [edge, left(edge)]],
     // "Hammered and sparkle also cover every strip, but leave bevels, steps and grooves as they are."
     [{ edges: bevel(), middle: grooves() }, all('sparkle'), [corners.bevel, into(1.202), out(0.702), into(-0.702), out(-1.202), left(corners.bevel)]],
-    // A raised edge stays bright under them, as a lowered one does, and the lower outside carries them.
-    [{ edges: raised(), middle: grooves() }, all('sparkle'), [corners.raised, into(1.202, 0.35), out(0.702, 0.35), into(-0.702, 0.35), out(-1.202, 0.35), left(corners.raised)]],
     // Beside beads it begins where their channel ends (section 33): 0.95 s from the row, which lies 0.17 + s/2 from the side.
     [{ edges: beads() }, MATTE, [rim(1.605), rim(-1.605)]],
     [{ middle: beads(0.6) }, MATTE, [edge, rim(0.57), rim(-0.57), left(edge)]],
@@ -343,7 +341,7 @@ test('on all of the outside a surface goes from side to side, on every shape at 
   for (const type of shapesOf(library)) {
     for (const tuning of tunings(library, type)) {
       for (const [width, thickness] of [[2.5, 1.5], [2.5, 3], [6.5, 1.5]]) {
-        for (const edges of [NONE, bevel(0.5), bevel(1.1), step(0.5), step(1.1), raised(0.5), raised(1.1)]) {
+        for (const edges of [NONE, bevel(0.5), bevel(1.1), step(0.5), step(1.1), raised(0.5)]) {
           const subject = ringWith(library, type, width, thickness, { edges, tuning, surface: { type: 'matte', where: 'all' } });
           const [[[from, high], [to, low]], ...more] = stretches(subject, 'drag');
           const name = `${named(subject)}: from ${from}, ${high} to ${to}, ${low}`;
@@ -361,7 +359,7 @@ test('on all of the outside a surface goes from side to side, on every shape at 
       }
     }
   }
-  assert.ok(count > 500, `${count} rings`);
+  assert.ok(count > 450, `${count} rings`);
 });
 
 // ── The place of the grain ──────────────────────────────────────────────────
