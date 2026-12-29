@@ -425,7 +425,7 @@ export function onlyLine(design, property, control, library, words) {
  * @param {{place: string, type: string, off?: boolean, ring?: 0|1|null}} about `off` where the rings
  *   had it, with the one ring of a pair that lacks it: "The beads are left off …"
  */
-export function roomLine({ reason, change, shape }, { place, type, off = false, ring = null }, design, library, words) {
+export function roomLine({ reason, change, shape, lacks, limit }, { place, type, off = false, ring = null }, design, library, words) {
   const inline = word(words, `${place}.${type}.inline`);
   // "{need|needs}": for several things, and for one.
   const many = ['edges.beads', 'middle.grooves'].includes(`${place}.${type}`);
@@ -433,19 +433,17 @@ export function roomLine({ reason, change, shape }, { place, type, off = false, 
   let choice = place === 'surface' || (many && !off) ? inline : say(words, off ? 'fit.the' : 'fit.a', { choice: inline });
   if (ring !== null) choice = say(words, 'fit.of', { choice, ring: ringName(design, ring, words, 'inline') });
 
-  // The sentence speaks of the measure that the button changes, with its figure. Without a button the figure is that of the rule, and
-  // where the rule has none there is no figure either: how much metal a line needs under it depends on where it lies.
-  const property = change?.property ?? (reason === 'thin' ? 'thickness' : 'width');
-  const lacks = ['narrow', 'thin'].includes(reason) ? { width: 'narrow', thickness: 'thin' }[property] : reason;
-  const value = change?.value ?? library.rules.fits[place][type][property];
-  const limit = value === undefined ? '' : formatMm(value, words);
-  const lines = [pattern(`fit.${off ? 'off.' : ''}${lacks}${!off && lacks === 'thin' && !limit ? '.short' : ''}`, { choice, limit })];
-  if (off && change?.more) lines.push(pattern(`fit.back.${property}`, { limit }));
+  // The sentence speaks of the measure that the button makes larger, with its figure. Where only less helps, or nothing, it says what there is
+  // too little of: with the figure of the rule, or with none where that is not what the band lacks.
+  const why = ['narrow', 'thin'].includes(reason) ? { width: 'narrow', thickness: 'thin' }[lacks] : reason;
+  const figure = limit === null ? '' : formatMm(limit, words);
+  const lines = [pattern(`fit.${off ? 'off.' : ''}${why}${!off && why === 'thin' && !figure ? '.short' : ''}`, { choice, limit: figure })];
+  if (off && change?.more) lines.push(pattern(`fit.back.${change.property}`, { limit: figure }));
 
   let action = null;
   if (change) {
     const who = change.ring === null ? word(words, 'fit.it') : ringName(design, change.ring, words, 'inline');
-    action = say(words, `fit.make.${property}`, { ring: who, value: limit });
+    action = say(words, `fit.make.${change.property}`, { ring: who, value: formatMm(change.value, words) });
   } else if (shape) action = word(words, 'fit.make.shape');
   return { text: lines.map(capital).join(' '), action };
 }

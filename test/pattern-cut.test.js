@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { HALF, loadLibrary } from './helpers/library.js';
 import { BEAD_KINDS, KINDS, named, ringWith, shapesOf } from './helpers/lines.js';
-import { PATTERNS, hammered, patternSpots, sparkle } from './helpers/pattern.js';
+import { PATTERNS, firstWithPattern, hammered, patternSpots, sparkle } from './helpers/pattern.js';
 import { facesOf, topologyOf } from './helpers/solid.js';
 import { buildCutBand } from '../core/band.js';
 
@@ -28,8 +28,8 @@ test('cut open, each face has the shape of its own column', () => {
   };
   for (const [n, type] of shapesOf(library).entries()) {
     for (const [k, pair] of [{}, ...KINDS, ...BEAD_KINDS].entries()) {
-      const [width, thickness] = [[1.5, 1.5], [3, 1.7], [5, 1.8], [10, 3]][(n + k) % 4];
-      for (const surface of [PATTERNS[k % 2], PATTERNS[2 + (k % 2)]]) checkCut(ring(type, width, thickness, { ...pair, surface }), DETAILS[(n + k) % 2]);
+      const bands = [0, 1, 2, 3].map((next) => [[1.5, 1.5], [3, 1.7], [5, 1.8], [10, 3]][(n + k + next) % 4]);
+      for (const surface of [PATTERNS[k % 2], PATTERNS[2 + (k % 2)]]) checkCut(firstWithPattern(library, type, bands, { ...pair, surface }), DETAILS[(n + k) % 2]);
     }
   }
   for (const subject of Object.values(patternSpots(library))) checkCut(subject, 'drag');

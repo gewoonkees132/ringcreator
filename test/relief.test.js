@@ -102,9 +102,12 @@ const DETAILED = [
   {}, { edges: bevel() }, { edges: step(1.1) }, { edges: beads(0.6) }, { middle: groove(0.5, 0.33) }, { middle: grooves(0.8) }, { middle: beads(0.5) },
   { edges: bevel(0.5), middle: groove(1.2, 0.6) }, { edges: raised(0.5), middle: groove(0.5, 0.4) },
 ];
-/** Every pattern beside every kind of line on a few bands, with the parts that carry it. */
-const many = () => RINGS.flatMap((band) => DETAILED.flatMap((pair) => BOTH.flatMap((surface) => [surface, all(surface)]
-  .map((one) => ring(...band, { ...pair, surface: one, diameter: 14 + (band[1] * 7) % 10 })))))
+/** Every pattern beside every kind of line on a few bands, with the parts that carry it: on a band that is half a millimetre thicker where 0.8 mm would not stay under it between raised edges (D218). */
+const many = () => RINGS.flatMap(([type, width, thickness]) => DETAILED.flatMap((pair) => BOTH.flatMap((surface) => [surface, all(surface)].map((one) => {
+  const made = (thick) => ring(type, width, thick, { ...pair, surface: one, diameter: 14 + (width * 7) % 10 });
+  const subject = made(thickness);
+  return subject.edges.level === 'raised' && subject.surface.type === 'polished' ? made(thickness + 0.5) : subject;
+}))))
   .filter((subject) => subject.surface.type !== 'polished');
 
 test('under a pattern the rows lie as close as the columns; elsewhere the band keeps its points', () => {
@@ -279,10 +282,10 @@ test('on a dome the heights are taken square to the outline, and the rows are me
 test('between raised edges a pattern lies on the lower outside, square to it and as deep as on the band itself', () => {
   // The same arcs 0.35 mm lower, between walls at 1.5 and 1.0 from the middle. Along the arc a wall ends the outside, its corner takes 0.08 mm and the pattern runs out over
   // the next 0.15. As many dents or facets go round as on the plain band: they are counted on the outside of the ring (section 33, the reading of M2).
-  for (const [band, radius, wall] of [[['court', 4, 1.7], (4 + 0.612 ** 2) / 1.224, 1.5], [['half-round', 3, 3], 1.5, 1]]) {
+  for (const [band, radius, wall] of [[['court', 4, 2.2], (4 + 0.792 ** 2) / 1.584, 1.5], [['half-round', 3, 3], 1.5, 1]]) {
     for (const surface of BOTH) {
       const subject = ring(...band, { edges: raised(0.5), surface });
-      assert.equal(subject.edges.depth, 0.35);
+      assert.deepEqual([subject.edges.depth, subject.surface.type], [0.35, surface.type]);
       const sheet = sheetOf(subject);
       const [middle, whole] = [subject.thickness - 0.35 - radius, radius * Math.asin(wall / radius) - 0.23];
       for (const detail of DETAILS) {
@@ -472,10 +475,10 @@ test('a pattern lies still while the width, the edges or the place of a line cha
 
 test('on a Ridge the pattern lies on both slopes, as deep as the table says, and neither crosses to the other side', () => {
   // On the last one between raised edges of 0.5: there the ridge and its slopes lie 0.35 lower, and the pattern is whole from 0.23 mm along the slope from the wall.
-  for (const [width, thickness, tuning, edges] of [[4, 2, {}], [6, 2.4, { dome: 0.4 }], [1.5, 3, { dome: 0.7, inside: 0 }], [2.5, 2.5, { edge: 0 }], [4, 2.7, {}, raised(0.5)]]) {
+  for (const [width, thickness, tuning, edges] of [[4, 2, {}], [6, 2.4, { dome: 0.4 }], [1.5, 3, { dome: 0.7, inside: 0 }], [2.5, 2.5, { edge: 0 }], [3.5, 3, {}, raised(0.5)]]) {
     for (const surface of BOTH) {
       const subject = ring('knife-edge', width, thickness, { surface, tuning, edges });
-      assert.equal(subject.edges.depth, edges && 0.35);
+      assert.deepEqual([subject.edges.depth, subject.surface.type], [edges && 0.35, surface.type]);
       const sheet = sheetOf(subject);
       const dome = Math.min(subject.profile.dome * thickness, thickness - Math.min(subject.profile.inside * thickness, width / 2) - 0.25);
       const long = Math.hypot(width / 2, dome + 0.02);

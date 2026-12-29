@@ -6,8 +6,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadLibrary } from './helpers/library.js';
-import { BEAD_KINDS, KINDS, ringWith, shapesOf } from './helpers/lines.js';
-import { checkPattern, hammered, sparkle } from './helpers/pattern.js';
+import { BEAD_KINDS, KINDS, shapesOf } from './helpers/lines.js';
+import { checkPattern, firstWithPattern, hammered, sparkle } from './helpers/pattern.js';
 
 const library = loadLibrary();
 // Width, thickness and size at the ends of their ranges, and the narrowest bands that hold a line, a row of beads or both.
@@ -20,9 +20,9 @@ for (const type of shapesOf(library)) {
       for (const isAll of [false, true]) {
         const surfaces = [sparkle(isAll ? 'all' : 'between'), hammered(isAll ? 1 : 1.6, isAll ? 'between' : 'all')];
         for (const surface of surfaces) {
-          // The bands in turn, so that every pair meets others on every shape.
-          const [width, thickness, diameter] = BANDS[count % BANDS.length];
-          const subject = ringWith(library, type, width, thickness, { ...pair, surface, diameter });
+          // The bands in turn, so that every pair meets others on every shape: the next one where a band has no room for the pattern.
+          const bands = BANDS.map((_, k) => BANDS[(count + k) % BANDS.length]);
+          const subject = firstWithPattern(library, type, bands, (diameter) => ({ ...pair, surface, diameter }));
           assert.equal(subject.surface.type, surface.type);
           if (Object.entries(pair).every(([place, { type: kind }]) => subject[place].type === kind)) both += 1;
           checkPattern(subject, 'drag', library);

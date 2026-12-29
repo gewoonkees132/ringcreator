@@ -42,8 +42,8 @@ export function spanAt({ count, points }, x) {
  *   Each choice as it is built, in millimetres, with its `depth`; a line in the middle also with
  *   `at`, its places from the middle of the band (left is negative), and `under`, the metal below
  *   it. The `depth` of a raised step is that of the outside between the edges, and it has `under` too:
- *   the metal left there at the thinnest place. `strips` cover the outside from left to right, and `stops` is whether the two positions of
- *   "Where" give other ones (D156)
+ *   the metal left there at the thinnest place, below hammering and sparkle as well. `strips` cover the
+ *   outside from left to right, and `stops` is whether the two positions of "Where" give other ones (D156)
  */
 export function fitDetails(ring, library) {
   const { fits, side } = library.rules;
@@ -58,11 +58,11 @@ export function fitDetails(ring, library) {
     return under('side') ? 'side' : under('width') ? 'narrow' : under('thickness') ? 'thin' : null;
   };
   // From the size asked for down to the smallest: `build` gives what is built, or why nothing is.
-  const fill = (place, build) => {
+  const fill = (place, build, lack = null) => {
     const wish = ring[place];
     const { type } = wish;
     if (type === PLAIN[place]) return { type };
-    let answer = lacking(fits[place][type] ?? {});
+    let answer = lacking(fits[place][type] ?? {}) ?? lack;
     if (!answer && !build) return { ...wish };
     if (!answer) {
       const choice = findDetail(library, place, type);
@@ -85,13 +85,16 @@ export function fitDetails(ring, library) {
     return nm(high - low);
   };
   let free = width; // the free outside: what lies between the edge details
+  let spare = Infinity; // how much deeper than raised edges leave it a pattern may go there
   const edges = fill('edges', (size, choice, isBeads) => {
     const reach = isBeads ? nm(choice.inset) + size / 2 + Math.round(choice.channel.rim * size) : size;
     if (width - 2 * reach < beside) return 'narrow';
     if (isRaised(ring.edges)) {
       // Measured with the narrowest edge, so that the slider changes neither whether it fits nor how deep it is (D213).
-      const depth = Math.min(nm(choice.depth), metalAt(width / 2 - nm(choice.width.min)) - nm(fits.under));
+      const most = metalAt(width / 2 - nm(choice.width.min)) - nm(fits.under);
+      const depth = Math.min(nm(choice.depth), most);
       if (depth < nm(choice.least)) return 'thin';
+      spare = most - depth;
       free = width - 2 * reach;
       return { depth: mm(depth), under: mm(metalAt(free / 2) - depth) };
     }
@@ -131,7 +134,10 @@ export function fitDetails(ring, library) {
     return { place: mm(place), ...built };
   });
 
-  const surface = fill('surface');
+  // Hammering and sparkle take metal off the lower outside once more, and the same is left under them (D218).
+  const deepest = ({ type }) => nm(findDetail(library, 'surface', type).depth ?? 0);
+  const surface = fill('surface', null, deepest(ring.surface) > spare ? 'thin' : null);
+  if (isRaised(edges)) edges.under = mm(nm(edges.under) - deepest(surface));
 
   // What stays bright (D116). Between the borders lie, by turns, a line and a strip beside it:
   // the left edge, a strip, a line in the middle, a strip, the right edge.
@@ -230,16 +236,23 @@ export function makeRoom(design, ring, place, value, library) {
 /**
  * What `makeRoom` found, with what core/describe.js needs to say it: the one ring of a pair that
  * the change is for, whether it is `more`, and where no change helps, whether another shape does.
+ * `lacks` is the measure the band has too little of, and `limit` the least it asks for: that of a change
+ * to more, or else that of the rule. It is null where the rule has none or the band has that much already:
+ * how much metal there has to be hangs on the shape and on what else is on the band.
  */
 export function adviceOn(design, ring, place, value, library) {
   const room = makeRoom(design, ring, place, value, library);
   if (!room) return null;
   const { reason, change } = room;
   const shown = ringDesign(design, ring ?? 0);
+  const lacks = reason === 'thin' ? 'thickness' : 'width';
+  const rule = library.rules.fits[place][value.type][lacks] ?? null;
+  const limit = lacks === 'thickness' && shown.thickness >= rule ? null : rule;
   if (change) {
     const { property } = change;
     const one = design.rings.length > 1 ? ring ?? (isOwn(design, property) ? 0 : null) : null;
-    return { reason, shape: false, change: { ...change, ring: one, more: change.value > shown[property] } };
+    const more = change.value > shown[property];
+    return { reason, shape: false, change: { ...change, ring: one, more }, ...(more ? { lacks: property, limit: change.value } : { lacks, limit }) };
   }
   const shape = library.profiles.some(({ id }) => {
     if (id === shown.profile.type) return false;
@@ -247,7 +260,7 @@ export function adviceOn(design, ring, place, value, library) {
     return makeRoom(other, ring, place, value, library)?.change !== null;
   });
   // A High dome that is too narrow for an edge has too little side once it is wider.
-  return { reason: shape && place === 'edges' ? 'side' : reason, change, shape };
+  return { reason: shape && place === 'edges' && reason === 'narrow' ? 'side' : reason, change, shape, lacks, limit };
 }
 
 /**

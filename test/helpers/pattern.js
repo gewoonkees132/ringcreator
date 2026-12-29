@@ -203,6 +203,15 @@ export function checkPattern(subject, detail, library, below = 3e-6) {
   return { ...followed, taken: checkSolid(followed, wayOut), covered };
 }
 
+/** The first of these bands on which the pattern is there: between raised edges it needs 0.8 mm of metal under it (D218). @param {[number, number, ...*][]} bands width and thickness, and what else `wish` takes */
+export function firstWithPattern(library, type, bands, wish) {
+  for (const [width, thickness, ...more] of bands) {
+    const ring = ringWith(library, type, width, thickness, typeof wish === 'function' ? wish(...more) : wish);
+    if (ring.surface.type !== 'polished') return ring;
+  }
+  throw new Error(`No band of ${type} here has room for a pattern`);
+}
+
 /** The places where a pattern is most likely to go wrong. Each has a name that says why. */
 export const patternSpots = (library) => {
   const ring = (...band) => ringWith(library, ...band);

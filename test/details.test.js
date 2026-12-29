@@ -26,6 +26,9 @@ const groove = (width = 0.5, place = 0.5) => ({ type: 'groove', width, place });
 const grooves = (width = 0.5) => ({ type: 'grooves', width });
 const matte = (where = 'between') => ({ type: 'matte', where });
 const hammered = (where = 'between') => ({ type: 'hammered', size: 1.25, where });
+const sparkle = (where = 'between') => ({ type: 'sparkle', where });
+/** How deep a pattern goes at the most: section 33, the dents "at most" 0.12 mm and "no point lies more than 0.3 mm deep". */
+const DEEPEST = { hammered: 0.12, sparkle: 0.3 };
 
 /** A ring as `ringDesign` gives it: plain but for the details named, at the standard fine-tuning but for the parts named. */
 const ringOf = (shape, width, thickness, details = {}, tuning = {}) => ({
@@ -232,7 +235,7 @@ test('the metal left between the raised edges is given at the thinnest place at 
 
 test('the slider of a raised step changes neither whether it fits nor how deep it is; held against the band worked out apart, on random bands', () => {
   const random = randomSource(212);
-  const seen = { full: 0, less: 0, thin: 0, near: 0 };
+  const seen = { full: 0, less: 0, thin: 0, near: 0, patterned: 0, bare: 0 };
   for (let round = 0; round < 1500; round += 1) {
     const shape = random.pick(SHAPES);
     // Half of the bands about as thick as a raised step needs.
@@ -267,8 +270,21 @@ test('the slider of a raised step changes neither whether it fits nor how deep i
       near(edges.under, thinnest(edges.width) - edges.depth, slack, name);
     });
     seen[room < 0.35 ? 'less' : 'full'] += 1;
+
+    // Hammered and sparkle go by the same narrowest edge (D218), whatever the slider says, and besides that by the 1.5 mm of every band.
+    const surface = random.pick([hammered(), sparkle()]);
+    const deep = DEEPEST[surface.type];
+    const spare = room - Math.min(0.35, room) - deep;
+    if (Math.abs(spare) < 2 * slack) continue;
+    for (const edge of [0.5, 0.8, 1.1]) {
+      const { edges, surface: covered, leftOff: lost } = fit(shape, width, thickness, { edges: raised(edge), surface }, tuning);
+      const fits = spare > 0 && thickness >= 1.5;
+      assert.deepEqual([edges.type, edges.depth, covered.type, lost], ['step', answers[0].edges.depth, fits ? surface.type : 'polished', fits ? [] : [{ place: 'surface', reason: 'thin' }]], `${name} ${surface.type}`);
+      near(edges.under, thinnest(edge) - edges.depth - (fits ? deep : 0), slack, name);
+      seen[fits ? 'patterned' : 'bare'] += 1;
+    }
   }
-  assert.ok(seen.full > 400 && seen.less > 30 && seen.thin > 100 && seen.near < 80, JSON.stringify(seen));
+  assert.ok(seen.full > 400 && seen.less > 30 && seen.thin > 100 && seen.near < 80 && seen.patterned > 900 && seen.bare > 300, JSON.stringify(seen));
 });
 
 test('section 28: much thicker than the suggestion a raised step fits a High dome too, from 1.9 mm, and a Ridge from 2.5', () => {
@@ -295,6 +311,55 @@ test('section 28: a line between raised edges is cut into the lower part, and it
   assert.deepEqual(leftOff(fit('flat', 5, 1.1, { edges: raised(), middle: beads(0.4) })), { middle: 'thin' });
   // The places and the free outside are those of a lowered step.
   assert.deepEqual(middle(1.8, grooves()).at, middle(1.8, grooves(), step()).at);
+});
+
+test('section 28: between raised edges 0.8 mm stays under the deepest dent and the deepest facet too, or the surface is left off (D218)', () => {
+  // The metal of a band of 4.0 mm wide at the narrowest edge, 1.5 mm from its middle: the thickness less what the two curves of section 14 have
+  // taken there. The raised step takes 0.35 of it, or what leaves 0.8.
+  const left = ([dome, inside], thickness, deep) => {
+    const metal = thickness - onArc(4, dome * thickness, 1.5) - onArc(4, inside * thickness, 1.5);
+    return metal - Math.min(0.35, metal - 0.8) - deep;
+  };
+  // Section 14, the standard proportions; section 28, from which thickness hammered and sparkle fit there. Both need 1.5 mm anyway.
+  const table = { court: [[0.36, 0.22], 1.9, 2.2], 'd-shape': [[0.55, 0], 1.8, 2], 'flat-court': [[0, 0.26], 1.5, 1.7], flat: [[0, 0], 1.5, 1.5] };
+  for (const [shape, [curves, ...from]] of Object.entries(table)) {
+    [hammered(), sparkle()].forEach((surface, k) => {
+      const thicknesses = Array.from({ length: 16 }, (_, n) => (15 + n) / 10);
+      const [enough, less] = [thicknesses.find((thickness) => left(curves, thickness, DEEPEST[surface.type]) >= 0.8), from[k] - 0.1];
+      assert.equal(enough, from[k], `the design and the calculation: ${surface.type} on ${shape}`);
+      assert.deepEqual([leftOff(fit(shape, 4, enough, { edges: raised(), surface })), leftOff(fit(shape, 4, less, { edges: raised(), surface }))], [{}, { surface: 'thin' }], `${surface.type} on ${shape}`);
+      // Without the raised edges the 1.5 mm is all it asks for, and so with a lowered one.
+      for (const edges of [NONE, step(), bevel()]) assert.equal(fit(shape, 4, 1.5, { edges, surface }).surface.type, surface.type);
+      // A fine surface takes nothing off.
+      assert.deepEqual(leftOff(fit(shape, 4, Math.max(less, 1.7), { edges: raised(), surface: matte() })), {});
+    });
+  }
+});
+
+test('a pattern that is too deep for the metal between raised edges is all that goes, and the raised step stays as it was', () => {
+  for (const surface of [hammered(), sparkle('all')]) {
+    for (const middle of [NONE, groove(0.5, 0.33), beads()]) {
+      const [lost, polished] = [surface, POLISHED].map((one) => fit('court', 4, 1.8, { edges: raised(), middle, surface: one }));
+      assert.deepEqual(lost, { ...polished, leftOff: [{ place: 'surface', reason: 'thin' }] });
+      assert.equal(lost.edges.level, 'raised');
+    }
+  }
+  // And a raised step that does not fit asks nothing of the surface: 1.6 mm is too thin for it, and enough for hammered.
+  assert.deepEqual(leftOff(fit('court', 4, 1.6, { edges: raised(), surface: hammered() })), { edges: 'thin' });
+});
+
+test('what is said to be left between raised edges is what is left under the deepest point of the pattern, at the chosen width', () => {
+  // Flat, 5.0 × 1.8 mm: 1.45 between the edges, less 0.12 and less 0.3. A fine surface takes nothing.
+  const under = (band, details) => fit(...band, { edges: raised(), ...details }).edges.under;
+  const band = ['flat', 5, 1.8];
+  assert.deepEqual([POLISHED, matte(), hammered(), sparkle(), sparkle('all')].map((surface) => under(band, { surface })), [1.45, 1.45, 1.33, 1.15, 1.15]);
+  // Where the pattern is left off nothing of it is counted: 1.5 mm of court is too thin for a raised step with hammered, 1.8 too.
+  assert.equal(under(['court', 4, 1.8], { surface: hammered() }), under(['court', 4, 1.8], {}));
+  // On a dome it hangs on the width of the edge. Rounded outside, 4.0 × 2.0 mm: a dome of 1.1, of radius 2.37. The outline has 26 pieces of 0.18 mm
+  // of it, whose middle lies 0.18² ÷ (8 × 2.37) = 0.0017 mm inside it, and 0.0022 straight down where it falls at 39°.
+  for (const width of [0.5, 0.8, 1.1]) near(under(['d-shape', 4, 2], { edges: raised(width), surface: sparkle() }), 2 - onArc(4, 1.1, 2 - width) - 0.35 - 0.3, 0.0025, String(width));
+  // It is the design that has the last word on how deep the raised step is: no pattern makes it less deep.
+  assert.equal(fit('d-shape', 4, 2, { edges: raised(), surface: sparkle() }).edges.depth, 0.35);
 });
 
 test('a raised step that is left off takes nothing from the band: no metal, and no room between the edges', () => {
@@ -574,7 +639,13 @@ function checkAnswer(ring, answer, name) {
   // Never less than 0.25 mm of side under a bevel or a step at the standard fine-tuning, nor 0.8 mm of metal under a line.
   // Between raised edges there is 0.8 mm as well, and a line there counts from the lower outside.
   const lower = edges.level === 'raised' ? edges.depth : 0;
-  if (lower) assert.ok(lower >= 0.3 && lower <= 0.35 && edges.under >= 0.8, name);
+  if (lower) {
+    assert.ok(lower >= 0.3 && lower <= 0.35 && edges.under >= 0.8, name);
+    // Never more than the arcs leave at the wall, less the edge and the pattern.
+    const [inside, wall] = [Math.min(profile.inside * thickness, width / 2), width / 2 - edges.width];
+    const dome = Math.min(profile.dome * thickness, profile.type === 'knife-edge' ? Infinity : width / 2, thickness - inside - 0.25);
+    if (profile.type !== 'knife-edge') assert.ok(edges.under + lower + (DEEPEST[answer.surface.type] ?? 0) <= thickness - onArc(width, dome, wall) - onArc(width, inside, wall) + SLACK, name);
+  }
   else if (edges.type === 'bevel' || edges.type === 'step') assert.ok(edges.depth >= 0.35 - SLACK && edges.depth <= 0.6, name);
   if (middle.type !== 'none') {
     assert.ok(middle.under >= 0.8, name);
@@ -703,6 +774,12 @@ test('every limit and every figure is read from the library', () => {
   assert.deepEqual(leftOff(answer((rules) => { rules.fits.beside = 2.5; }, ...flat({ middle: groove() }))), { middle: 'narrow' });
   assert.equal(answer((rules) => { rules.side.least = 1.3; }, ...flat({ edges: bevel() })).edges.depth, 0.5);
   assert.equal(answer((rules) => { rules.lines.clear = 1.2; }, ...flat({ edges: bevel() })).edges.depth, 0.422); // 1.8 − 0.178 of rounding − 1.2
+  // Between raised edges on 1.8 mm: 1.8 − 0.35 − 0.65 leaves 0.8 exactly (D141), and a hundredth more does not.
+  for (const type of ['hammered', 'sparkle']) {
+    const details = { edges: raised(), surface: standardDetail(library, 'surface', type) };
+    const deeper = (depth) => answer((_, { surface }) => { surface[type].depth = depth; }, ...flat(details));
+    assert.deepEqual([leftOff(deeper(0.65)), deeper(0.65).edges.under, leftOff(deeper(0.66))], [{}, 0.8, { surface: 'thin' }], type);
+  }
   // The figures of section 33.
   assert.equal(answer((_, { edges }) => { edges.bevel.depth = 0.7; }, ...flat({ edges: bevel() })).edges.depth, 0.7);
   assert.equal(answer((_, { edges }) => { edges.step.depth = 0.4; }, ...flat({ edges: step() })).edges.depth, 0.4);
@@ -805,6 +882,27 @@ test('makeRoom: too thin for a raised step leads to a button with a thickness', 
   assert.deepEqual(both(pairOf('flat-court', 4, 1.2, { middle: groove() }), 'edges', raised()), { reason: 'thin', change: thicker(1.5) });
   // And the other way round: a groove that comes to a raised edge that is there.
   assert.deepEqual(both(pairOf('flat', 4, 1.3, { edges: raised() }), 'middle', groove()), { reason: 'thin', change: thicker(1.5) });
+});
+
+test('makeRoom: hammered and sparkle between raised edges lead to a button with a thickness, from either side', () => {
+  // Rounded all round, 4.0 mm wide: a raised step from 1.7 mm, hammered between the edges from 1.9 and sparkle from 2.2 (section 28).
+  const [plain, h, s] = [{}, { surface: hammered() }, { surface: sparkle() }];
+  const band = (thickness, details) => pairOf('court', 4, thickness, details);
+  // The surface comes to raised edges that are there.
+  assert.deepEqual(both(band(1.7, { edges: raised() }), 'surface', hammered()), { reason: 'thin', change: thicker(1.9) });
+  assert.deepEqual(both(band(1.7, { edges: raised() }), 'surface', sparkle()), { reason: 'thin', change: thicker(2.2) });
+  assert.deepEqual(makeRoom(band(1.7, { edges: raised() }), 1, 'surface', sparkle(), library), { reason: 'thin', change: thicker(2.2) });
+  assert.equal(both(band(1.9, { edges: raised() }), 'surface', hammered()), null);
+  // Raised edges come to a surface that is there, on a band that is too thin for the edges themselves: the button keeps the surface.
+  assert.deepEqual([plain, h, s].map((details) => both(band(1.5, details), 'edges', raised()).change), [thicker(1.7), thicker(1.9), thicker(2.2)]);
+  // Where the edges fit themselves they are chosen: they come first. The surface is left off then, and the button of its note has the thickness.
+  for (const [details, surface, thickness] of [[h, hammered(), 1.9], [s, sparkle(), 2.2]]) {
+    assert.equal(both(band(1.8, details), 'edges', raised()), null);
+    const chosen = apply(band(1.8, details), ['setEdges', { edges: raised() }]);
+    assert.deepEqual(both(chosen, 'surface', surface), { reason: 'thin', change: thicker(thickness) });
+  }
+  // A lowered step costs a surface nothing.
+  assert.equal(both(band(1.5, { edges: step() }), 'surface', sparkle()), null);
 });
 
 test('makeRoom: a wider band takes the thickness along to the suggestion for a raised step', () => {
