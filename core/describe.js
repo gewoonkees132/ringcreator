@@ -162,13 +162,13 @@ const familyName = (metalId, library, words) => word(words, `metal.${metalOf(met
 const shapeName = (profile, words) => word(words, `shape.${profile.type}.name`);
 
 /**
- * What is set on a choice, in a sentence: "1.1 mm", "one third", "2.0 mm from the left", "across".
+ * What is set on a choice, in a sentence: "1.1 mm", "one third", "2.0 mm from the left", "across", "raised".
  * Null for what a surface covers where it has nothing to stop at (D156).
  * @param {object} ring what a ring shows, as it is built or as it was asked for
  */
 export function settingText(ring, place, key, library, words) {
   const { type, at, [key]: value } = ring[place];
-  if (key === 'direction') return word(words, `direction.${value}`).toLowerCase();
+  if (key === 'direction' || key === 'level') return word(words, `${key}.${value}`).toLowerCase();
   if (key === 'where') {
     const part = innerPart(builtOf(ring, library));
     return part && word(words, `where.${value === 'all' ? 'all' : part}.inline`);

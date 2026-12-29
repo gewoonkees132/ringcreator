@@ -18,7 +18,7 @@ const apply = (design, ...steps) => steps.reduce((now, [name, args]) => applyOpe
 
 const beads = (size = 0.5) => ({ type: 'beads', size });
 const bevel = (width = 0.8) => ({ type: 'bevel', width });
-const step = (width = 0.8) => ({ type: 'step', width });
+const step = (width = 0.8) => ({ type: 'step', level: 'lowered', width });
 const groove = (width = 0.5, place = 0.5) => ({ type: 'groove', width, place });
 const grooves = (width = 0.5) => ({ type: 'grooves', width });
 
@@ -115,7 +115,7 @@ test('every value between the two ends of a slider is built as it is, and none b
   let count = 0;
   for (const ring of rings) for (const place of ['edges', 'middle']) {
     const built = fitDetails(ring, library);
-    for (const key of settingsShown({ ...ring, ...built }, place, library)) {
+    for (const key of settingsShown({ ...ring, ...built }, place, library).filter((one) => one !== 'level')) {
       const { min, max, step: by, low, cap, value } = scale(ring, place, key);
       const name = `${ring.profile.type} ${ring.width} × ${ring.thickness} ${JSON.stringify(ring[place])} ${key}`;
       assert.equal(value, built[place][key], name);
@@ -136,7 +136,7 @@ test('which settings show: those of the choice as it is built (section 27)', () 
   const shown = (details, width = 5) => PLACES.map((place) => settingsShown(builtOf(ringOf(width, details), library), place, library).join(' '));
   assert.deepEqual(shown({}), ['', '', '']);
   assert.deepEqual(shown({ edges: beads(), middle: groove() }), ['size', 'width place', '']);
-  assert.deepEqual(shown({ edges: step(), middle: beads(), surface }), ['width', 'size', 'direction where']);
+  assert.deepEqual(shown({ edges: step(), middle: beads(), surface }), ['level width', 'size', 'direction where']);
   assert.deepEqual(shown({ surface }), ['', '', 'direction']);
   // Left off: nothing to set on it, and no edge to stop at. A bevel needs a band of 2.5 mm.
   assert.deepEqual(shown({ edges: bevel(), surface }, 2.4), ['', '', 'direction']);

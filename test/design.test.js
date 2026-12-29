@@ -13,12 +13,13 @@ import {
 
 const library = loadLibrary();
 
-// Section 32, "The Classic pair in version 2".
-const CLASSIC = '{"schema":"ringcreator.design","version":2,"base":{"profile":{"type":"court","dome":0.36,"inside":0.22,"edge":0.6},"width":4,"thickness":1.7,"thicknessFollows":true,"metal":"gold-yellow-14k","edges":{"type":"none"},"middle":{"type":"none"},"surface":{"type":"polished"}},"rings":[{"size":{"diameter":17.5,"method":"average"}},{"size":{"diameter":20,"method":"average"}}]}';
+// Section 32: "The Classic pair of version 3 is that of version 2 with another number."
+const CLASSIC = '{"schema":"ringcreator.design","version":3,"base":{"profile":{"type":"court","dome":0.36,"inside":0.22,"edge":0.6},"width":4,"thickness":1.7,"thicknessFollows":true,"metal":"gold-yellow-14k","edges":{"type":"none"},"middle":{"type":"none"},"surface":{"type":"polished"}},"rings":[{"size":{"diameter":17.5,"method":"average"}},{"size":{"diameter":20,"method":"average"}}]}';
 
 // The pair from the mockups (section 14) with something in each of the three places, and a
 // ring B with its own width, edges and surface.
-const EXAMPLE = readFileSync(new URL('./fixtures/design-v2.json', import.meta.url), 'utf8');
+const EXAMPLE = readFileSync(new URL('./fixtures/design-v2.json', import.meta.url), 'utf8')
+  .replace('"version": 2', '"version": 3').replace('"type": "step"', '"type": "step", "level": "lowered"');
 
 const classic = () => JSON.parse(CLASSIC);
 const example = () => JSON.parse(EXAMPLE);
@@ -43,7 +44,7 @@ test('a first design for one ring is the Classic design with ring A alone', () =
 
 test('the schema name and the version are those of sections 14 and 32', () => {
   assert.equal(SCHEMA, 'ringcreator.design');
-  assert.equal(VERSION, 2);
+  assert.equal(VERSION, 3);
 });
 
 test('a design in normal form passes the cleaner unchanged and without a note', () => {
@@ -69,7 +70,7 @@ test('keys come in the order of the tables of sections 14 and 32', () => {
       { name: 'Sam', own: {}, size: { method: 'screen', diameter: 17.5 } },
       {
         own: {
-          surface: { where: 'all', size: 1.6, type: 'hammered' }, middle: { type: 'none' }, edges: { width: 1.1, type: 'bevel' },
+          surface: { where: 'all', size: 1.6, type: 'hammered' }, middle: { type: 'none' }, edges: { width: 1.1, level: 'raised', type: 'step' },
           metal: 'platinum-950', thickness: 2, width: 5, profile: { edge: 0.2, inside: 0, dome: 0, type: 'flat' },
         },
         name: 'Robin', size: { method: 'average', diameter: 20 },
@@ -79,10 +80,10 @@ test('keys come in the order of the tables of sections 14 and 32', () => {
       surface: { where: 'between', direction: 'slanted', type: 'brushed' }, middle: { place: 0.67, width: 0.8, type: 'groove' }, edges: { size: 0.4, type: 'beads' },
       metal: 'gold-yellow-14k', thicknessFollows: false, thickness: 1.7, width: 4, profile: { edge: 0.6, inside: 0.22, dome: 0.36, type: 'court' },
     },
-    version: 2,
+    version: 3,
     schema: 'ringcreator.design',
   });
-  assert.equal(writeDesign(design), '{"schema":"ringcreator.design","version":2,"base":{"profile":{"type":"court","dome":0.36,"inside":0.22,"edge":0.6},"width":4,"thickness":1.7,"thicknessFollows":false,"metal":"gold-yellow-14k","edges":{"type":"beads","size":0.4},"middle":{"type":"groove","width":0.8,"place":0.67},"surface":{"type":"brushed","direction":"slanted","where":"between"}},"rings":[{"size":{"diameter":17.5,"method":"screen"},"name":"Sam"},{"size":{"diameter":20,"method":"average"},"name":"Robin","own":{"profile":{"type":"flat","dome":0,"inside":0,"edge":0.2},"width":5,"thickness":2,"metal":"platinum-950","edges":{"type":"bevel","width":1.1},"middle":{"type":"none"},"surface":{"type":"hammered","size":1.6,"where":"all"}}}]}');
+  assert.equal(writeDesign(design), '{"schema":"ringcreator.design","version":3,"base":{"profile":{"type":"court","dome":0.36,"inside":0.22,"edge":0.6},"width":4,"thickness":1.7,"thicknessFollows":false,"metal":"gold-yellow-14k","edges":{"type":"beads","size":0.4},"middle":{"type":"groove","width":0.8,"place":0.67},"surface":{"type":"brushed","direction":"slanted","where":"between"}},"rings":[{"size":{"diameter":17.5,"method":"screen"},"name":"Sam"},{"size":{"diameter":20,"method":"average"},"name":"Robin","own":{"profile":{"type":"flat","dome":0,"inside":0,"edge":0.2},"width":5,"thickness":2,"metal":"platinum-950","edges":{"type":"step","level":"raised","width":1.1},"middle":{"type":"none"},"surface":{"type":"hammered","size":1.6,"where":"all"}}}]}');
 });
 
 // ── Three answers ───────────────────────────────────────────────────────────
@@ -123,7 +124,7 @@ test('text that is not JSON is damaged; text that is, is cleaned', () => {
 // ── Defaults ────────────────────────────────────────────────────────────────
 
 test('a missing field gets the Classic pair\'s value; a size the average of that ring; following is off', () => {
-  const result = clean({ schema: 'ringcreator.design', version: 2, rings: [{}, {}] });
+  const result = clean({ schema: 'ringcreator.design', version: 3, rings: [{}, {}] });
   const expected = classic();
   expected.base.thicknessFollows = false; // "so that a thickness that came in is never replaced by itself"
   assert.equal(writeDesign(result.design), JSON.stringify(expected));
@@ -132,7 +133,7 @@ test('a missing field gets the Classic pair\'s value; a size the average of that
 });
 
 test('each missing field of the base is a correction of its own', () => {
-  const result = clean({ schema: 'ringcreator.design', version: 2, base: {}, rings: [{ size: { diameter: 17.5, method: 'average' } }] });
+  const result = clean({ schema: 'ringcreator.design', version: 3, base: {}, rings: [{ size: { diameter: 17.5, method: 'average' } }] });
   assert.deepEqual(codes(corrections(result)), ['default base.profile', 'default base.width', 'default base.thickness',
     'default base.thicknessFollows', 'default base.metal', 'default base.edges', 'default base.middle', 'default base.surface']);
 });
@@ -306,7 +307,7 @@ test('unknown keys are dropped, and that is tidying', () => {
   assert.equal(isCorrected(result), false);
 });
 
-test('the finish and the details of version 1 are unknown keys in version 2', () => {
+test('the finish and the details of version 1 are unknown keys today', () => {
   const result = clean(withChange((doc) => { doc.base.finish = 'matte'; doc.base.details = [{ type: 'milgrain' }]; doc.rings[1].own = { finish: 'matte' }; }));
   assert.equal(writeDesign(result.design), CLASSIC);
   assert.deepEqual(corrections(result), []);
@@ -317,7 +318,7 @@ test('the finish and the details of version 1 are unknown keys in version 2', ()
 
 test('every value of the table of section 32 passes the cleaner as it is, in the base and as ring B\'s own', () => {
   const values = {
-    edges: [{ type: 'none' }, { type: 'beads', size: 0.5 }, { type: 'bevel', width: 0.8 }, { type: 'step', width: 0.8 }],
+    edges: [{ type: 'none' }, { type: 'beads', size: 0.5 }, { type: 'bevel', width: 0.8 }, { type: 'step', level: 'lowered', width: 0.8 }, { type: 'step', level: 'raised', width: 0.8 }],
     middle: [{ type: 'none' }, { type: 'groove', width: 0.5, place: 0.5 }, { type: 'grooves', width: 0.5 }, { type: 'beads', size: 0.5 }],
     surface: [
       { type: 'polished' }, { type: 'matte', where: 'between' }, { type: 'ice-matte', where: 'between' }, { type: 'sandblasted', where: 'all' }, { type: 'sparkle', where: 'between' },
@@ -364,12 +365,18 @@ test('an unknown or missing type becomes none or polished in the base, and is dr
   }
 });
 
-test('a missing size, place, direction or where gets its start value, in the base and as an own value', () => {
-  // Section 27, the column Start: beads 0.5, bevel and step 0.8, groove 0.5 in the middle, hammered 1.25; along, between.
+test('a missing size, level, place, direction or where gets its start value, in the base and as an own value', () => {
+  // Section 27, the column Start: beads 0.5, bevel and step 0.8, groove 0.5 in the middle, hammered 1.25; along, between. A step "starts on Lowered".
   const cases = [
     ['edges', { type: 'beads' }, { type: 'beads', size: 0.5 }, ['size']],
     ['edges', { type: 'bevel' }, { type: 'bevel', width: 0.8 }, ['width']],
-    ['edges', { type: 'step', width: true }, { type: 'step', width: 0.8 }, ['width']],
+    ['edges', { type: 'step', level: 'lowered', width: true }, { type: 'step', level: 'lowered', width: 0.8 }, ['width']],
+    // Section 32, version 3: "a missing or unknown `level` becomes `lowered`, its start value, which is a correction".
+    ['edges', { type: 'step' }, { type: 'step', level: 'lowered', width: 0.8 }, ['level', 'width']],
+    ['edges', { type: 'step', width: 1.1 }, { type: 'step', level: 'lowered', width: 1.1 }, ['level']],
+    ...['higher', 'Raised', 'raised ', '', 'constructor', '__proto__', null, true, 1, ['raised'], { type: 'raised' }].map((level) => (
+      ['edges', { type: 'step', level, width: 0.65 }, { type: 'step', level: 'lowered', width: 0.65 }, ['level']])),
+    ['edges', { type: 'step', level: 'raised' }, { type: 'step', level: 'raised', width: 0.8 }, ['width']],
     ['middle', { type: 'groove' }, { type: 'groove', width: 0.5, place: 0.5 }, ['width', 'place']],
     ['middle', { type: 'groove', place: 0.33 }, { type: 'groove', width: 0.5, place: 0.33 }, ['width']],
     ['middle', { type: 'groove', width: 1.2, place: NaN }, { type: 'groove', width: 1.2, place: 0.5 }, ['place']],
@@ -406,7 +413,7 @@ test('a size, width or place outside its range moves to the nearest end, and ont
     ['middle', 'beads', 'size', [[0.3, 0.4], [0.7, 0.6]]],
     ['surface', 'hammered', 'size', [[0.99, 1], [1.61, 1.6], [1.27, 1.25], [1.275, 1.3]]],
   ];
-  const rest = { groove: { width: 0.5, place: 0.5 }, hammered: { where: 'between' } };
+  const rest = { step: { level: 'raised' }, groove: { width: 0.5, place: 0.5 }, hammered: { where: 'between' } };
   for (const [place, type, key, moves] of cases) {
     for (const [given, expected] of moves) {
       const value = { type, ...rest[type], [key]: given };
@@ -453,7 +460,7 @@ test('ring B\'s own edges, middle or surface is whole, and never equal to the ba
   let result = clean(withChange((doc) => { Object.assign(doc.base, base); doc.rings[1].own = same; }));
   assert.equal('own' in result.design.rings[1], false);
   assert.deepEqual(codes(result.notes), ['own-equal rings[1].own.edges', 'own-equal rings[1].own.middle', 'own-equal rings[1].own.surface']);
-  const other = { edges: { type: 'step', width: 0.8 }, middle: { type: 'groove', width: 0.5, place: 0.67 }, surface: { type: 'brushed', direction: 'along', where: 'all' } };
+  const other = { edges: { type: 'step', level: 'lowered', width: 0.8 }, middle: { type: 'groove', width: 0.5, place: 0.67 }, surface: { type: 'brushed', direction: 'along', where: 'all' } };
   result = clean(withChange((doc) => { Object.assign(doc.base, base); doc.rings[1].own = other; }));
   assert.equal(JSON.stringify(result.design.rings[1].own), JSON.stringify(other));
   assert.deepEqual(result.notes, []);
@@ -650,7 +657,7 @@ test('what a ring shows: the base, with ring B\'s own values over it', () => {
   });
   // Ring B: its own width, edges and surface; the rest is ring A's.
   assert.deepEqual(ringDesign(design, 1), {
-    ...ringDesign(design, 0), width: 5, edges: { type: 'step', width: 0.8 }, surface: { type: 'hammered', size: 1.25, where: 'all' },
+    ...ringDesign(design, 0), width: 5, edges: { type: 'step', level: 'lowered', width: 0.8 }, surface: { type: 'hammered', size: 1.25, where: 'all' },
   });
 });
 
@@ -667,7 +674,9 @@ test('two values are the same when they are equal; a shape or a detail when its 
   assert.equal(sameValue(groove, { place: 0.5, width: 0.5, type: 'groove' }), true);
   assert.equal(sameValue(groove, { ...groove, place: 0.33 }), false);
   assert.equal(sameValue(groove, { ...groove, width: 0.55 }), false);
-  assert.equal(sameValue({ type: 'bevel', width: 0.8 }, { type: 'step', width: 0.8 }), false);
+  assert.equal(sameValue({ type: 'bevel', width: 0.8 }, { type: 'step', level: 'lowered', width: 0.8 }), false);
+  assert.equal(sameValue({ type: 'step', level: 'raised', width: 0.8 }, { type: 'step', level: 'lowered', width: 0.8 }), false);
+  assert.equal(sameValue({ type: 'step', level: 'raised', width: 0.8 }, { width: 0.8, level: 'raised', type: 'step' }), true);
   assert.equal(sameValue({ type: 'grooves', width: 0.5 }, groove), false);
   assert.equal(sameValue({ type: 'beads', size: 0.5 }, { type: 'beads', size: 0.55 }), false);
   assert.equal(sameValue({ type: 'matte', where: 'all' }, { type: 'matte', where: 'between' }), false);
@@ -686,26 +695,26 @@ test('random input never breaks the cleaner, and what comes out is in normal for
     '', 'court', 'flat', 'knife-edge', 'gold-white-18k', 'silver-925', 'matte', 'average', 'screen', 'x'.repeat(40), '💍'.repeat(30),
     '__proto__', 'constructor', [], {}, [[]], { type: 'flat' }, { type: 'd-shape', dome: 0.5, inside: 0, edge: 0.5 },
     'none', 'bevel', 'between', 'slanted', 0.33, 0.55, 0.8, 1.25, { type: 'none' }, { type: 'beads', size: 0.525 }, { type: 'groove', place: 0.4 },
-    { type: 'grooves', width: 0.61 }, { type: 'step', width: 1.1 }, { type: 'polished' }, { type: 'matte', where: 'all' },
+    { type: 'grooves', width: 0.61 }, { type: 'step', level: 'lowered', width: 1.1 }, { type: 'step', level: 'raised', width: 0.8 }, { type: 'step', width: 0.8 }, 'lowered', 'raised', 'step', { type: 'polished' }, { type: 'matte', where: 'all' },
     { type: 'brushed', direction: 'across' }, { type: 'hammered', size: 3, where: 'between' }, { type: 'sparkle' }];
   const anything = (depth) => {
     const roll = random.below(10);
     if (depth > 3 || roll < 6) return random.pick(junk);
     if (roll < 8) return Array.from({ length: random.below(4) }, () => anything(depth + 1));
     const keys = ['schema', 'version', 'base', 'rings', 'profile', 'type', 'dome', 'inside', 'edge', 'width', 'thickness',
-      'thicknessFollows', 'metal', 'edges', 'middle', 'surface', 'place', 'direction', 'where', 'finish', 'details', 'size', 'diameter', 'method', 'name', 'own', 'other', 'toString'];
+      'thicknessFollows', 'metal', 'edges', 'middle', 'surface', 'level', 'place', 'direction', 'where', 'finish', 'details', 'size', 'diameter', 'method', 'name', 'own', 'other', 'toString'];
     return Object.fromEntries(Array.from({ length: random.below(6) }, () => [random.pick(keys), anything(depth + 1)]));
   };
   // Mostly a real design with a few places replaced, so the cleaner is reached past its first checks.
   const paths = [['base'], ['rings'], ['base', 'profile'], ['base', 'profile', 'type'], ['base', 'profile', 'dome'],
     ['base', 'profile', 'inside'], ['base', 'profile', 'edge'], ['base', 'width'], ['base', 'thickness'], ['base', 'thicknessFollows'],
-    ['base', 'metal'], ['base', 'edges'], ['base', 'edges', 'type'], ['base', 'edges', 'size'], ['base', 'middle'], ['base', 'middle', 'width'], ['base', 'middle', 'place'],
+    ['base', 'metal'], ['base', 'edges'], ['base', 'edges', 'type'], ['base', 'edges', 'size'], ['base', 'edges', 'level'], ['base', 'middle'], ['base', 'middle', 'level'], ['base', 'middle', 'width'], ['base', 'middle', 'place'],
     ['base', 'surface'], ['base', 'surface', 'type'], ['base', 'surface', 'direction'], ['base', 'surface', 'where'], ['base', 'finish'], ['base', 'details'],
     ['rings', 0], ['rings', 1], ['rings', 2], ['rings', 0, 'size'],
     ['rings', 0, 'size', 'diameter'], ['rings', 0, 'size', 'method'], ['rings', 1, 'size', 'diameter'], ['rings', 1, 'size', 'method'],
     ['rings', 0, 'name'], ['rings', 1, 'name'], ['rings', 0, 'own'], ['rings', 1, 'own'], ['rings', 0, 'own', 'width'],
     ['rings', 1, 'own', 'width'], ['rings', 1, 'own', 'thickness'], ['rings', 1, 'own', 'profile'], ['rings', 1, 'own', 'metal'],
-    ['rings', 1, 'own', 'edges'], ['rings', 1, 'own', 'edges', 'width'], ['rings', 1, 'own', 'middle'], ['rings', 1, 'own', 'surface'], ['rings', 1, 'own', 'surface', 'size'],
+    ['rings', 1, 'own', 'edges'], ['rings', 1, 'own', 'edges', 'width'], ['rings', 1, 'own', 'edges', 'level'], ['rings', 1, 'own', 'middle'], ['rings', 1, 'own', 'surface'], ['rings', 1, 'own', 'surface', 'size'],
     ['rings', 0, 'own', 'profile'], ['rings', 0, 'own', 'metal'], ['rings', 0, 'own', 'edges'], ['rings', 0, 'own', 'surface'], ['version'], ['schema']];
   const mutate = () => {
     const doc = random.chance(0.5) ? classic() : example();

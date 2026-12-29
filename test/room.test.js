@@ -22,7 +22,7 @@ const SHAPES = library.profiles.map(({ id }) => id);
 
 const beads = (size = 0.5) => ({ type: 'beads', size });
 const bevel = (width = 0.8) => ({ type: 'bevel', width });
-const step = (width = 0.8) => ({ type: 'step', width });
+const step = (width = 0.8) => ({ type: 'step', level: 'lowered', width });
 const groove = (width = 0.5, place = 0.5) => ({ type: 'groove', width, place });
 const grooves = (width = 0.5) => ({ type: 'grooves', width });
 const hammered = { type: 'hammered', size: 1.25, where: 'between' };

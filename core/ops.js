@@ -67,7 +67,7 @@ export const OPERATIONS = [
   {
     name: 'setEdges',
     description: 'Sets what runs along both edges of the outside, for both rings.',
-    arguments: [{ name: 'edges', type: 'edges', description: 'One whole value: { type: "none" }, { type: "beads", size }, { type: "bevel", width } or { type: "step", width }, in millimetres.' }],
+    arguments: [{ name: 'edges', type: 'edges', description: 'One whole value: { type: "none" }, { type: "beads", size }, { type: "bevel", width } or { type: "step", level, width }, in millimetres; level is "lowered" or "raised".' }],
   },
   {
     name: 'setMiddle',

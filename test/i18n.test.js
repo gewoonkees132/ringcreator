@@ -244,6 +244,9 @@ test('copied from section 35: the row Details and the panel behind it', () => {
   same('surface.brushed.sentence', 'Fine lines in one direction.', 'Fijne lijntjes in één richting.');
   same('surface.ice-matte.sentence', 'Coarse and sparkling.', 'Grof en glinsterend.');
   same('surface.sandblasted.sentence', 'A fine, frosted grain.', 'Een fijne korrel, als rijp.');
+  same('level', 'Height', 'Hoogte');
+  same('level.lowered', 'Lowered', 'Verlaagd');
+  same('level.raised', 'Raised', 'Verhoogd');
   same('direction', 'Direction', 'Richting');
   same('direction.along', 'Along', 'In de lengte');
   same('direction.across', 'Across', 'Overdwars');

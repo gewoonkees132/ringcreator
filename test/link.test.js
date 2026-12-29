@@ -16,7 +16,7 @@ const classic = firstDesign(library);
 /** The pair of section 14 with two short names, and what is given put into its base and into ring B's own values. */
 const named = (base, own) => normaliseDesign({
   schema: 'ringcreator.design',
-  version: 2,
+  version: 3,
   base: {
     profile: { type: 'court', dome: 0.36, inside: 0.22, edge: 0.6 }, width: 4, thickness: 1.7, thicknessFollows: false, metal: 'gold-yellow-14k',
     edges: { type: 'none' }, middle: { type: 'none' }, surface: { type: 'polished' }, ...base,

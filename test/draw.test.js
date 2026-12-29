@@ -160,7 +160,7 @@ test('an edge is measured on the right, with the side that is left under it', ()
   // A bevel is 0.6 deep: 1.8 − 0.6 = 1.2. A step lies 0.35 lower: 1.45.
   edge({ type: 'bevel', width: 0.8 }, 'edges.width', en, { says: ['0.8 mm', 'bevel', true], x: [1.7, 2.5] }, { says: ['1.2 mm', 'side', false], y: [1.2, 0] });
   edge({ type: 'bevel', width: 0.8 }, 'edges.width', nl, { says: ['0,8 mm', 'schuine rand', true], x: [1.7, 2.5] }, { says: ['1,2 mm', 'zijkant', false], y: [1.2, 0] });
-  edge({ type: 'step', width: 1.1 }, 'edges.width', nl, { says: ['1,1 mm', 'verlaagde rand', true], x: [1.4, 2.5] }, { says: ['1,45 mm', 'zijkant', false], y: [1.45, 0] });
+  edge({ type: 'step', level: 'lowered', width: 1.1 }, 'edges.width', nl, { says: ['1,1 mm', 'verlaagde rand', true], x: [1.4, 2.5] }, { says: ['1,45 mm', 'zijkant', false], y: [1.45, 0] });
   // A row of beads begins 0.17 mm from the side and leaves the side as it is.
   edge({ type: 'beads', size: 0.5 }, 'edges.size', en, { says: ['0.5 mm', 'beads', true], x: [1.83, 2.33] }, { says: ['1.8 mm', 'side', false], y: [1.8, 0] });
 });
@@ -174,7 +174,7 @@ test('the side under a row of beads reads as it does while fine-tuning (D145)', 
 
 test('a size is measured from the metal that is there', () => {
   // Up to the side of the band: with a bevel that ends 0.6 lower, with a step 0.35.
-  for (const [edges, y] of [[{ type: 'bevel', width: 0.8 }, 1.2], [{ type: 'step', width: 0.8 }, 1.45]]) {
+  for (const [edges, y] of [[{ type: 'bevel', width: 0.8 }, 1.2], [{ type: 'step', level: 'lowered', width: 0.8 }, 1.45]]) {
     near(measured(flat({ edges }), 'edges.width', library, en)[0].to.y, y, `${edges.type}: its outer end`);
     near(measured(flat({ edges, middle: GROOVE }), 'middle.place', library, en)[0].from.y, y, `${edges.type}: the left side of the band`);
   }
@@ -185,7 +185,7 @@ test('a size is measured from the metal that is there', () => {
 test('on a curved band the metal and the side are measured between the curves', () => {
   // A court of 5.0 × 1.7 mm: dome 0.612, inside curve 0.374, so the side runs from 0.374 to 1.088, and a step
   // takes 0.35 of it: up to 0.738. Written it is what the others leave (D145): 1.70 − 0.61 − 0.37 − 0.35 = 0.37.
-  saysAndSpans(builtWith('court', 5, 1.7, { edges: { type: 'step', width: 0.8 } }), 'edges.width', en, [
+  saysAndSpans(builtWith('court', 5, 1.7, { edges: { type: 'step', level: 'lowered', width: 0.8 } }), 'edges.width', en, [
     { says: ['0.8 mm', 'step', true], x: [1.7, 2.5] }, { says: ['0.37 mm', 'side', false], y: [0.738, 0.374] },
   ]);
   // The outside is an arc through (2.5, 1.088) and (0, 1.7), the inside one through (2.5, 0.374) and (0, 0). What either
@@ -220,14 +220,14 @@ test('while fine-tuning, the R points at an edge that is there', () => {
   // Flat, 5.0 × 1.8: its outside edge on the left is at (−2.5, 1.8).
   close(at('flat', 5, 1.8, NONE), [-2.5, 1.8], 'plain');
   // A step lowers it by 0.35 and leaves it its rounding (section 33).
-  close(at('flat', 5, 1.8, { type: 'step', width: 0.8 }), [-2.5, 1.45], 'step');
+  close(at('flat', 5, 1.8, { type: 'step', level: 'lowered', width: 0.8 }), [-2.5, 1.45], 'step');
   // A bevel takes it away and beads break it up: the inside edge does not change.
   for (const edges of [{ type: 'bevel', width: 0.8 }, { type: 'beads', size: 0.5 }]) close(at('flat', 5, 1.8, edges), [-2.5, 0], edges.type);
   // On a court the inside edge lies at 0.22 × 1.7 = 0.374.
   close(at('court', 4, 1.7, { type: 'bevel', width: 0.8 }), [-2, 0.374], 'court');
   // Flat with a soft inside, 2.5 × 2.8 mm with 0.1 × 2.8 = 0.28 of curve: the side is 2.52 mm, a little more than the outside is wide, so the
   // inside edge has more room for its rounding (section 16) and the R points there. A step leaves that edge where it is.
-  const tall = { ...ringWith('flat-court', 2.5, 2.8), edges: { type: 'step', width: 0.8 }, middle: NONE, surface: { type: 'polished' } };
+  const tall = { ...ringWith('flat-court', 2.5, 2.8), edges: { type: 'step', level: 'lowered', width: 0.8 }, middle: NONE, surface: { type: 'polished' } };
   tall.profile = { ...tall.profile, inside: 0.1 };
   const { x, y, value } = sizesOnCut(builtOf(tall, library), library).rounding;
   assert.ok(x > -1.25 && x < -1.25 + value && y > 0.28 && y < 0.28 + value, `tall: ${x}, ${y}`);

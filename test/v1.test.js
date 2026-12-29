@@ -36,7 +36,7 @@ const SURFACE = { polished: '"surface":{"type":"polished"}', matte: '"surface":{
  * text itself and not with the upgrade step that is being tested: the empty `details` go,
  * `edges` and `middle` become none, and an own `finish` becomes an own `surface`.
  */
-const today = (text) => text.replace('"version":1,', '"version":2,')
+const today = (text) => text.replace('"version":1,', '"version":3,')
   .replace(/"finish":"(polished|matte)","details":\[\]/, (_, finish) => `"edges":{"type":"none"},"middle":{"type":"none"},${SURFACE[finish]}`)
   .replace(/"finish":"(polished|matte)"/, (_, finish) => SURFACE[finish]);
 
@@ -102,7 +102,7 @@ test('the examples are all there, and between them they hold everything a design
 test('the text of today is the one section 32 gives for the Classic pair, and says nothing of a finish', () => {
   // The first visit is the Classic pair as it opens.
   const { document } = examples[NAMES.indexOf('first-visit')];
-  assert.equal(today(document), '{"schema":"ringcreator.design","version":2,"base":{"profile":{"type":"court","dome":0.36,"inside":0.22,"edge":0.6},"width":4,"thickness":1.7,"thicknessFollows":true,"metal":"gold-yellow-14k","edges":{"type":"none"},"middle":{"type":"none"},"surface":{"type":"polished"}},"rings":[{"size":{"diameter":17.5,"method":"average"}},{"size":{"diameter":20,"method":"average"}}]}');
+  assert.equal(today(document), '{"schema":"ringcreator.design","version":3,"base":{"profile":{"type":"court","dome":0.36,"inside":0.22,"edge":0.6},"width":4,"thickness":1.7,"thicknessFollows":true,"metal":"gold-yellow-14k","edges":{"type":"none"},"middle":{"type":"none"},"surface":{"type":"polished"}},"rings":[{"size":{"diameter":17.5,"method":"average"}},{"size":{"diameter":20,"method":"average"}}]}');
   for (const example of examples) {
     for (const text of [example.document, ...envelope(example).texts]) assert.doesNotMatch(today(text), /finish|details/, example.name);
   }

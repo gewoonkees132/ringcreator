@@ -69,7 +69,7 @@ export function fitDetails(ring, library) {
       const key = isBeads ? 'size' : 'width';
       for (const size of walk(nm(wish[key]), nm(choice[key].min), nm(choice[key].step))) {
         answer = build(size, choice, isBeads);
-        if (typeof answer !== 'string') return { type, [key]: mm(size), ...answer };
+        if (typeof answer !== 'string') return { ...wish, [key]: mm(size), ...answer };
       }
     }
     leftOff.push({ place, reason: answer });

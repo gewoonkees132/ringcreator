@@ -7,7 +7,7 @@ import { PLACES, PROFILE_PARTS, tuningRange } from './library.js';
 
 export const SCHEMA = 'ringcreator.design';
 /** Rises whenever the structure of the document changes; core/migrate.js then gains a step. */
-export const VERSION = 2;
+export const VERSION = 3;
 /** One or two rings, ring A first. */
 export const MAX_RINGS = 2;
 /** What ring B can have of its own, in the order it is written down. */
@@ -34,6 +34,7 @@ export const FIELDS = {
   'base.surface': 'The surface of the outside. The two sides and the inside are always polished.',
   'detail.type': 'The choice. Each has settings of its own, and carries no others.',
   'detail.size': 'Size of a bead, or of a mark of the hammer, in millimetres.',
+  'detail.level': 'What lies lower: the two edges ("lowered") or the outside between them ("raised"). Nothing stands above the plain band.',
   'detail.width': 'Width of the bevel, the step or the groove in millimetres.',
   'detail.place': 'Where the groove lies: a share of the free outside, counted from the left of the cross-section as it is drawn.',
   'detail.direction': 'The direction of the brushed lines.',

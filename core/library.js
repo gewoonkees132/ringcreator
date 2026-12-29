@@ -42,7 +42,7 @@ export const hasDetail = (ring) => PLACES.some((place) => ring[place].type !== P
  * Everything that can be set on a choice, in the order in which the document writes it. In
  * the library a setting is a range with a start value and marks, or a list of options.
  */
-export const SETTINGS = ['size', 'width', 'place', 'direction', 'where'];
+export const SETTINGS = ['size', 'level', 'width', 'place', 'direction', 'where'];
 
 const byId = (list, id) => list.find((item) => item.id === id);
 

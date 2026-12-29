@@ -142,7 +142,7 @@ const ROUND_AND_FLAT = (surface, metal = 'gold-yellow-14k') => change(
 const NONE = { type: 'none' };
 const LINES = {
   bevel: [{ type: 'bevel', width: 0.8 }, NONE],
-  step: [{ type: 'step', width: 0.8 }, NONE],
+  step: [{ type: 'step', level: 'lowered', width: 0.8 }, NONE],
   groove: [NONE, { type: 'groove', width: 0.5, place: 0.33 }],
   grooves: [NONE, { type: 'grooves', width: 0.5 }],
   beads: [{ type: 'beads', size: 0.5 }, NONE],
@@ -298,7 +298,7 @@ export const SHOTS = [
   { name: 'draw-grooves-nl', language: 'nl', prepare: `${FLAT(5)} ${LINED([LINES.bevel[0], { type: 'grooves', width: 0.3 }])} ${PLACE('middle')} ${HOLD('middle.width')}` },
   { name: 'draw-line', prepare: `${LINED(LINES['bead-line'])} ${PLACE('middle')} ${HOLD('middle.size')}` },
   { name: 'draw-bevel', prepare: `${FLAT(5)} ${THICK(1.8)} ${LINED(LINES.bevel)} ${PLACE('edges')} ${HOLD('edges.width')}` },
-  { name: 'draw-step-nl', language: 'nl', prepare: `${LINED([{ type: 'step', width: 1.1 }, NONE])} ${PLACE('edges')} ${HOLD('edges.width')}` },
+  { name: 'draw-step-nl', language: 'nl', prepare: `${LINED([{ type: 'step', level: 'lowered', width: 1.1 }, NONE])} ${PLACE('edges')} ${HOLD('edges.width')}` },
   { name: 'draw-beads-nl', language: 'nl', prepare: `${LINED(LINES.beads)} ${PLACE('edges')} ${HOLD('edges.size')}` },
   { name: 'draw-tune-bevel', prepare: `${LINED(LINES.bevel)} ${GO(1)} app.model.tune('edge');` },
   { name: 'draw-tune-step-nl', language: 'nl', prepare: `${LINED(LINES.step)} ${GO(1)} app.model.tune('dome');` },

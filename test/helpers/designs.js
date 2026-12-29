@@ -18,7 +18,7 @@ const KNIFE_EDGE = { type: 'knife-edge', dome: 0.62, inside: 0.14, edge: 0.7 };
  */
 const pair = (profile, [width, other], thickness, metal, { edges = NONE, surface = POLISHED } = {}) => ({
   schema: 'ringcreator.design',
-  version: 2,
+  version: 3,
   base: { profile, width, thickness, thicknessFollows: other === width, metal, edges, middle: NONE, surface },
   rings: [{ size: { diameter: 17.5, method: 'average' } }, { size: { diameter: 20, method: 'average' }, ...(other === width ? {} : { own: { width: other } }) }],
 });

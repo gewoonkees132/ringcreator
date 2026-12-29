@@ -540,6 +540,16 @@ test('both rings brushed, each in its own direction: the name alone would not sa
   assert.equal(otherRingLine(beads, 0, 'details', library, en), 'Ring A: brushed');
 });
 
+test('a lowered and a raised edge beside each other: the lines about the two rings say which is which', () => {
+  const step = (level) => ({ type: 'step', level, width: 0.8 });
+  const design = own(apply(classic, 'setEdges', { edges: step('lowered') }), 'edges', step('raised'));
+  // The words of section 35: "Lowered · Raised", "Verlaagd · Verhoogd".
+  assert.match(otherRingLine(design, 0, 'details', library, en), /^Ring A: .*lowered/);
+  assert.match(otherRingLine(design, 1, 'details', library, en), /^Ring B: .*raised/);
+  assert.match(otherRingLine(design, 1, 'details', library, nl), /^Ring B: .*verhoogd/);
+  assert.match(doneLines(design, library, en)[1], /^Ring B: .*raised/);
+});
+
 // ── The info button (sections 26 and 35) ────────────────────────────────────
 
 test('the fact about a choice, and nothing for a choice without one', () => {

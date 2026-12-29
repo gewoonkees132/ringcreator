@@ -321,7 +321,7 @@ test('the settings of a choice, in the order the document writes them', () => {
   // Section 32: "The keys come in the order shown".
   const table = Object.fromEntries(PLACES.map((place) => [place, Object.fromEntries(details[place].map((choice) => [choice.id, settingsOf(choice)]))]));
   assert.deepEqual(table, {
-    edges: { none: [], beads: ['size'], bevel: ['width'], step: ['width'] },
+    edges: { none: [], beads: ['size'], bevel: ['width'], step: ['level', 'width'] },
     middle: { none: [], groove: ['width', 'place'], grooves: ['width'], beads: ['size'] },
     surface: {
       polished: [], matte: ['where'], brushed: ['direction', 'where'], 'ice-matte': ['where'],
@@ -330,14 +330,14 @@ test('the settings of a choice, in the order the document writes them', () => {
   });
   // Whatever else a choice holds, such as a depth, is no setting.
   assert.deepEqual(settingsOf({ id: 'x', where: {}, depth: 0.6, size: {} }), ['size', 'where']);
-  assert.deepEqual(SETTINGS, ['size', 'width', 'place', 'direction', 'where']);
+  assert.deepEqual(SETTINGS, ['size', 'level', 'width', 'place', 'direction', 'where']);
 });
 
 test('a choice at its start values, as the document stores it', () => {
   // Section 32, the table of the fields: every value of it, letter for letter.
   const texts = Object.fromEntries(PLACES.map((place) => [place, details[place].map(({ id }) => JSON.stringify(standardDetail(library, place, id)))]));
   assert.deepEqual(texts, {
-    edges: ['{"type":"none"}', '{"type":"beads","size":0.5}', '{"type":"bevel","width":0.8}', '{"type":"step","width":0.8}'],
+    edges: ['{"type":"none"}', '{"type":"beads","size":0.5}', '{"type":"bevel","width":0.8}', '{"type":"step","level":"lowered","width":0.8}'],
     middle: ['{"type":"none"}', '{"type":"groove","width":0.5,"place":0.5}', '{"type":"grooves","width":0.5}', '{"type":"beads","size":0.5}'],
     surface: [
       '{"type":"polished"}', '{"type":"matte","where":"between"}', '{"type":"brushed","direction":"along","where":"between"}',

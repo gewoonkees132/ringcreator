@@ -25,6 +25,9 @@ const readJson = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url
 const words = { en: readJson('../i18n/en.json'), nl: readJson('../i18n/nl.json') };
 const { examples } = readJson('./fixtures/left-start.json');
 
+/** The text such a document has today: none of the three has a step, so only the number of the version is another (section 32). */
+const today = (text) => text.replace('"version":2,', '"version":3,');
+
 /** The browser of an example, a visit later. */
 const visit = ({ storage }) => createPersist({ library, openStorage: () => ({ getItem: (key) => storage[key] ?? null, setItem() {}, removeItem() {} }) });
 
@@ -36,7 +39,7 @@ test('the examples hold a step to each of the three, and one that was undone', (
   for (const id of ['flat', 'bold', 'ridge']) assert.ok(steps.some(([design, done]) => design === id && done), id);
   assert.ok(steps.some(([, done]) => !done));
   // Ridge is on show as its card gave it.
-  assert.equal(examples.ridge.document, writeDesign(STARTING_M1.ridge));
+  assert.equal(today(examples.ridge.document), writeDesign(STARTING_M1.ridge));
 });
 
 for (const [name, example] of Object.entries(examples)) {
@@ -47,7 +50,7 @@ for (const [name, example] of Object.entries(examples)) {
     const link = await readLink(example.link, library);
     assert.deepEqual([link.status, link.corrected], ['ok', false]);
     for (const { design } of [opened, link]) {
-      assert.equal(writeDesign(design), example.document);
+      assert.equal(writeDesign(design), today(example.document));
       assert.equal(startingDesignOf(design, library), null);
     }
   });
@@ -57,12 +60,12 @@ for (const [name, example] of Object.entries(examples)) {
     const persist = visit(example);
     const loaded = persist.loadDesign();
     assert.deepEqual([loaded.status, loaded.corrected], ['ok', false]);
-    assert.deepEqual(loaded.saved, { texts: kept.texts, steps: kept.steps, at: kept.at });
+    assert.deepEqual(loaded.saved, { texts: kept.texts.map(today), steps: kept.steps, at: kept.at });
     const { language } = persist.loadInterface();
     assert.equal(language, JSON.parse(example.storage[UI_KEY]).language);
 
     const store = createStore({ library, saved: loaded.saved });
-    assert.equal(writeDesign(store.design()), example.document);
+    assert.equal(writeDesign(store.design()), today(example.document));
     const said = (walk, line) => {
       const lines = [];
       for (let step = walk(); step; step = walk()) lines.push(line(step.change, step.design, library, words[language]));

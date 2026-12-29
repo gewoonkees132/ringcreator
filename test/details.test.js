@@ -19,7 +19,7 @@ const NONE = { type: 'none' };
 const POLISHED = { type: 'polished' };
 const beads = (size = 0.5) => ({ type: 'beads', size });
 const bevel = (width = 0.8) => ({ type: 'bevel', width });
-const step = (width = 0.8) => ({ type: 'step', width });
+const step = (width = 0.8) => ({ type: 'step', level: 'lowered', width });
 const groove = (width = 0.5, place = 0.5) => ({ type: 'groove', width, place });
 const grooves = (width = 0.5) => ({ type: 'grooves', width });
 const matte = (where = 'between') => ({ type: 'matte', where });
@@ -170,6 +170,13 @@ test('section 33: a bevel is 0.6 deep, or what leaves 0.25 mm of side; a step 0.
   assert.deepEqual(depths('knife-edge', 6.5, 2.5), [0.35, 0.35]);
   // The width of the edge changes nothing about its depth.
   for (const width of [0.5, 1.1]) assert.deepEqual(fit('flat', 5, 1.8, { edges: bevel(width) }).edges, { type: 'bevel', width, depth: 0.6 });
+});
+
+test('section 32: what is built keeps the level that was chosen', () => {
+  assert.deepEqual(fit('flat', 5, 1.8, { edges: step(0.65) }).edges, { type: 'step', level: 'lowered', width: 0.65, depth: 0.35 });
+  assert.equal(fit('flat', 5, 1.8, { edges: { type: 'step', level: 'raised', width: 0.65 } }).edges.level, 'raised');
+  // And nothing else has one.
+  assert.deepEqual(fit('flat', 5, 1.8, { edges: bevel() }).edges, { type: 'bevel', width: 0.8, depth: 0.6 });
 });
 
 test('an edge stays clear of the rounding of the inside corner, which takes up to 45 % of the side', () => {
@@ -456,7 +463,7 @@ function checkAnswer(ring, answer, name) {
 
 test('every choice with every other, on every shape: what is built keeps the rules, and what is built fits as it is', () => {
   const [edges, middles, surfaces] = PLACES.map(valuesOf);
-  assert.deepEqual([edges.length, middles.length, surfaces.length], [10, 16, 21]);
+  assert.deepEqual([edges.length, middles.length, surfaces.length], [13, 16, 21]);
   const bandsOf = [[1.5, 0.8], [2.5, 1.1], [3, 2.1], [4, 1.5], [6.5, 2.5], [10, 3]];
   let k = 0;
   for (const shape of SHAPES) {

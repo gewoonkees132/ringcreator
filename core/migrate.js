@@ -38,12 +38,29 @@ function baseOf({ details, ...base }) {
 
 const ringOf = (ring) => (isObject(ring) && isObject(ring.own) ? { ...ring, own: withSurface(ring.own) } : ring);
 
+// ── From version 2 to version 3 (section 32, D216) ──────────────────────────
+
+/** Whether a value for the edges is a step. */
+const isStep = (edges) => isObject(edges) && edges.type === 'step';
+const lowered = ({ type, level, ...settings }) => ({ type, level: 'lowered', ...settings });
+
+/**
+ * Values of version 2, of the base or of one ring's own: every step was a lowered one. A level that
+ * stands there says nothing, because version 2 dropped it as unknown.
+ */
+const withLevel = (values) => (isObject(values) && isStep(values.edges) ? { ...values, edges: lowered(values.edges) } : values);
+
 /** UPGRADES[n] turns a document of version n into the same design at version n + 1. */
 export const UPGRADES = {
   1: (document) => ({
     ...document,
     base: isObject(document.base) ? baseOf(document.base) : document.base,
     rings: Array.isArray(document.rings) ? document.rings.map(ringOf) : document.rings,
+  }),
+  2: (document) => ({
+    ...document,
+    base: withLevel(document.base),
+    rings: Array.isArray(document.rings) ? document.rings.map((ring) => (isObject(ring) && isObject(ring.own) ? { ...ring, own: withLevel(ring.own) } : ring)) : document.rings,
   }),
 };
 
@@ -68,7 +85,8 @@ export function upgradeDesign(document, target = VERSION, upgrades = UPGRADES) {
  * A step of a saved history, with the names and values of today. The history keeps the
  * operation of every step, and an operation of version 1 is no operation now: without this
  * an old history is cut off at the first change of the finish (section 32). A step says
- * nothing of its version, so it goes by the names, which mean the same thing for good.
+ * nothing of its version, so it goes by the names, which mean the same thing for good, and a
+ * step along the edges that names no level is one of version 2.
  * @param {unknown} step as it was saved, whatever it is
  * @returns the very same step when there is nothing to upgrade
  */
@@ -83,5 +101,8 @@ export function upgradeStep(step) {
   if ((operation === 'overrideRing' || operation === 'linkRing') && isObject(args) && args.property === 'finish') {
     return { ...step, args: { ...args, property: 'surface', ...('value' in args ? { value: surfaceOf(args.value) } : {}) } };
   }
+  // The choice for the edges that a step makes, under the name of its argument.
+  const key = operation === 'setEdges' ? 'edges' : operation === 'overrideRing' && args?.property === 'edges' ? 'value' : null;
+  if (key && isObject(args) && isStep(args[key]) && args[key].level === undefined) return { ...step, args: { ...args, [key]: lowered(args[key]) } };
   return step;
 }

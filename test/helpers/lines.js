@@ -6,7 +6,7 @@ import { standardProfile, tuningRange } from '../../core/library.js';
 
 export const NONE = { type: 'none' };
 export const bevel = (width = 0.8) => ({ type: 'bevel', width });
-export const step = (width = 0.8) => ({ type: 'step', width });
+export const step = (width = 0.8, level = 'lowered') => ({ type: 'step', level, width });
 export const groove = (width = 0.5, place = 0.5) => ({ type: 'groove', width, place });
 export const grooves = (width = 0.5) => ({ type: 'grooves', width });
 export const beads = (size = 0.5) => ({ type: 'beads', size });
