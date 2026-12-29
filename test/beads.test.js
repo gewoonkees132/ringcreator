@@ -6,8 +6,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { HALF, copyOf, loadLibrary, withoutBorders } from './helpers/library.js';
-import { BEAD_KINDS, beadSpots, beads, bevel, named, ringWith, shapesOf, step } from './helpers/lines.js';
-import { plainBand } from './helpers/plain.js';
+import { BEAD_KINDS, beadSpots, beads, bevel, named, raised, ringWith, shapesOf, step } from './helpers/lines.js';
+import { lowerAt, plainBand } from './helpers/plain.js';
 import { checkDiagonals, measuresOf, readMesh } from './helpers/solid.js';
 import { buildBand, buildCutBand } from '../core/band.js';
 import { buildOutline, linedOutline } from '../core/profile.js';
@@ -70,6 +70,11 @@ test('the number of beads is the circumference at the row ÷ s, rounded', () => 
     // 2π × 8.6 = 54.04 mm is 135.1 beads of 0.4; 2π × 13.6 = 85.45 mm is 142.4 of 0.6.
     [['flat', 4, 1.6], { middle: beads(0.4) }, 14, 135],
     [['flat', 4, 1.6], { middle: beads(0.6) }, 24, 142],
+    // Between raised edges the row lies 0.35 lower: 2π × 10.2 = 64.09 mm is 128.2 beads of 0.5, 160.2 of 0.4 and 106.8 of 0.6; on the court 2π × 10.1 = 63.46 mm, 126.9.
+    [['flat', 5, 1.8], { edges: raised(), middle: beads(0.5) }, 17.5, 128],
+    [['flat', 5, 1.8], { edges: raised(), middle: beads(0.4) }, 17.5, 160],
+    [['flat', 5, 1.8], { edges: raised(1.1), middle: beads(0.6) }, 17.5, 107],
+    [['court', 4, 1.7], { edges: raised(0.5), middle: beads(0.5) }, 17.5, 127],
   ]) {
     const subject = ring(...band, { ...details, diameter });
     for (const detail of DETAILS) {
@@ -129,6 +134,35 @@ test('a bead line on a flat band: every point has the height of section 33', () 
     // While dragging these are 3, 1 and 2: 11 rows.
     assert.equal(held, columns * { rest: 19, drag: 11 }[detail], detail);
   }
+});
+
+test('between raised edges a bead line lies on the lower outside: every point has the height of section 33, counted from there', () => {
+  // The lower part of 5.0 × 1.8 mm lies at 1.45. 128 beads on 2π × 10.2 = 64.088 mm lie 0.5007 apart, and the outside of the ring is 66.288 mm round: at
+  // most 0.06 mm apart takes ten columns to a bead (eight would be 0.0647), and while dragging six of 0.0863 (four would be 0.1295).
+  const subject = ring('flat', 5, 1.8, { edges: raised(), middle: beads(0.5) });
+  const apart = (2 * Math.PI * 10.2) / 128;
+  for (const [detail, columns, rows] of [['rest', 1280, 19], ['drag', 768, 11]]) {
+    const mesh = read(subject, detail);
+    assert.equal(mesh.around, columns);
+    let [held, beside] = [0, 0];
+    for (const { v, x } of outsideOf(subject, detail)) {
+      if (Math.abs(x) > 1.62 + 1e-9) continue; // the corner at the foot of either wall
+      for (let u = 0; u < columns; u += 1) {
+        const point = mesh.at(u, v);
+        const beadsOn = point.turn * 128;
+        const along = (beadsOn - Math.round(beadsOn)) * apart;
+        near(point.x, x, 1e-6, `${detail}: at ${x}`);
+        near(point.y - 1.45, heightOf(0.5, along, Math.abs(x)), Math.abs(Math.hypot(along, x) - 0.25) < 1e-4 ? 0.01 : 2e-5, `${detail}: ${along} along and ${x} across:`);
+        if (Math.abs(x) < 0.475 - 1e-6) held += 1;
+        else beside += 1;
+      }
+    }
+    assert.equal(held, columns * rows, detail);
+    assert.ok(beside >= columns * 2 * (1.145 / library.rules.lines.apart[detail]), `${detail}: the outside between raised edges is a new part, with a point every 0.1 or 0.2 mm`);
+  }
+  // The edges themselves stay at 1.8, all the way round.
+  const mesh = read(subject, 'rest');
+  for (const { v, x, y } of outsideOf(subject, 'rest')) if (Math.abs(x) > 1.78 && y > 1.7) for (let u = 0; u < mesh.around; u += 97) near(mesh.at(u, v).y, y, 1e-6, `the edge at ${x}:`);
 });
 
 test('the figures of one bead of 0.5 mm: its height at a few distances, the floor and the end of its channel', () => {
@@ -221,7 +255,7 @@ test('the columns lie at most 0.06 mm apart, 0.12 while dragging, and are a mult
       assert.ok(outside / around <= APART[detail] + 1e-9, `${name} ${outside / around} mm apart`);
       // Not much closer than they have to be: the next even number to a bead fewer would be too far apart.
       const [{ x, s }] = rowsOf(subject);
-      const number = Math.round((2 * Math.PI * (subject.diameter / 2 + plainBand(subject, library).top(x))) / s);
+      const number = Math.round((2 * Math.PI * (subject.diameter / 2 + plainBand(subject, library).top(x) - lowerAt(subject)(x))) / s);
       assert.ok(around % number === 0 && (around / number) % 2 === 0, `${name} ${around} columns for ${number} beads`);
       assert.ok(outside / (around - 2 * number) > APART[detail], `${name} ${around} columns are more than it needs`);
       // "The number of columns is at least that of section 16."
@@ -287,14 +321,16 @@ test('the beads are cut into the plain band, or into the band with its lines: mo
   for (const subject of many()) {
     const { top, half } = plainBand(subject, library);
     const { edges, middle } = subject;
-    const isCut = edges.type === 'bevel' || edges.type === 'step';
+    const [isHigh, lower] = [edges.level === 'raised', lowerAt(subject)];
+    const isCut = edges.type === 'bevel' || (edges.type === 'step' && !isHigh);
     const inGroove = (x) => middle.type.startsWith('groove') && middle.at.some((at) => Math.abs(x - at) < middle.width / 2 + 0.09);
     for (const detail of DETAILS) {
       for (const { x, y, nx, ny } of outsideOf(subject, detail)) {
         const name = `${named(subject)}, ${detail}, at ${x}:`;
         near(Math.hypot(nx, ny), 1, 1e-12, name);
         if (Math.abs(x) > half - 1e-6 || (isCut && Math.abs(x) > half - edges.width - 0.09) || inGroove(x)) continue;
-        near(y, top(x), 1e-8, name);
+        if (isHigh && Math.abs(Math.abs(x) - half + edges.width) < 0.09) continue;
+        near(y, top(x) - lower(x), 1e-8, name);
         // The direction square to it: from how steep the band is just there.
         const slope = (top(x + 1e-6) - top(x - 1e-6)) / 2e-6;
         if (Math.abs(x) > 1e-3 && half - Math.abs(x) > 1e-3) near(Math.atan2(nx, ny), Math.atan(-slope), 2e-4 * (1 + slope ** 2), name);
@@ -623,7 +659,7 @@ test('a cut that does not fall on a column of the beads is refused', () => {
 });
 
 test('a ring without beads has the columns it had', () => {
-  for (const pair of [{}, { edges: bevel() }, { edges: step() }]) {
+  for (const pair of [{}, { edges: bevel() }, { edges: step() }, { edges: raised(0.5) }]) {
     for (const type of shapesOf(library)) {
       assert.deepEqual(DETAILS.map((detail) => buildBand(ring(type, 6.5, 2.5, pair), detail, library).around), [360, 192]);
     }

@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { copyOf, loadLibrary } from './helpers/library.js';
 import { KINDS, NONE, PAIRS, bevel, groove, grooves, named, raised, ringWith, shapesOf, smallestBand, step, troubleSpots, tunings } from './helpers/lines.js';
 import { has, list, rounds } from './helpers/outline.js';
-import { plainBand } from './helpers/plain.js';
+import { lowerAt, plainBand } from './helpers/plain.js';
 import { buildOutline, linedOutline } from '../core/profile.js';
 
 const library = loadLibrary();
@@ -352,8 +352,8 @@ function expectedOutside(subject, plain) {
   const { edges, middle } = subject;
   const { half, upper, top } = plain;
   const line = half - (edges.width ?? 0);
-  const isRaised = edges.level === 'raised';
-  const inner = (x) => top(x) - (isRaised ? edges.depth : 0); // between the edges
+  const lower = lowerAt(subject)(0);
+  const inner = (x) => top(x) - lower; // between the edges
   const corners = [];
   let edge = top;
   if (edges.type === 'bevel') {
@@ -369,7 +369,7 @@ function expectedOutside(subject, plain) {
     edge = (x) => (x > low ? top(x) : foot + ((top(line) - foot) * (low - x)) / (low - line)); // under its foot the rounding is still there
     corners.push([low, foot], [line, top(line)]);
   }
-  if (isRaised) corners.push([line, inner(line)], [line, top(line)]);
+  if (lower) corners.push([line, inner(line)], [line, top(line)]);
   else if (edges.type === 'step') {
     edge = plain.tread(line, edges.depth, Math.min(plain.outer, 0.9 * (plain.side - edges.depth - plain.inner)));
     corners.push([line, edge(line)], [line, top(line)]);
@@ -409,7 +409,7 @@ function checkOutline(subject, detail) {
   }
   const { height, walls, corners } = expectedOutside(subject, plain);
   assert.ok(all.some(([x, y]) => x === 0 && y === 0), `${name} the middle of the inside`);
-  const lower = subject.edges.level === 'raised' ? subject.edges.depth : 0;
+  const lower = lowerAt(subject)(0);
   if (walls.every((x) => Math.abs(x) > 0.08) && height(0) === top(0) - lower) assert.ok(all.some(([x, y]) => x === 0 && y === subject.thickness - lower), `${name} the middle of the outside`);
 
   // From the right side over the outside to the left. It never turns back, and the metal under it is never gone, so no edge crosses another.

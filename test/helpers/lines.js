@@ -52,10 +52,10 @@ export const PAIRS = [NONE, bevel(0.5), bevel(1.1), step(0.5), step(1.1), raised
 /** The eleven pairs of kinds, each at its start values. */
 export const KINDS = [NONE, bevel(), step(), raised()].flatMap((edges) => [NONE, groove(), grooves()].map((middle) => ({ edges, middle }))).slice(1);
 
-/** The seven pairs of kinds with beads in them, each at its start values. */
+/** The eight pairs of kinds with beads in them, each at its start values. */
 export const BEAD_KINDS = [
   ...[NONE, groove(), grooves(), beads()].map((middle) => ({ edges: beads(), middle })),
-  ...[NONE, bevel(), step()].map((edges) => ({ edges, middle: beads() })),
+  ...[NONE, bevel(), step(), raised()].map((edges) => ({ edges, middle: beads() })),
 ];
 
 /** The smallest band of a shape on which both of a pair are built: the narrowest, and of those the thinnest. Null where there is none. */
@@ -150,6 +150,10 @@ export const beadSpots = (library) => {
     'a line of beads with 0.8 mm under it': ring('flat', 4, 1, { middle: beads(0.4) }),
     'a line of beads 0.33 mm from the widest steps': ring('flat', 4, 1.6, { edges: step(1.1), middle: beads(0.6) }),
     'a line of beads beside bevels on the softest edges': ring('flat', 4, 3, { edges: bevel(0.8), middle: beads(0.6), tuning: soft }),
+    'a line of beads 0.33 mm from the widest raised edges': ring('flat', 4, 1.6, { edges: raised(1.1), middle: beads(0.6) }),
+    'a line of beads between raised edges, with 0.8 mm under it': ring('flat', 4, 1.4, { edges: raised(), middle: beads(0.5) }),
+    'a line of large beads between raised edges on a High dome': ring('half-round', 4, 2.8, { edges: raised(), middle: beads(0.6) }),
+    'a line of beads between raised edges on the softest edges': ring('flat', 4, 3, { edges: raised(), middle: beads(0.6), tuning: soft }),
     'a groove 0.3 mm from the channel of a row': ring('flat', 4, 1.6, { edges: beads(), middle: groove(0.5, 0.25) }),
     'two grooves 0.3 mm from the channels': ring('court', 4, 1.7, { edges: beads(), middle: grooves(0.35) }),
     'the smallest finger': ring('court', 10, 3, { edges: beads(0.4), middle: beads(0.6), diameter: 14 }),

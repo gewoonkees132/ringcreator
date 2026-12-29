@@ -7,7 +7,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadLibrary } from './helpers/library.js';
-import { beads, bevel, grooves, ringWith, shapesOf, tunings } from './helpers/lines.js';
+import { beads, bevel, grooves, raised, ringWith, shapesOf, tunings } from './helpers/lines.js';
 import { PATTERNS, checkPattern, hammered, sparkle } from './helpers/pattern.js';
 import { topologyOf } from './helpers/solid.js';
 import { patternOf } from '../core/pattern.js';
@@ -41,23 +41,24 @@ test('every edge occurs once in each direction; points − edges + triangles = 0
 
 test('a pattern takes away what its heights add up to', () => {
   // On a flat band of 5.0 × 1.8 mm with bevels of 0.8 it lies between 1.62 on both sides of the middle, and runs out over 0.15 mm. At
-  // the height h the metal ends at 10.55 + h from the axis instead of at 10.55, so a place takes (10.55² − (10.55 + h)²) ÷ 2 per radian.
+  // the height h the metal ends at 10.55 + h from the axis instead of at 10.55, so a place takes (10.55² − (10.55 + h)²) ÷ 2 per radian. Between raised
+  // edges of 0.8 it lies on the part of the outside that ends at 10.2, with the same dents and facets.
   const smooth = (t) => (t >= 1 ? 1 : t * t * (3 - 2 * t));
-  for (const surface of [sparkle(), hammered(1), hammered(1.6)]) {
+  for (const [surface, edges, outside] of [[sparkle(), bevel(), 10.55], [hammered(1), bevel(), 10.55], [hammered(1.6), bevel(), 10.55], [sparkle(), raised(), 10.2]]) {
     const [round, one] = [2 * Math.PI * 10.55, 0.02];
     const pattern = patternOf(surface, round, 2, library);
     let sum = 0;
     const steps = Math.round(round / one);
     for (let x = -1.61; x < 1.62; x += one) {
       const share = smooth((1.62 - Math.abs(x)) / 0.15);
-      for (let k = 0; k < steps; k += 1) sum += (10.55 ** 2 - (10.55 + share * pattern.at((k * round) / steps, x).height) ** 2) / 2;
+      for (let k = 0; k < steps; k += 1) sum += (outside ** 2 - (outside + share * pattern.at((k * round) / steps, x).height) ** 2) / 2;
     }
     const expected = (sum * one * 2 * Math.PI) / steps;
-    const { taken } = checkPattern(ring('flat', 5, 1.8, { edges: bevel(), surface }), 'rest', library);
+    const { taken } = checkPattern(ring('flat', 5, 1.8, { edges, surface }), 'rest', library);
     // The points lie on the ridges and in the valleys, so nothing is cut off, and a facet is as flat as its triangles. A dent is hollow: it
     // rises by c r² with c = 0.36 k ÷ m², and a flat triangle with two sides of 0.1 mm lies c × 0.1² ÷ 3 higher than that on average. The k
     // of all dents together is 1.05, and they cover 2 × 1.545 mm of the band, each run-out for half.
     const filled = surface.type === 'sparkle' ? 0 : ((0.36 * 1.05) / surface.size ** 2) * (0.1 ** 2 / 3) * 2 * 1.545 * round;
-    near((taken + filled) / expected, 1, 0.005, `${JSON.stringify(surface)}, ${taken} mm³ and ${filled}:`);
+    near((taken + filled) / expected, 1, 0.005, `${JSON.stringify([surface, edges])}, ${taken} mm³ and ${filled}:`);
   }
 });

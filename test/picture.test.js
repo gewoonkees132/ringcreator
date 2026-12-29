@@ -249,7 +249,7 @@ test('a surface stops at the lines, on the rounding of each: 0.7 of it from the 
     raised: [[1.7, top], [1.7, 1.45], [0, 1.45], 0.08, 0.08], // the foot of a wall of 0.35 at a raised edge of 0.8
     into: (x, down = 0) => [[x + 1, top - down], [x, top - down], [x, 1.3 - down], 0.08, 0.08], // the wall of a groove at x, from the outside down
     out: (x, down = 0) => [[x, 1.3 - down], [x, top - down], [x - 1, top - down], 0.08, 0.08], // and up again
-    rim: (x) => [[x + 1, top], [x, top], [x - 1, top], 0, 0], // the end of a channel of beads, which has no corner
+    rim: (x, down = 0) => [[x + 1, top - down], [x, top - down], [x - 1, top - down], 0, 0], // the end of a channel of beads, which has no corner
   };
   const { edge, foot, tread, into, out, rim } = corners;
   const left = ([p, q, r, before, after]) => [...[r, q, p].map(([x, y]) => [-x, y]), after, before];
@@ -278,10 +278,13 @@ test('a surface stops at the lines, on the rounding of each: 0.7 of it from the 
     [{ middle: groove(0.5, 0.33) }, all('matte'), [edge, left(edge)]],
     // "Hammered and sparkle also cover every strip, but leave bevels, steps and grooves as they are."
     [{ edges: bevel(), middle: grooves() }, all('sparkle'), [corners.bevel, into(1.202), out(0.702), into(-0.702), out(-1.202), left(corners.bevel)]],
+    // A raised edge stays bright under them, as a lowered one does, and the lower outside carries them.
+    [{ edges: raised(), middle: grooves() }, all('sparkle'), [corners.raised, into(1.202, 0.35), out(0.702, 0.35), into(-0.702, 0.35), out(-1.202, 0.35), left(corners.raised)]],
     // Beside beads it begins where their channel ends (section 33): 0.95 s from the row, which lies 0.17 + s/2 from the side.
     [{ edges: beads() }, MATTE, [rim(1.605), rim(-1.605)]],
     [{ middle: beads(0.6) }, MATTE, [edge, rim(0.57), rim(-0.57), left(edge)]],
     [{ edges: bevel(), middle: beads() }, MATTE, [corners.bevel, rim(0.475), rim(-0.475), left(corners.bevel)]],
+    [{ edges: raised(), middle: beads() }, MATTE, [corners.raised, rim(0.475, 0.35), rim(-0.475, 0.35), left(corners.raised)]],
     // Between two rows of 0.4 lie 2 × 1.75 mm; 0.17 of that to the left is 0.595, and the strip beyond the groove is the narrower one.
     [{ edges: beads(0.4), middle: groove(0.5, 0.33) }, MATTE, [rim(1.75), into(-0.345)]],
     // "Beads are always bright."

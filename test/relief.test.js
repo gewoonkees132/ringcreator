@@ -6,8 +6,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { HALF, copyOf, loadLibrary } from './helpers/library.js';
-import { beads, bevel, groove, grooves, named, ringWith, step } from './helpers/lines.js';
-import { plainBand } from './helpers/plain.js';
+import { beads, bevel, groove, grooves, named, raised, ringWith, step } from './helpers/lines.js';
+import { lowerAt, plainBand } from './helpers/plain.js';
 import { checkDiagonals, readMesh } from './helpers/solid.js';
 import { buildBand, buildCutBand, buildPicture } from '../core/band.js';
 import { patternOf } from '../core/pattern.js';
@@ -100,7 +100,7 @@ const RINGS = [
 ];
 const DETAILED = [
   {}, { edges: bevel() }, { edges: step(1.1) }, { edges: beads(0.6) }, { middle: groove(0.5, 0.33) }, { middle: grooves(0.8) }, { middle: beads(0.5) },
-  { edges: bevel(0.5), middle: groove(1.2, 0.6) },
+  { edges: bevel(0.5), middle: groove(1.2, 0.6) }, { edges: raised(0.5), middle: groove(0.5, 0.4) },
 ];
 /** Every pattern beside every kind of line on a few bands, with the parts that carry it. */
 const many = () => RINGS.flatMap((band) => DETAILED.flatMap((pair) => BOTH.flatMap((surface) => [surface, all(surface)]
@@ -182,6 +182,7 @@ test('under dents and facets a cell is cut along its shorter diagonal, so that t
     [['knife-edge', 5, 2.4], {}, within(2.5)],
     // Beside a line it begins where the rounding of that line ends, 0.08 mm from it.
     [['flat', 5, 1.8], { edges: bevel(0.8) }, within(1.62)],
+    [['flat', 5, 1.8], { edges: raised(0.8) }, within(1.62)],
     // A groove at a third lies at (0.33 - 0.5) x 5 = -0.85 and ends at -0.60. The narrower side beside it stays bright.
     [['flat', 5, 1.8], { middle: groove(0.5, 0.33) }, (x) => x > -0.52 + 1e-9 && x < 2.5 - 1e-9],
     // A row of beads lies at 2.5 - 0.17 - 0.25 = 2.08 and its channel reaches 0.475. A ball reaches 0.25, and its light half a cell of 0.06 or 0.12 mm further.
@@ -275,6 +276,41 @@ test('on a dome the heights are taken square to the outline, and the rows are me
   }
 });
 
+test('between raised edges a pattern lies on the lower outside, square to it and as deep as on the band itself', () => {
+  // The same arcs 0.35 mm lower, between walls at 1.5 and 1.0 from the middle. Along the arc a wall ends the outside, its corner takes 0.08 mm and the pattern runs out over
+  // the next 0.15. As many dents or facets go round as on the plain band: they are counted on the outside of the ring (section 33, the reading of M2).
+  for (const [band, radius, wall] of [[['court', 4, 1.7], (4 + 0.612 ** 2) / 1.224, 1.5], [['half-round', 3, 3], 1.5, 1]]) {
+    for (const surface of BOTH) {
+      const subject = ring(...band, { edges: raised(0.5), surface });
+      assert.equal(subject.edges.depth, 0.35);
+      const sheet = sheetOf(subject);
+      const [middle, whole] = [subject.thickness - 0.35 - radius, radius * Math.asin(wall / radius) - 0.23];
+      for (const detail of DETAILS) {
+        const mesh = read(subject, detail);
+        let [held, deep] = [0, 0];
+        for (const { v, x, y } of outsideOf(subject, detail)) {
+          const angle = Math.asin(x / radius);
+          if (Math.abs(x) > wall - 1e-9) {
+            // The wall and the edge beyond it are bright: all round they stay where they are.
+            for (let u = 0; u < mesh.around; u += 31) near(Math.hypot(mesh.at(u, v).x - x, mesh.at(u, v).y - y), 0, 1e-6, `${named(subject)}, ${detail}, the edge at ${x}:`);
+            continue;
+          }
+          if (Math.abs(angle) * radius > whole) continue;
+          for (let u = 0; u < mesh.around; u += 1) {
+            const point = mesh.at(u, v);
+            const height = sheet.height(point.turn, angle * radius);
+            near(point.x, (radius + height) * Math.sin(angle), 1e-5, `${named(subject)}, ${detail}, at ${x}:`);
+            near(point.y, middle + (radius + height) * Math.cos(angle), 1e-5, `${named(subject)}, ${detail}, at ${x}:`);
+            held += 1;
+            deep = Math.min(deep, height);
+          }
+        }
+        assert.ok(held > 2000 && deep < (surface.type === 'sparkle' ? -0.2 : -0.11), `${held}, down to ${deep}`);
+      }
+    }
+  }
+});
+
 test('at the sides a pattern runs out along the rounded edge, and the sides stay as they are', () => {
   for (const surface of BOTH) {
     for (const edge of [0.2, 0.6, 1]) {
@@ -327,8 +363,13 @@ test('beside a bright part a pattern runs out to nothing over 0.15 mm, from wher
       [{ edges: beads(0.5) }, [-1.605, 1.605]],
       [{ edges: step(0.8), middle: groove(0.5) }, [0.33, 1.62]],
       [{ edges: bevel(0.8), middle: beads(0.5) }, [0.475, 1.62]],
+      // Between raised edges of 0.8 it lies 0.35 lower, and the corner at the foot of the wall reaches as far.
+      [{ edges: raised(0.8) }, [-1.62, 1.62]],
+      [{ edges: raised(0.8), middle: groove(0.5) }, [0.33, 1.62]],
+      [{ edges: raised(0.8), middle: beads(0.5) }, [0.475, 1.62]],
     ]) {
       const subject = ring('flat', 5, 1.8, { ...pair, surface });
+      const outside = 1.8 - lowerAt(subject)(0);
       const sheet = sheetOf(subject);
       for (const detail of DETAILS) {
         const mesh = read(subject, detail);
@@ -341,7 +382,7 @@ test('beside a bright part a pattern runs out to nothing over 0.15 mm, from wher
           if (share === 1) full += 1;
           for (let u = 0; u < mesh.around; u += 3) {
             const point = mesh.at(u, v);
-            near(point.y - 1.8, share * sheet.height(point.turn, x), 1e-5, `${name} at ${x}, where ${share} of it is left:`);
+            near(point.y - outside, share * sheet.height(point.turn, x), 1e-5, `${name} at ${x}, where ${share} of it is left:`);
           }
         }
         assert.ok(full > 3, `${name} ${full} rows past it`);
@@ -355,7 +396,8 @@ test('"between" stops at the lines, "one side of the line" too, and "all of the 
   // The parts of a flat band of 6 × 2 mm that are at least 0.05 mm deep somewhere, from left to right, without the gaps of more than a fifth of a millimetre.
   const covered = (subject) => {
     const mesh = read(subject, 'rest');
-    const places = outsideOf(subject, 'rest').filter(({ v, y }) => y === 2 && Array.from({ length: mesh.around }, (_, u) => mesh.at(u, v).y).some((y) => y < 1.95)).map(({ x }) => x);
+    const outside = [2, 2 - lowerAt(subject)(0)]; // on the edges, and between them
+    const places = outsideOf(subject, 'rest').filter(({ v, y }) => outside.includes(y) && Array.from({ length: mesh.around }, (_, u) => mesh.at(u, v).y).some((at) => at < y - 0.05)).map(({ x }) => x);
     const parts = [];
     for (const x of places.reverse()) if (parts.length && x - parts.at(-1)[1] < 0.2) parts.at(-1)[1] = x; else parts.push([x, x]);
     return parts;
@@ -371,8 +413,9 @@ test('"between" stops at the lines, "one side of the line" too, and "all of the 
     }));
   };
   for (const surface of BOTH) {
-    // Bevels and steps of 0.8 end at 2.2; the free outside is 4.4 wide, so two grooves of 0.5 lie 0.28 × 4.4 = 1.232 from its middle.
-    for (const edges of [bevel(), step()]) {
+    // Bevels and steps of 0.8 end at 2.2; the free outside is 4.4 wide, so two grooves of 0.5 lie 0.28 × 4.4 = 1.232 from its middle. Raised edges stay bright too, on
+    // "all of the outside" as well: "the switch works as for a lowered step".
+    for (const edges of [bevel(), step(), raised()]) {
       lies(surface, 'between', { edges }, [-2.2, 2.2]);
       lies(surface, 'all', { edges }, [-2.2, 2.2]);
       lies(surface, 'between', { edges, middle: grooves() }, [-0.982, 0.982]);
@@ -385,7 +428,7 @@ test('"between" stops at the lines, "one side of the line" too, and "all of the 
     lies(surface, 'between', { middle: groove(0.5) }, [-3, -0.25], [0.25, 3]);
   }
   // The lines themselves are those of a polished ring, point for point.
-  for (const pair of [{ edges: bevel() }, { edges: step(1.1), middle: grooves() }, { middle: groove(1.2, 0.33) }]) {
+  for (const pair of [{ edges: bevel() }, { edges: step(1.1), middle: grooves() }, { edges: raised(1.1), middle: grooves() }, { middle: groove(1.2, 0.33) }]) {
     for (const surface of BOTH) {
       const subject = ring('flat', 6, 2, { ...pair, surface: all(surface) });
       const plain = read(ring('flat', 6, 2, pair), 'rest');
@@ -394,7 +437,8 @@ test('"between" stops at the lines, "one side of the line" too, and "all of the 
       let held = 0;
       for (const { v, x, y, nx } of outsideOf(subject, 'rest')) {
         // Where there is no line at the side the pattern runs out along the rounded edge.
-        if (y > 2 - 1e-9 || (!pair.edges && Math.abs(x) > 2.8 && Math.abs(x) < 3) || !rows.has(`${x} ${y} ${nx}`)) continue;
+        const isStrip = y > 2 - lowerAt(subject)(x) - 1e-9 && (Math.abs(x) < 1.9 || !lowerAt(subject)(0)); // it can carry the pattern; a raised edge does not
+        if (isStrip || (!pair.edges && Math.abs(x) > 2.8 && Math.abs(x) < 3) || !rows.has(`${x} ${y} ${nx}`)) continue;
         for (let u = 0; u < mesh.around; u += 37) {
           near(mesh.at(u, v).x, plain.at(0, rows.get(`${x} ${y} ${nx}`)).x, 1e-6);
           near(mesh.at(u, v).y, plain.at(0, rows.get(`${x} ${y} ${nx}`)).y, 2e-6);
@@ -427,9 +471,11 @@ test('a pattern lies still while the width, the edges or the place of a line cha
 });
 
 test('on a Ridge the pattern lies on both slopes, as deep as the table says, and neither crosses to the other side', () => {
-  for (const [width, thickness, tuning] of [[4, 2, {}], [6, 2.4, { dome: 0.4 }], [1.5, 3, { dome: 0.7, inside: 0 }], [2.5, 2.5, { edge: 0 }]]) {
+  // On the last one between raised edges of 0.5: there the ridge and its slopes lie 0.35 lower, and the pattern is whole from 0.23 mm along the slope from the wall.
+  for (const [width, thickness, tuning, edges] of [[4, 2, {}], [6, 2.4, { dome: 0.4 }], [1.5, 3, { dome: 0.7, inside: 0 }], [2.5, 2.5, { edge: 0 }], [4, 2.7, {}, raised(0.5)]]) {
     for (const surface of BOTH) {
-      const subject = ring('knife-edge', width, thickness, { surface, tuning });
+      const subject = ring('knife-edge', width, thickness, { surface, tuning, edges });
+      assert.equal(subject.edges.depth, edges && 0.35);
       const sheet = sheetOf(subject);
       const dome = Math.min(subject.profile.dome * thickness, thickness - Math.min(subject.profile.inside * thickness, width / 2) - 0.25);
       const long = Math.hypot(width / 2, dome + 0.02);
@@ -440,13 +486,14 @@ test('on a Ridge the pattern lies on both slopes, as deep as the table says, and
         for (const { v, x, nx } of outsideOf(subject, detail)) {
           if (Math.abs(Math.abs(nx) - sine) > 1e-9) continue; // the rounded edges and the sides
           // The ridge itself, rounded from 0.02 mm under the top on, and where the rounded edge begins.
-          if (Math.abs(x) < (width / 2) * (0.04 / (dome + 0.02)) + 1e-9 || Math.abs(x) > width / 2 - plainBand(subject, library).outer * cosine - 1e-9) continue;
+          const end = edges ? width / 2 - edges.width - 0.23 * cosine : width / 2 - plainBand(subject, library).outer * cosine;
+          if (Math.abs(x) < (width / 2) * (0.04 / (dome + 0.02)) + 1e-9 || Math.abs(x) > end - 1e-9) continue;
           const side = Math.sign(x);
           let isThrough = false;
           for (let u = 0; u < mesh.around; u += 1) {
             const point = mesh.at(u, v);
             // How far it lies under the plane of its slope is the height of its own place, x ÷ cos of the slope from the middle.
-            const under = (point.y - (thickness + 0.02)) * cosine + side * point.x * sine;
+            const under = (point.y - (thickness + 0.02 - lowerAt(subject)(0))) * cosine + side * point.x * sine;
             // The ridge is rounded over a few hundredths of a millimetre, so along the outline it is up to 0.002 less.
             near(under, sheet.height(point.turn, x / cosine), 2e-3, `${named(subject)}, ${detail}, at ${x}:`);
             if (!(side * point.x > 0)) isThrough = true;
@@ -513,7 +560,7 @@ test('beads and a pattern on one ring: each as it is by itself', () => {
 function placeOn(subject, radius, turn, y, height) {
   const angle = radius ? y / radius : 0;
   const x = radius ? (radius + height) * Math.sin(angle) : y;
-  const out = subject.diameter / 2 + subject.thickness + (radius ? (radius + height) * Math.cos(angle) - radius : height);
+  const out = subject.diameter / 2 + subject.thickness - lowerAt(subject)(0) + (radius ? (radius + height) * Math.cos(angle) - radius : height);
   const theta = 2 * Math.PI * (turn + 0.25);
   return [out * Math.cos(theta), out * Math.sin(theta), x];
 }
@@ -522,15 +569,22 @@ const less = (a, b) => a.map((one, k) => one - b[k]);
 const unit = (a) => a.map((one) => one / Math.hypot(...a));
 /** The angle between two directions, in degrees. */
 const angleOf = (a, b) => (Math.atan2(Math.hypot(...cross(a, b)), a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) * 180) / Math.PI;
-const BANDS = [[['flat', 5, 1.8], null], [['court', 4, 1.7], (4 + 0.612 ** 2) / 1.224], [['half-round', 3, 2], 1.5]];
+const BANDS = [[['flat', 5, 1.8], null], [['court', 4, 1.7], (4 + 0.612 ** 2) / 1.224], [['half-round', 3, 2], 1.5], [['flat', 5, 1.8, { edges: raised(0.8) }], null]];
+/**
+ * Such a band with a pattern, and how far from the middle that is whole, measured along the outline: up to the rounded edge, or 0.23 mm from the wall of a raised one. There
+ * one row of points less, at most 0.2 mm: a point takes how the pattern runs out from its two neighbours.
+ */
+function whole([[type, width, thickness, details], radius], surface) {
+  const subject = ring(type, width, thickness, { ...details, surface });
+  const { half, outer } = plainBand(subject, library);
+  return [subject, details ? half - subject.edges.width - 0.43 : (radius ? radius * Math.asin(half / radius) : half) - outer];
+}
 
 test('a dent is lit as the hollow it is: each point looks square to the surface there', () => {
   for (const [band, radius] of BANDS) {
-    const subject = ring(...band, { surface: HAMMERED });
+    const [subject, face] = whole([band, radius], HAMMERED);
     const sheet = sheetOf(subject);
     const mesh = read(subject, 'rest');
-    const { half, outer } = plainBand(subject, library);
-    const face = (radius ? radius * Math.asin(half / radius) : half) - outer;
     let [held, tilted] = [0, 0];
     for (const { v, x } of outsideOf(subject, 'rest')) {
       const y = radius ? radius * Math.asin(x / radius) : x;
@@ -555,10 +609,9 @@ test('a dent is lit as the hollow it is: each point looks square to the surface 
 
 test('a facet is flat: every point on one of its planes looks the same way, as the plane does in its middle', () => {
   for (const [band, radius] of BANDS) {
-    const subject = ring(...band, { surface: SPARKLE });
+    const [subject, face] = whole([band, radius], SPARKLE);
     const sheet = sheetOf(subject);
-    const { half, outer } = plainBand(subject, library);
-    const face = (radius ? radius * Math.asin(half / radius) : half) - outer;
+    const outside = subject.diameter / 2 + subject.thickness - lowerAt(subject)(0);
     for (const detail of DETAILS) {
       const mesh = read(subject, detail);
       let [held, sharp] = [0, 0];
@@ -573,7 +626,7 @@ test('a facet is flat: every point on one of its planes looks the same way, as t
           // The plane at the middle of its facet: square to the band there, less its two slopes.
           const [angle, theta] = [radius ? (y - facet.v) / radius : 0, 2 * Math.PI * (turn - facet.u / sheet.round + 0.25)];
           const [cos, sin] = [Math.cos(theta), Math.sin(theta)];
-          const out = radius ? subject.diameter / 2 + subject.thickness - radius + radius * Math.cos(angle) : subject.diameter / 2 + subject.thickness;
+          const out = radius ? outside - radius + radius * Math.cos(angle) : outside;
           const outward = Math.cos(angle) + across * Math.sin(angle);
           const round = along * ((subject.diameter / 2 + subject.thickness) / out);
           const expected = unit([outward * cos + round * sin, outward * sin - round * cos, Math.sin(angle) - across * Math.cos(angle)]);

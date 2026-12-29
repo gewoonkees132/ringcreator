@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { HALF, loadLibrary } from './helpers/library.js';
 import { KINDS, bevel, groove, grooves, named, raised, ringWith, shapesOf, smallestBand, step, troubleSpots } from './helpers/lines.js';
-import { plainBand } from './helpers/plain.js';
+import { highestOf, plainBand } from './helpers/plain.js';
 import { cornersOf, crossOf, isGrid, measuresOf, topologyOf } from './helpers/solid.js';
 import { buildBand, buildCutBand } from '../core/band.js';
 import { outlineArea, outlineVolume } from '../core/measure.js';
@@ -195,17 +195,8 @@ function checkSolid(subject, detail) {
   near(box.max[2], subject.width, 1e-6, `${name} above:`);
   const outer = subject.diameter / 2 + subject.thickness;
   assert.ok(mostRadius <= outer + 1e-6, `${name} ${mostRadius} is more than ${outer}`);
-  const isWhole = (subject.middle.at ?? [1]).every((at) => Math.abs(at) > (subject.middle.width ?? 0) / 2 + 0.08);
-  if (subject.edges.level === 'raised') {
-    // Its highest place is the top of a wall, or of the part that was cut lower: its middle, or beside a groove there. On a slope the corner of 0.08 takes a little
-    // off either. On a flat band that is the whole thickness.
-    const { half, top } = plainBand(subject, library);
-    const { edges, middle } = subject;
-    const beside = isWhole ? 0 : Math.min(...middle.at.flatMap((at) => [at - middle.width / 2, at + middle.width / 2]).map(Math.abs));
-    const highest = (off) => subject.diameter / 2 + Math.max(top(half - edges.width + off), top(isWhole ? 0 : beside + off) - edges.depth);
-    const [least, most] = [highest(0.08), highest(0)];
-    assert.ok(mostRadius > least - 1e-6 && mostRadius < most + 1e-6, `${name} the outside radius: ${mostRadius}, not from ${least} to ${most}`);
-  } else if (isWhole) near(mostRadius, outer, 1e-6, `${name} the outside radius:`);
+  const [least, most] = highestOf(subject, plainBand(subject, library).top);
+  assert.ok(mostRadius >= least - 1e-6 && mostRadius <= most + 1e-6, `${name} the outside radius: ${mostRadius}, not from ${least} to ${most}`);
 
   const exact = outlineVolume(outline, subject.diameter);
   near(volume / (exact * flatSteps(around)), 1, 1e-6, `${name} the volume:`);

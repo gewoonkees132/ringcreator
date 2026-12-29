@@ -5,7 +5,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { HALF, loadLibrary, withoutBorders } from './helpers/library.js';
-import { BEAD_KINDS, NONE, beadSpots, beads, bevel, groove, grooves, named, ringWith, rowsOf, shapesOf, smallestBand, step, tunings } from './helpers/lines.js';
+import { BEAD_KINDS, NONE, beadSpots, beads, bevel, groove, grooves, named, raised, ringWith, rowsOf, shapesOf, smallestBand, step, tunings } from './helpers/lines.js';
+import { highestOf, plainBand } from './helpers/plain.js';
 import { checkFollowed, facesOf, floorsOf, isGrid, reachOf, surveyOf, topologyOf, waysOut } from './helpers/solid.js';
 import { buildBand, buildCutBand } from '../core/band.js';
 import { outlineVolume } from '../core/measure.js';
@@ -44,16 +45,16 @@ function checkSize(mesh, outline, subject, name) {
   near(leastRadius, subject.diameter / 2, 1e-6, `${name} the inside radius:`);
   near(box.min[2], 0, 0, `${name} below:`);
   near(box.max[2], subject.width, 1e-6, `${name} above:`);
-  // Only a groove in the middle takes the highest place of a dome away; a bead line leaves the tops of its beads there.
+  // Only a groove in the middle or raised edges take the highest place of a dome away; a bead line leaves the tops of its beads there.
   const outer = subject.diameter / 2 + subject.thickness;
   assert.ok(mostRadius <= outer + 1e-6, `${name} ${mostRadius} is more than ${outer}`);
-  const isWhole = !subject.middle.type.startsWith('groove') || subject.middle.at.every((at) => Math.abs(at) > subject.middle.width / 2 + 0.08);
-  if (isWhole) near(mostRadius, outer, 1e-6, `${name} the outside radius:`);
+  const [least, most] = highestOf(subject, plainBand(subject, library).top);
+  assert.ok(mostRadius >= least - 1e-6 && mostRadius <= most + 1e-6, `${name} the outside radius: ${mostRadius}, not from ${least} to ${most}`);
   // The beads take metal away, and no more than their channels.
   const plain = outlineVolume(linedOutline({ ...subject, edges: subject.edges.type === 'beads' ? NONE : subject.edges, middle: subject.middle.type === 'beads' ? NONE : subject.middle }, 'rest', library), subject.diameter);
   const channels = [subject.edges, subject.edges, subject.middle].filter(({ type }) => type === 'beads').reduce((sum, { size }) => sum + 0.75 * size ** 2, 0);
-  const most = 2 * Math.PI * outer * channels;
-  assert.ok(volume < plain && volume > plain - most, `${name} ${volume} mm³, against ${plain} without beads and ${most} of channels`);
+  const taken = 2 * Math.PI * outer * channels;
+  assert.ok(volume < plain && volume > plain - taken, `${name} ${volume} mm³, against ${plain} without beads and ${taken} of channels`);
   assert.ok(volume < outlineVolume(buildOutline(subject, 'rest', library), subject.diameter), `${name} more metal than the plain band`);
 }
 
@@ -69,14 +70,14 @@ test('beads with every kind of edge and middle, on every shape at the ends of wi
       }
     }
   }
-  assert.ok(count > 90, `${count} rings`);
+  assert.ok(count > 105, `${count} rings`);
 });
 
 test('beads of every size on every shape at the ends of its fine-tuning', () => {
   let count = 0;
   for (const type of shapesOf(library)) {
     for (const tuning of tunings(library, type)) {
-      for (const [width, thickness, pair] of [[3, 1.8, { edges: beads(0.6) }], [6.5, 3, { edges: beads(0.4), middle: beads(0.6) }], [4, 1.5, { edges: step(0.8), middle: beads(0.5) }]]) {
+      for (const [width, thickness, pair] of [[3, 1.8, { edges: beads(0.6) }], [6.5, 3, { edges: beads(0.4), middle: beads(0.6) }], [4, 1.5, { edges: step(0.8), middle: beads(0.5) }], [4, 1.8, { edges: raised(), middle: beads(0.5) }]]) {
         const subject = ring(type, width, thickness, { ...pair, tuning });
         if (!hasBeads(subject)) continue;
         checkSolid(subject, 'drag');
@@ -84,7 +85,7 @@ test('beads of every size on every shape at the ends of its fine-tuning', () => 
       }
     }
   }
-  assert.ok(count > 50, `${count} rings`);
+  assert.ok(count > 70, `${count} rings`);
 });
 
 test('the smallest band of every shape for every pair, at the spacing of the file', () => {
@@ -94,7 +95,7 @@ test('the smallest band of every shape for every pair, at the spacing of the fil
     if (subject) checkSolid(subject, 'rest');
     return subject !== null;
   }));
-  assert.deepEqual(found.map((row) => row.filter(Boolean).length), [7, 7, 7, 7, 7, 1]);
+  assert.deepEqual(found.map((row) => row.filter(Boolean).length), [8, 8, 8, 8, 8, 1]);
 });
 
 test('the places where it is most likely to go wrong, at both spacings', () => {
@@ -114,7 +115,7 @@ test('the largest ring with beads stays under 1,000,000 triangles and 50 MB', ()
   let largest = null;
   for (const type of shapesOf(library)) {
     for (const tuning of tunings(library, type)) {
-      for (const edges of [NONE, bevel(1.1), step(1.1), ...[0.4, 0.45, 0.5, 0.55, 0.6].map(beads)]) {
+      for (const edges of [NONE, bevel(1.1), step(1.1), raised(0.5), raised(1.1), ...[0.4, 0.45, 0.5, 0.55, 0.6].map(beads)]) {
         for (const middle of [NONE, groove(1.2), grooves(1.2), ...[0.4, 0.45, 0.5, 0.55, 0.6].map(beads)]) {
           const subject = ring(type, 10, 3, { edges, middle, tuning, diameter: 24 });
           if (!hasBeads(subject)) continue;

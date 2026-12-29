@@ -5,8 +5,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { HALF, copyOf, loadLibrary, withoutBorders } from './helpers/library.js';
-import { beads, bevel, groove, named, ringWith, rowsOf } from './helpers/lines.js';
+import { beads, bevel, groove, named, raised, ringWith, rowsOf } from './helpers/lines.js';
 import { hammered, sparkle } from './helpers/pattern.js';
+import { lowerAt } from './helpers/plain.js';
 import { floorsOf, isWhole, reachOf, readMesh } from './helpers/solid.js';
 import { buildBand, buildCutBand, buildPicture } from '../core/band.js';
 import { patternOf } from '../core/pattern.js';
@@ -27,16 +28,18 @@ test('wherever a point went, it lies as deep as the table says there', () => {
   // On a flat band the place on the sheet is the one along the finger, and on the arc of a court of 4.0 × 1.7 mm, 0.612 high, or a High dome of
   // 3.0 × 2.0, a half circle of 1.5, it is measured along that. A point beside the pattern lies between the rows of the grid, 0.06 or 0.1 mm
   // apart: on their straight line, which is (0.1 ÷ 2)² ÷ (2 × 1.5) = 0.0008 mm inside the arc at the most.
-  for (const [band, radius, face] of [[['flat', 5, 1.8], 0, 2.3], [['court', 4, 1.7], (4 + 0.612 ** 2) / 1.224, 1.7], [['half-round', 3, 2], 1.5, 1.9]]) {
-    for (const surface of [sparkle(), hammered(1), hammered(1.6)]) {
-      const subject = ring(...band, { surface });
+  // Between raised edges of 0.8 on the flat band the pattern lies 0.35 mm lower, and is whole up to 1.7 − 0.08 − 0.15 = 1.47 from the middle.
+  for (const [band, radius, face, edges] of [[['flat', 5, 1.8], 0, 2.3], [['court', 4, 1.7], (4 + 0.612 ** 2) / 1.224, 1.7], [['half-round', 3, 2], 1.5, 1.9], [['flat', 5, 1.8], 0, 1.47, raised(0.8)]]) {
+    for (const surface of edges ? [sparkle()] : [sparkle(), hammered(1), hammered(1.6)]) {
+      const subject = ring(...band, { surface, edges });
+      const outside = subject.thickness - lowerAt(subject)(0);
       const mesh = buildBand(subject, 'rest', library);
       const round = 2 * Math.PI * (subject.diameter / 2 + subject.thickness);
       const pattern = patternOf(surface, round, 7, library);
       let [held, added] = [0, 0];
       for (const { p, turn, x, y } of pointsOf(mesh, subject)) {
         const down = subject.thickness - radius; // the middle of the arc
-        const [place, height] = radius ? [radius * Math.atan2(x, y - down), Math.hypot(x, y - down) - radius] : [x, y - subject.thickness];
+        const [place, height] = radius ? [radius * Math.atan2(x, y - down), Math.hypot(x, y - down) - radius] : [x, y - outside];
         if (y < subject.thickness / 2 || Math.abs(place) > face) continue;
         near(height, pattern.at(turn * round, place).height, radius ? 1e-3 : 1e-5, `${named(subject)}, ${turn} from the top, ${place} from the middle:`);
         held += 1;
