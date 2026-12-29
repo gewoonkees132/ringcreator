@@ -57,7 +57,9 @@ function* designsOf(core, count, seed) {
   for (const file of readdirSync(new URL('../fixtures/v1/', import.meta.url))) if (file.endsWith('.json')) yield { name: `v1/${file}`, text: JSON.parse(read(`v1/${file}`)).document };
   for (const [name, { document }] of Object.entries(JSON.parse(read('left-start.json')).examples)) yield { name: `left-start.json, ${name}`, text: document };
   for (const file of ['design-v1.json', 'design-v2.json']) yield { name: file, text: JSON.stringify(JSON.parse(read(file))) };
-  for (const [name, design] of [...Object.entries(STARTING), ...Object.entries(STARTING_M1)]) yield { name: `the starting design ${name}`, text: JSON.stringify(design) };
+  // These say nothing that is new in a version, so that the app as it was can read them under its own number.
+  const { version } = core.firstDesign(core.library);
+  for (const [name, design] of [...Object.entries(STARTING), ...Object.entries(STARTING_M1)]) yield { name: `the starting design ${name}`, text: JSON.stringify({ ...design, version }) };
   const { library: { details, profiles } } = core;
   const pairs = details.edges.flatMap(({ id: edges }) => details.middle.flatMap(({ id: middle }) => details.surface.map(({ id: surface }) => ({ edges, middle, surface }))));
   const draw = drawer(core);
