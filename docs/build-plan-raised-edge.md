@@ -135,7 +135,7 @@ Not done: printing on real paper, a raised ring in plastic, and the speed on the
 ## Left out on purpose
 
 - A hollow (concave) band. That is a shape, not an edge.
-- A slider for the depth. The lowered step has none either.
+- A slider for the depth. The owner asked for it the same day, right after this went live: `docs/build-plan-depth.md`.
 - A different height for the left and the right edge. Edges are always the same on both sides (D113).
 - A ninth starting design with a raised edge.
 - A warning of its own for the lowered edge. It costs a band less strength, and the limit of 1.5 mm stays there (section 28).
