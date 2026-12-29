@@ -894,6 +894,10 @@ test('with a raised edge the sentence for the two numbers starts from 1.8 mm (se
   // Under it the warning takes the place of the sentence.
   assert.equal(feel('court', 4, 1.7, raised), null);
   assert.notEqual(feel('court', 4, 1.7, lowered), null);
+  // With 0.60 asked for that is under 2.0 mm, where there is room for 0.57 (section 28). The suggestion is 2.1 there.
+  const deep = { ...raised, depth: 0.6 };
+  assert.deepEqual([1.7, 1.8, 1.9].map((thickness) => feel('court', 4, thickness, deep)), [null, null, null]);
+  assert.match(feel('court', 4, 2, deep), /^4 mm wide and 2 mm thick: a balanced band/);
   // The warning goes by what is built: a High dome of 1.6 mm has no room for a raised edge (it does from 1.9), so 1.5 counts there. The
   // suggestion goes by what is chosen: 0.9 + 0.25 × 4 = 1.9, and 1.6 is light beside it.
   assert.match(feel('half-round', 4, 1.6, raised), /a light band that sits low on the finger\.$/);

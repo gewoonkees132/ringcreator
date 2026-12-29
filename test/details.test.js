@@ -238,7 +238,7 @@ test('section 28: a raised step is as deep as was asked for, or what leaves 0.8 
   // Asked for more: 1.8 takes 0.6 and leaves 1.2, 1.3 takes 0.5 and 1.1 the 0.30 it had.
   assert.deepEqual([[0.6, 1.8], [0.3, 1.8], [0.6, 1.3], [0.45, 1.3], [0.6, 1.1]].map(([wish, thickness]) => { const { depth: deep, under: left } = fit('flat', 4, thickness, { edges: raised(0.5, wish) }).edges; return [deep, left]; }),
     [[0.6, 1.2], [0.3, 1.5], [0.5, 0.8], [0.45, 0.85], [0.3, 0.8]]);
-  // "A raised one of 1.8 mm thick to 0.43", on Rounded all round of 4.0 mm: 1.8 less 0.3499 of the dome of 0.648 and 0.2199 of the inside curve of 0.396.
+  // "A raised one of 1.8 mm thick to 0.43", on Rounded all round of 4.0 mm: 1.8 less 0.3476 of the dome of 0.648 and 0.2189 of the inside curve of 0.396.
   near(fit('court', 4, 1.8, { edges: raised(0.8, 0.6) }).edges.depth, 1.8 - onArc(4, 0.648, 1.5) - onArc(4, 0.396, 1.5) - 0.8, 0.002, 'depth');
   near(1.8 - onArc(4, 0.648, 1.5) - onArc(4, 0.396, 1.5) - 0.8, 0.43, 0.005, 'the sum');
   // With the softest edges the rounding reaches past the narrowest edge, and the metal is measured there too: a flat band of 3.0 × 3.0 mm is

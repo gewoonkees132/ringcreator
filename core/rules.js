@@ -10,11 +10,25 @@
 import { ringDesign } from './design.js';
 import { fitDetails } from './details.js';
 import { limitsOf } from './fields.js';
-import { PROFILE_PARTS, findMetal, isRaised } from './library.js';
+import { PROFILE_PARTS, findDetail, findMetal, isRaised } from './library.js';
 import { raisedTenths } from './suggest.js';
 
-/** Under which thickness a ring is thin (D56), with the edges it is built with: a raised one asks for more, by how deep it is (D213, D221). */
-export const thinBelow = (edges, library) => (isRaised(edges) ? raisedTenths(edges, library) / 10 : library.rules.thickness.warnBelow);
+/**
+ * Under which thickness a ring is thin (D56). A raised edge asks for more, by how deep it is built (D213, D221), and a thicker band can have room for a deeper one:
+ * so it is the thickness from which the ring is no longer thin, with the edge it has there (section 28).
+ * @param {object} ring what a ring shows, with what was asked for, as `ringDesign` gives it
+ */
+export function thinBelow(ring, library) {
+  const edgesAt = (thickness) => fitDetails({ ...ring, thickness }, library).edges;
+  if (!isRaised(edgesAt(ring.thickness))) return library.rules.thickness.warnBelow;
+  const isThin = (tenths) => { const edges = edgesAt(tenths / 10); return isRaised(edges) && tenths < raisedTenths(edges, library); };
+  // At the most it is what the depth that was asked for takes. From there it goes down and not up, because a band that has the edge as deep as that can lie one
+  // tenth above a band without one: on a High dome the side decides.
+  const least = raisedTenths({ depth: findDetail(library, 'edges', ring.edges.type).depth.min }, library);
+  let tenths = raisedTenths(ring.edges, library);
+  while (tenths > least && !isThin(tenths - 1)) tenths -= 1;
+  return tenths / 10;
+}
 
 /**
  * Everything the rules have to say about a design.
@@ -42,9 +56,8 @@ export function checkDesign(design, library) {
     outside(ring.size.diameter, limitsOf('diameter', library), 'size', 'size');
     if (ring.name !== undefined && Array.from(ring.name).length > library.rules.nameLength) add('block', 'name-long', 'name');
 
-    const { edges, leftOff } = fitDetails(shown, library);
-    if (shown.thickness < thinBelow(edges, library)) add('warning', 'thin', 'thickness');
-    for (const { place, reason } of leftOff) findings.push({ level: 'warning', code: 'left-off', ring: index, property: place, reason });
+    if (shown.thickness < thinBelow(shown, library)) add('warning', 'thin', 'thickness');
+    for (const { place, reason } of fitDetails(shown, library).leftOff) findings.push({ level: 'warning', code: 'left-off', ring: index, property: place, reason });
 
     if (shown.width >= library.rules.wideRingFrom) add('note', 'wide-ring', 'width');
     for (const code of findMetal(library, shown.metal)?.notes ?? []) add('note', code, 'metal');

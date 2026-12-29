@@ -31,14 +31,15 @@ function marksOf({ min, max }, step, write) {
 
 /**
  * What there is to say while the ring in hand is thin, or null: a note without its button, and the `limit` in
- * millimetres. With a raised edge that is higher, and the sentence says why (D213).
+ * millimetres, from which it is no longer. With a raised edge that is higher, and the sentence says why (D213).
  */
 export function thinRemark(model) {
   const { library, words } = model;
-  const { edges, thickness } = model.built();
-  const limit = thinBelow(edges, library);
-  if (thickness >= limit) return null;
-  return { kind: 'warning', title: words.t('rule.thin.title'), text: words.t(`rule.thin.${isRaised(edges) ? 'raised' : 'text'}`, { limit: formatMm(limit, words.all) }), limit };
+  const ring = model.ring();
+  const limit = thinBelow(ring, library);
+  if (ring.thickness >= limit) return null;
+  const text = isRaised(model.built().edges) ? 'rule.thin.raised' : 'rule.thin.text';
+  return { kind: 'warning', title: words.t('rule.thin.title'), text: words.t(text, { limit: formatMm(limit, words.all) }), limit };
 }
 
 /** Slim, Comfortable and Substantial: the ends of the recommended range and the suggestion. */
@@ -146,7 +147,7 @@ export function createMeasure({ model, part }) {
         bands: [{ kind: 'recommended', from: good.min, to: good.max, text: words.t(forSize ? 'each.recommended' : 'width.tag.recommended') }],
         tag: part === 'thickness' && value === suggestThickness(ring.profile.type, ring.width, library, ring.edges) ? words.t('width.tag.suggested') : null,
       };
-      if (part === 'thickness') state.bands.unshift({ kind: 'warning', from: limits.min, to: thinBelow(model.built().edges, library), text: words.t('width.tag.thin') });
+      if (part === 'thickness') state.bands.unshift({ kind: 'warning', from: limits.min, to: thinBelow(ring, library), text: words.t('width.tag.thin') });
       const { every, pixels, long } = SCALES[part];
       if (phone) {
         ruler.update({

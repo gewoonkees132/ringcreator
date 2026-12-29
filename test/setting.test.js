@@ -6,10 +6,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { loadLibrary } from './helpers/library.js';
+import { say } from '../core/describe.js';
 import { firstDesign, ringDesign } from '../core/design.js';
 import { builtOf, fitDetails, innerPart } from '../core/details.js';
 import { PLACES, settingsOf, standardDetail } from '../core/library.js';
 import { applyOperation } from '../core/ops.js';
+import { thinRemark } from '../ui/values/measure.js';
 import { askedAt, settingScale, settingsShown } from '../ui/values/setting.js';
 import { nextMark, snap } from '../ui/controls/marks.js';
 
@@ -111,13 +113,27 @@ test('a slider that ends between two steps asks for the next one there, so that 
     assert.ok(Math.abs(askedAt(to, state) - 0.5) < 1e-9);
     assert.equal(built(Number(askedAt(to, state).toFixed(2))), 0.464);
   }
-  // Back from there to a step, and every step is asked for as it is.
-  assert.equal(nextMark(0.464, -1, state), 0.45);
   // The same where a name lies beside the end: Rounded outside of 6.5 × 1.9 mm has 0.45 × 1.9 = 0.855 of side, so room for 0.605, next to the 0.6 that is called medium.
   const beside = scale(ringOf(6.5, { edges: bevel(0.8, 0.8) }, 'd-shape', 1.9), 'edges', 'depth');
   assert.deepEqual([beside.value, snap(beside.cap, beside), Number(askedAt(snap(beside.cap, beside), beside).toFixed(2))], [0.605, 0.605, 0.65]);
+  // Back from there to a step, and every step is asked for as it is.
+  assert.equal(nextMark(0.464, -1, state), 0.45);
   for (let k = 6; k <= 20; k += 1) assert.ok(Math.abs(askedAt(k / 20, state) - k / 20) < 1e-9, String(k / 20));
   for (let k = 25; k <= 75; k += 1) assert.ok(Math.abs(askedAt(k / 100, { step: 0.01 }) - k / 100) < 1e-9, String(k / 100));
+});
+
+test('the note on a thin band names the thickness from which it is no longer thin, so one press on its button is enough (section 28)', () => {
+  const noteOn = (ring, words = en) => thinRemark({ library, words: { all: words, t: (key, values) => say(words, key, values) }, ring: () => ring, built: () => builtOf(ring, library) });
+  const court = (thickness, edges = raised(0.8, 0.6)) => ringOf(4, { edges }, 'court', thickness);
+  // Rounded all round of 4.0 mm wide with an edge of 0.60: a thicker band has room for a deeper edge, and 2.0 mm is the first that is enough (test/rules.test.js).
+  for (const thickness of [1.7, 1.8, 1.9]) {
+    assert.deepEqual(pick(noteOn(court(thickness)), 'title', 'text', 'limit'), { title: 'Thin', text: 'With this raised edge, a ring under 2.0 mm can bend out of shape with daily wear.', limit: 2 });
+  }
+  assert.equal(noteOn(court(1.7), nl).text, 'Met deze verhoogde rand kan een ring onder 2,0 mm bij dagelijks dragen vervormen.');
+  assert.equal(noteOn(court(2)), null);
+  // Without a raised edge, or with one that is left off, it is the 1.5 mm of D56 and its sentence.
+  for (const edges of [step(0.8, 0.6), raised(0.8, 0.6)]) assert.deepEqual(pick(noteOn(court(1.4, edges)), 'text', 'limit'), { text: 'A ring under 1.5 mm can bend out of shape with daily wear.', limit: 1.5 });
+  assert.equal(noteOn(court(1.6)), null);
 });
 
 test('a slider says its value with its unit, and the name of the mark it stands at', () => {

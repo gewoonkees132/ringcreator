@@ -616,7 +616,7 @@ export function redoLine(change, design, library, words, from = design) {
  */
 export function feelSentence(ring, library, words) {
   const { profile, width, thickness, edges } = ring;
-  if (Math.round(thickness * 10) < Math.round(thinBelow(builtOf(ring, library).edges, library) * 10)) return null;
+  if (Math.round(thickness * 10) < Math.round(thinBelow(ring, library) * 10)) return null;
   const lead = say(words, 'width.feel.lead', { width: formatShort(width, words), thickness: formatShort(thickness, words) });
   const feel = word(words, `width.feel.${widthClass(width, library)}-${thicknessClass(thickness, profile.type, width, library, edges)}`);
   return `${lead} ${feel}`;

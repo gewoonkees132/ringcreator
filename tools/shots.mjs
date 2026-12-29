@@ -348,6 +348,8 @@ export const SHOTS = [
     ];
   })),
   { name: 'depth-thin-nl', language: 'nl', prepare: `${FLAT(5)} ${THICK(1.8)} ${LINED([CUT('step', 0.6), NONE])} ${PLACE('edges')}` },
+  // A thicker band has room for a deeper edge: the figure is the thickness that is enough for the edge it has there, and the stripes end at it (section 28).
+  { name: 'depth-thin-width', prepare: `${THICK(1.7)} ${LINED([CUT('step', 0.6), NONE])} ${GO(2)} ${USE('thickness')}` },
   { name: 'depth-narrow-groove', prepare: `${FLAT(5)} ${LINED([NONE, CUT('groove', 0.5, { width: 0.3 })])} ${PLACE('middle')} ${DEPTH}` },
   { name: 'depth-draw-raised-nl', language: 'nl', prepare: `${THICK(2)} ${LINED([CUT('step', 0.45), NONE])} ${PLACE('edges')} ${DEPTH} ${HOLD('edges.depth')}` },
   { name: 'depth-draw-bevel', prepare: `${LINED([CUT('bevel', 0.6), NONE])} ${PLACE('edges')} ${DEPTH} ${HOLD('edges.depth')}` },
