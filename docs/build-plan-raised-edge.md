@@ -19,8 +19,8 @@ The owner approved this on 29 December 2026 (Q129). One agent at a time, because
 | | **the owner** | **looks at the pictures, and answers what is open** | | done, 29 December 2026 |
 | | builder 1 | repairs the finding (step 2, D218) | `xhigh` | done, 29 December 2026 |
 | 5 | builder 3 | step 4 | `high` | done, 29 December 2026 |
-| 6 | spec-check | the changed sections against the code | `high` | next |
-| 7 | orchestrator | step 5 | | |
+| 6 | spec-check | the changed sections against the code | `high` | done; four points, settled in the design or repaired |
+| 7 | orchestrator | step 5 | | done but for going live |
 | | **the owner** | **says yes before anything goes live** | | |
 
 The orchestrator checks every step before the next one begins, and is the only one that pushes, opens the pull request and merges. `docs/orchestrator-m2.md` says how, except that the efforts are those above and that the check scripts of M2 are now `node test/check.mjs`.
@@ -119,6 +119,19 @@ The words are in section 35 of the design.
 
 **There is no easy way back after step 5.7.** From then on every design is saved as version 3, also one without a step. An app put back to version 2 would call those designs "from a newer version". Repair forward instead.
 
+## The proof
+
+Held on 29 December 2026 against the version that was live, unless it says otherwise.
+
+- **Every other ring keeps its files,** to the byte: some 800 designs of version 2, stored and drawn, with every file they have (`same`, five seeds). No hash in `test/golden/` moved.
+- **Raised rings** are one closed piece, of the right size and volume, with nothing turned over, and with 0.8 mm of metal between the edges measured in the file itself (`random`, six seeds of the orchestrator and more of the builders, every middle and every surface). Cura lays every wall where the design has it (`slice`, three seeds).
+- **The way in.** Documents, links and histories of versions 1 and 2 open with the same rings and without a message, in the tests and in Chrome. A link of version 3 in an app that is still open in version 2 says that it was made with a newer version, and to load the page again.
+- **The screens.** Of the 718 pictures there were, 669 are the same and 49 changed, each looked at: the Dutch card, a step named by its level, its switch, and links and QR codes with the new version in them. 111 pictures are new.
+- **Faults** put in the code one at a time, 44 of them, by the builder of the outline, the reviewer and the orchestrator: the tests noticed all but one, which changes no ring.
+- **On paper:** a pair with raised edges saved as a PDF has its two pages.
+
+Not done: printing on real paper, a raised ring in plastic, and the speed on the Pixel 6.
+
 ## Left out on purpose
 
 - A hollow (concave) band. That is a shape, not an edge.
@@ -126,3 +139,4 @@ The words are in section 35 of the design.
 - A different height for the left and the right edge. Edges are always the same on both sides (D113).
 - A ninth starting design with a raised edge.
 - A warning of its own for the lowered edge. It costs a band less strength, and the limit of 1.5 mm stays there (section 28).
+- A way back beside the note in two rare cases. With two grooves, a pattern and raised edges, "All of the outside" can take the pattern off, and its switch goes with it: Undo, or the surface once more, brings it back. And a band that is both too narrow and too thin for a raised edge gets a note without a button, because one press changes one measure.
