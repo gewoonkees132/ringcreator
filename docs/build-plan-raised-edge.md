@@ -1,6 +1,6 @@
 # Build plan: a raised edge, in one choice with the lowered one
 
-Written on 27 December 2026. The owner answered its questions on 29 December, and the build began that day.
+Written on 27 December 2026. The owner answered its questions on 29 December, and it was built that day. This plan is done: what is there now is in the Handover of `docs/build-plan-m2.md`.
 
 **What a couple gets.** Under Details, Edges, the tile "Verlaagde rand" becomes **"Getrapte rand"** (English stays "Step"). Under it stands a switch **Verlaagd | Verhoogd**, and then the width slider that is there now. A new Step starts lowered. Every saved design and every link keeps the ring it has.
 
@@ -20,8 +20,8 @@ The owner approved this on 29 December 2026 (Q129). One agent at a time, because
 | | builder 1 | repairs the finding (step 2, D218) | `xhigh` | done, 29 December 2026 |
 | 5 | builder 3 | step 4 | `high` | done, 29 December 2026 |
 | 6 | spec-check | the changed sections against the code | `high` | done; four points, settled in the design or repaired |
-| 7 | orchestrator | step 5 | | done but for going live |
-| | **the owner** | **says yes before anything goes live** | | |
+| 7 | orchestrator | step 5 | | done, 29 December 2026 |
+| | **the owner** | **says yes before anything goes live** | | "yes may go live", 29 December 2026 |
 
 The orchestrator checks every step before the next one begins, and is the only one that pushes, opens the pull request and merges. `docs/orchestrator-m2.md` says how, except that the efforts are those above and that the check scripts of M2 are now `node test/check.mjs`.
 
