@@ -1105,7 +1105,7 @@ The *free outside* is the part of the outside between the edge details, or betwe
 
 - *On a domed shape* (D217) the ring comes out thinner than its number, because its highest part is cut away: at 1.8 mm, Rounded all round of 4.0 mm wide is 1.58 mm at its thickest, and Rounded outside of 5.0 mm wide 1.45. The thickness stays that of the plain band, everywhere in the app. The drawing shows where it is measured (section 26).
 - *The switch* is one undo step, and so is the slider. Changing the level keeps the width.
-- *No room for Raised.* Width and side ask the same of both levels, but a thin band can have too little metal for Raised alone. A tap on Raised then changes nothing. It shows the reason with its button, as a dimmed card does (section 28), and the button also sets the level.
+- *No room for Raised.* Width and side ask the same of both levels, but a thin band can have too little metal for Raised alone. A tap on Raised then changes nothing. It shows the reason with its button, as a dimmed card does (section 28), and the button also sets the level. A raised step that is left off later, because the band became thinner, keeps its switch beside the amber note wherever a lowered one would fit: a press on Lowered builds that.
 
 **Sliders that snap** (D114). A slider moves freely in steps of 0.05 mm (the place: 0.01) and catches at its marks: within 4 % of its length from a mark, a drag lands on that mark. The names of the marks stand under the slider and can be tapped. Arrow keys go one step, Page Up and Page Down go to the next mark.
 
@@ -1188,7 +1188,7 @@ On a much thicker band than the suggestion a raised step fits a High dome too (f
 
 **Page 1 is the plain band.** Weight and metal value belong to it, on the sheet and everywhere else in the app: a detail changes neither.
 
-**Beside the metal value** (D215). Where a ring is built with a shaped detail, the explanation behind the price (section 7) goes on with one line: "Weight is calculated from the plain ring. A lowered edge takes about 15 % of the gold off a 3 mm band." It names the metal as the sentence before it does. The 15 % is that of the start width, 0.8 mm, on Rounded all round at the suggested thickness (14.9 %); the shapes lie between 12 and 16 %.
+**Beside the metal value** (D215). Where a ring is built with a shaped detail, the explanation behind the price (section 7) goes on with one line: "Weight is calculated from the plain ring. A lowered edge takes about 15 % of the gold off a 3 mm band." It names the metal as the sentence before it does. The 15 % is that of the start width, 0.8 mm, on Rounded all round at the suggested thickness and a size of 17.5 mm (14.8 %); the four shapes that take a step there lie between 12 and 16 %.
 
 **Page 2, "Options to discuss",** is printed when either ring is built with an edge detail, a middle detail, or a surface other than polished and matte. Without it the sheet is one page, as in M1.
 
