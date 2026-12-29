@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadLibrary } from './helpers/library.js';
-import { NONE, beads, grooves, named, ringWith, shapesOf, step, tunings } from './helpers/lines.js';
+import { NONE, beads, grooves, named, raised, ringWith, shapesOf, step, tunings } from './helpers/lines.js';
 import { checkPattern, sparkle } from './helpers/pattern.js';
 import { isWhole } from './helpers/solid.js';
 import { buildBand } from '../core/band.js';
@@ -21,7 +21,7 @@ test('every ring stays under 1,000,000 triangles and 50 MB: the largest get fewe
   let over = 0;
   for (const type of shapesOf(library)) {
     for (const tuning of tunings(library, type)) {
-      for (const edges of [NONE, step(1.1), ...[0.4, 0.5, 0.6].map(beads)]) {
+      for (const edges of [NONE, step(1.1), raised(0.5), raised(1.1), ...[0.4, 0.5, 0.6].map(beads)]) {
         for (const middle of [NONE, grooves(0.3), grooves(1.2), beads(0.6)]) {
           for (const diameter of [23.9, 24]) {
             const subject = ring(type, 10, 3, { edges, middle, tuning, diameter, surface: sparkle('all') });
