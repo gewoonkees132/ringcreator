@@ -2,8 +2,11 @@
 // bands, stops and sentence classes. Every number comes from the library. Everything is worked
 // out in whole numbers and rounded once at the end, a half up, so every browser gives the
 // same answer (design document, section 15).
+//
+// What is suggested for a thickness goes by the edges that are chosen as well (section 28, D213):
+// `edges` is that choice, and may be left out where there is none.
 
-import { findProfile, PROFILE_PARTS } from './library.js';
+import { PROFILE_PARTS, findProfile, isRaised } from './library.js';
 
 function profileOf(profileId, library) {
   const profile = findProfile(library, profileId);
@@ -11,41 +14,51 @@ function profileOf(profileId, library) {
   return profile;
 }
 
+/**
+ * Where a suggested thickness starts, in tenths: with a raised step it takes more, on a band that is wide
+ * enough for one. This goes by what is chosen: what is built, core/details.js says, and that stands on this.
+ */
+function leastTenths(width, library, edges) {
+  const { suggestion, thickness, fits } = library.rules;
+  const raised = isRaised(edges) && Math.round(width * 10) >= Math.round(fits.edges.step.width * 10);
+  return Math.round((raised ? thickness.warnBelowRaised : suggestion.min) * 10);
+}
+
 /** Thickness suggestion in tenths of a millimetre. */
-function suggestionTenths(profileId, width, library) {
+function suggestionTenths(profileId, width, library, edges) {
   const { base, perWidth } = profileOf(profileId, library).thickness;
   const B = Math.round(base * 1000); // thousandths of a millimetre
   const P = Math.round(perWidth * 1000);
   const W10 = Math.round(width * 10);
   const tenths = Math.floor((B * 10 + P * W10 + 500) / 1000); // a half up
-  const { min, max } = library.rules.suggestion;
-  return Math.min(Math.round(max * 10), Math.max(Math.round(min * 10), tenths));
+  return Math.min(Math.round(library.rules.suggestion.max * 10), Math.max(leastTenths(width, library, edges), tenths));
 }
 
 /** Top of the recommended thickness range in tenths. */
-function rangeTopTenths(profileId, width, library) {
+function rangeTopTenths(profileId, width, library, edges) {
   const { max, rangeAbove } = library.rules.suggestion;
-  return Math.min(Math.round(max * 10), suggestionTenths(profileId, width, library) + Math.round(rangeAbove * 10));
+  return Math.min(Math.round(max * 10), suggestionTenths(profileId, width, library, edges) + Math.round(rangeAbove * 10));
 }
 
 /**
  * The suggested thickness for a shape and width.
  * @param {string} profileId shape id, such as 'court'
  * @param {number} width mm
+ * @param {object} [edges] the choice for the edges, as the design holds it
  * @returns {number} mm, on the 0.1 step
  */
-export function suggestThickness(profileId, width, library) {
-  return suggestionTenths(profileId, width, library) / 10;
+export function suggestThickness(profileId, width, library, edges) {
+  return suggestionTenths(profileId, width, library, edges) / 10;
 }
 
 /**
  * The recommended thickness range for a shape and width.
  * @returns {{min: number, max: number}} mm
  */
-export function recommendedThickness(profileId, width, library) {
+export function recommendedThickness(profileId, width, library, edges) {
   return {
-    min: Math.round(library.rules.suggestion.min * 10) / 10,
-    max: rangeTopTenths(profileId, width, library) / 10,
+    min: leastTenths(width, library, edges) / 10,
+    max: rangeTopTenths(profileId, width, library, edges) / 10,
   };
 }
 
@@ -54,10 +67,10 @@ export function recommendedThickness(profileId, width, library) {
  * value as the suggestion is left out; the suggestion is Comfortable.
  * @returns {{id: 'slim'|'comfortable'|'substantial', value: number}[]}
  */
-export function thicknessStops(profileId, width, library) {
-  const low = Math.round(library.rules.suggestion.min * 10);
-  const mid = suggestionTenths(profileId, width, library);
-  const high = rangeTopTenths(profileId, width, library);
+export function thicknessStops(profileId, width, library, edges) {
+  const low = leastTenths(width, library, edges);
+  const mid = suggestionTenths(profileId, width, library, edges);
+  const high = rangeTopTenths(profileId, width, library, edges);
   const stops = [];
   if (low !== mid) stops.push({ id: 'slim', value: low / 10 });
   stops.push({ id: 'comfortable', value: mid / 10 });
@@ -182,8 +195,8 @@ export function widthClass(width, library) {
 /**
  * @returns {'light'|'balanced'|'solid'} against the suggestion for this shape and width
  */
-export function thicknessClass(thickness, profileId, width, library) {
-  const diff = Math.round(thickness * 10) - suggestionTenths(profileId, width, library);
+export function thicknessClass(thickness, profileId, width, library, edges) {
+  const diff = Math.round(thickness * 10) - suggestionTenths(profileId, width, library, edges);
   const { lightUnder, solidOver } = library.rules.thicknessClasses;
   if (diff <= -Math.round(lightUnder * 10)) return 'light';
   if (diff >= Math.round(solidOver * 10)) return 'solid';

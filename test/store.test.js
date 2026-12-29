@@ -23,7 +23,7 @@ const en = JSON.parse(readFileSync(new URL('../i18n/en.json', import.meta.url), 
 const classic = firstDesign(library);
 const single = firstDesign(library, 1);
 // The Classic pair in normal form, as section 32 writes it.
-const CLASSIC = '{"schema":"ringcreator.design","version":2,"base":{"profile":{"type":"court","dome":0.36,"inside":0.22,"edge":0.6},"width":4,"thickness":1.7,"thicknessFollows":true,"metal":"gold-yellow-14k","edges":{"type":"none"},"middle":{"type":"none"},"surface":{"type":"polished"}},"rings":[{"size":{"diameter":17.5,"method":"average"}},{"size":{"diameter":20,"method":"average"}}]}';
+const CLASSIC = '{"schema":"ringcreator.design","version":3,"base":{"profile":{"type":"court","dome":0.36,"inside":0.22,"edge":0.6},"width":4,"thickness":1.7,"thicknessFollows":true,"metal":"gold-yellow-14k","edges":{"type":"none"},"middle":{"type":"none"},"surface":{"type":"polished"}},"rings":[{"size":{"diameter":17.5,"method":"average"}},{"size":{"diameter":20,"method":"average"}}]}';
 const run = (design, name, args) => applyOperation(design, name, args, library).design;
 /** The library as the owner may tune it: another number of steps is kept. */
 const keeping = (undoSteps) => ({ ...library, rules: { ...library.rules, store: { ...library.rules.store, undoSteps } } });

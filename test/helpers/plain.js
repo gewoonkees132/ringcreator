@@ -79,5 +79,24 @@ export function plainBand({ profile, width, thickness }, library) {
   };
 }
 
+/** How much lower than the plain band the outside of a ring lies at x: all of it between raised edges does (section 33). */
+export const lowerAt = ({ width, edges }) => (x) => (edges.level === 'raised' && Math.abs(x) < width / 2 - edges.width ? edges.depth : 0);
+
+/**
+ * Between which two distances from the axis the highest place of a ring lies. That is the middle of the outside, unless a groove takes it away: then it is beside the
+ * groove, and the `corner` there takes a little off on a slope. Between raised edges all of that lies lower, and it can be the top of a wall as well.
+ * @param {(x: number) => number} top how high the outside lies without a line, as plainBand gives it
+ * @returns {[number, number]}
+ */
+export function highestOf(ring, top, corner = 0.08) {
+  const { width, diameter, edges, middle } = ring;
+  const lower = lowerAt(ring)(0);
+  const grooves = middle.type.startsWith('groove') ? middle.at.map((at) => [at - middle.width / 2, at + middle.width / 2]) : [];
+  const beside = Math.min(...grooves.flat().map(Math.abs));
+  const isOpen = grooves.some(([from, to]) => from < 0 && to > 0); // whether a groove runs through the middle
+  const [least, most] = [beside > corner && !isOpen ? top(0) : top(beside + corner), isOpen ? top(beside) : top(0)];
+  return [[least, corner], [most, 0]].map(([height, off]) => diameter / 2 + Math.max(height - lower, lower ? top(width / 2 - edges.width + off) : 0));
+}
+
 /** How steeply a height falls at x. The curves here are quadratic, so the middle of two points gives it to about eight figures. */
 const slopeOf = (height, x) => (height(x - 1e-6) - height(x + 1e-6)) / 2e-6;

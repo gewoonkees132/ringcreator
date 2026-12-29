@@ -39,7 +39,7 @@ export function createDetails({ model, say }) {
 
   function open() {
     model.openPlace();
-    title.focus();
+    title.focus({ preventScroll: true }); // the panel stands where it has something to show
   }
 
   function close() {

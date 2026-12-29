@@ -129,8 +129,8 @@ export function createEach({ model, ways }) {
     else {
       chips.reveal(property);
       if (property === 'profile') cards.reveal();
-      if (property === 'details') places.reveal();
     }
+    if (property === 'details') places.reveal();
     // A chip or a button that is gone now takes the focus with it.
     if (property !== 'size' && pressed.closest('[hidden]')) chosen().focus({ preventScroll: true });
   }

@@ -12,16 +12,18 @@ import { readFileSync } from 'node:fs';
 import { copyOf, loadLibrary } from './helpers/library.js';
 import { randomSource } from './helpers/random.js';
 import { firstDesign } from '../core/design.js';
-import { builtRing, leftOffs } from '../core/details.js';
+import { builtRing, leftOffs, pictureRing } from '../core/details.js';
+import { outlineVolume } from '../core/measure.js';
+import { buildOutline, linedOutline, resolveProfile } from '../core/profile.js';
+import { suggestThickness } from '../core/suggest.js';
 import { ROW_ORDER, changeOf, compareDesigns } from '../core/diff.js';
 import { FILE_KINDS } from '../core/files.js';
 import { applyOperation } from '../core/ops.js';
 import { PLACES, settingsOf, standardDetail, standardProfile } from '../core/library.js';
-import { resolveProfile } from '../core/profile.js';
 import {
   fill, formatNumber, formatMm, formatShort, formatDiameter, formatRounding, formatParts, formatGrams, formatEuro, formatDate,
   ringName, metalName, detailsName, detailsText, detailsRow, railLines, designCardLine, designCardLines, doneLines, otherRingLine, readerSentence,
-  linkCardLines, alsoLine, undoLine, redoLine, feelSentence, onlyLine, roomLine, worthSentence, perGramLine, factAbout, metalFact, fileText,
+  linkCardLines, alsoLine, undoLine, redoLine, feelSentence, onlyLine, roomLine, makeLine, worthSentence, weightLine, perGramLine, factAbout, metalFact, fileText,
 } from '../core/describe.js';
 
 const words = (language) => JSON.parse(readFileSync(new URL(`../i18n/${language}.json`, import.meta.url), 'utf8'));
@@ -493,11 +495,10 @@ test('what a ring has in the three places: edges, middle, surface, and polished 
   assert.equal(detailsName(ring('bevel', 'none', 'matte'), library, en, true), 'Bevel, matte');
   assert.equal(detailsName(ring('bevel', 'none', 'matte'), library, en), 'bevel, matte');
   assert.equal(detailsName(ring('none', 'none', 'polished'), library, en, true), 'Polished');
-  assert.equal(detailsName(ring('step', 'none', 'polished'), library, en, true), 'Step');
   assert.equal(detailsName(ring('beads', 'groove', 'sandblasted'), library, en, true), 'Beads, groove, sandblasted');
   // The names of section 35. A capital is a name of its own: "IJsmat", not "Ijsmat".
   assert.equal(detailsName(ring('none', 'none', 'ice-matte'), library, nl, true), 'IJsmat');
-  assert.equal(detailsName(ring('step', 'beads', 'ice-matte'), library, nl, true), 'Verlaagde rand, rij bolletjes, ijsmat');
+  assert.equal(detailsName(ring('bevel', 'beads', 'ice-matte'), library, nl, true), 'Schuine rand, rij bolletjes, ijsmat');
   assert.equal(detailsName(ring('none', 'grooves', 'hammered'), library, nl), 'twee groeven, hamerslag');
 });
 
@@ -538,6 +539,47 @@ test('both rings brushed, each in its own direction: the name alone would not sa
   const beads = own(apply(design, 'linkRing', { ring: 1, property: 'surface' }), 'edges', { type: 'beads', size: 0.5 });
   assert.equal(otherRingLine(beads, 1, 'details', library, en), 'Ring B: beads, brushed');
   assert.equal(otherRingLine(beads, 0, 'details', library, en), 'Ring A: brushed');
+});
+
+test('wherever a line names the edge of a ring with a step, it is the lowered or the raised edge (section 35)', () => {
+  const step = (level, width = 0.8) => ({ type: 'step', level, width });
+  for (const [level, english, dutch] of [['lowered', 'lowered edge', 'verlaagde rand'], ['raised', 'raised edge', 'verhoogde rand']]) {
+    const design = apply(classic, 'setEdges', { edges: step(level) });
+    const [English, Dutch] = [english, dutch].map((name) => name[0].toUpperCase() + name.slice(1));
+    // The row, the rail, Done, undo, and what a screen reader hears of the picture.
+    assert.deepEqual([en, nl].map((words) => detailsRow(design, library, words).text), [English, Dutch]);
+    assert.deepEqual([en, nl].map((words) => railLines(design, library, words).details), [English, Dutch]);
+    assert.equal(doneLines(design, library, en)[0], `Rounded all round · 4.0 × 1.7 mm · yellow gold, 14 karat · ${english}`);
+    assert.equal(doneLines(design, library, nl)[0], `Rondom bol · 4,0 × 1,7 mm · geelgoud, 14 karaat · ${dutch}`);
+    assert.equal(readerSentence(design, library, en), `Two rings, rounded all round, 4 mm wide, yellow gold, ${english}.`);
+    assert.equal(redoLine({ property: 'edges', ring: null }, design, library, nl, classic), `Opnieuw gedaan: randen ${dutch}`);
+    // With another surface beside it.
+    assert.equal(detailsRow(apply(design, 'setSurface', { surface: { type: 'matte', where: 'between' } }), library, en).text, `${English}, matte`);
+  }
+});
+
+test('a lowered and a raised edge beside each other: the name says which is which, and does not say it twice', () => {
+  const step = (level, width = 0.8) => ({ type: 'step', level, width });
+  const design = own(apply(classic, 'setEdges', { edges: step('lowered') }), 'edges', step('raised'));
+  assert.equal(otherRingLine(design, 0, 'details', library, en), 'Ring A: lowered edge');
+  assert.equal(otherRingLine(design, 1, 'details', library, en), 'Ring B: raised edge');
+  assert.equal(otherRingLine(design, 1, 'details', library, nl), 'Ring B: verhoogde rand');
+  assert.equal(doneLines(design, library, en)[1], 'Ring B: raised edge');
+  assert.equal(readerSentence(design, library, en), 'Two rings, rounded all round, 4 mm wide, yellow gold, lowered edge. Ring B: raised edge.');
+  assert.equal(line(design, 'edges', 'choice', nl), 'Ring B heeft eigen randen: verhoogde rand. Dit verandert ring A. Maak ze gelijk');
+  // Where the width differs as well it is named, as for every other choice.
+  assert.equal(otherRingLine(own(design, 'edges', step('raised', 1.1)), 1, 'details', library, en), 'Ring B: raised edge, 1.1 mm');
+  assert.equal(otherRingLine(own(design, 'edges', step('lowered', 1.1)), 1, 'details', library, en), 'Ring B: lowered edge, 1.1 mm');
+});
+
+test('undo and redo over the switch name the level they come to', () => {
+  const step = (level) => ({ type: 'step', level, width: 0.8 });
+  const [lowered, raised] = ['lowered', 'raised'].map((level) => apply(classic, 'setEdges', { edges: step(level) }));
+  const change = { property: 'edges', ring: null };
+  assert.equal(undoLine(change, lowered, library, en, raised), 'Undone: edges back to lowered edge');
+  assert.equal(undoLine(change, lowered, library, nl, raised), 'Ongedaan gemaakt: randen terug naar verlaagde rand');
+  assert.equal(redoLine(change, raised, library, en, lowered), 'Redone: edges raised edge');
+  assert.equal(redoLine(change, raised, library, nl, lowered), 'Opnieuw gedaan: randen verhoogde rand');
 });
 
 // ── The info button (sections 26 and 35) ────────────────────────────────────
@@ -777,21 +819,52 @@ test('a fine-tuning of one ring names the ring, as a width of one ring does', ()
 
 // ── The sentence for the two numbers (sections 3.3 and 13) ──────────────────
 
+const bandOf = (shape, width, thickness, edges = { type: 'none' }) => ({
+  profile: standardProfile(library, shape), width, thickness, metal: 'gold-yellow-14k', edges, middle: { type: 'none' }, surface: { type: 'polished' },
+});
+
 test('the sentence for width and thickness starts with the numbers', () => {
-  assert.equal(feelSentence(4, 1.7, 'court', library, en),
+  assert.equal(feelSentence(bandOf('court', 4, 1.7), library, en),
     '4 mm wide and 1.7 mm thick: a balanced band that feels solid without being heavy.');
-  assert.equal(feelSentence(4, 1.7, 'court', library, nl),
+  assert.equal(feelSentence(bandOf('court', 4, 1.7), library, nl),
     '4 mm breed en 1,7 mm dik: een ring in balans, stevig zonder zwaar te zijn.');
   // Ridge, 2.5 mm: the suggestion is 1.2 + 0.2 × 2.5 = 1.7, so 1.5 is 0.2 under it: light.
-  assert.equal(feelSentence(2.5, 1.5, 'knife-edge', library, en),
+  assert.equal(feelSentence(bandOf('knife-edge', 2.5, 1.5), library, en),
     '2.5 mm wide and 1.5 mm thick: a fine, light band that you hardly feel.');
   // Half-round, 6 mm: the suggestion is 0.9 + 0.25 × 6 = 2.4, so 2.6 is 0.2 over it: solid.
-  assert.equal(feelSentence(6, 2.6, 'half-round', library, en),
+  assert.equal(feelSentence(bandOf('half-round', 6, 2.6), library, en),
     '6 mm wide and 2.6 mm thick: a bold, heavy band that is meant to be seen.');
 });
 
 test('under 1.5 mm the warning takes the sentence\'s place', () => {
-  assert.equal(feelSentence(4, 1.4, 'court', library, en), null);
+  assert.equal(feelSentence(bandOf('court', 4, 1.4), library, en), null);
+});
+
+test('with a raised edge the sentence for the two numbers starts from 1.8 mm (section 28, D213)', () => {
+  const [lowered, raised] = ['lowered', 'raised'].map((level) => ({ type: 'step', level, width: 0.8 }));
+  const feel = (...band) => feelSentence(bandOf(...band), library, en);
+  // Rounded all round, 4.0 mm: the suggestion is 1.7 mm, and with a raised edge 1.8. So 1.9 is solid for the one and balanced for the other.
+  assert.match(feel('court', 4, 1.9), /a sturdy band with real weight to it\.$/);
+  assert.match(feel('court', 4, 1.9, lowered), /a sturdy band with real weight to it\.$/);
+  assert.match(feel('court', 4, 1.9, raised), /^4 mm wide and 1\.9 mm thick: a balanced band/);
+  assert.match(feel('court', 4, 1.8, raised), /^4 mm wide and 1\.8 mm thick: a balanced band/);
+  // Under it the warning takes the place of the sentence.
+  assert.equal(feel('court', 4, 1.7, raised), null);
+  assert.notEqual(feel('court', 4, 1.7, lowered), null);
+  // The warning goes by what is built: a High dome of 1.6 mm has no room for a raised edge (it does from 1.9), so 1.5 counts there. The
+  // suggestion goes by what is chosen: 0.9 + 0.25 × 4 = 1.9, and 1.6 is light beside it.
+  assert.match(feel('half-round', 4, 1.6, raised), /a light band that sits low on the finger\.$/);
+  assert.equal(feel('half-round', 4, 1.4, raised), null);
+});
+
+test('the button that makes a band wider or thicker, for both rings or for one', () => {
+  const both = named(named(classic, 0, 'Sam'), 1, 'Robin');
+  const say = (change, design, words) => makeLine({ property: 'thickness', value: 1.8, ring: null, ...change }, design, words);
+  // Section 35, in the panel: "Make it 1.8 mm thick · Maak de ring 1,8 mm dik".
+  assert.deepEqual([en, nl].map((words) => say({}, classic, words)), ['Make it 1.8 mm thick', 'Maak de ring 1,8 mm dik']);
+  assert.deepEqual([en, nl].map((words) => say({ ring: 0 }, classic, words)), ['Make ring A 1.8 mm thick', 'Maak ring A 1,8 mm dik']);
+  assert.equal(say({ ring: 1 }, both, en), "Make Robin's ring 1.8 mm thick");
+  assert.equal(say({ property: 'width', value: 3 }, classic, nl), 'Maak de ring 3,0 mm breed');
 });
 
 test('the R of a drawing: to 0.1 mm, or to 0.01 where it is under 0.1 (section 3.2)', () => {
@@ -909,6 +982,41 @@ test('perGramLine gives each counted metal once, in the order gold, palladium, p
   assert.equal(line(nl, 'platinum-950', 'gold-white-14k'), 'Goud € 109,47, palladium € 27,79 en platina € 39,98 per gram zonder btw, 21 december 2026.');
 });
 
+test('beside the metal value: the weight is that of the plain ring, and what a lowered edge takes off (section 35, D215)', () => {
+  const edge = (level) => ({ edges: { type: 'step', level, width: 0.8 } });
+  const lines = (design) => [en, nl].map((words) => weightLine(design, library, words));
+  const said = [
+    'Weight is calculated from the plain ring. A lowered edge takes about 15 % of the gold off a 3 mm band.',
+    'Het gewicht is berekend op basis van de gladde ring. Een verlaagde rand haalt bij een ring van 3 mm ongeveer 15 % van het goud weg.',
+  ];
+  // Where a ring is built with a shaped detail, whichever it is and on whichever ring; also for one ring.
+  assert.deepEqual(lines(apply(classic, 'setEdges', edge('lowered'))), said);
+  assert.deepEqual(lines(apply(classic, 'setEdges', edge('raised'))), said);
+  assert.deepEqual(lines(own(classic, 'surface', { type: 'sparkle', where: 'between' })), said);
+  assert.deepEqual(lines(apply(single, 'setMiddle', { middle: { type: 'groove', width: 0.5, place: 0.5 } })), said);
+  // It names the metal as the sentence before it does.
+  const inMetal = (metal) => weightLine(apply(apply(classic, 'setMetal', { metal }), 'setEdges', edge('lowered')), library, en);
+  assert.match(inMetal('platinum-950'), / 15 % of the platinum off /);
+  assert.match(inMetal('gold-white-14k'), / 15 % of the gold and palladium off /);
+  // Not for plain rings, not for a fine surface, and not where the detail is left off.
+  for (const design of [classic, matte, own(apply(classic, 'setWidth', { width: 2 }), 'edges', { type: 'beads', size: 0.5 })]) assert.deepEqual(lines(design), [null, null]);
+});
+
+test('a lowered edge does take about 15 % of the metal off a band of 3 mm (section 30)', () => {
+  // The start width of 0.8 mm at the suggested thickness, at 17.5 mm: 15 % for Rounded all round, and between 12 and 16 % for the shapes that have room for it.
+  const edges = standardDetail(library, 'edges', 'step');
+  assert.deepEqual(edges, { type: 'step', level: 'lowered', width: 0.8 });
+  const share = (shape) => {
+    const ring = { ...bandOf(shape, 3, suggestThickness(shape, 3, library)), diameter: 17.5 };
+    const lined = pictureRing({ ...ring, edges }, 17.5, library);
+    assert.equal(lined.edges.type, 'step', shape);
+    return 1 - outlineVolume(linedOutline(lined, 'rest', library), 17.5) / outlineVolume(buildOutline(ring, 'rest', library), 17.5);
+  };
+  assert.equal(Math.round(100 * share('court')), 15);
+  for (const shape of ['court', 'd-shape', 'flat-court', 'flat']) assert.ok(share(shape) > 0.12 && share(shape) < 0.16, `${shape}: ${share(shape)}`);
+  for (const words of [en, nl]) assert.match(words['price.weight'], / 3 mm.* 15 %|15 %.* 3 mm/);
+});
+
 // ── Whatever stands in the three places ─────────────────────────────────────
 
 test('every sentence can be made for every choice of section 27, in both languages', () => {
@@ -958,6 +1066,7 @@ test('every sentence can be made for every choice of section 27, in both languag
   // The draw came past every choice.
   for (const [language, words] of [['en', en], ['nl', nl]]) {
     const all = [...said[language]].join('\n');
-    for (const place of PLACES) for (const { id } of library.details[place]) assert.ok(all.includes(words[`${place}.${id}.inline`]), `${language} ${place}.${id}`);
+    const names = PLACES.flatMap((place) => library.details[place].flatMap(({ id, level }) => (level?.options ?? ['']).map((one) => [place, id, one].filter(Boolean).join('.'))));
+    for (const name of names) assert.ok(all.includes(words[`${name}.inline`]), `${language} ${name}`);
   }
 });

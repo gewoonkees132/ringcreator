@@ -199,6 +199,7 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
 .picture .drawing { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; pointer-events: none; }
 .drawing line { stroke: var(--blue); stroke-width: 1.4; }
 .drawing line.help { stroke-width: 1; opacity: .6; }
+.drawing .plain { fill: none; stroke: var(--blue); stroke-width: 1.2; stroke-dasharray: 4 3; }
 .drawing line.quiet { stroke: var(--ink-3); stroke-width: 1.2; }
 .drawing :is(.arrow, .dot, .pill) { fill: var(--blue); }
 .drawing .dot.quiet { fill: var(--ink-3); }
@@ -319,6 +320,7 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
 
 .switch { align-self: flex-start; display: inline-flex; flex: none; padding: 2px; border: 1px solid var(--line); border-radius: 10px; background: var(--veil); }
 .segment { height: 30px; padding: 0 13px; border-radius: 8px; color: var(--ink-2); font-size: 12.5px; white-space: nowrap; }
+.segment[aria-disabled] { color: #726D67; }
 .segment[aria-checked='true'] { background: var(--ink); color: var(--on-ink); font-weight: 500; }
 .switch.small { padding: 0; border: 0; background: none; align-self: center; }
 .switch.small .segment { height: 36px; padding: 0 6px; }
@@ -1018,6 +1020,7 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
   .settings { min-height: 68px; padding: 6px 14px 0; display: flex; gap: 8px; overflow: auto hidden; scrollbar-width: none; }
   .settings > * { flex: none; }
   .settings > .pick { align-self: flex-end; }
+  .settings > .setting:not(.scale, [hidden]) ~ .pick { align-self: center; } /* level with a switch */
   .settings > :is(.scale, .note, .left-off) { flex: 1; min-width: 0; }
   .settings > .scale { min-width: 170px; } /* beside a long word the row can be swiped */
   .settings > :is(.note, .left-off) { align-self: start; }

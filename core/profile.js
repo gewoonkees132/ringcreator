@@ -12,7 +12,7 @@
 // points from rules.json. Sine, cosine and arctangent are the core's own (core/math.js).
 
 import { ringDesign } from './design.js';
-import { findDetail, findProfile } from './library.js';
+import { findDetail, findProfile, isRaised } from './library.js';
 import { datan2, dcos, dsin } from './math.js';
 
 /**
@@ -269,8 +269,8 @@ export function buildOutline(ring, detail, library, free) {
   };
 
   addCorner(inside, right, r1);
-  const raised = out.points.at(-1) - right.at(r1).y; // for wax a side may begin a little higher
-  addBetween(out, right, r1 + raised, right.length - r2, counts.side);
+  const higher = out.points.at(-1) - right.at(r1).y; // for wax a side may begin a little higher
+  addBetween(out, right, r1 + higher, right.length - r2, counts.side);
   const curves = [addCorner(right, up, r2)];
 
   const middleOutside = out.index + (counts.face - 1) / 2;
@@ -284,7 +284,7 @@ export function buildOutline(ring, detail, library, free) {
   }
 
   curves.push(addCorner(down, left, r3));
-  addBetween(out, left, r3, left.length - r4 - raised, counts.side);
+  addBetween(out, left, r3, left.length - r4 - higher, counts.side);
   addCorner(left, inside, r4);
 
   const middleInside = out.index + (counts.face - 1) / 2;
@@ -313,7 +313,8 @@ const taken = ({ index, points, normals }) => ({ count: index, points: Float64Ar
 // A bevel, a step and a groove replace stretches of the plain outline (section 33). Between its
 // two inside corners the outline is then a list of rows, with a new corner between each two. A
 // row is a list of parts that run into each other without a bend. A side has its own number of
-// `steps`, and a curve takes `least` that many.
+// `steps`, and a curve takes `least` that many. A raised step is cut the other way round: its edges
+// are the outline itself, and all between them is worked on in a copy of it that lies lower.
 
 const SHRED = 0.0005; // mm: a piece of a part that is shorter is left out
 const lengthOf = (row) => row.reduce((sum, { length }) => sum + length, 0);
@@ -338,6 +339,16 @@ function cut(row, from, to, down = 0) {
     return b - a > SHRED ? { ...part, length: b - a, at, apart: down ? undefined : part.apart } : [];
   });
 }
+
+/** The same row `down` lower, with points at most `most` apart: the outside between raised edges. It is no floor, so for wax it moves as it did (D214). */
+const sunk = (row, down, most) => row.map((part) => ({
+  ...part,
+  at: (s) => {
+    const p = part.at(s);
+    return { ...p, y: p.y - down };
+  },
+  apart: Math.min(part.apart ?? Infinity, shareOf(part) * most),
+}));
 
 /** A row with a point at each of these rising distances, and points `apart` between the first and the last. */
 function split(row, stops, apart, most) {
@@ -398,7 +409,8 @@ export const hasRelief = (ring, library) => [ring.edges, ring.middle].some((choi
 export function linedOutline(ring, detail, library) {
   const { edges, middle, surface, extra } = ring;
   const shaped = shapedStrips(ring, library);
-  const isStep = edges?.type === 'step';
+  const isHigh = isRaised(edges); // the edges are the plain outline, side and all, and what lies between them is cut lower
+  const isStep = edges?.type === 'step' && !isHigh;
   const isCut = isStep || edges?.type === 'bevel';
   const grooves = middle?.type.startsWith('groove') ? [...middle.at].reverse() : [];
   const channels = Object.entries({ edges, middle }).filter(([, choice]) => choice?.type === 'beads').map(([place, { size }]) => {
@@ -411,7 +423,7 @@ export function linedOutline(ring, detail, library) {
   const under = isStep ? Math.min(r2, 2 * share * (right.length - edges.depth - r1)) : isCut ? 0 : r2;
   const free = right.length - (isCut ? edges.depth : 0) - under - r1;
   const plain = buildOutline(ring, detail, library, free);
-  if (!isCut && !grooves.length && !channels.length && !shaped.length) return plain;
+  if (!isCut && !isHigh && !grooves.length && !channels.length && !shaped.length) return plain;
 
   const { corner, side, face, ridge } = library.rules.outline[detail];
   const half = shape.width / 2;
@@ -446,15 +458,21 @@ export function linedOutline(ring, detail, library) {
     from -= part.length;
     return { ...part, at: (s) => ({ ...part.at(s), across: start - s }) };
   });
+  const inner = isHigh ? sunk(way, edges.depth, lines.apart[detail]) : way; // the outside between the edges, into which a line is cut
   const across = (x) => where(way, (p) => p.x <= x);
   // Where a wall ends the outside. A wall stays where it is, so for wax that is where the moved outside stands above it.
   const meets = extra ? (x) => where(way, (p) => placed(p).x <= x) : across;
-  const heightAt = (s) => placed(pointOn(way, s)).y;
+  const heightAt = (s) => placed(pointOn(inner, s)).y;
 
   // The right edge: what comes before the free outside, which begins at `start`.
   const edge = [];
   let start = 0;
-  if (isCut) {
+  if (isHigh) {
+    // The wall goes from the one outside down to the other, and for wax both have moved: it stands where they come to it.
+    const x = half - edges.width;
+    start = meets(x);
+    edge.push(cut(way, 0, start), [line(x, placed(pointOn(way, start)).y, x, heightAt(start))]);
+  } else if (isCut) {
     const x = half - edges.width;
     start = across(x);
     const { y } = pointOn(way, start);
@@ -484,16 +502,16 @@ export function linedOutline(ring, detail, library) {
   for (const at of grooves) {
     const [a, b] = [at + middle.width / 2, at - middle.width / 2];
     const [p, q] = [across(a), across(b)];
-    const [above, beyond] = [pointOn(way, p).y, pointOn(way, q).y];
+    const [above, beyond] = [pointOn(inner, p).y, pointOn(inner, q).y];
     const end = meets(a);
     const next = meets(b);
     rows.push(
-      cut(way, from, end), [line(a, heightAt(end), a, above - middle.depth)],
-      cut(way, p, q, middle.depth), [line(b, beyond - middle.depth, b, heightAt(next))],
+      cut(inner, from, end), [line(a, heightAt(end), a, above - middle.depth)],
+      cut(inner, p, q, middle.depth), [line(b, beyond - middle.depth, b, heightAt(next))],
     );
     from = next;
   }
-  rows.push(cut(way, from, lengthOf(way) - start), ...edge.map(mirrored).reverse());
+  rows.push(cut(inner, from, lengthOf(way) - start), ...edge.map(mirrored).reverse());
 
   const out = collector();
   const take = (a, b) => {
@@ -504,12 +522,12 @@ export function linedOutline(ring, detail, library) {
   // At most 45 % of a row, and twice that of the first and the last: they have one new corner.
   const room = (k) => share * (k === 0 || k === rows.length - 1 ? 2 : 1) * lengthOf(rows[k]);
   const curves = [];
-  const raised = plain.points[2 * corner - 1] - right.at(r1).y; // for wax both sides may begin a little higher
-  let before = raised;
+  const higher = plain.points[2 * corner - 1] - right.at(r1).y; // for wax both sides may begin a little higher
+  let before = higher;
   take(0, corner);
   rows.forEach((row, k) => {
     const next = rows[k + 1];
-    const reach = next ? Math.min(lines.reach, room(k), room(k + 1)) : raised;
+    const reach = next ? Math.min(lines.reach, room(k), room(k + 1)) : higher;
     const end = lengthOf(row) - reach;
     cut(row, before, end).forEach((part, n, { length }) => {
       const first = out.index - 1;

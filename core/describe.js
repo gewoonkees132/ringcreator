@@ -10,6 +10,7 @@ import { fileKinds } from './files.js';
 import { PLACES, PLAIN, findDesign, findDetail, findMetal, hasDetail, settingsOf } from './library.js';
 import { startingDesignOf } from './ops.js';
 import { countedMetals } from './price.js';
+import { thinBelow } from './rules.js';
 import { widthClass, thicknessClass } from './suggest.js';
 
 // ── Patterns ────────────────────────────────────────────────────────────────
@@ -162,6 +163,13 @@ const familyName = (metalId, library, words) => word(words, `metal.${metalOf(met
 const shapeName = (profile, words) => word(words, `shape.${profile.type}.name`);
 
 /**
+ * The key of the words for a choice: "edges.bevel". A step on a ring goes by its level, "edges.step.raised"; without one it is
+ * the card, which has a name of its own (section 35).
+ * @param {{type: string, level?: string}} choice
+ */
+export const choiceKey = (place, { type, level }) => [place, type, level].filter(Boolean).join('.');
+
+/**
  * What is set on a choice, in a sentence: "1.1 mm", "one third", "2.0 mm from the left", "across".
  * Null for what a surface covers where it has nothing to stop at (D156).
  * @param {object} ring what a ring shows, as it is built or as it was asked for
@@ -181,13 +189,13 @@ export function settingText(ring, place, key, library, words) {
 
 /**
  * The choice for one of the three places: "bevel", "matte". Beside another ring that has the same
- * one, what is set on it otherwise is named too: "brushed, across", "bevel, 1.1 mm".
+ * one, what is set on it otherwise is named too: "brushed, across", "bevel, 1.1 mm". The level is in the name already.
  */
 function detailName(ring, place, library, words, capitalFirst = false, beside = null) {
   const { type } = ring[place];
-  const items = [word(words, `${place}.${type}.${capitalFirst ? 'name' : 'inline'}`)];
+  const items = [word(words, `${choiceKey(place, ring[place])}.${capitalFirst ? 'name' : 'inline'}`)];
   if (beside?.[place].type === type) {
-    for (const key of settingsOf(findDetail(library, place, type))) {
+    for (const key of settingsOf(findDetail(library, place, type)).filter((one) => one !== 'level')) {
       const text = beside[place][key] !== ring[place][key] && settingText(ring, place, key, library, words);
       if (text) items.push(text);
     }
@@ -419,34 +427,37 @@ export function onlyLine(design, property, control, library, words) {
 // ── What fits (sections 28 and 35) ──────────────────────────────────────────
 
 /**
+ * The words of a button that changes the width or the thickness: "Make it 3.0 mm wide", "Make ring B 1.8 mm thick".
+ * @param {{property: 'width'|'thickness', value: number, ring: 0|1|null}} change `ring` is null for both, and for the only one
+ */
+export function makeLine({ property, value, ring }, design, words) {
+  const who = ring === null ? word(words, 'fit.it') : ringName(design, ring, words, 'inline');
+  return say(words, `fit.make.${property}`, { ring: who, value: formatMm(value, words) });
+}
+
+/**
  * The line about a choice that has no room, with the words of its button, or null where nothing
  * helps: "Beads need a band of at least 3.0 mm." and "Make it 3.0 mm wide".
  * @param {object} advice what `adviceOn` of core/details.js gives
- * @param {{place: string, type: string, off?: boolean, ring?: 0|1|null}} about `off` where the rings
- *   had it, with the one ring of a pair that lacks it: "The beads are left off …"
+ * @param {{place: string, type: string, level?: string, off?: boolean, ring?: 0|1|null}} about `level` where it is about
+ *   that and not about the card; `off` where the rings had it, with the one ring of a pair that lacks it: "The beads are left off …"
  */
-export function roomLine({ reason, change, shape }, { place, type, off = false, ring = null }, design, library, words) {
-  const inline = word(words, `${place}.${type}.inline`);
+export function roomLine({ reason, change, shape, lacks, limit }, { place, type, level, off = false, ring = null }, design, library, words) {
+  const inline = word(words, `${choiceKey(place, { type, level })}.inline`);
   // "{need|needs}": for several things, and for one.
   const many = ['edges.beads', 'middle.grooves'].includes(`${place}.${type}`);
   const pattern = (key, values) => fill(word(words, key).replace(/\{([^{}|]*)\|([^{}|]*)\}/g, many ? '$1' : '$2'), values);
   let choice = place === 'surface' || (many && !off) ? inline : say(words, off ? 'fit.the' : 'fit.a', { choice: inline });
   if (ring !== null) choice = say(words, 'fit.of', { choice, ring: ringName(design, ring, words, 'inline') });
 
-  // The sentence speaks of the measure that the button changes, with its figure. Without a button the figure is that of the rule, and
-  // where the rule has none there is no figure either: how much metal a line needs under it depends on where it lies.
-  const property = change?.property ?? (reason === 'thin' ? 'thickness' : 'width');
-  const lacks = ['narrow', 'thin'].includes(reason) ? { width: 'narrow', thickness: 'thin' }[property] : reason;
-  const value = change?.value ?? library.rules.fits[place][type][property];
-  const limit = value === undefined ? '' : formatMm(value, words);
-  const lines = [pattern(`fit.${off ? 'off.' : ''}${lacks}${!off && lacks === 'thin' && !limit ? '.short' : ''}`, { choice, limit })];
-  if (off && change?.more) lines.push(pattern(`fit.back.${property}`, { limit }));
+  // The sentence speaks of the measure that the button makes larger, with its figure. Where only less helps, or nothing, it says what there is
+  // too little of: with the figure of the rule, or with none where that is not what the band lacks.
+  const why = ['narrow', 'thin'].includes(reason) ? { width: 'narrow', thickness: 'thin' }[lacks] : reason;
+  const figure = limit === null ? '' : formatMm(limit, words);
+  const lines = [pattern(`fit.${off ? 'off.' : ''}${why}${!off && why === 'thin' && !figure ? '.short' : ''}`, { choice, limit: figure })];
+  if (off && change?.more) lines.push(pattern(`fit.back.${change.property}`, { limit: figure }));
 
-  let action = null;
-  if (change) {
-    const who = change.ring === null ? word(words, 'fit.it') : ringName(design, change.ring, words, 'inline');
-    action = say(words, `fit.make.${property}`, { ring: who, value: limit });
-  } else if (shape) action = word(words, 'fit.make.shape');
+  const action = change ? makeLine(change, design, words) : shape ? word(words, 'fit.make.shape') : null;
   return { text: lines.map(capital).join(' '), action };
 }
 
@@ -485,13 +496,21 @@ const countedIn = (design, library) => countedMetals(design.rings.map((_, index)
 
 /** What the sentence calls them, by the metals that count; every other mix is "the metal". */
 const COUNTED = { au: 'gold', pt: 'platinum', ag: 'silver', 'au pd': 'gold-palladium' };
+const countedKey = (design, library) => COUNTED[countedIn(design, library).join(' ')] ?? 'metal';
 
 /** "What the gold in your rings is worth today, with 21 % VAT. A jeweller's price is higher: …" */
 export function worthSentence(design, library, words) {
-  const counted = COUNTED[countedIn(design, library).join(' ')] ?? 'metal';
+  const counted = countedKey(design, library);
   const key = `price.explain${counted === 'gold-palladium' ? '.plural' : ''}${design.rings.length === 1 ? '.one' : ''}`;
   return say(words, key, { counted: word(words, `price.counted.${counted}`) });
 }
+
+/**
+ * What goes with it where a ring is built with a shaped detail, or null (D215): "Weight is calculated from the plain ring. A lowered
+ * edge takes about 15 % of the gold off a 3 mm band."
+ */
+export const weightLine = (design, library, words) => (fileKinds(design, library).includes('as-designed')
+  ? say(words, 'price.weight', { counted: word(words, `price.counted.${countedKey(design, library)}`) }) : null);
 
 /** "Gold €109.47 and palladium €27.79 per gram before VAT, 21 December 2026." */
 export function perGramLine(design, prices, library, words) {
@@ -586,11 +605,14 @@ export function redoLine(change, design, library, words, from = design) {
 
 /**
  * "4 mm wide and 1.7 mm thick: a balanced band that feels solid without being heavy." Null where
- * the warning takes its place (section 13).
+ * the warning takes its place (section 13). That goes by the edges as they are built, and the class of the
+ * thickness by those that are chosen, as its suggestion does (section 28).
+ * @param {object} ring what a ring shows, as `ringDesign` gives it
  */
-export function feelSentence(width, thickness, profileId, library, words) {
-  if (Math.round(thickness * 10) < Math.round(library.rules.thickness.warnBelow * 10)) return null;
+export function feelSentence(ring, library, words) {
+  const { profile, width, thickness, edges } = ring;
+  if (Math.round(thickness * 10) < Math.round(thinBelow(builtOf(ring, library).edges, library) * 10)) return null;
   const lead = say(words, 'width.feel.lead', { width: formatShort(width, words), thickness: formatShort(thickness, words) });
-  const feel = word(words, `width.feel.${widthClass(width, library)}-${thicknessClass(thickness, profileId, width, library)}`);
+  const feel = word(words, `width.feel.${widthClass(width, library)}-${thicknessClass(thickness, profile.type, width, library, edges)}`);
   return `${lead} ${feel}`;
 }

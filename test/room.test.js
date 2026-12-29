@@ -22,10 +22,11 @@ const SHAPES = library.profiles.map(({ id }) => id);
 
 const beads = (size = 0.5) => ({ type: 'beads', size });
 const bevel = (width = 0.8) => ({ type: 'bevel', width });
-const step = (width = 0.8) => ({ type: 'step', width });
+const step = (width = 0.8, level = 'lowered') => ({ type: 'step', level, width });
 const groove = (width = 0.5, place = 0.5) => ({ type: 'groove', width, place });
 const grooves = (width = 0.5) => ({ type: 'grooves', width });
 const hammered = { type: 'hammered', size: 1.25, where: 'between' };
+const sparkle = { type: 'sparkle', where: 'between' };
 
 const apply = (design, ...steps) => steps.reduce((now, [name, args]) => applyOperation(now, name, args, library).design, design);
 const own = (design, ring, property, value) => apply(design, ['overrideRing', { ring, property, value }]);
@@ -38,11 +39,15 @@ const pairOf = (shape, width, thickness, details = {}, count = 2) => {
 };
 const built = (design, index) => builtRing(design, index, library);
 
-/** What a card says that does not fit: the sentence and the button, as one text. */
-const says = (design, ring, place, value, words = en) => {
+/** How far an arc through both ends of a band and its middle, which stands `height` higher, has come down at x. */
+const onArc = (width, height, x) => { const radius = ((width / 2) ** 2 + height ** 2) / (2 * height); return radius - Math.sqrt(radius ** 2 - x ** 2); };
+const near = (value, expected) => assert.ok(Math.abs(value - expected) < 0.006, `${value}, not ${expected}`);
+
+/** What a card says that does not fit: the sentence and the button, as one text. With a `level` it is the switch under the card that speaks. */
+const says = (design, ring, place, value, words = en, level = undefined) => {
   const advice = adviceOn(design, ring, place, value, library);
   if (!advice) return null;
-  const { text, action } = roomLine(advice, { place, type: value.type }, design, library, words);
+  const { text, action } = roomLine(advice, { place, type: value.type, level }, design, library, words);
   return action === null ? text : `${text} [${action}]`;
 };
 /** The notes about what is left off, on both rings or on one. */
@@ -85,7 +90,7 @@ test('copied from section 35: the reason and its button', () => {
 test('the same sentence for the other choices, one or several of them', () => {
   const narrow = [
     ['edges', bevel(), 'A bevel needs a band of at least 2.5 mm.', 'Voor een schuine rand moet de ring minstens 2,5 mm breed zijn.'],
-    ['edges', step(), 'A step needs a band of at least 2.5 mm.', 'Voor een verlaagde rand moet de ring minstens 2,5 mm breed zijn.'],
+    ['edges', step(), 'A step needs a band of at least 2.5 mm.', 'Voor een getrapte rand moet de ring minstens 2,5 mm breed zijn.'],
     ['middle', groove(), 'A groove needs a band of at least 2.5 mm.', 'Voor een groef moet de ring minstens 2,5 mm breed zijn.'],
     ['middle', grooves(), 'Two grooves need a band of at least 4.0 mm.', 'Voor twee groeven moet de ring minstens 4,0 mm breed zijn.'],
     ['middle', beads(), 'A bead line needs a band of at least 4.0 mm.', 'Voor een rij bolletjes moet de ring minstens 4,0 mm breed zijn.'],
@@ -101,10 +106,72 @@ test('the same sentence for the other choices, one or several of them', () => {
   assert.equal(says(pairOf('flat', 5, 1), null, 'surface', { type: 'sparkle', where: 'between' }), 'Sparkle needs a band of at least 1.5 mm thick. [Make it 1.5 mm thick]');
 });
 
+test('too thin for a raised edge: the sentence and the button have the thickness it needs, and the note about one that is lost too', () => {
+  // Section 35: "A raised edge needs a band of at least 1.1 mm thick. Make it 1.1 mm thick"
+  const raised = step(0.8, 'raised');
+  assert.equal(says(pairOf('flat', 5, 1), null, 'edges', raised, en, 'raised'), 'A raised edge needs a band of at least 1.1 mm thick. [Make it 1.1 mm thick]');
+  assert.equal(says(pairOf('flat', 5, 1), null, 'edges', raised, nl, 'raised'), 'Voor een verhoogde rand moet de ring minstens 1,1 mm dik zijn. [Maak de ring 1,1 mm dik]');
+  assert.deepEqual(notes(pairOf('flat', 5, 1, { edges: raised })),
+    ['The raised edge is left off: this band is too thin for it. It comes back from a thickness of 1.1 mm. [Make it 1.1 mm thick]']);
+  assert.deepEqual(notes(pairOf('flat', 5, 1, { edges: raised }), nl),
+    ['De verhoogde rand is weggelaten: deze ring is er te dun voor. Vanaf een dikte van 1,1 mm komt die terug. [Maak de ring 1,1 mm dik]']);
+  // Rounded all round, 4.0 mm wide, needs 1.7 mm (see the limits of section 28 in test/details.test.js).
+  assert.match(says(pairOf('court', 4, 1.6), 1, 'edges', raised), / 1\.7 mm thick\. \[Make [^\]]* 1\.7 mm thick\]$/);
+});
+
+test('hammered and sparkle between raised edges: the thickness they need, on the card and in the note about one that is lost (D218)', () => {
+  // Rounded all round, 4.0 mm wide: hammered from 1.9 mm thick and sparkle from 2.2 (section 28).
+  const raised = { edges: step(0.8, 'raised') };
+  assert.equal(says(pairOf('court', 4, 1.8, raised), null, 'surface', hammered), 'Hammered needs a band of at least 1.9 mm thick. [Make it 1.9 mm thick]');
+  assert.equal(says(pairOf('court', 4, 1.8, raised), null, 'surface', sparkle, nl), 'Voor fonkeling moet de ring minstens 2,2 mm dik zijn. [Maak de ring 2,2 mm dik]');
+  // Raised edges that come to a surface go first. What they cost is said, with the button that brings it back.
+  for (const [surface, english, dutch] of [
+    [hammered, 'Hammered is left off: this band is too thin for it. It comes back from a thickness of 1.9 mm. [Make it 1.9 mm thick]', 'Hamerslag is weggelaten: deze ring is er te dun voor. Vanaf 1,9 mm dik komt dat terug. [Maak de ring 1,9 mm dik]'],
+    [sparkle, 'Sparkle is left off: this band is too thin for it. It comes back from a thickness of 2.2 mm. [Make it 2.2 mm thick]', null],
+  ]) {
+    const design = pairOf('court', 4, 1.8, { surface });
+    assert.equal(says(design, null, 'edges', raised.edges), null);
+    const chosen = apply(design, ['setEdges', raised]);
+    assert.deepEqual(notes(chosen), [english]);
+    if (dutch) assert.match(notes(chosen, nl)[0], /1,9 mm.*\[Maak de ring 1,9 mm dik\]$/);
+  }
+  // On Each ring, for ring B alone.
+  const onB = own(pairOf('court', 4, 1.8, { surface: hammered }), 1, 'edges', raised.edges);
+  assert.deepEqual(notes(onB, en, 0), []);
+  assert.match(notes(onB, en, 1)[0], /1\.9 mm\. \[Make ring B 1\.9 mm thick\]$/);
+});
+
+test('too thin, and only a narrower band helps: the sentence says too thin, and the button has the width', () => {
+  // A Ridge of 3.0 mm, as thick as a band can be, with raised edges of 0.35. Sparkle needs 0.35 + 0.3 + 0.8 = 1.45 mm half a millimetre from the
+  // side. The slopes run to 3.02, from a side of 0.42 + 0.72 = 1.14, and the inside curve is 0.42 high. At 4.0 mm wide that leaves
+  // 1.14 + 1.88 × 0.25 − 0.232 = 1.378, at 3.5 mm 1.14 + 1.88 × 0.286 − 0.208 = 1.469.
+  // Set by hand: the suggestion for 10.0 mm is 3.0 too, and a thickness that follows gets less on a narrower band.
+  const ridge = (width, details = {}) => apply(pairOf('knife-edge', width, 2.9, details), ['setThickness', { thickness: 3 }]);
+  const raised = step(0.8, 'raised');
+  assert.equal(says(ridge(4, { edges: raised }), null, 'surface', sparkle), 'This band is too thin for sparkle. [Make it 3.5 mm wide]');
+  assert.equal(notes(ridge(4, { edges: raised, surface: sparkle }))[0], 'Sparkle is left off: this band is too thin for it. [Make it 3.5 mm wide]');
+  // The raised step itself needs 0.3 + 0.8 mm there. At 10.0 mm wide it has 1.14 + 1.88 × 0.1 − 0.340 = 0.988, at 7.5 mm 1.076 and at 7.0 mm 1.101.
+  assert.match(says(ridge(10), null, 'edges', raised), /^This band is too thin for [^\d]*\. \[Make it 7\.0 mm wide\]$/);
+  assert.match(notes(ridge(10, { edges: raised }))[0], / left off: this band is too thin for it\. \[Make it 7\.0 mm wide\]$/);
+});
+
+test('no figure where the band has it already: 1.5 mm is not what sparkle lacks between raised edges on a thicker one', () => {
+  // A High dome of 8.0 × 2.9 mm that follows, its dome at 0.75 of the thickness. Half a millimetre from the side it has come down 1.53, which leaves
+  // 1.37 mm, and sparkle needs 0.35 + 0.3 + 0.8 = 1.45. At 3.0 mm, the end of the slider, that is 1.43; and a narrower band gets thinner with it.
+  const design = apply(pairOf('half-round', 8), ['tuneProfile', { dome: 0.75 }], ['setEdges', { edges: step(0.8, 'raised') }]);
+  assert.equal(design.base.thickness, 2.9);
+  near(2.9 - onArc(8, 0.75 * 2.9, 3.5), 1.37);
+  near(3 - onArc(8, 0.75 * 3, 3.5), 1.43);
+  assert.equal(built(design, 0).edges.type, 'step');
+  assert.equal(says(design, null, 'surface', sparkle), 'This band is too thin for sparkle. [Choose another shape]');
+  assert.equal(says(design, null, 'surface', sparkle, nl), 'Deze ring is te dun voor fonkeling. [Kies een andere vorm]');
+  assert.equal(notes(apply(design, ['setSurface', { surface: sparkle }]))[0], 'Sparkle is left off: this band is too thin for it. [Choose another shape]');
+});
+
 test('too little side: thicker helps, or a narrower band, and the button says which', () => {
   // A Ridge of 4.0 mm has 0.24 of its thickness as side: 0.6 takes 2.5 mm.
   assert.equal(says(pairOf('knife-edge', 4), null, 'edges', bevel()), 'This shape has too little straight side for a bevel. [Make it 2.5 mm thick]');
-  assert.equal(says(pairOf('knife-edge', 4), null, 'edges', step(), nl), 'Deze vorm heeft te weinig rechte zijkant voor een verlaagde rand. [Maak de ring 2,5 mm dik]');
+  assert.equal(says(pairOf('knife-edge', 4), null, 'edges', step(), nl), 'Deze vorm heeft te weinig rechte zijkant voor een getrapte rand. [Maak de ring 2,5 mm dik]');
   // A High dome of 6.0 × 2.4 mm by hand: at 3.5 mm the dome is 1.75 high and leaves 0.65.
   assert.equal(says(pairOf('half-round', 6, 2.4), null, 'edges', beads()), 'This shape has too little straight side for beads. [Make it 3.5 mm wide]');
 });
@@ -140,10 +207,11 @@ test('the sentence speaks of the measure the button changes, and has no figure w
 
 test('every figure in a sentence is true: on every shape, width and thickness (section 28)', () => {
   // The limits of section 28: the width or the thickness a choice needs, whatever else is on the band.
-  const OWN = { groove: ['wide', 2.5], grooves: ['wide', 4], hammered: ['thick', 1.5] };
-  const NAMES = { groove: 'A groove needs', grooves: 'Two grooves need', hammered: 'Hammered needs' };
+  const OWN = { groove: ['wide', 2.5], grooves: ['wide', 4], hammered: ['thick', 1.5], sparkle: ['thick', 1.5], step: ['wide', 2.5] };
+  const NAMES = { groove: 'A groove needs', grooves: 'Two grooves need', hammered: 'Hammered needs', sparkle: 'Sparkle needs', step: 'A step needs' };
   // What can stand in the way of a line or a pattern once the band has another size.
-  const asked = [[{ edges: beads(0.6) }, 'middle', grooves()], [{ edges: bevel(1.1) }, 'middle', groove()], [{ edges: bevel(1.1) }, 'middle', grooves()], [{ edges: bevel(1.1), middle: groove() }, 'surface', hammered]];
+  const asked = [[{ edges: beads(0.6) }, 'middle', grooves()], [{ edges: bevel(1.1) }, 'middle', groove()], [{ edges: bevel(1.1) }, 'middle', grooves()], [{ edges: bevel(1.1), middle: groove() }, 'surface', hammered],
+    [{ edges: step(0.8, 'raised') }, 'surface', hammered], [{ edges: step(1.1, 'raised'), middle: groove() }, 'surface', sparkle], [{ surface: hammered }, 'edges', step(0.8, 'raised')]];
   const range = (from, many, by) => Array.from({ length: many }, (_, k) => (from * 10 + k * by * 10) / 10);
   const [widths, thicknesses] = [range(1.5, 18, 0.5), range(0.8, 23, 0.1).map((value) => Math.round(value * 10) / 10)];
   const seen = { wide: 0, thick: 0, own: 0, none: 0 };
@@ -151,7 +219,10 @@ test('every figure in a sentence is true: on every shape, width and thickness (s
   for (const shape of SHAPES) for (const [details, place, value] of asked) {
     const start = pairOf(shape, 4, 1.5, details, 1);
     const band = (width, thickness) => ({ ...start, base: { ...start.base, width, thickness } });
-    for (const width of widths) for (const thickness of thicknesses) {
+    const isRaised = [details.edges, value].some((one) => one?.level === 'raised');
+    for (const [w, width] of widths.entries()) for (const [t, thickness] of thicknesses.entries()) {
+      // Beside raised edges every other band, like the squares of one colour: it is slow, and the figures of its neighbours are looked up anyway.
+      if (isRaised && (w + t) % 2) continue;
       const design = band(width, thickness);
       const line = says(design, null, place, value);
       const name = `${shape} ${width} × ${thickness} ${JSON.stringify(details)}, ${value.type}: ${line}`;
@@ -166,6 +237,7 @@ test('every figure in a sentence is true: on every shape, width and thickness (s
       assert.ok(line.startsWith(`${NAMES[value.type]} a band`), name);
       if (!/\[Make/.test(line)) {
         assert.deepEqual([measure, Number(limit)], OWN[value.type], name);
+        assert.ok((thick ? thickness : width) < Number(limit), `${name}, and the band has it`);
         seen.own += 1;
         continue;
       }
@@ -180,7 +252,15 @@ test('every figure in a sentence is true: on every shape, width and thickness (s
         return known.get(key);
       };
       assert.ok(isThere(Number(limit)), name);
-      for (const size of measure === 'thick' ? thicknesses : widths) if (size < Number(limit)) assert.ok(!isThere(size), `${name}, and at ${size} it is there`);
+      // "The rest as it is": on a band that is too thin for raised edges themselves, hammered is there again, without them.
+      const others = Object.keys(details).filter((one) => details[one].level === 'raised' || value.level === 'raised')
+        .filter((one) => builtRing(design, 0, library)[one].type !== PLAIN[one]);
+      const restIsThere = (size) => {
+        const at = band(...(measure === 'thick' ? [width, size] : [size, thickness]));
+        const ring = others.length ? builtRing({ ...at, base: { ...at.base, [place]: chosen } }, 0, library) : null;
+        return others.every((one) => ring[one].type !== PLAIN[one]);
+      };
+      for (const size of measure === 'thick' ? thicknesses : widths) if (size < Number(limit)) assert.ok(!(isThere(size) && restIsThere(size)), `${name}, and at ${size} it is there`);
       seen[measure] += 1;
     }
   }
@@ -243,6 +323,15 @@ test('the same for the other choices and the other reasons', () => {
     ['The beads are left off: this shape has too little straight side for them. [Make it 3.5 mm wide]']);
 });
 
+test('only the card and the reason why it is dimmed say step; what is left off is a lowered or a raised edge, on each ring its own (section 35)', () => {
+  assert.equal(says(pairOf('flat', 2), null, 'edges', step()), 'A step needs a band of at least 2.5 mm. [Make it 2.5 mm wide]');
+  assert.equal(says(pairOf('flat', 2), null, 'edges', step(), nl), 'Voor een getrapte rand moet de ring minstens 2,5 mm breed zijn. [Maak de ring 2,5 mm breed]');
+  // Both rings are too narrow for what each of them has: that is two notes, not one for the two.
+  const both = own(pairOf('flat', 2, undefined, { edges: step() }), 1, 'edges', step(0.8, 'raised'));
+  assert.deepEqual(notes(both).map((note) => note.split(':')[0]), ['The lowered edge of ring A is left off', 'The raised edge of ring B is left off']);
+  assert.deepEqual(notes(pairOf('flat', 2, undefined, { edges: step(0.8, 'raised') })).map((note) => note.split(':')[0]), ['The raised edge is left off']);
+});
+
 test('only one ring has no room: the note and the button name it (section 28)', () => {
   // "Only ring B has no room: ring A shows the detail, and the note names ring B. The button then changes ring B only."
   const design = own(pairOf('court', 4, undefined, { edges: beads() }), 1, 'width', 2);
@@ -265,11 +354,11 @@ test('only one ring has no room: the note and the button name it (section 28)', 
     ['The beads of ring B are left off: this band is too narrow for them. They come back from 3.0 mm. [Make ring B 3.0 mm wide]']);
   // Edges of its own that have no room there.
   const theirs = own(own(pairOf('flat', 4), 1, 'edges', step()), 1, 'width', 2);
-  assert.deepEqual(notes(theirs), ['The step of ring B is left off: this band is too narrow for it. It comes back from 2.5 mm. [Make ring B 2.5 mm wide]']);
+  assert.deepEqual(notes(theirs), ['The lowered edge of ring B is left off: this band is too narrow for it. It comes back from 2.5 mm. [Make ring B 2.5 mm wide]']);
   // Two choices in one place that both have no room: a note for each. The width is shared, so ring A's button changes both.
   assert.deepEqual(notes(own(pairOf('court', 2, undefined, { edges: beads() }), 1, 'edges', step())), [
     'The beads of ring A are left off: this band is too narrow for them. They come back from 3.0 mm. [Make it 3.0 mm wide]',
-    'The step of ring B is left off: this band is too narrow for it. It comes back from 2.5 mm. [Make ring B 2.5 mm wide]']);
+    'The lowered edge of ring B is left off: this band is too narrow for it. It comes back from 2.5 mm. [Make ring B 2.5 mm wide]']);
 });
 
 test('a change for both rings costs ring B nothing that it has', () => {
@@ -385,7 +474,7 @@ test('where the switch does not show, nothing is said about what the surface cov
   // Beads are always bright, and a pattern leaves bevels, steps and a groove in the middle as they are.
   const same = [
     ['matte', {}, 'matte'], ['matte', { edges: beads() }, 'beads, matte'], ['brushed', { middle: beads() }, 'bead line, brushed'], ['ice-matte', { edges: beads(), middle: beads() }, 'beads, bead line, ice matte'],
-    ['hammered', { edges: bevel() }, 'bevel, hammered'], ['sparkle', { edges: step(), middle: groove() }, 'step, groove, sparkle'], ['hammered', { middle: groove() }, 'groove, hammered'],
+    ['hammered', { edges: bevel() }, 'bevel, hammered'], ['sparkle', { edges: step(), middle: groove() }, 'lowered edge, groove, sparkle'], ['hammered', { middle: groove() }, 'groove, hammered'],
   ];
   for (const [type, details, names] of same) {
     const design = own(pairOf('flat', 5, undefined, { ...details, surface: surface(type, 'between') }), 1, 'surface', surface(type, 'all'));
@@ -427,8 +516,9 @@ test('a card can be chosen and is built, or its sentence has the right figure an
   const widths = [1.5, 2, 2.5, 3, 4, 6.5, 10];
   const thicknesses = [undefined, 0.8, 1.2, 2.1, 3];
   // What stands on the band already. A second place is filled where the first is asked for.
-  const present = [{}, { edges: bevel() }, { edges: beads(0.6) }, { middle: groove(0.8, 0.33) }, { middle: grooves() }, { edges: step(1.1), middle: groove() }];
+  const present = [{}, { edges: bevel() }, { edges: beads(0.6) }, { middle: groove(0.8, 0.33) }, { middle: grooves() }, { edges: step(1.1), middle: groove() }, { edges: step(0.8, 'raised'), middle: groove() }];
   const choices = PLACES.flatMap((place) => library.details[place].filter(({ id }) => id !== PLAIN[place]).map(({ id }) => [place, standardDetail(library, place, id)]));
+  choices.push(['edges', step(0.8, 'raised')]);
   const isBuilt = (design, index) => { const ring = built(design, index); return PLACES.filter((place) => ring[place].type !== PLAIN[place]); };
   const steps = (property, from) => Array.from({ length: property === 'width' ? 18 : 23 }, (_, k) => (property === 'width' ? (15 + 5 * k) / 10 : (8 + k) / 10))
     .map((value) => ({ property, value, by: Math.round(Math.abs(value - from) * 10) }));

@@ -34,7 +34,7 @@ It is a sister project of [Vasecreator](https://github.com/gewoonkees132/Vasecre
   Both groups are multi-select chips. They sort the starting designs in step 1 and carry over to the profile cards in step 2: the cards that match come first and the others are dimmed, never hidden (D103). Each card is a small render made by the app's own 3D engine. Its text gives the plain-language description first and the jeweller's term second, for example "Rounded inside and out, the most comfortable to wear · *court*". The tags are data in the library JSON.
 - **D8 Guidance.**
   - The profile and the width suggest a thickness. The thickness follows that suggestion until the user sets it by hand, or until the two rings differ in profile or width. The width never moves by itself (D77, D81).
-  - One thickness rule holds for every metal: under 0.8 mm is blocked, and under 1.5 mm gets a warning (D56).
+  - One thickness rule holds for every metal: under 0.8 mm is blocked, and under 1.5 mm gets a warning (D56). For a ring with a raised edge the warning comes under 1.8 mm (D213).
   - The ring size suggests a width, as a suggestion only: nothing is filled in (D79).
 
   A suggestion highlights a recommended range on the slider and never locks a value; only the thickness is also filled in (D77, D79). A value that can't be made is blocked; an unusual value gets a warning.
@@ -67,7 +67,7 @@ It is a sister project of [Vasecreator](https://github.com/gewoonkees132/Vasecre
 ## Details
 
 - **D13 Catalogue.** Three places on the band, each starting plain (D107). Every choice is an option to discuss with the jeweller (D118).
-  - **Edges,** always both: beads (milgrain), a bevel or a step (D113).
+  - **Edges,** always both: beads (milgrain), a bevel or a step (D113). A step is lowered or raised (D211). Both are cut into the plain band: for a raised edge the middle is cut lower (D212).
   - **Middle:** one groove, which can stand off the middle, two grooves, or a line of beads (D113). No diagonal or wavy grooves.
   - **Surface:** polished, matte, brushed, ice matte, sandblasted, hammered, or Sparkle, a faceted surface that catches the light without stones (D115). Polished and matte from M1, the others from M2 (D76). A surface covers the outside only; the edges can stay bright (D116).
   - **Relief from an uploaded image** (M3).

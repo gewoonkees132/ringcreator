@@ -3,14 +3,22 @@
 
 import { formatDiameter, say, settingText } from '../../core/describe.js';
 import { builtOf, innerPart } from '../../core/details.js';
-import { findDetail, settingsOf } from '../../core/library.js';
+import { findDetail, isRaised, settingsOf } from '../../core/library.js';
 
 const APART = 54; // on the ruler, the pixels between the two names nearest to each other: room for a thumb
 const EVERY = 0.05; // and a line for every so much of the value
 
-/** The settings that show for the choice of a place: "Where" only where its two positions give another ring (D156). */
-export const settingsShown = (built, place, library) => settingsOf(findDetail(library, place, built[place].type))
-  .filter((key) => key !== 'where' || innerPart(built) !== null);
+/** Whether a band has no room for the raised step that was asked for, and does have it for a lowered one. */
+const isTooHigh = (built, edges, library) => isRaised(edges) && built.edges.type !== edges.type
+  && builtOf({ ...built, edges: { ...edges, level: 'lowered' } }, library).edges.type === edges.type;
+
+/**
+ * The settings that show for the choice of a place, as it is built: "Where" only where its two positions give another ring (D156).
+ * A raised step that is left off keeps its switch where a lowered one fits, so that a couple can take that instead.
+ * @param {object} [wish] the ring with what was asked for
+ */
+export const settingsShown = (built, place, library, wish = built) => (place === 'edges' && isTooHigh(built, wish.edges, library) ? ['level']
+  : settingsOf(findDetail(library, place, built[place].type)).filter((key) => key !== 'where' || innerPart(built) !== null));
 
 /**
  * A size or a place as the slider and the ruler take it: the thumb stands at what is built, and

@@ -18,7 +18,7 @@ const apply = (design, ...steps) => steps.reduce((now, [name, args]) => applyOpe
 
 const beads = (size = 0.5) => ({ type: 'beads', size });
 const bevel = (width = 0.8) => ({ type: 'bevel', width });
-const step = (width = 0.8) => ({ type: 'step', width });
+const step = (width = 0.8) => ({ type: 'step', level: 'lowered', width });
 const groove = (width = 0.5, place = 0.5) => ({ type: 'groove', width, place });
 const grooves = (width = 0.5) => ({ type: 'grooves', width });
 
@@ -108,14 +108,14 @@ test('a place ends on both sides where the groove has no room further out', () =
 test('every value between the two ends of a slider is built as it is, and none beyond them is', () => {
   const rings = [];
   for (const { id } of library.profiles) for (const width of [2.5, 3, 4, 6.5]) for (const thickness of [1.1, 1.6, 2.5]) {
-    for (const details of [{ edges: beads(0.6) }, { edges: step(1.1), middle: groove(1.2, 0.25) }, { middle: groove(0.8, 0.7) }, { middle: grooves(1.2) }, { edges: beads(), middle: beads(0.6) }]) {
+    for (const details of [{ edges: beads(0.6) }, { edges: step(1.1), middle: groove(1.2, 0.25) }, { edges: { ...step(1.1), level: 'raised' }, middle: groove(0.8, 0.33) }, { middle: groove(0.8, 0.7) }, { middle: grooves(1.2) }, { edges: beads(), middle: beads(0.6) }]) {
       rings.push(ringOf(width, details, id, thickness));
     }
   }
   let count = 0;
   for (const ring of rings) for (const place of ['edges', 'middle']) {
     const built = fitDetails(ring, library);
-    for (const key of settingsShown({ ...ring, ...built }, place, library)) {
+    for (const key of settingsShown({ ...ring, ...built }, place, library).filter((one) => one !== 'level')) {
       const { min, max, step: by, low, cap, value } = scale(ring, place, key);
       const name = `${ring.profile.type} ${ring.width} × ${ring.thickness} ${JSON.stringify(ring[place])} ${key}`;
       assert.equal(value, built[place][key], name);
@@ -136,10 +136,28 @@ test('which settings show: those of the choice as it is built (section 27)', () 
   const shown = (details, width = 5) => PLACES.map((place) => settingsShown(builtOf(ringOf(width, details), library), place, library).join(' '));
   assert.deepEqual(shown({}), ['', '', '']);
   assert.deepEqual(shown({ edges: beads(), middle: groove() }), ['size', 'width place', '']);
-  assert.deepEqual(shown({ edges: step(), middle: beads(), surface }), ['width', 'size', 'direction where']);
+  assert.deepEqual(shown({ edges: step(), middle: beads(), surface }), ['level width', 'size', 'direction where']);
   assert.deepEqual(shown({ surface }), ['', '', 'direction']);
   // Left off: nothing to set on it, and no edge to stop at. A bevel needs a band of 2.5 mm.
   assert.deepEqual(shown({ edges: bevel(), surface }, 2.4), ['', '', 'direction']);
+});
+
+test('a raised step that is left off keeps its switch where a lowered one would be built, and nothing else', () => {
+  const raised = { type: 'step', level: 'raised', width: 0.8 };
+  const shown = (edges, width, shape, thickness) => {
+    const wish = ringOf(width, { edges }, shape, thickness);
+    return settingsShown(builtOf(wish, library), 'edges', library, wish);
+  };
+  // Rounded all round, 4.0 mm wide, has room for a raised step from 1.7 mm thick, which is the suggested thickness; Flat from 1.1 (section 28).
+  assert.deepEqual(shown(raised, 4, 'court', 1.7), ['level', 'width']);
+  assert.deepEqual(shown(raised, 4, 'court', 1.6), ['level']);
+  assert.deepEqual(shown(raised, 5, 'flat', 1), ['level']);
+  // Where a lowered one does not fit either there is nothing to switch to: under 2.5 mm wide, and on a High dome with too little side.
+  assert.deepEqual(shown(raised, 2.4, 'flat', 1.8), []);
+  assert.deepEqual(shown(raised, 2.4, 'flat', 1), []);
+  assert.deepEqual(shown(raised, 4, 'half-round', 1.8), []);
+  // Nor for anything else that is left off.
+  for (const edges of [step(), bevel(), beads()]) assert.deepEqual(shown(edges, 2.4, 'flat', 1.8), []);
 });
 
 const isPattern = (type) => ['hammered', 'sparkle'].includes(type);

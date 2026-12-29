@@ -106,7 +106,7 @@ test('whatever else differs, in the order of section 13: thickness, fine-tuning,
   let other = apply(classic, 'setName', { ring: 1, name: 'Robin' });
   other = apply(other, 'setSize', { ring: 0, diameter: 18, method: 'screen' });
   other = apply(other, 'setSurface', { surface: MATTE });
-  other = apply(other, 'setEdges', { edges: { type: 'step', width: 1 } });
+  other = apply(other, 'setEdges', { edges: { type: 'step', level: 'lowered', width: 1 } });
   other = apply(other, 'tuneProfile', { edge: 0.3 });
   other = apply(other, 'setThickness', { thickness: 2.2 });
   assert.deepEqual(compareDesigns(classic, other), {

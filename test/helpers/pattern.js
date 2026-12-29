@@ -6,7 +6,7 @@ import { buildBand } from '../../core/band.js';
 import { outlineVolume } from '../../core/measure.js';
 import { linedOutline } from '../../core/profile.js';
 import { withoutBorders } from './library.js';
-import { beads, bevel, groove, grooves, named, ringWith, rowsOf, step } from './lines.js';
+import { beads, bevel, groove, grooves, named, raised, ringWith, rowsOf, step } from './lines.js';
 import { checkFollowed, crossingOf, floorsOf, isGrid, reachOf, surveyOf } from './solid.js';
 
 export const sparkle = (where = 'between') => ({ type: 'sparkle', where });
@@ -203,6 +203,15 @@ export function checkPattern(subject, detail, library, below = 3e-6) {
   return { ...followed, taken: checkSolid(followed, wayOut), covered };
 }
 
+/** The first of these bands on which the pattern is there: between raised edges it needs 0.8 mm of metal under it (D218). @param {[number, number, ...*][]} bands width and thickness, and what else `wish` takes */
+export function firstWithPattern(library, type, bands, wish) {
+  for (const [width, thickness, ...more] of bands) {
+    const ring = ringWith(library, type, width, thickness, typeof wish === 'function' ? wish(...more) : wish);
+    if (ring.surface.type !== 'polished') return ring;
+  }
+  throw new Error(`No band of ${type} here has room for a pattern`);
+}
+
 /** The places where a pattern is most likely to go wrong. Each has a name that says why. */
 export const patternSpots = (library) => {
   const ring = (...band) => ringWith(library, ...band);
@@ -230,6 +239,13 @@ export const patternSpots = (library) => {
     'sparkle on 0.3 mm between steps and two grooves': ring('d-shape', 4.1, 1.8, { edges: step(), middle: grooves(), surface: sparkle('all') }),
     'dents on 0.3 mm between beads and a groove': ring('flat', 4, 1.6, { edges: beads(), middle: groove(0.5, 0.25), surface: hammered(1, 'all') }),
     'sparkle between the widest steps on the narrowest band': ring('court', 2.5, 1.8, { edges: step(1.1), surface: sparkle() }),
+    'sparkle between the widest raised edges on the narrowest band': ring('court', 2.5, 1.8, { edges: raised(1.1), surface: sparkle() }),
+    'sparkle on 0.3 mm between a raised edge and a groove': ring('flat', 3.8, 1.8, { edges: raised(), middle: groove(0.5, 0.25), surface: sparkle('all') }),
+    'sparkle where the wall of a raised edge stands on the softest rounding': ring('flat', 3, 3, { edges: raised(0.5), surface: sparkle(), tuning: { edge: 1 } }),
+    'sparkle between raised edges on the steepest High dome': ring('half-round', 3, 3, { edges: raised(0.5), surface: sparkle() }),
+    'sparkle between raised edges on the steepest Ridge': ring('knife-edge', 2.5, 3, { edges: raised(0.5), surface: sparkle(), tuning: { dome: 0.7, inside: 0 } }),
+    'dents between raised edges on the steepest Ridge': ring('knife-edge', 2.5, 3, { edges: raised(0.5), surface: hammered(1), tuning: { dome: 0.7, inside: 0 } }),
+    'dents between raised edges and a line of beads': ring('d-shape', 5, 2, { edges: raised(), middle: beads(0.6), surface: hammered(1, 'all') }),
     'sparkle on the side of a groove where the edge is softest': ring('flat', 2.5, 3, { middle: groove(0.3, 0.25), surface: sparkle('all'), tuning: { edge: 1 } }),
     'sparkle where a corner of a cell lies on the wrong side of a cut': ring('half-round', 6.6, 1.6, { surface: sparkle(), tuning: { dome: 0.9, inside: 0, edge: 0.6 } }),
     'sparkle where a point between two rows is seen past its upper end': ring('court', 3.5, 2.2, { surface: sparkle(), tuning: { edge: 0.1 }, diameter: 15 }),

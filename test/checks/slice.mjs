@@ -24,7 +24,8 @@ export const options = {
 
 const NEAR = MELD; // mm that a wall may lie beside its place: what the engine does to points that lie close together. The file itself is held to 0.01
 const ROUNDED = 0.25; // the share of a wall that may lie further off beside beads and facets, where the engine rounds sharp corners: measured, at most 0.16
-const GAP = 6; // degrees: a wall goes round without a hole larger than this. Steps that lie almost in line become one
+const GAP = 1; // degrees: a wall goes round without a hole larger than this
+const TURN = 3600; // places round the ring where the walls are looked for
 const BINS = 720; // the pieces of a cross-section by the way they lie from the axis, so that only those nearby are looked at
 const NONE = { type: 'none' };
 
@@ -51,10 +52,21 @@ export function nearestIn(pieces) {
   };
 }
 
-/** The widest hole in what goes round, in degrees. @param {number[][]} points */
-function holeIn(points) {
-  const angles = points.map(([x, y]) => (Math.atan2(y, x) * 180) / Math.PI).sort((a, b) => a - b);
-  return angles.length ? angles.reduce((widest, angle, k) => Math.max(widest, angle - (k ? angles[k - 1] : angles.at(-1) - 360)), 0) : 360;
+/** The widest hole in what goes round, in degrees. @param {number[][][]} pieces of straight line, each from one point to the next */
+function holeIn(pieces) {
+  const seen = new Uint8Array(TURN);
+  const placeOf = ([x, y]) => (Math.atan2(y, x) / (2 * Math.PI)) * TURN;
+  for (const [a, b] of pieces) {
+    const [from, to] = [placeOf(a), placeOf(b)];
+    const way = ((to - from + 1.5 * TURN) % TURN) - TURN / 2; // the short way round
+    for (let i = Math.floor(Math.min(from, from + way)); i <= Math.max(from, from + way); i += 1) seen[(i + 2 * TURN) % TURN] = 1;
+  }
+  let [widest, run] = [0, 0];
+  for (let i = 0; i < 2 * TURN; i += 1) {
+    run = seen[i % TURN] ? 0 : run + 1;
+    widest = Math.max(widest, run);
+  }
+  return (Math.min(widest, TURN) * 360) / TURN;
 }
 
 /** What is wrong with a file and with what the engine makes of it. */
@@ -72,7 +84,7 @@ function faultsOf(bytes, sliced, ring, library) {
   layers.forEach((walls, n) => {
     const x = heights[n] - half;
     if (x > half - 0.02) return; // the last layer can stand half above the ring
-    if (at(x).walls.some((wall) => Math.abs(x - wall) < 1e-3)) return; // cut along the wall of a line, on either side of it
+    if (at(x).walls.some((wall) => Math.abs(x - wall) < MELD)) return; // cut along the wall of a line: the engine can move that to the other side
     const name = `layer ${n}`;
     const distance = nearestIn(sections[n]);
     let [long, off, most] = [0, 0, 0];
@@ -87,12 +99,13 @@ function faultsOf(bytes, sliced, ring, library) {
       }
     }
     if (off > mayRound * long) faults.push(`${name}: ${((100 * off) / long).toFixed(1)} % of its walls lie more than ${NEAR} mm beside their place, ${most.toFixed(3)} mm at the most`);
-    const points = walls.flat();
+    if (at(x).metal < 2 * LINE) return; // no room for a wall on both sides, all the way round
+    const pieces = walls.flatMap((wall) => wall.slice(1).map((point, k) => [wall[k], point]));
     // The inside of a ring is round, so what lies half a line from it is its wall. All else belongs to the outside.
     const inside = at(x).inside[0] + LINE / 2;
     const isInside = ([x, y]) => Math.abs(Math.hypot(x, y) - inside) < NEAR;
-    if (holeIn(points.filter(isInside)) > GAP) faults.push(`${name}: the wall of the inside does not go all the way round`);
-    if (holeIn(points.filter((point) => !isInside(point))) > GAP) faults.push(`${name}: the wall of the outside does not go all the way round`);
+    if (holeIn(pieces.filter((piece) => piece.every(isInside))) > GAP) faults.push(`${name}: the wall of the inside does not go all the way round`);
+    if (holeIn(pieces.filter((piece) => !piece.some(isInside))) > GAP) faults.push(`${name}: the wall of the outside does not go all the way round`);
   });
   return faults;
 }

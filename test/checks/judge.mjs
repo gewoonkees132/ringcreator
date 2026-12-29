@@ -11,6 +11,8 @@ const FLOAT = 2e-6; // mm: what a number of 32 bits can be beside the real one, 
 const CUTS = 20; // places along the finger where the file is cut across
 const SIDE = 0.06; // mm from the side, where the rounded edge falls too steeply to say how high it is
 const BESIDE = 0.01; // mm: what M2 held its walls to. Without the curves in the corners of a line it is at most 0.007
+const LEFT = 0.8; // mm: "at least 0.8 mm of metal stays under the middle that is cut lower" (D213)
+const NEARBY = Array.from({ length: 41 }, (_, k) => (k - 20) * 0.0005); // mm to either side of a place
 const MINUS = 0x80000000; // −0, which is 0
 const EMPTY = 1e-7; // mm²: a triangle smaller than this is none
 
@@ -93,14 +95,32 @@ function besideOf(solid, ring, library) {
   const sections = sectionsOf(solid, places.map((x) => x + half));
   let worst = { off: 0 };
   sections.forEach((points, n) => {
-    const { inside, outside } = at(places[n]);
+    const offAt = (x, far) => { const { inside, outside } = at(x); return Math.min(...[inside, outside].map(([from, to]) => Math.max(from - far, far - to, 0))); };
     for (let k = 0; k < points.length; k += 2) {
       const far = Math.sqrt(points[k] ** 2 + points[k + 1] ** 2);
-      const off = Math.min(...[inside, outside].map(([from, to]) => Math.max(from - far, far - to, 0)));
+      let off = offAt(places[n], far);
+      // Straight up the way can be long where the outside falls steeply. What counts is how near its place the metal ends.
+      if (off > BESIDE) off = Math.min(off, ...NEARBY.map((dx) => Math.hypot(dx, offAt(places[n] + dx, far))));
       if (off > worst.off) worst = { off, x: places[n] };
     }
   });
   return worst;
+}
+
+/** The least metal a file has between raised edges, straight down, under whatever is cut into the lower outside there. */
+function leastBetween(solid, ring, library) {
+  const { half, at } = radiiOf(ring, library);
+  const line = ring.width / 2 - ring.edges.width - 0.09; // the corner at the foot of a wall adds a little
+  const places = Array.from({ length: CUTS }, (_, n) => line * Math.cos((Math.PI * (CUTS - n - 0.5)) / CUTS) + 0.0000371);
+  let least = Infinity;
+  sectionsOf(solid, places.map((x) => x + half)).forEach((points, n) => {
+    const inside = at(places[n]).inside[0];
+    for (let k = 0; k < points.length; k += 2) {
+      const metal = Math.sqrt(points[k] ** 2 + points[k + 1] ** 2) - inside;
+      if (metal > LEFT / 4) least = Math.min(least, metal); // all else is the inside itself
+    }
+  });
+  return least;
 }
 
 /**
@@ -141,6 +161,10 @@ export function judge(bytes, ring, library) {
   const volume = volumeOf(ring, library);
   const beside = besideOf(solid, ring, library);
   if (!(beside.off <= BESIDE)) faults.push(`its outline lies ${beside.off.toFixed(4)} mm beside its place, ${beside.x.toFixed(2)} mm from the middle`);
+  if (ring.edges.level === 'raised') {
+    const metal = leastBetween(solid, ring, library);
+    if (!(metal >= LEFT - BESIDE)) faults.push(`only ${metal.toFixed(3)} mm of metal is left between its raised edges`);
+  }
   const measured = { count, small, volume: six / 6, beside: beside.off };
   if (!(measured.volume >= volume.least && measured.volume <= volume.most)) faults.push(`its volume is ${measured.volume.toFixed(3)} mm³, not between ${volume.least.toFixed(3)} and ${volume.most.toFixed(3)}`);
   return { faults, measured };

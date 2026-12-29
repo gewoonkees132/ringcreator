@@ -120,7 +120,7 @@ test('with a page 2 the page is about two plain bands: Finish reads "Polished", 
     hammered: [['setSurface', { surface: surface('hammered', { size: 1.25 }) }]],
     'sparkle on ring B alone': [own('surface', surface('sparkle'))],
     'beads on ring B alone, beside a matte ring A': [['setSurface', { surface: surface('matte') }], own('edges', { type: 'beads', size: 0.5 }), own('surface', { type: 'polished' })],
-    'matte on ring B, an edge on ring A': [own('edges', { type: 'step', width: 0.8 }, 0), own('surface', surface('matte'))],
+    'matte on ring B, an edge on ring A': [own('edges', { type: 'step', level: 'lowered', width: 0.8 }, 0), own('surface', surface('matte'))],
   })) {
     const design = apply(classic, ...steps);
     for (const ring of [0, 1]) assert.deepEqual([said(design, ring), said(design, ring, nl)], [english, dutch], `${name}, ring ${ring}`);

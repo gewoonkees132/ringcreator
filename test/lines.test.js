@@ -1,14 +1,14 @@
-// The outline of a band with a bevel, a step or grooves (design document, section 33, "Edges and
-// grooves are part of the outline"). The expected values are worked out here: from that section,
+// The outline of a band with a bevel, a step, lowered or raised, or grooves (design document, section 33, "Edges
+// and grooves are part of the outline"). The expected values are worked out here: from that section,
 // from the sizes of what is built, and from the plain band of section 16 as test/helpers/plain.js
 // has it. The solid is in test/lines-solid.test.js.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { copyOf, loadLibrary } from './helpers/library.js';
-import { KINDS, NONE, PAIRS, bevel, groove, grooves, named, ringWith, shapesOf, smallestBand, step, troubleSpots, tunings } from './helpers/lines.js';
+import { KINDS, NONE, PAIRS, bevel, groove, grooves, named, raised, ringWith, shapesOf, smallestBand, step, troubleSpots, tunings } from './helpers/lines.js';
 import { has, list, rounds } from './helpers/outline.js';
-import { plainBand } from './helpers/plain.js';
+import { lowerAt, plainBand } from './helpers/plain.js';
 import { buildOutline, linedOutline } from '../core/profile.js';
 
 const library = loadLibrary();
@@ -84,6 +84,52 @@ test('a step: straight down by 0.35 mm at b from the side, then along the outsid
   }
 });
 
+test('a raised step: the band itself up to b from the side, straight down by g, and between the two walls the outside g lower', () => {
+  // 0.8 wide on 1.8 mm, so 0.35 deep: the walls stand at ±1.7 and go down to 1.45. "The side and its two corners are those of the plain band."
+  const subject = ring('flat', 5, 1.8, { edges: raised() });
+  const r = 0.178;
+  for (const [detail, corner] of [['rest', 8], ['drag', 4]]) {
+    const outline = linedOutline(subject, detail, library);
+    rounds(outline, corner, [2.5, 1.8 - r], [2.5, 1.8], [2.5 - r, 1.8], 'the edge of the band:');
+    rounds(outline, corner, [1.78, 1.8], [1.7, 1.8], [1.7, 1.72], 'the top of the wall:');
+    rounds(outline, corner, [1.7, 1.53], [1.7, 1.45], [1.62, 1.45], 'its foot:');
+    rounds(outline, corner, [-1.62, 1.45], [-1.7, 1.45], [-1.7, 1.53], 'the foot on the left:');
+    rounds(outline, corner, [-1.7, 1.72], [-1.7, 1.8], [-1.78, 1.8], 'the top on the left:');
+    // The walls look at each other, and what lies between them straight up.
+    has(outline, [1.7, 1.72], [-1, 0]);
+    has(outline, [1.7, 1.53], [-1, 0]);
+    has(outline, [-1.7, 1.53], [1, 0]);
+    has(outline, [2.5 - r, 1.8], [0, 1]);
+    has(outline, [1.62, 1.45], [0, 1]);
+    has(outline, [0, 1.45], [0, 1]);
+    for (const [x, y] of list(outline)) {
+      if (y < 1 || Math.abs(x) > 2.5 - r - 1e-9) continue;
+      if (Math.abs(x) < 1.62 + 1e-9) near(y, 1.45, 1e-12, `between the walls, at ${x}:`);
+      if (Math.abs(x) > 1.78 - 1e-9) near(y, 1.8, 1e-12, `on the edge, at ${x}:`);
+    }
+  }
+});
+
+test('a groove between raised edges is cut into the lower outside, as into a plain one', () => {
+  // 0.5 wide and 0.5 deep, from 1.45 down to 0.95: 0.8 mm of metal would allow 0.65.
+  for (const [detail, corner] of [['rest', 8], ['drag', 4]]) {
+    const outline = linedOutline(ring('flat', 5, 1.8, { edges: raised(), middle: groove() }), detail, library);
+    rounds(outline, corner, [0.33, 1.45], [0.25, 1.45], [0.25, 1.37]);
+    rounds(outline, corner, [0.25, 1.03], [0.25, 0.95], [0.17, 0.95]);
+    rounds(outline, corner, [-0.17, 0.95], [-0.25, 0.95], [-0.25, 1.03]);
+    rounds(outline, corner, [-0.25, 1.37], [-0.25, 1.45], [-0.33, 1.45]);
+    has(outline, [0, 0.95], [0, 1]);
+    rounds(outline, corner, [1.7, 1.53], [1.7, 1.45], [1.62, 1.45], 'the foot of the wall:');
+  }
+  // "0.3 mm of surface between them": on 3.8 mm a groove at a quarter of the 2.2 between the walls ends at −0.8, and the wall stands at −1.1.
+  // Of the strip between the two the corners take 0.08 on either side.
+  const close = list(linedOutline(ring('flat', 3.8, 1.8, { edges: raised(), middle: groove(0.5, 0.25) }), 'rest', library));
+  const strip = close.filter(([x, y, , ny]) => x < -0.8 + 1e-9 && x > -1.1 - 1e-9 && y > 1.45 - 1e-9 && ny > 1 - 1e-12);
+  near(strip[0][0], -0.88, 1e-9);
+  near(strip.at(-1)[0], -1.02, 1e-9);
+  for (const [x, y] of strip) near(y, 1.45, 1e-12, `at ${x}:`);
+});
+
 test('a groove: straight down by g, along the outside g lower, and straight up', () => {
   // 0.5 wide in the middle, so 0.5 deep: walls at 0.25 and −0.25, the floor at 1.3.
   for (const [detail, corner] of [['rest', 8], ['drag', 4]]) {
@@ -145,6 +191,52 @@ test('a step on a court keeps the rounding of the shape along the outside, and h
   has(outline, [radius * Math.sin(angle), 1.7 - radius + radius * Math.cos(angle) - 0.35], [Math.sin(angle), Math.cos(angle)]);
 });
 
+test('raised edges on a court: the side and its two corners stay as they are, and between the walls the dome lies 0.35 lower', () => {
+  // 4.0 × 1.7 mm. An arc through (2, 1.088) and (0, 1.7); 1.5 from the middle there is 1.163 mm of metal, so there is room for the 0.35.
+  const subject = ring('court', 4, 1.7, { edges: raised() });
+  const radius = (4 + 0.612 ** 2) / (2 * 0.612);
+  const height = (x) => 1.7 - radius + Math.sqrt(radius ** 2 - x ** 2);
+  for (const [detail, { corner, side }] of Object.entries(library.rules.outline)) {
+    const [found, plain] = [linedOutline(subject, detail, library), buildOutline(subject, detail, library)].map(list);
+    // From the inside corner up to where the rounding of the edge ends, and on the other side the same way down.
+    const count = 2 * corner + side;
+    const down = found.length - (plain.length - (2 * corner + side + library.rules.outline[detail].face)); // where that begins on the left
+    for (const [from, to] of [[0, 0], [down, 2 * corner + side + library.rules.outline[detail].face]]) {
+      for (let v = 0; v < count; v += 1) assert.ok(Math.hypot(...found[from + v].map((value, k) => value - plain[to + v][k])) < 1e-12, `${detail}, point ${v}: ${found[from + v]}, not ${plain[to + v]}`);
+    }
+    for (const [x, y, nx, ny] of found) {
+      if (y < 1 || Math.abs(Math.abs(x) - 1.2) < 0.08) continue;
+      if (Math.abs(x) > 1.8) continue; // the rounding of the edge, held above
+      near(y, height(x) - (Math.abs(x) < 1.2 ? 0.35 : 0), 1e-9, `${detail}, at ${x}:`);
+      near(Math.hypot(nx - x / radius, ny - Math.sqrt(1 - (x / radius) ** 2)), 0, 1e-9, `${detail}, the direction at ${x}:`);
+    }
+    // The wall is as high as the edge is deep, less 0.08 for the corner at either end.
+    const wall = found.filter(([x, , nx]) => x === 1.2 && nx === -1).map(([, y]) => y);
+    near(Math.max(...wall), height(1.2) - 0.08, 1e-9);
+    near(Math.min(...wall), height(1.2) - 0.35 + 0.08, 1e-9);
+    assert.ok(found.some(([x, y]) => x === 0 && y === 1.7 - 0.35), 'the middle of the outside, exactly');
+  }
+});
+
+test('raised edges on a High dome: the wall goes straight down, and the lower outside rises from its foot towards the middle', () => {
+  // 2.5 × 2.4 mm is half a circle of 1.25 round (0, 1.15). At 0.75 from the middle, 0.5 from the side, it lies 1.0 above that: 2.15, and 0.35 lower 1.8.
+  const subject = ring('half-round', 2.5, 2.4, { edges: raised(0.5) });
+  assert.deepEqual([subject.edges.width, subject.edges.depth], [0.5, 0.35]);
+  const turned = Math.asin(0.6);
+  /** The point of the outside, or of the lower part, at an angle from the middle, and where the line on from there, the way it goes, comes to the wall. */
+  const at = (angle, down) => {
+    const [x, y] = [1.25 * Math.sin(angle), 1.15 - down + 1.25 * Math.cos(angle)];
+    return { point: [x, y], meets: [0.75, y - (0.75 - x) * Math.tan(angle)] };
+  };
+  for (const [detail, corner] of [['rest', 8], ['drag', 4]]) {
+    const outline = linedOutline(subject, detail, library);
+    const [above, below] = [at(turned + 0.08 / 1.25, 0), at(turned - 0.08 / 1.25, 0.35)];
+    rounds(outline, corner, above.point, above.meets, [0.75, 2.07], 'the top of the wall:');
+    rounds(outline, corner, [0.75, 1.88], below.meets, below.point, 'its foot:');
+    has(outline, [0, 2.05], [0, 1], 'the middle:');
+  }
+});
+
 test('on a dome the floor follows the outside, and both walls are as high as the groove is deep', () => {
   // A High dome of 2.5 × 2.4 mm is half a circle of 1.25 mm; a groove of 0.3 at a quarter ends 0.775 from its middle.
   const subject = ring('half-round', 2.5, 2.4, { middle: groove(0.3, 0.25) });
@@ -199,6 +291,27 @@ test('on a thick band with the softest edges a bevel starts and ends on the roun
   has(outline, [qx - 0.08 * slant[1], qy + 0.08 * slant[0]], slant);
 });
 
+test('where the rounding of the edge is wider than a raised edge, the wall stands on it and the rounding goes on below', () => {
+  // The same band: the outside lies (√1.35 − √s)² under the top at the distance s from the side, up to 1.35. A raised edge of 0.5 ends at x = 1, and the
+  // rounding at x = 0.15.
+  const outline = linedOutline(ring('flat', 3, 3, { edges: raised(0.5), tuning: { edge: 1 } }), 'rest', library);
+  const height = (x) => 3 - (Math.abs(x) < 0.15 ? 0 : (Math.sqrt(1.35) - Math.sqrt(1.5 - Math.abs(x))) ** 2);
+  near(height(1), 2.7932, 1e-4);
+  let [edge, onRounding, flat] = [0, 0, 0];
+  for (const [x, y, nx] of list(outline)) {
+    if (y < 1.65 - 1e-9 || Math.abs(Math.abs(x) - 1) < 0.08) continue;
+    near(y, height(x) - (Math.abs(x) < 1 ? 0.35 : 0), 1e-9, `at ${x}:`);
+    if (Math.abs(x) > 1) edge += 1;
+    else if (Math.abs(x) > 0.15) onRounding += 1;
+    else flat += 1;
+    if (Math.abs(x) < 0.15) near(nx, 0, 1e-12, `the direction at ${x}:`);
+  }
+  assert.ok(edge > 14 && onRounding > 14 && flat > 2, `${edge}, ${onRounding}, ${flat}`);
+  const wall = list(outline).filter(([x, , nx]) => x === 1 && nx === -1).map(([, y]) => y);
+  near(Math.max(...wall), height(1) - 0.08, 1e-9);
+  near(Math.min(...wall), height(1) - 0.35 + 0.08, 1e-9);
+});
+
 // ── The points ──────────────────────────────────────────────────────────────
 
 test('new parts have a point every 0.1 mm at the least, 0.2 while dragging, with both ends of every part', () => {
@@ -219,6 +332,16 @@ test('new parts have a point every 0.1 mm at the least, 0.2 while dragging, with
     }
     // "The inside and the sides keep the points of section 16."
     assert.equal(all.filter(([x, , nx]) => x === 2.5 && nx === 1).length, side + 2, `${detail}: a side, with the ends of its two curves`);
+
+    // The outside between raised edges is a new part as well: 1.62 to −1.62, and a wall of 0.35 less its two corners.
+    const high = list(linedOutline(ring('flat', 5, 1.8, { edges: raised() }), detail, library));
+    for (const [name, length, at] of [['between the walls', 3.24, ([, y]) => Math.abs(y - 1.45) < 1e-9], ['the wall', 0.19, ([x, , nx]) => x === 1.7 && nx === -1]]) {
+      const part = high.filter(at);
+      const steps = part.slice(1).map((point, k) => Math.hypot(point[0] - part[k][0], point[1] - part[k][1]));
+      near(steps.reduce((sum, one) => sum + one, 0), length, 1e-9, `${detail}, ${name}:`);
+      assert.ok(Math.max(...steps) <= apart + 1e-9 && steps.length <= Math.ceil(length / apart) + 1, `${detail}, ${name}: ${steps.length} steps, ${Math.max(...steps)} mm apart`);
+    }
+    assert.equal(high.filter(([x, , nx]) => x === 2.5 && nx === 1).length, side + 2, `${detail}: the side under a raised edge`);
   }
 });
 
@@ -229,8 +352,10 @@ function expectedOutside(subject, plain) {
   const { edges, middle } = subject;
   const { half, upper, top } = plain;
   const line = half - (edges.width ?? 0);
+  const lower = lowerAt(subject)(0);
+  const inner = (x) => top(x) - lower; // between the edges
   const corners = [];
-  let edge;
+  let edge = top;
   if (edges.type === 'bevel') {
     const foot = upper - edges.depth;
     // To the side, or to the rounding of the edge where that comes lower than the bevel.
@@ -244,7 +369,8 @@ function expectedOutside(subject, plain) {
     edge = (x) => (x > low ? top(x) : foot + ((top(line) - foot) * (low - x)) / (low - line)); // under its foot the rounding is still there
     corners.push([low, foot], [line, top(line)]);
   }
-  if (edges.type === 'step') {
+  if (lower) corners.push([line, inner(line)], [line, top(line)]);
+  else if (edges.type === 'step') {
     edge = plain.tread(line, edges.depth, Math.min(plain.outer, 0.9 * (plain.side - edges.depth - plain.inner)));
     corners.push([line, edge(line)], [line, top(line)]);
   }
@@ -252,10 +378,10 @@ function expectedOutside(subject, plain) {
   return {
     height: (x) => {
       if (Math.abs(x) > line) return edge(Math.abs(x));
-      return top(x) - ((middle.at ?? []).some((at) => Math.abs(x - at) < middle.width / 2) ? middle.depth : 0);
+      return inner(x) - ((middle.at ?? []).some((at) => Math.abs(x - at) < middle.width / 2) ? middle.depth : 0);
     },
     walls: [...(edges.type === 'step' ? [-line, line] : []), ...walls],
-    corners: [...corners, ...corners.map(mirrored), ...walls.flatMap((x) => [[x, top(x)], [x, top(x) - middle.depth]])],
+    corners: [...corners, ...corners.map(mirrored), ...walls.flatMap((x) => [[x, inner(x)], [x, inner(x) - middle.depth]])],
   };
 }
 
@@ -283,7 +409,9 @@ function checkOutline(subject, detail) {
   }
   const { height, walls, corners } = expectedOutside(subject, plain);
   assert.ok(all.some(([x, y]) => x === 0 && y === 0), `${name} the middle of the inside`);
-  if (walls.every((x) => Math.abs(x) > 0.08) && height(0) === top(0)) assert.ok(all.some(([x, y]) => x === 0 && y === subject.thickness), `${name} the middle of the outside`);
+  const lower = lowerAt(subject)(0);
+  const wall = half - (subject.edges.width ?? 0);
+  if (walls.every((x) => Math.abs(x) > 0.08) && height(0) === top(0) - lower) assert.ok(all.some(([x, y]) => x === 0 && y === subject.thickness - lower), `${name} the middle of the outside`);
 
   // From the right side over the outside to the left. It never turns back, and the metal under it is never gone, so no edge crosses another.
   const apart = { rest: 0.1, drag: 0.2 }[detail];
@@ -291,6 +419,8 @@ function checkOutline(subject, detail) {
   for (let v = corner - 1; v <= last; v += 1) {
     const [x, y, nx, ny] = all[v];
     assert.ok(Math.abs(x) <= half && y <= top(x) + 1e-9 && y >= bottom(x) - 1e-9, `${name} the point ${x}, ${y} lies outside the plain band`);
+    // "At least 0.8 mm of metal stays under the middle that is cut lower" (D213), and under a groove in it too.
+    if (lower && Math.abs(x) <= wall) assert.ok(y - bottom(x) > 0.8 - 1e-6, `${name} ${y - bottom(x)} mm of metal at ${x}`);
     near(Math.hypot(nx, ny), 1, 1e-12, `${name} the direction at ${v}:`);
     if (v === last) break;
     const [bx, by, mx, my] = all[v + 1];
@@ -339,7 +469,7 @@ test('every pair of an edge and a middle, at its smallest and largest, on every 
       }
     }
   }
-  assert.ok(count > 2000, `${count} rings`);
+  assert.ok(count > 2900, `${count} rings`);
 });
 
 test('every kind of edge with every kind of middle, on the smallest band of each shape that has room for both', () => {
@@ -350,7 +480,7 @@ test('every kind of edge with every kind of middle, on the smallest band of each
     return `${subject.width} × ${subject.thickness}`;
   }));
   // A line in the middle of a Ridge is left off (section 28); everything else has a band.
-  assert.deepEqual(found.map((row) => row.filter((band) => band !== null).length), [8, 8, 8, 8, 8, 2]);
+  assert.deepEqual(found.map((row) => row.filter((band) => band !== null).length), [11, 11, 11, 11, 11, 3]);
 });
 
 test('the places where it is most likely to go wrong', () => {
@@ -368,6 +498,17 @@ test('the places where it is most likely to go wrong', () => {
   assert.ok(ring('flat', 4, 1.8, { middle: grooves(1.2) }).middle.width < 1.2);
   assert.equal(spot('a groove that got shallower').middle.depth, 0.4);
   near(plainBand(spot('a bevel on a court with 0.6 mm of side'), library).side, 0.6, 1e-9);
+  // Raised edges: nothing between a wall and a groove but 0.3 mm, the rounding of the band past the wall, and the least depth and metal of section 28.
+  near(beside(spot('a groove with 0.3 mm to a raised edge')), 0.3, 1e-9);
+  near(beside(spot('two grooves with 0.3 mm to a raised edge')), 0.3, 1e-9);
+  assert.ok(plainBand(spot('raised edges narrower than the softest edges are round'), library).outer > 2 * 0.5);
+  near(plainBand(spot('the widest raised edges with a hair of the rounding between them'), library).outer - 1.1, 0.025, 1e-9);
+  assert.deepEqual([spot('raised edges that got less deep on the thinnest band').edges.depth, spot('raised edges that got less deep on the thinnest band').edges.under], [0.3, 0.8]);
+  assert.equal(spot('raised edges and a groove, with 0.8 mm under it').middle.under, 0.8);
+  const steep = (subject) => { const { top, half } = plainBand(subject, library); const x = half - subject.edges.width; return (Math.atan((top(x - 1e-6) - top(x + 1e-6)) / 2e-6) * 180) / Math.PI; };
+  assert.ok(steep(spot('raised edges on a High dome')) > 40 && steep(spot('raised edges on the steepest Ridge')) > 59);
+  const { half, over } = plainBand(spot('raised edges on the ridge itself'), library);
+  assert.ok(half - 1.1 < over.tip, 'the wall stands on the rounded ridge');
 });
 
 // ── The numbers are the library's ───────────────────────────────────────────

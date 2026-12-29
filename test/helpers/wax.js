@@ -1,7 +1,8 @@
 // What the solid for wax has to be beside the ring as designed (design document, section 33, "The three files"), whatever lines
 // and beads are on the ring: closed, nowhere through itself, and nowhere thinner. Where the outside and the sides moved it is
-// 0.1 mm thicker, and where the text says that something stays it is not. Held on the cross-sections of both, at places round
-// the ring. A pattern is in no file for wax (D153): test/files.test.js.
+// 0.1 mm thicker, and where the text says that something stays it is not. "The lower outside between raised edges moves outward by 0.1 mm like
+// the rest of the outside …; only its walls stay" (D214). Held on the cross-sections of both, at places round the ring. A pattern is in no
+// file for wax (D153): test/files.test.js.
 
 import assert from 'node:assert/strict';
 import { buildBand } from '../../core/band.js';
@@ -10,7 +11,7 @@ import { reliefOf } from '../../core/relief.js';
 import { waxOf } from './files.js';
 import { copyOf, withoutBorders } from './library.js';
 import { named, rowsOf } from './lines.js';
-import { plainBand } from './plain.js';
+import { highestOf, lowerAt, plainBand } from './plain.js';
 import { checkFollowed, crossingOf, floorsOf, isGrid, reachOf, surveyOf, waysOut } from './solid.js';
 
 export const EXTRA = 0.1; // mm, "0.1 mm extra on the outside and on the two sides for polishing"
@@ -23,10 +24,13 @@ function sectionsOf(ring, detail, library) {
   return { outline, at: (share) => (relief ? relief.sliceAt(share).points.slice() : outline.points) };
 }
 
+/** The rows of beads of a ring as rowsOf gives them, and how high the outside lies there, between raised edges too. */
+const rowsOn = (subject, { top }) => rowsOf(subject).map((row) => ({ ...row, y: top(row.x) - lowerAt(subject)(row.x) }));
+
 /** How many beads stand round a ring: in the rows along the edges, or else in the one in the middle. */
 export function beadsRound(subject, library) {
-  const [{ x, size }] = rowsOf(subject);
-  return Math.round((2 * Math.PI * (subject.diameter / 2 + plainBand(subject, library).top(x))) / size);
+  const [{ y, size }] = rowsOn(subject, plainBand(subject, library));
+  return Math.round((2 * Math.PI * (subject.diameter / 2 + y)) / size);
 }
 
 /** Where round the ring its beads are cut: through the one that stands at the top, where two touch, and at a place like any other. */
@@ -74,26 +78,48 @@ export function depthIn(points, x, y) {
 }
 
 /**
+ * How high the outside of the band lies at x once it is "moved outward by 0.1 mm, square to itself": the place on it that comes to x, and how far up that goes.
+ * @param {{top: (x: number) => number}} plain from plainBand
+ */
+export function movedTop({ top }, at) {
+  const x = Math.abs(at);
+  const steepAt = (from) => (from < 1e-6 ? 0 : (top(from - 1e-6) - top(from + 1e-6)) / 2e-6); // how fast it falls towards the side
+  let [low, high] = [Math.max(x - EXTRA, 0), x];
+  for (let k = 0; k < 40; k += 1) {
+    const from = (low + high) / 2;
+    const steep = steepAt(from);
+    if (from + (EXTRA * steep) / Math.hypot(1, steep) < x) low = from;
+    else high = from;
+  }
+  return top(low) + EXTRA / Math.hypot(1, steepAt(low));
+}
+
+/**
  * What section 33 says of a point of the outline as designed: whether it `moves` by 0.1 mm, `stays`, or neither because it
  * lies where the one goes over into the other.
  */
 function rulesOf(subject, library) {
   const { edges, middle } = subject;
-  const { half, inside, inner, outer, upper, top } = plainBand(subject, library);
+  const plain = plainBand(subject, library);
+  const { half, inside, inner, outer, upper } = plain;
+  const isLow = edges.type === 'step' && edges.level === 'lowered'; // the floor of a lowered step stays, and a raised edge is the plain outside
   const line = half - (edges.type === 'step' ? edges.width : 0);
+  // The foot of the wall at a raised edge lies under the part that came out, with the corner of 0.08 mm on it.
+  const foot = edges.level === 'raised' ? movedTop(plain, line) - edges.depth + 0.08 : -Infinity;
   const walls = [...(edges.type === 'step' ? [-line, line] : []), ...(middle.type.startsWith('groove') ? middle.at.flatMap((at) => [at - middle.width / 2, at + middle.width / 2]) : [])];
   const inGroove = (x) => middle.type.startsWith('groove') && middle.at.some((at) => Math.abs(x - at) < middle.width / 2 - 1e-6);
-  const rows = rowsOf(subject);
+  const rows = rowsOn(subject, plain);
   return (x, y, nx, ny) => {
     // The channel of a row. On a rounded edge and on a dome the way out is not straight up: what counts is how far it lies from the middle of the row.
-    if (rows.some((row) => Math.hypot(x - row.x, y - top(row.x)) < 0.95 * row.size + 1e-6)) return 'row';
+    if (rows.some((row) => Math.hypot(x - row.x, y - row.y) < 0.95 * row.size + 1e-6)) return 'row';
     // The inside, up to where its corner begins.
     if (ny < 0) return Math.abs(x) < half - inner ? 'stays' : null;
     // A side, above what the corner at the inside takes: where the inside comes up steeply, that is more than it was.
-    if (Math.abs(x) === half) return edges.type === 'step' || y < inside + inner + EXTRA + 0.03 ? null : 'moves';
+    if (Math.abs(x) === half) return isLow || y < inside + inner + EXTRA + 0.03 ? null : 'moves';
     // The floor of a groove or a step with the foot of its walls, and the walls themselves.
+    if (Math.abs(Math.abs(x) - line) < 1e-9 && y < foot - 1e-9) return null;
     if (inGroove(x) || (Math.abs(nx) > 1 - 1e-9 && walls.some((wall) => Math.abs(x - wall) < 1e-9))) return 'stays';
-    if (edges.type === 'step' && Math.abs(x) > line + 1e-6) return Math.abs(x) < half - Math.max(outer, inner) - 0.01 ? 'stays' : null;
+    if (isLow && Math.abs(x) > line + 1e-6) return Math.abs(x) < half - Math.max(outer, inner) - 0.01 ? 'stays' : null;
     if (walls.some((wall) => Math.abs(x - wall) < NEAR_LINE)) return null;
     return y > upper - outer - 1 ? 'moves' : null;
   };
@@ -116,7 +142,9 @@ export function checkSections(subject, detail, shares, library) {
   // they lie apart.
   const band = buildOutline(subject, 'rest', library);
   const bead = 2 * library.rules.relief.apart.beads[detail];
-  const rows = rowsOf(subject).map((row) => ({ ...row, y: plainBand(subject, library).top(row.x) }));
+  const plain = plainBand(subject, library);
+  const rows = rowsOn(subject, plain);
+  checkRaised(subject, cast.outline, plain, rows, name);
   const besideBeads = (x, y) => rows.some((row) => Math.hypot(x - row.x, y - row.y) < 0.95 * row.size + EXTRA);
   const [ofRing, round, ofBand] = [ring.outline, cast.outline, band].map((one) => 1e-6 + flatOf(one));
   assert.ok(Math.max(ofRing, round, ofBand) < { rest: 0.012, drag: 0.07 }[detail], `${name} the check would let too much go by`);
@@ -174,6 +202,32 @@ export function checkSections(subject, detail, shares, library) {
 }
 
 /**
+ * Beside a wall the points of the ring as designed cannot say where the wax has to be. So the outline for wax of a ring with raised edges is held by itself: on the edges
+ * each of its points lies on the moved outside, and between the walls, but for a groove and the channel of a row, the depth of the edges lower. The walls stand where they stood.
+ */
+function checkRaised({ width, edges, middle }, { count, points, normals }, plain, rows, name) {
+  if (edges.level !== 'raised') return;
+  const line = width / 2 - edges.width;
+  const walls = [-line, line, ...(middle.type.startsWith('groove') ? middle.at.flatMap((at) => [at - middle.width / 2, at + middle.width / 2]) : [])];
+  const inGroove = (x) => middle.type.startsWith('groove') && middle.at.some((at) => Math.abs(x - at) < middle.width / 2);
+  let [above, between, upright] = [0, 0, 0];
+  for (let v = 0; v < count; v += 1) {
+    const [x, y, nx, ny] = [points[2 * v], points[2 * v + 1], normals[2 * v], normals[2 * v + 1]];
+    if (Math.abs(nx) > 1 - 1e-9 && walls.some((wall) => Math.abs(x - wall) < 1e-9)) upright += 1;
+    // A corner reaches 0.08 mm along the outside as designed, and on a slope that is a little less far from its wall.
+    if (ny < 1e-6 || inGroove(x) || walls.some((wall) => Math.abs(x - wall) < 0.09)) continue;
+    if (rows.some((row) => Math.abs(x - row.x) < 0.95 * row.size + 1e-6)) continue;
+    const isHigh = Math.abs(x) > line;
+    const off = y - movedTop(plain, x) + (isHigh ? 0 : edges.depth);
+    assert.ok(Math.abs(off) < 1e-6, `${name} the point ${x}, ${y} lies ${off} mm beside the moved outside, ${isHigh ? 'on' : 'between'} the raised edges`);
+    if (isHigh) above += 1;
+    else between += 1;
+  }
+  // A light mesh can have three points on an edge, and beside a groove 0.3 mm from the wall none between the two.
+  assert.ok(above >= 4 && (between > 0 || middle.type.startsWith('groove')) && upright >= 2 * walls.length, `${name} ${above} points on the edges, ${between} between them and ${upright} on the walls`);
+}
+
+/**
  * Holds the mesh of the wax against section 33: "the wax solid measures W + 0.2 and T + 0.1 mm with the same inside diameter",
  * and it passes "the same tests for a closed solid". In the file the triangles follow the feet of the beads: the grid is held first, and then that mesh.
  * @returns {{around: number, along: number, indices: Uint32Array, volume: number}} the mesh as the app has it
@@ -186,16 +240,16 @@ export function checkSolid(subject, detail, library) {
   assert.equal(grid.along, outline.count, name);
   assert.ok(isGrid(grid.indices, grid.around, grid.along, reachOf(grid, outline, wax)), `${name} the grid`);
   assert.ok(grid.indices.length / 3 < 1_000_000, `${name} ${grid.indices.length / 3} triangles`);
-  const found = checkSize(grid, outline, subject, name);
+  const found = checkSize(grid, outline, subject, name, library);
   if (detail === 'drag' || !rowsOf(subject).length) return found;
   const mesh = buildBand(wax, detail, library);
   const floors = floorsOf(outline, rowsOf(subject));
   checkFollowed(mesh, grid, (v) => floors[v], name);
-  return checkSize(mesh, outline, subject, name);
+  return checkSize(mesh, outline, subject, name, library);
 }
 
 /** That a mesh of the wax has no triangle that is empty or inside out, and measures what it should. */
-function checkSize(mesh, outline, subject, name) {
+function checkSize(mesh, outline, subject, name, library) {
   const { around, along, positions, indices, starts } = mesh;
   const { volume, leastArea, turned, box, leastRadius, mostRadius } = surveyOf(positions, indices, waysOut(mesh, outline), along, starts);
   assert.ok(leastArea > 1e-7, `${name} an empty triangle (${leastArea} mm²)`);
@@ -206,8 +260,9 @@ function checkSize(mesh, outline, subject, name) {
   near(box.max[2], subject.width + 2 * EXTRA, 1e-6, 'its width:');
   const outer = subject.diameter / 2 + subject.thickness + EXTRA;
   assert.ok(mostRadius <= outer + 1e-6, `${name} ${mostRadius} is more than ${outer}`);
-  // A groove in the middle of a dome takes its highest place away.
-  const isWhole = !subject.middle.type.startsWith('groove') || subject.middle.at.every((at) => Math.abs(at) > subject.middle.width / 2 + 0.09);
-  if (isWhole) near(mostRadius, outer, 1e-6, 'its outside radius:');
+  // A groove in the middle of a dome takes its highest place away, and raised edges cut it lower. A corner reaches 0.08 mm along the outside as designed, so for wax a little more.
+  const plain = plainBand(subject, library);
+  const [least, most] = highestOf(subject, (x) => movedTop(plain, x), 0.09);
+  assert.ok(mostRadius >= least - 1e-6 && mostRadius <= most + 1e-6, `${name} its outside radius: ${mostRadius}, not from ${least} to ${most}`);
   return { around, along, indices, volume };
 }

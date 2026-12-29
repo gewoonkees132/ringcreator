@@ -72,6 +72,12 @@ test('the suggestion for one ring is worked out for that ring, and following is 
   assert.equal(done.base.thicknessFollows, false);
 });
 
+test('the suggestion for one ring goes by its own edges: a raised one asks for 1.8 mm (section 28, D213)', () => {
+  // Rounded all round, 4.0 mm wide: 1.7 mm, and with a raised edge 1.8.
+  const raised = own(classic, 'edges', { type: 'step', level: 'raised', width: 0.8 });
+  assert.deepEqual([0, 1].map((ring) => ringDesign(use(raised, ring, 'suggestion'), ring).thickness), [1.7, 1.8]);
+});
+
 test('a change here touches one value of one ring; nothing else moves (section 3.5)', () => {
   for (const ring of [0, 1]) {
     const changed = use(classic, ring, 'width', 5);

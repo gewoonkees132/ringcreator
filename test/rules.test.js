@@ -36,6 +36,30 @@ test('warning: a thickness under 1.5 mm, in every metal (D56)', () => {
   }
 });
 
+test('warning: with a raised edge a thickness under 1.8 mm (D213), by what is built', () => {
+  const thin = (design, lib = library) => at(checkDesign(design, lib), 'warning').filter(({ code }) => code === 'thin').map(({ ring }) => ring);
+  const step = (level) => ({ type: 'step', level, width: 0.8 });
+  const flat = (width, thickness, edges) => after(pair(), ['setProfile', { profile: 'flat' }], ['setWidth', { width }], ['setThickness', { thickness }], ['setEdges', { edges }]);
+  assert.deepEqual([1.7, 1.8].map((thickness) => thin(flat(4, thickness, step('raised')))), [[0, 1], []]);
+  // Every other edge, and none, keeps the 1.5 mm of D56.
+  for (const edges of [{ type: 'none' }, { type: 'beads', size: 0.5 }, { type: 'bevel', width: 0.8 }, step('lowered')]) {
+    assert.deepEqual([1.4, 1.5, 1.7].map((thickness) => thin(flat(4, thickness, edges))), [[0, 1], [], []], edges.type);
+  }
+  // "The warning goes by what is built: a raised edge that is left off does not count." Too narrow at 2.4 mm; and too thin, where 1.5 mm counts again.
+  assert.deepEqual(lines(at(check(flat(2.4, 1.6, step('raised'))), 'warning')), ['warning left-off ring 0 edges', 'warning left-off ring 1 edges']);
+  const round = after(pair(), ['setThickness', { thickness: 1.6 }], ['setEdges', { edges: step('raised') }]);
+  assert.deepEqual(at(check(round), 'warning').map(({ code, ring, property, reason }) => [code, ring, property, reason]), [['left-off', 0, 'edges', 'thin'], ['left-off', 1, 'edges', 'thin']]);
+  assert.deepEqual(thin(after(round, ['setThickness', { thickness: 1.4 }])), [0, 1]);
+  // Each ring by its own edges.
+  const onB = after(flat(4, 1.6, { type: 'none' }), ['overrideRing', { ring: 1, property: 'edges', value: step('raised') }]);
+  assert.deepEqual([thin(onB), thin(after(onB, ['overrideRing', { ring: 1, property: 'thickness', value: 1.8 }]))], [[1], []]);
+  // The finding is the one there was, and the limit is the library's.
+  assert.deepEqual(at(check(onB), 'warning'), [{ level: 'warning', code: 'thin', ring: 1, property: 'thickness' }]);
+  const tuned = copyOf(library);
+  tuned.rules.thickness.warnBelowRaised = 2;
+  assert.deepEqual([thin(flat(4, 1.9, step('raised')), tuned), thin(flat(4, 1.9, step('lowered')), tuned)], [[0, 1], []]);
+});
+
 test('warning: a detail that is left off, with the ring, the place and the reason (section 32)', () => {
   const leftOff = (design, lib = library) => at(checkDesign(design, lib), 'warning').filter(({ code }) => code === 'left-off');
   // Beads need 3.0 mm; the thickness follows, so nothing else is wrong.

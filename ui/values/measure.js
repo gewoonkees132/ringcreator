@@ -1,9 +1,12 @@
 // The width or the thickness as a control (design document, sections 3.3 and 3.5), for the
 // Width step and for an open row of Each ring: a slider, the ruler under the thumb that does
 // the same, the three stops of the thickness, and the note under it. It shows and changes
-// the ring in hand; ui/hand.js decides which operation that is.
+// the ring in hand; ui/hand.js decides which operation that is. What is suggested for a thickness goes by the
+// edges that are chosen, and when it is thin by those that are built (section 28).
 
 import { formatMm, formatShort } from '../../core/describe.js';
+import { isRaised } from '../../core/library.js';
+import { thinBelow } from '../../core/rules.js';
 import {
   recommendedThickness, recommendedWidth, recommendedWidthForSize, suggestThickness, thicknessStops,
 } from '../../core/suggest.js';
@@ -26,6 +29,18 @@ function marksOf({ min, max }, step, write) {
   return marks;
 }
 
+/**
+ * What there is to say while the ring in hand is thin, or null: a note without its button, and the `limit` in
+ * millimetres. With a raised edge that is higher, and the sentence says why (D213).
+ */
+export function thinRemark(model) {
+  const { library, words } = model;
+  const { edges, thickness } = model.built();
+  const limit = thinBelow(edges, library);
+  if (thickness >= limit) return null;
+  return { kind: 'warning', title: words.t('rule.thin.title'), text: words.t(`rule.thin.${isRaised(edges) ? 'raised' : 'text'}`, { limit: formatMm(limit, words.all) }), limit };
+}
+
 /** Slim, Comfortable and Substantial: the ends of the recommended range and the suggestion. */
 function createStops({ model, onSet, onSuggestion }) {
   const { library, words } = model;
@@ -39,8 +54,8 @@ function createStops({ model, onSet, onSuggestion }) {
   });
   return {
     element: el('div.stops', {}, ...stops.map((stop) => stop.button)),
-    update({ profile, width }) {
-      const values = Object.fromEntries(thicknessStops(profile.type, width, library).map(({ id, value }) => [id, value]));
+    update({ profile, width, edges }) {
+      const values = Object.fromEntries(thicknessStops(profile.type, width, library, edges).map(({ id, value }) => [id, value]));
       for (const { id, button, name, value } of stops) {
         button.hidden = values[id] === undefined;
         if (button.hidden) continue;
@@ -90,21 +105,16 @@ export function createMeasure({ model, part }) {
 
   /** What there is to say about the value: a kind of note, or null. */
   function remark() {
-    const { profile, width, thickness } = model.ring();
+    const { profile, width, thickness, edges } = model.ring();
     const mm = (value) => formatMm(value, words.all);
     if (refused) {
       const limit = mm(limits[refused.endsWith('-min') ? 'min' : 'max']);
       return { kind: 'blocked', title: words.t(`rule.${refused}.title`, { limit }), text: words.t(`rule.${refused}.text`, { limit }) };
     }
     if (part !== 'thickness') return null;
-    if (thickness < limits.warnBelow) {
-      const limit = mm(limits.warnBelow);
-      return {
-        kind: 'warning', title: words.t('rule.thin.title'), text: words.t('rule.thin.text', { limit }),
-        action: words.t('rule.thin.action', { limit }), onAction: () => tap('thickness', limits.warnBelow),
-      };
-    }
-    const suggestion = suggestThickness(profile.type, width, library);
+    const thin = thinRemark(model);
+    if (thin) return { ...thin, action: words.t('rule.thin.action', { limit: mm(thin.limit) }), onAction: () => tap('thickness', thin.limit) };
+    const suggestion = suggestThickness(profile.type, width, library, edges);
     if (model.design().base.thicknessFollows || thickness === suggestion) return null;
     return {
       kind: 'info', text: words.t('width.suggest.text', { value: mm(suggestion) }),
@@ -128,15 +138,15 @@ export function createMeasure({ model, part }) {
       const name = words.t(part === 'width' ? 'width.label' : 'width.thickness.label');
       // On Each ring the width has the range that suits the size of that ring (D79).
       const forSize = part === 'width' && model.step() === 'each';
-      const good = part === 'thickness' ? recommendedThickness(ring.profile.type, ring.width, library)
+      const good = part === 'thickness' ? recommendedThickness(ring.profile.type, ring.width, library, ring.edges)
         : forSize ? recommendedWidthForSize(model.design().rings[model.ringInHand()].size.diameter, library) : recommendedWidth(library);
       const state = {
         name, value, text: formatMm(value, all), unit: 'mm', wrong: refused !== null,
         min: limits.min, max: limits.max, step: limits.step, mark: limits.sliderStep,
         bands: [{ kind: 'recommended', from: good.min, to: good.max, text: words.t(forSize ? 'each.recommended' : 'width.tag.recommended') }],
-        tag: part === 'thickness' && value === suggestThickness(ring.profile.type, ring.width, library) ? words.t('width.tag.suggested') : null,
+        tag: part === 'thickness' && value === suggestThickness(ring.profile.type, ring.width, library, ring.edges) ? words.t('width.tag.suggested') : null,
       };
-      if (part === 'thickness') state.bands.unshift({ kind: 'warning', from: limits.min, to: limits.warnBelow, text: words.t('width.tag.thin') });
+      if (part === 'thickness') state.bands.unshift({ kind: 'warning', from: limits.min, to: thinBelow(model.built().edges, library), text: words.t('width.tag.thin') });
       const { every, pixels, long } = SCALES[part];
       if (phone) {
         ruler.update({

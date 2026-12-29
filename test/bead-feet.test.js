@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { waxOf } from './helpers/files.js';
 import { HALF, copyOf, loadLibrary, withoutBorders } from './helpers/library.js';
-import { NONE, beads, bevel, groove, grooves, named, ringWith, step } from './helpers/lines.js';
+import { NONE, beads, bevel, groove, grooves, named, raised, ringWith, step } from './helpers/lines.js';
 import { hammered, sparkle } from './helpers/pattern.js';
 import { isWhole } from './helpers/solid.js';
 import { buildBand, buildCutBand, buildPicture } from '../core/band.js';
@@ -78,6 +78,8 @@ const FLAT = [
   ['large beads along the edges', ring('flat', 5, 1.8, { edges: beads(0.6) }), both(2.03, 0.6, 110)],
   ['a line of beads', ring('flat', 5, 1.8, { middle: beads(0.5) }), [flatRow(0, 0.5, 133, 10.55, 1.8)]],
   // The columns follow the rows along the edges, so in the line no two beads lie alike on the grid.
+  // Between raised edges the line lies 0.35 lower: 2π × 10.2 = 64.088 mm is 128.18 beads of 0.5.
+  ['a line of beads between raised edges', ring('flat', 5, 1.8, { edges: raised(), middle: beads(0.5) }), [flatRow(0, 0.5, 128, 10.2, 1.45)]],
   ['rows of large beads and a line of small ones', ring('flat', 6, 1.8, { edges: beads(0.6), middle: beads(0.4) }), [...both(2.53, 0.6, 110), flatRow(0, 0.4, 166, 10.55, 1.8)]],
 ];
 const BESIDE = [
@@ -324,7 +326,7 @@ test('a mesh takes a while at rest where there are beads, hammering or sparkle, 
   const takesLong = [beads(), hammered(1.6), sparkle('between')].map(({ type }) => type);
   for (const choice of [
     [NONE, NONE, polished], [bevel(), groove(), matte], [step(), grooves(), polished], [beads(), NONE, matte], [NONE, beads(), polished],
-    [step(), beads(), matte], [beads(), grooves(), polished], [NONE, NONE, hammered(1.6)], [bevel(), groove(), sparkle('between')], [beads(), beads(), hammered(1.6)],
+    [step(), beads(), matte], [raised(), groove(), matte], [raised(), beads(), polished], [beads(), grooves(), polished], [NONE, NONE, hammered(1.6)], [bevel(), groove(), sparkle('between')], [beads(), beads(), hammered(1.6)],
   ]) {
     const [edges, middle, surface] = choice;
     const subject = ring('court', 6, 2, { edges, middle, surface });

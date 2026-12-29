@@ -2,10 +2,10 @@
 // it is there, the rows of its table, which cross-sections it has, and its foot. Everything goes by the
 // rings as they are built (section 28). The page itself is ui/optionsheet.js.
 
-import { formatDiameter, say } from './describe.js';
+import { choiceKey, formatDiameter, say } from './describe.js';
 import { builtRing } from './details.js';
 import { fileKinds } from './files.js';
-import { PLACES, PLAIN, findDetail } from './library.js';
+import { PLACES, PLAIN, findDetail, isRaised } from './library.js';
 
 const builtRings = (design, library) => design.rings.map((_, index) => builtRing(design, index, library));
 const isSame = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -63,11 +63,11 @@ function detailOf(ring, place, library, words) {
       at?.[0] === 0 || !at ? t(place) : t(type, { value: mm(ring.width / 2 + x) }),
       say(words, `surface.${bright ? PLAIN.surface : ring.surface.type}.inline`),
     );
-    const sizes = [t(type === 'beads' ? 'beads' : 'size', { size: size && mm(size), width: width && mm(width), depth: mm(depth) })];
+    const sizes = [t(type === 'beads' ? 'beads' : isRaised(ring[place]) ? 'raised' : 'size', { size: size && mm(size), width: width && mm(width), depth: mm(depth) })];
     if (inset) sizes.push(t('inset', { value: mm(inset) }));
     lines.push(sizes.join(say(words, 'format.list.middle')));
   }
-  const name = say(words, `${place}.${type}.name`);
+  const name = say(words, `${choiceKey(place, ring[place])}.name`);
   const term = words[`${place}.${type}.term`] ?? '';
   // In Dutch "IJsmat" is the term itself.
   return { name, term: term === name.toLowerCase() ? '' : term, about: about.join(say(words, 'format.list.middle')), lines };

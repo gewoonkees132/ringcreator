@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { HALF, copyOf, loadLibrary } from './helpers/library.js';
-import { BEAD_KINDS, KINDS, NONE, beads, bevel, groove, grooves, named, ringWith, shapesOf, step, tunings } from './helpers/lines.js';
+import { BEAD_KINDS, KINDS, NONE, beads, bevel, groove, grooves, named, raised, ringWith, shapesOf, step, tunings } from './helpers/lines.js';
 import { standardDetail, standardProfile } from '../core/library.js';
 import { firstDesign, ringDesign } from '../core/design.js';
 import { pictureRing } from '../core/details.js';
@@ -110,9 +110,9 @@ test('a polished ring is the mesh as it was, in one part', () => {
 });
 
 test('the two parts of a ring together are the old mesh: the same triangles, each once', () => {
-  const lined = ringWith(library, 'court', 5, 1.8, { edges: step(), middle: groove(0.5, 0.33), surface: MATTE });
+  const [lined, high] = [step(), raised()].map((edges) => ringWith(library, 'court', 5, 1.8, { edges, middle: groove(0.5, 0.33), surface: MATTE }));
   const beaded = ringWith(library, 'court', 5, 1.8, { edges: beads(), middle: beads(0.4), surface: MATTE });
-  for (const [subject, detail] of [[classic, 'rest'], [classic, 'drag'], [lined, 'drag'], [beaded, 'drag']]) {
+  for (const [subject, detail] of [[classic, 'rest'], [classic, 'drag'], [lined, 'drag'], [high, 'drag'], [beaded, 'drag']]) {
     for (const [label, old, mesh] of [
       ['whole', buildBand(subject, detail, library), buildPicture(subject, detail, library)],
       ['cut open', buildCutBand(subject, detail, library, HALF), buildPicture(subject, detail, library, HALF)],
@@ -246,9 +246,10 @@ test('a surface stops at the lines, on the rounding of each: 0.7 of it from the 
     bevel: [[2.5, 1.2], [1.7, top], [0, top], 0.08, 0.08],
     tread: [[2.5, 0], [2.5, 1.45], [1.7, 1.45], 0.178, 0.178], // of a step of 0.8 × 0.35
     step: [[1.7, 1.45], [1.7, top], [0, top], 0.08, 0.08],
-    into: (x) => [[x + 1, top], [x, top], [x, 1.3], 0.08, 0.08], // the wall of a groove at x, from the outside down
-    out: (x) => [[x, 1.3], [x, top], [x - 1, top], 0.08, 0.08], // and up again
-    rim: (x) => [[x + 1, top], [x, top], [x - 1, top], 0, 0], // the end of a channel of beads, which has no corner
+    raised: [[1.7, top], [1.7, 1.45], [0, 1.45], 0.08, 0.08], // the foot of a wall of 0.35 at a raised edge of 0.8
+    into: (x, down = 0) => [[x + 1, top - down], [x, top - down], [x, 1.3 - down], 0.08, 0.08], // the wall of a groove at x, from the outside down
+    out: (x, down = 0) => [[x, 1.3 - down], [x, top - down], [x - 1, top - down], 0.08, 0.08], // and up again
+    rim: (x, down = 0) => [[x + 1, top - down], [x, top - down], [x - 1, top - down], 0, 0], // the end of a channel of beads, which has no corner
   };
   const { edge, foot, tread, into, out, rim } = corners;
   const left = ([p, q, r, before, after]) => [...[r, q, p].map(([x, y]) => [-x, y]), after, before];
@@ -266,9 +267,14 @@ test('a surface stops at the lines, on the rounding of each: 0.7 of it from the 
     // Between two bevels lie 3.4 mm: 0.28 × 3.4 = 0.952.
     [{ edges: bevel(), middle: grooves() }, MATTE, [out(0.702), into(-0.702)]],
     [{ edges: step(), middle: groove() }, MATTE, [corners.step, into(0.25), out(-0.25), left(corners.step)]],
+    // "Of a raised step the two edges stay bright and the surface lies on the lower part between them."
+    [{ edges: raised() }, MATTE, [corners.raised, left(corners.raised)]],
+    [{ edges: raised(), middle: groove() }, MATTE, [corners.raised, into(0.25, 0.35), out(-0.25, 0.35), left(corners.raised)]],
     // "All of the outside": over bevels, steps, grooves and every strip.
     [{ edges: bevel(), middle: groove() }, all('matte'), [foot, left(foot)]],
     [{ edges: step(), middle: grooves() }, all('sandblasted'), [tread, left(tread)]],
+    // "The switch works as for a lowered step": over the raised edges too, up to the rounding of the band.
+    [{ edges: raised(), middle: grooves() }, all('matte'), [edge, left(edge)]],
     [{ middle: groove(0.5, 0.33) }, all('matte'), [edge, left(edge)]],
     // "Hammered and sparkle also cover every strip, but leave bevels, steps and grooves as they are."
     [{ edges: bevel(), middle: grooves() }, all('sparkle'), [corners.bevel, into(1.202), out(0.702), into(-0.702), out(-1.202), left(corners.bevel)]],
@@ -276,6 +282,7 @@ test('a surface stops at the lines, on the rounding of each: 0.7 of it from the 
     [{ edges: beads() }, MATTE, [rim(1.605), rim(-1.605)]],
     [{ middle: beads(0.6) }, MATTE, [edge, rim(0.57), rim(-0.57), left(edge)]],
     [{ edges: bevel(), middle: beads() }, MATTE, [corners.bevel, rim(0.475), rim(-0.475), left(corners.bevel)]],
+    [{ edges: raised(), middle: beads() }, MATTE, [corners.raised, rim(0.475, 0.35), rim(-0.475, 0.35), left(corners.raised)]],
     // Between two rows of 0.4 lie 2 × 1.75 mm; 0.17 of that to the left is 0.595, and the strip beyond the groove is the narrower one.
     [{ edges: beads(0.4), middle: groove(0.5, 0.33) }, MATTE, [rim(1.75), into(-0.345)]],
     // "Beads are always bright."
@@ -334,7 +341,7 @@ test('on all of the outside a surface goes from side to side, on every shape at 
   for (const type of shapesOf(library)) {
     for (const tuning of tunings(library, type)) {
       for (const [width, thickness] of [[2.5, 1.5], [2.5, 3], [6.5, 1.5]]) {
-        for (const edges of [NONE, bevel(0.5), bevel(1.1), step(0.5), step(1.1)]) {
+        for (const edges of [NONE, bevel(0.5), bevel(1.1), step(0.5), step(1.1), raised(0.5)]) {
           const subject = ringWith(library, type, width, thickness, { edges, tuning, surface: { type: 'matte', where: 'all' } });
           const [[[from, high], [to, low]], ...more] = stretches(subject, 'drag');
           const name = `${named(subject)}: from ${from}, ${high} to ${to}, ${low}`;
@@ -344,14 +351,15 @@ test('on all of the outside a surface goes from side to side, on every shape at 
           // It begins at the step nearest to 0.7 of a curve, that of the edge of the band or the one of 0.08 mm that a bevel has: 2 of 3, or 4 of 5
           // for a long one. Of how far a curve reaches from its corner, at the most 0.8² is then left to the side.
           const { rounding: [, r], shape } = linedOutline(subject, 'drag', library);
-          const [reach, corner] = [Math.max(r, 0.08), shape.inside + shape.side - (subject.edges.depth ?? 0)];
+          const taken = subject.edges.level === 'raised' ? 0 : subject.edges.depth ?? 0; // a raised edge takes nothing of the side
+          const [reach, corner] = [Math.max(r, 0.08), shape.inside + shape.side - taken];
           assert.ok(from <= width / 2 && from > width / 2 - 0.65 * reach && high > corner - reach, name);
           count += 1;
         }
       }
     }
   }
-  assert.ok(count > 300, `${count} rings`);
+  assert.ok(count > 450, `${count} rings`);
 });
 
 // ── The place of the grain ──────────────────────────────────────────────────

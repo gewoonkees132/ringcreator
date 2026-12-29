@@ -27,7 +27,7 @@ const ACTIONS = {
   suggestion: {
     property: 'thickness',
     both: () => ['followThickness', {}],
-    one: (_, shown, library) => suggestThickness(shown.profile.type, shown.width, library),
+    one: (_, shown, library) => suggestThickness(shown.profile.type, shown.width, library, shown.edges),
   },
   metal: { property: 'metal', both: (metal) => ['setMetal', { metal }], one: (metal) => metal },
   edges: { property: 'edges', both: (edges) => ['setEdges', { edges }], one: (edges) => edges },

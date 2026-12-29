@@ -2,14 +2,15 @@
 // and the two sides are moved outward by 0.1 mm, square to themselves, and the inside line is continued
 // to the new sides, so the size stays what it is". Bevels move with the outside; "the floors of grooves,
 // steps and channels and the walls of grooves and steps stay where they are; beads keep their floor and
-// stand 0.1 mm higher". What is expected is worked out here from those words and from the sizes of the
+// stand 0.1 mm higher"; "the lower outside between raised edges moves outward by 0.1 mm like the rest of the
+// outside" (D214). What is expected is worked out here from those words and from the sizes of the
 // band. Every combination is in test/wax-solid.test.js, and with beads in test/wax-relief.test.js.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { waxOf } from './helpers/files.js';
 import { copyOf, loadLibrary } from './helpers/library.js';
-import { beads, bevel, groove, grooves, ringWith, step } from './helpers/lines.js';
+import { NONE, beads, bevel, groove, grooves, raised, ringWith, step } from './helpers/lines.js';
 import { has, list, rounds } from './helpers/outline.js';
 import { readMesh } from './helpers/solid.js';
 import { buildBand } from '../core/band.js';
@@ -163,6 +164,66 @@ test('a step keeps its floor and its wall, and the floor goes on to the new side
   }
 });
 
+test('raised edges: the lower outside between them comes out 0.1 mm like the edges themselves, and only the walls stay', () => {
+  // Edges of 0.8 on 1.8 mm: their top goes from 1.8 to 1.9, the lower part from 1.45 to 1.55, and the walls stand at ±1.7 from the one to the other.
+  for (const [detail, corner] of DETAILS) {
+    const outline = waxed(ring('flat', 5, 1.8, { edges: raised() }), detail);
+    rounds(outline, corner, [2.5 - R, 0], [2.6, 0], [2.6, R], 'the inner corner:');
+    rounds(outline, corner, [2.5, 1.8 - R], [2.5, 1.8], [2.5 - R, 1.8], 'the edge of the band:', 0.1);
+    rounds(outline, corner, [1.78, 1.9], [1.7, 1.9], [1.7, 1.82], 'the top of the wall:');
+    rounds(outline, corner, [1.7, 1.63], [1.7, 1.55], [1.62, 1.55], 'its foot:');
+    rounds(outline, corner, [-1.62, 1.55], [-1.7, 1.55], [-1.7, 1.63], 'the foot on the left:');
+    rounds(outline, corner, [-1.7, 1.82], [-1.7, 1.9], [-1.78, 1.9], 'the top on the left:');
+    has(outline, [0, 1.55], [0, 1], 'the middle:');
+    has(outline, [0, 0], [0, -1], 'the inside, so the size stays:');
+    for (const [x, y] of list(outline)) if (Math.abs(x) < 1.62 + 1e-9 && y > 1) near(y, 1.55, 1e-12, `between the walls, at ${x}:`);
+  }
+});
+
+test('a groove between raised edges keeps its floor and its walls, as it does on a plain band', () => {
+  // From 1.45 it goes down to 0.95. The floor stays there and the walls at ±0.25, which now go up to 1.55.
+  for (const [detail, corner] of DETAILS) {
+    const outline = waxed(ring('flat', 5, 1.8, { edges: raised(), middle: groove() }), detail);
+    rounds(outline, corner, [0.33, 1.55], [0.25, 1.55], [0.25, 1.47]);
+    rounds(outline, corner, [0.25, 1.03], [0.25, 0.95], [0.17, 0.95]);
+    rounds(outline, corner, [-0.17, 0.95], [-0.25, 0.95], [-0.25, 1.03]);
+    rounds(outline, corner, [-0.25, 1.47], [-0.25, 1.55], [-0.33, 1.55]);
+    has(outline, [0, 0.95], [0, 1]);
+    rounds(outline, corner, [1.7, 1.63], [1.7, 1.55], [1.62, 1.55], 'the foot of the raised edge:');
+  }
+});
+
+test('on a dome the wall of a raised edge stays as high, and both its ends meet an outside that moved', () => {
+  // A High dome of 2.5 × 2.4 mm is half a circle of 1.25 round (0, 1.15), and for wax one of 1.35. Between raised edges of 0.5 it lies 0.35 lower: round (0, 0.8).
+  const outline = waxed(ring('half-round', 2.5, 2.4, { edges: raised(0.5) }));
+  const after = (x) => 1.15 + Math.sqrt(1.35 ** 2 - x ** 2);
+  near(after(0.75), 2.2725, 1e-4);
+  const all = list(outline);
+  const ys = all.filter(([x, , nx]) => x === 0.75 && nx === -1).map(([, y]) => y);
+  near(Math.max(...ys), after(0.75) - 0.08, 1e-9, 'the wall, above:');
+  near(Math.min(...ys), after(0.75) - 0.35 + 0.08, 1e-9, 'the wall, below:');
+  // Each corner leaves the outside 0.08 mm along it as designed, so 0.08 ÷ 1.25 of a turn from the wall, and on the wax that is 0.0864.
+  const at = (angle, down) => {
+    const [x, y] = [1.35 * Math.sin(angle), 1.15 - down + 1.35 * Math.cos(angle)];
+    return [[x, y], [0.75, y - (0.75 - x) * Math.tan(angle)]]; // and where the line on from there, the way it goes, comes to the wall
+  };
+  const turned = Math.asin(0.75 / 1.35);
+  const [[above, over], [below, under]] = [at(turned + 0.064, 0), at(turned - 0.064, 0.35)];
+  rounds(outline, 8, above, over, [0.75, after(0.75) - 0.08], 'the top of the wall:');
+  rounds(outline, 8, [0.75, after(0.75) - 0.27], under, below, 'its foot:');
+  let [edge, between] = [0, 0];
+  for (const [x, y, nx] of all) {
+    if (y < 1.5 || Math.abs(Math.abs(x) - 0.75) < 0.08 || nx > 0.9) continue;
+    const far = Math.asin(Math.abs(x) / 1.35) * 1.25; // as designed the rounding of the edge begins 0.3185 along the arc from the side
+    if (Math.abs(x) > 0.75 && far > (1.25 * Math.PI) / 2 - 0.3185 - 1e-9) continue;
+    near(y, after(x) - (Math.abs(x) < 0.75 ? 0.35 : 0), 1e-9, `at ${x}:`);
+    if (Math.abs(x) > 0.75) edge += 1;
+    else between += 1;
+  }
+  assert.ok(edge > 8 && between > 12, `${edge}, ${between}`);
+  has(outline, [0, 2.15], [0, 1], 'the middle:');
+});
+
 test('on a dome the floor of a groove stays, and each wall goes up to where the moved outside stands above it', () => {
   // A High dome of 2.5 × 2.4 mm is half a circle of 1.25 round (0, 1.15), so for wax one of 1.35. A groove of 0.3 at a quarter ends at −0.475 and −0.775.
   const outline = waxed(ring('half-round', 2.5, 2.4, { middle: groove(0.3, 0.25) }));
@@ -261,10 +322,11 @@ test('the figures of one bead of 0.5 mm: on the same floor, 0.1 mm higher and no
 });
 
 test('a bead line on a flat band: as many beads in the same places, each point as high as the figures say', () => {
-  for (const [s, diameter] of [[0.5, 17.5], [0.4, 21.3], [0.6, 14]]) {
-    const wax = waxOf(library, ring('flat', 5, 1.8, { middle: beads(s), diameter }));
+  // Between raised edges of 0.8 the outside as designed lies at 1.45, up to 1.62 from the middle, where the corner at the foot of the wall begins.
+  for (const [s, diameter, edges, outside, until] of [[0.5, 17.5, NONE, 1.8, 2.3], [0.4, 21.3, NONE, 1.8, 2.3], [0.6, 14, NONE, 1.8, 2.3], [0.5, 17.5, raised(), 1.45, 1.62]]) {
+    const wax = waxOf(library, ring('flat', 5, 1.8, { edges, middle: beads(s), diameter }));
     // Counted on the outside of the band as designed: on that of the wax, 0.1 mm further out, there could be one more.
-    const round = 2 * Math.PI * (diameter / 2 + 1.8);
+    const round = 2 * Math.PI * (diameter / 2 + outside);
     const number = Math.round(round / s);
     const { positions, around, along: points } = buildBand(wax, 'rest', library);
     assert.equal(around % (2 * number), 0, `${s}: ${around} columns for ${number} beads`);
@@ -272,14 +334,14 @@ test('a bead line on a flat band: as many beads in the same places, each point a
     let [held, most, least] = [0, -1, 1];
     for (let p = 0; p < positions.length; p += 3) {
       const [x, y] = [positions[p + 2] - 2.6, Math.hypot(positions[p], positions[p + 1]) - diameter / 2];
-      if (y < 1 || Math.abs(x) > 2.3) continue;
+      if (y < 1 || Math.abs(x) > until + 1e-6) continue;
       const turn = Math.atan2(positions[p + 1], positions[p]) / (2 * Math.PI) - 0.25;
       const beside = turn * number;
       const along = ((beside - Math.round(beside)) * round) / number;
       const height = heightOf(s, along, Math.abs(x));
       // Near its foot a ball goes almost straight up. A mesh holds a place to about a millionth of a millimetre, so there a height is less sure.
       const unsure = Math.max(...[1 - 4e-6, 1 + 4e-6].map((much) => Math.abs(heightOf(s, along * much, Math.abs(x) * much) - height)));
-      near(y - 1.8, height, 3e-6 + unsure, `${s}: ${turn} from the top, ${x} from the middle:`);
+      near(y - outside, height, 3e-6 + unsure, `${s}: ${turn} from the top, ${x} from the middle:`);
       held += 1;
       most = Math.max(most, height);
       least = Math.min(least, height);
@@ -339,6 +401,8 @@ test('the points lie as close as on the ring itself, measured on the wax, which 
   // Half a circle of 1.25 becomes one of 1.35: 8 % longer.
   apart(ring('half-round', 2.5, 2.4, { middle: groove(0.3) }), 0.1, (x, y) => x > 0.24 && x < 1.2 && y > 1.45);
   apart(ring('half-round', 4, 2.4, { middle: beads() }), 0.06, (x, y) => Math.abs(x) < 0.27 && y > 1.45);
+  // Between raised edges that circle is a new part, whole: 0.35 lower, from one foot to the other.
+  apart(ring('half-round', 2.5, 2.4, { edges: raised(0.5) }), 0.1, (x, y) => Math.abs(x) < 0.7 && y > 1.45);
   // The softest edges of a flat band of 3.0 mm thick are rounded over 0.45 × 3 = 1.35 mm. The channel takes the upper part of that, and below it the edge goes on.
   apart(ring('flat', 5, 3, { edges: beads(0.6), tuning: { edge: 1 } }), 0.1, (x, y, nx, ny) => x > 0 && nx > 1e-9 && ny > -1e-9);
 
@@ -375,7 +439,7 @@ test('how much is left to polish away is a number of the library', () => {
 });
 
 test('the mesh of the wax stands on its side like any other: 0.1 mm of it below and 0.1 above', () => {
-  for (const subject of [ring('flat', 5, 1.8), ring('court', 4, 1.7, { edges: beads(), middle: groove() }), ring('d-shape', 6, 2, { edges: bevel(), middle: grooves() })]) {
+  for (const subject of [ring('flat', 5, 1.8), ring('court', 4, 1.7, { edges: beads(), middle: groove() }), ring('d-shape', 6, 2, { edges: bevel(), middle: grooves() }), ring('flat', 5, 1.8, { edges: raised() })]) {
     const { positions } = buildBand(waxOf(library, subject), 'rest', library);
     let [low, high, inner, outer] = [Infinity, -Infinity, Infinity, 0];
     for (let p = 0; p < positions.length; p += 3) {

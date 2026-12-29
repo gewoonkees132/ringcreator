@@ -142,7 +142,7 @@ const ROUND_AND_FLAT = (surface, metal = 'gold-yellow-14k') => change(
 const NONE = { type: 'none' };
 const LINES = {
   bevel: [{ type: 'bevel', width: 0.8 }, NONE],
-  step: [{ type: 'step', width: 0.8 }, NONE],
+  step: [{ type: 'step', level: 'lowered', width: 0.8 }, NONE],
   groove: [NONE, { type: 'groove', width: 0.5, place: 0.33 }],
   grooves: [NONE, { type: 'grooves', width: 0.5 }],
   beads: [{ type: 'beads', size: 0.5 }, NONE],
@@ -157,6 +157,11 @@ const PATTERNS = change(['setSurface', { surface: HAMMERED }], ['overrideRing', 
 // A flat pair of this width; what it had room for before is left off or built smaller.
 const FLAT = (width) => change(['setProfile', { profile: 'flat' }], ['setWidth', { width }]);
 const THICK = (thickness) => change(['setThickness', { thickness }]);
+// A step raised by a press on its switch, in the panel or on Each ring; and rings that have one.
+const RAISE = "[...document.querySelectorAll('.settings .segment')].filter((one) => one.offsetParent)[1].click();";
+const RAISED = { type: 'step', level: 'raised', width: 0.8 };
+const RAISED_PAIR = LINED([RAISED, NONE]);
+const LOWERED_B = change(['overrideRing', { ring: 1, property: 'edges', value: LINES.step[0] }]);
 // From close by, as a visitor gets there: the arrow keys turn the outside to the front, the wheel zooms all the way in.
 const NEAR = `{
   const canvas = document.querySelector('#stage');
@@ -298,7 +303,7 @@ export const SHOTS = [
   { name: 'draw-grooves-nl', language: 'nl', prepare: `${FLAT(5)} ${LINED([LINES.bevel[0], { type: 'grooves', width: 0.3 }])} ${PLACE('middle')} ${HOLD('middle.width')}` },
   { name: 'draw-line', prepare: `${LINED(LINES['bead-line'])} ${PLACE('middle')} ${HOLD('middle.size')}` },
   { name: 'draw-bevel', prepare: `${FLAT(5)} ${THICK(1.8)} ${LINED(LINES.bevel)} ${PLACE('edges')} ${HOLD('edges.width')}` },
-  { name: 'draw-step-nl', language: 'nl', prepare: `${LINED([{ type: 'step', width: 1.1 }, NONE])} ${PLACE('edges')} ${HOLD('edges.width')}` },
+  { name: 'draw-step-nl', language: 'nl', prepare: `${LINED([{ type: 'step', level: 'lowered', width: 1.1 }, NONE])} ${PLACE('edges')} ${HOLD('edges.width')}` },
   { name: 'draw-beads-nl', language: 'nl', prepare: `${LINED(LINES.beads)} ${PLACE('edges')} ${HOLD('edges.size')}` },
   { name: 'draw-tune-bevel', prepare: `${LINED(LINES.bevel)} ${GO(1)} app.model.tune('edge');` },
   { name: 'draw-tune-step-nl', language: 'nl', prepare: `${LINED(LINES.step)} ${GO(1)} app.model.tune('dome');` },
@@ -308,6 +313,34 @@ export const SHOTS = [
   { name: 'small-middle-nl', language: 'nl', layouts: SMALL, prepare: `${FLAT(5)} ${PLACE('middle', 'groove')}` },
   { name: 'small-fit-card-nl', language: 'nl', layouts: SMALL, prepare: `${FLAT(2.5)} ${PLACE('edges', 'beads')}` },
   { name: 'small-fit-off-nl', language: 'nl', layouts: SMALL, prepare: `${FLAT(5)} ${LINED([LINES.beads[0], LINES.groove[1]])} ${FLAT(2.5)} ${PLACE('middle')}` },
+  // The raised edge: the panel, no room for it, one that is lost, a band that is thin with it, the drawing, Width and Each ring (D211 to D218).
+  ...['', '-nl'].flatMap((end) => {
+    const shot = (name, prepare, layouts) => ({ name: `${name}${end}`, language: end ? 'nl' : 'en', prepare, ...(layouts && { layouts }) });
+    return [undefined, SMALL].flatMap((layouts) => {
+      const small = layouts ? 'small-' : '';
+      return [
+        shot(`${small}raised-panel`, `${FLAT(5)} ${PLACE('edges', 'step')} ${RAISE}`, layouts),
+        shot(`${small}raised-no-room`, `${FLAT(5)} ${THICK(1)} ${PLACE('edges', 'step')} ${RAISE}`, layouts),
+        shot(`${small}raised-off`, `${FLAT(5)} ${RAISED_PAIR} ${THICK(1)} ${PLACE('edges')}`, layouts),
+        shot(`${small}raised-off-each`, `${NAMES} ${change(['setWidth', { width: 4 }], ['setThickness', { thickness: 1.6 }])} ${LOWERED_B} ${change(['overrideRing', { ring: 0, property: 'edges', value: RAISED }])} ${ROW(0, null, null, 'edges')}`, layouts),
+        shot(`${small}raised-thin`, `${FLAT(5)} ${THICK(1.6)} ${RAISED_PAIR} ${PLACE('edges')}`, layouts),
+        shot(`${small}raised-width`, `${FLAT(5)} ${THICK(1.6)} ${RAISED_PAIR} ${GO(2)} ${USE('thickness')}`, layouts),
+        shot(`${small}raised-draw`, `${THICK(1.8)} ${RAISED_PAIR} ${PLACE('edges')} ${HOLD('edges.width')}`, layouts),
+        shot(`${small}raised-each`, `${NAMES} ${FLAT(5)} ${RAISED_PAIR} ${LOWERED_B} ${ROW(0, null, null, 'edges')}`, layouts),
+      ];
+    });
+  }),
+  // On a phone the note about a thin band stands under the line about ring B, and gives way to the one about a detail that is lost.
+  { name: 'raised-own-nl', language: 'nl', prepare: `${FLAT(5)} ${THICK(1.6)} ${RAISED_PAIR} ${LOWERED_B} ${PLACE('edges')}` },
+  { name: 'small-raised-own-nl', language: 'nl', layouts: SMALL, prepare: `${FLAT(5)} ${THICK(1.6)} ${RAISED_PAIR} ${LOWERED_B} ${PLACE('edges')}` },
+  { name: 'raised-off-hammered', prepare: `${THICK(1.7)} ${RAISED_PAIR} ${change(['setSurface', { surface: HAMMERED }])} ${PLACE('edges')}` },
+  { name: 'raised-row-nl', language: 'nl', prepare: `${FLAT(5)} ${RAISED_PAIR} ${LOWERED_B} ${GO(3)}` },
+  { name: 'raised-done', prepare: `${FLAT(5)} ${RAISED_PAIR} ${LOWERED_B} ${GO(5)}` },
+  { name: 'raised-draw-groove', prepare: `${FLAT(5)} ${LINED([RAISED, LINES.groove[1]])} ${PLACE('middle')} ${HOLD('middle.width')}` },
+  { name: 'raised-draw-hammered-nl', language: 'nl', prepare: `${THICK(2)} ${RAISED_PAIR} ${change(['setSurface', { surface: HAMMERED }])} ${PLACE('edges')} ${HOLD('edges.width')}` },
+  { name: 'raised-draw-thickness', prepare: `${THICK(1.8)} ${RAISED_PAIR} ${GO(2)} ${USE('thickness')}` },
+  { name: 'raised-draw-tune-nl', language: 'nl', prepare: `${THICK(1.8)} ${RAISED_PAIR} ${GO(1)} app.model.tune('dome');` },
+  { name: 'raised-each-thickness-nl', language: 'nl', prepare: `${NAMES} ${FLAT(5)} ${THICK(1.6)} ${RAISED_PAIR} ${LOWERED_B} ${GO(4)} ${PROP(0, 'thickness')}` },
   // The info button beside the sentence of a choice, with its note open (M2, phase 4b).
   { name: 'info-shape', prepare: `${GO(1)} ${INFO}` },
   { name: 'info-shape-nl', language: 'nl', prepare: `${GO(1)} ${INFO}` },
@@ -383,6 +416,9 @@ export const SHOTS = [
   { name: 'price-details', prepare: `${WIDE_B} ${DETAILS}` },
   { name: 'price-details-nl', language: 'nl', prepare: `${NAMES} ${change(['setMetal', { metal: 'gold-white-14k' }], ['overrideRing', { ring: 1, property: 'metal', value: 'platinum-950' }])} ${GO(4)} ${DETAILS}` },
   { name: 'price-details-one', prepare: `${change(['setRingCount', { count: 1 }])} ${DETAILS}` },
+  { name: 'price-details-raised', prepare: `${FLAT(5)} ${RAISED_PAIR} ${DETAILS}` },
+  { name: 'price-details-raised-nl', language: 'nl', prepare: `${FLAT(5)} ${RAISED_PAIR} ${change(['setMetal', { metal: 'gold-white-14k' }])} ${DETAILS}` },
+  { name: 'small-price-raised-nl', language: 'nl', layouts: SMALL, prepare: `${FLAT(5)} ${RAISED_PAIR} ${DETAILS}` },
   { name: 'price-stale', prepare: `${STALE} ${DETAILS}` },
   { name: 'price-old-nl', language: 'nl', prepare: STALE },
   { name: 'link-over-own', prepare: LINK_OVER(`${change(['setMetal', { metal: 'gold-white-14k' }])} ${WIDE_B}`, change(['setMetal', { metal: 'gold-yellow-14k' }], ['linkRing', { ring: 1, property: 'width' }])) },
@@ -423,6 +459,10 @@ export const SHOTS = [
   { name: 'sheet-options-one-name-nl', language: 'nl', ...PAPER(2), prepare: `${FLAT(6)} ${LINED([LINES.beads[0], LINES.groove[1]])} ${change(['overrideRing', { ring: 1, property: 'width', value: 5 }], ['setName', { ring: 1, name: 'Bo' }])} ${SHEET}` },
   { name: 'sheet-options-surface-nl', language: 'nl', ...PAPER(2), prepare: `${change(['setSurface', { surface: OTHERS[0] }])} ${SHEET}` },
   { name: 'sheet-options-one', ...PAPER(2), prepare: `${change(['setRingCount', { count: 1 }], ['setWidth', { width: 5 }], ['setName', { ring: 0, name: 'Sam' }])} ${LINED(LINES['bead-line'])} ${SHEET}` },
+  // A raised edge: how much metal is left between the two, beside a lowered one and with a line in the middle (D213, D217).
+  { name: 'sheet-options-raised', ...PAPER(2), prepare: `${NAMES} ${MEASURED} ${FLAT(5)} ${LINED([RAISED, LINES.groove[1]])} ${SHEET}` },
+  { name: 'sheet-options-raised-nl', language: 'nl', ...PAPER(2), prepare: `${NAMES} ${THICK(1.8)} ${RAISED_PAIR} ${LOWERED_B} ${SHEET}` },
+  { name: 'sheet-options-raised-wide-nl', language: 'nl', ...PAPER(2), prepare: `${change(['setWidth', { width: 5 }], ['setThickness', { thickness: 2.2 }])} ${LINED([RAISED, LINES['bead-line'][1]])} ${change(['setSurface', { surface: HAMMERED }])} ${SHEET}` },
   // Page 1 at its fullest: the longest names, high drawings and long rows. Its white gives way.
   { name: 'sheet-full-nl', language: 'nl', ...PAPER(2), prepare: `${change(['setProfile', { profile: 'half-round' }], ['setWidth', { width: 2 }], ['setThickness', { thickness: 3 }], ['setMetal', { metal: 'gold-white-14k' }],
     ['setSurface', { surface: OTHERS[0] }], ...['Wilhelmina-Alexandrine W', 'Annemarie-Constantijntje'].flatMap((name, ring) => [['setSize', { ring, diameter: 21, method: 'ruler' }], ['setName', { ring, name }]]))} ${SHEET}` },

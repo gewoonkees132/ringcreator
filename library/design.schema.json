@@ -16,7 +16,7 @@
       "description": "What the document is."
     },
     "version": {
-      "const": 2,
+      "const": 3,
       "description": "Rises whenever the structure of the document changes."
     },
     "base": {
@@ -489,12 +489,20 @@
           "additionalProperties": false,
           "required": [
             "type",
+            "level",
             "width"
           ],
           "properties": {
             "type": {
               "const": "step",
               "description": "The choice. Each has settings of its own, and carries no others."
+            },
+            "level": {
+              "enum": [
+                "lowered",
+                "raised"
+              ],
+              "description": "What lies lower: the two edges (\"lowered\") or the outside between them (\"raised\"). Nothing stands above the plain band."
             },
             "width": {
               "type": "number",

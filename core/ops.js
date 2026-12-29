@@ -60,14 +60,14 @@ export const OPERATIONS = [
   },
   {
     name: 'followThickness',
-    description: 'Sets the thickness to the suggestion for the shape and width, and lets it follow again where the rings allow it.',
+    description: 'Sets the thickness to the suggestion for the shape, the width and the edges, and lets it follow again where the rings allow it.',
     arguments: [],
   },
   { name: 'setMetal', description: 'Sets the metal of both rings.', arguments: [{ name: 'metal', type: 'metal id', description: 'A metal of the library.' }] },
   {
     name: 'setEdges',
     description: 'Sets what runs along both edges of the outside, for both rings.',
-    arguments: [{ name: 'edges', type: 'edges', description: 'One whole value: { type: "none" }, { type: "beads", size }, { type: "bevel", width } or { type: "step", width }, in millimetres.' }],
+    arguments: [{ name: 'edges', type: 'edges', description: 'One whole value: { type: "none" }, { type: "beads", size }, { type: "bevel", width } or { type: "step", level, width }, in millimetres; level is "lowered" or "raised".' }],
   },
   {
     name: 'setMiddle',
@@ -142,9 +142,12 @@ function result(design, draft, notes) {
 
 const unchanged = (design, notes) => ({ design, notes });
 
+/** The suggested thickness for the base: its shape and width, and the edges that are chosen (D213). */
+const suggestionFor = ({ profile, width, edges }, library) => suggestThickness(profile.type, width, library, edges);
+
 /** "Thickness follows if it should": while it follows, the base thickness is the suggestion. */
 function follow(draft, library) {
-  if (draft.base.thicknessFollows) draft.base.thickness = suggestThickness(draft.base.profile.type, draft.base.width, library);
+  if (draft.base.thicknessFollows) draft.base.thickness = suggestionFor(draft.base, library);
 }
 
 // ── Arguments ───────────────────────────────────────────────────────────────
@@ -323,7 +326,7 @@ const operations = {
 
   followThickness(design, _, library) {
     const draft = draftOf(design);
-    draft.base.thickness = suggestThickness(draft.base.profile.type, draft.base.width, library);
+    draft.base.thickness = suggestionFor(draft.base, library);
     settle(draft);
     // On, unless ring B, with the design back in normal form, still has its own shape, width or thickness.
     draft.base.thicknessFollows = !(draft.rings[1] && stopsFollowing(draft.rings[1].own));
