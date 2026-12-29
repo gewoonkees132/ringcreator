@@ -19,13 +19,17 @@ function within(value, scale) {
   return clean(Math.max(low, Math.min(high, value)));
 }
 
-/** Where a drag lands: on the nearest named mark within `reach`, or on the nearest mark; a half goes up. At an end it lands there, also where that lies between two marks. */
+/**
+ * Where a drag lands: on the nearest named mark within `reach`, or on the nearest mark; a half goes up. At an end or past it, it lands on that end, also where that
+ * lies between two marks or beside a name.
+ */
 export function snap(value, scale, reach = CATCH) {
   const { min, max, mark, names = [] } = scale;
+  const [low, high] = endsOf(scale);
+  if (value <= low || value >= high) return within(value, scale);
   const off = (at) => Math.abs(at - value);
   const [near] = names.map(({ at }) => at).filter((at) => off(at) <= reach * (max - min) + TINY && within(at, scale) === at).sort((a, b) => off(a) - off(b));
-  const [low, high] = endsOf(scale);
-  return near ?? within(value > low && value < high ? Math.floor(value / mark + 0.5 + TINY) * mark : value, scale);
+  return near ?? within(Math.floor(value / mark + 0.5 + TINY) * mark, scale);
 }
 
 /** The value `count` marks further (or back, for a negative count), starting with the next mark. */

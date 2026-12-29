@@ -1119,7 +1119,7 @@ The *free outside* is the part of the outside between the edge details, or betwe
 - *The switch* is one undo step, and so is the slider. Changing the level keeps the width and the depth.
 - *No room for Raised.* Width and side ask the same of both levels, but a thin band can have too little metal for Raised alone. A tap on Raised then changes nothing. It shows the reason with its button, as a dimmed card does (section 28), and the button also sets the level. A raised step that is left off later, because the band became thinner, keeps its switch beside the amber note wherever a lowered one would fit: a press on Lowered builds that.
 
-**Sliders that snap** (D114). A slider moves freely in steps of 0.05 mm (the place: 0.01) and catches at its marks: within 4 % of its length from a mark, a drag lands on that mark. Where the band has room for a depth between two steps, the slider ends there and asks for the next step. The names of the marks stand under the slider and can be tapped. Arrow keys go one step, Page Up and Page Down go to the next mark.
+**Sliders that snap** (D114). A slider moves freely in steps of 0.05 mm (the place: 0.01) and catches at its marks: within 4 % of its length from a mark, a drag lands on that mark. Where the band has room for a depth between two steps, the slider ends there and asks for the next step; a drag to that end or past it lands on it, also with a mark close beside it. The names of the marks stand under the slider and can be tapped. Arrow keys go one step, Page Up and Page Down go to the next mark.
 
 **Surface.** One surface per ring, on the outside only. The two sides and the inside are always polished (D116).
 

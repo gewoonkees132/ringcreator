@@ -34,6 +34,9 @@ test('an end that lies between two marks can be reached: with a drag to it or pa
   assert.deepEqual([valueForKey('End', 0.3, depth), valueForKey('PageUp', 0.3, depth), valueForKey('PageDown', 0.464, depth)], [0.464, 0.464, 0.3]);
   // And one below which there is no room.
   assert.deepEqual([0.31, 0.33, 0.35].map((at) => snap(at, { ...depth, low: 0.33, cap: 1 })), [0.33, 0.33, 0.35]);
+  // Also with a name so near that a drag beside it would catch there: 4 % of 0.7 is 0.028. A ruler holds the finger at the end, so that is what it gives.
+  assert.deepEqual([0.59, 0.6, 0.604, 0.605, 0.61, 0.7].map((at) => snap(at, { ...depth, cap: 0.605 })), [0.6, 0.6, 0.6, 0.605, 0.605, 0.605]);
+  assert.deepEqual([0.29, 0.31, 0.32].map((at) => snap(at, { ...depth, low: 0.31, cap: 1, names: [{ at: 0.32 }] })), [0.31, 0.31, 0.32]);
 });
 
 test('from 4.3 mm an arrow key goes to 4.5 or to 4.0', () => {
