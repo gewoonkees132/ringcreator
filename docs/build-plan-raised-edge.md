@@ -17,8 +17,8 @@ The owner approved this on 29 December 2026 (Q129). One agent at a time, because
 | 3 | builder 2 | step 3 | `max` | done, 29 December 2026 |
 | 4 | reviewer | the upgrade step and the outline, with fresh eyes | `high` | done, one finding (D218) |
 | | **the owner** | **looks at the pictures, and answers what is open** | | done, 29 December 2026 |
-| | builder 1 | repairs the finding (step 2, D218) | `xhigh` | next |
-| 5 | builder 3 | step 4 | `high` | |
+| | builder 1 | repairs the finding (step 2, D218) | `xhigh` | done, 29 December 2026 |
+| 5 | builder 3 | step 4 | `high` | next |
 | 6 | spec-check | the changed sections against the code | `high` | |
 | 7 | orchestrator | step 5 | | |
 | | **the owner** | **says yes before anything goes live** | | |
