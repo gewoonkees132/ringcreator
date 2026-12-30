@@ -16,7 +16,7 @@ import { el, icon, setText } from '../dom.js';
 import { ringAlone } from '../hand.js';
 import { thinRemark } from './measure.js';
 import { createLeftOff, roomNote } from './room.js';
-import { settingScale, settingsShown } from './setting.js';
+import { askedAt, settingScale, settingsShown } from './setting.js';
 
 const plain = Object.fromEntries(PLACES.map((place) => [place, { type: PLAIN[place] }]));
 
@@ -63,9 +63,12 @@ export function createPlaces({ model, info, onShape }) {
       advice.clear();
     }
 
-    /** What to do about a choice, or null for one that fits: it takes a search, and no size of the choice changes the answer. */
+    /**
+     * What to do about a choice, or null for one that fits: it takes a search, and of its sizes only the depth changes the answer, by what
+     * raised edges leave for the rest.
+     */
     function adviceFor(value) {
-      const key = choiceKey(place, value);
+      const key = `${choiceKey(place, value)} ${value.depth}`;
       if (!advice.has(key)) advice.set(key, model.advice(place, value));
       return advice.get(key);
     }
@@ -139,6 +142,8 @@ export function createPlaces({ model, info, onShape }) {
     if (asked) under.element.scrollIntoView({ block: 'nearest' });
   }
   const focusLevel = () => controls.find(({ key }) => key === 'level').focus();
+  /** The first setting on show: on a phone the one in hand. */
+  const focusInHand = () => settings.querySelector('.setting:not([hidden]) :is([aria-checked="true"], .range, .ruler)').focus({ preventScroll: true });
 
   function createToggle(key, options) {
     const label = el('span.setting-name');
@@ -164,13 +169,13 @@ export function createPlaces({ model, info, onShape }) {
 
   /** A size or a place to set: a slider, or the ruler under the thumb. */
   function createScale(key) {
-    let held = null; // what was asked for and what is built, when it was taken in hand
+    let held = null; // what was asked for and where the thumb stood, when it was taken in hand
     // A thumb that stands where the band ends keeps what was asked for: it shows again where there is room.
-    const kept = (value) => set(key, value === held.built ? held.wish : value);
+    const kept = (value) => set(key, value === held.value ? held.wish : askedAt(value, held));
     const listeners = {
       onHold(on) {
         const place = model.place();
-        if (on) held = { wish: model.ring()[place][key], built: model.built()[place][key] };
+        if (on) held = { ...scaleOf(), wish: model.ring()[place][key] };
         // Everything under Surface leaves the band whole (D108).
         model.hold(on, place === 'surface' ? null : `${place}.${key}`);
       },
@@ -213,11 +218,14 @@ export function createPlaces({ model, info, onShape }) {
     const { options } = PLACES.flatMap((place) => library.details[place]).find((choice) => choice[key])[key];
     return { key, ...(options ? createToggle(key, options) : createScale(key)) };
   });
-  // Stacked a ruler has its row to itself. This names the other setting and its value, and brings it up.
-  const [otherName, otherValue] = [el('span.pick-name'), el('b.pick-value')];
-  const other = el('button.pick', { on: { click() { second = !second; model.refresh(); } } }, otherName, otherValue);
-  let second = false; // whether the second setting of the choice shows
-  const settings = el('div.settings', {}, ...controls.map(({ element }) => element), other);
+  // Stacked one setting is in hand where a ruler is among them. The others are chips, each with its name and value, and a press on one exchanges the two.
+  let order = []; // the settings of the choice on show, the one in hand first
+  const chips = [1, 2].map((at) => {
+    const [name, value] = [el('span.pick-name'), el('b.pick-value')];
+    const swap = () => { [order[0], order[at]] = [order[at], order[0]]; model.refresh(); };
+    return { name, value, element: el('button.pick', { on: { click: swap } }, name, value) };
+  });
+  const settings = el('div.settings', {}, ...[...controls, ...chips].map(({ element }) => element));
   const why = createNote();
   const under = createNote(); // under the settings: why the other level has no room, or that the band is thin with a raised edge
   const leftOff = createLeftOff({ model, onShape });
@@ -232,7 +240,7 @@ export function createPlaces({ model, info, onShape }) {
     const only = model.ringFor('thickness') ?? (isOwn(design, 'thickness') ? 0 : null);
     return {
       ...thin, action: makeLine({ property: 'thickness', value: thin.limit, ring: only }, design, words.all),
-      onAction() { model.set('thickness', thin.limit); focusLevel(); },
+      onAction() { model.set('thickness', thin.limit); focusInHand(); },
     };
   }
 
@@ -243,16 +251,19 @@ export function createPlaces({ model, info, onShape }) {
   }
 
   function updateSettings(keys, built) {
-    const here = controls.filter(({ key }) => keys.includes(key));
-    const away = phone && here.length > 1 && here.some(({ arrange }) => arrange) ? here[second ? 0 : 1] : null;
+    if (order.length !== keys.length || !keys.every((key) => order.includes(key))) order = [...keys];
+    const hasRuler = controls.some(({ key, arrange }) => arrange && keys.includes(key));
+    const away = phone && hasRuler ? order.slice(1) : [];
     for (const control of controls) {
-      control.element.hidden = !here.includes(control) || control === away;
+      control.element.hidden = !keys.includes(control.key) || away.includes(control.key);
       if (!control.element.hidden) control.update(built);
     }
-    other.hidden = away === null;
-    if (away === null) return;
-    setText(otherName, words.t(away.key));
-    setText(otherValue, away.says(built));
+    chips.forEach(({ name, value, element }, at) => {
+      element.hidden = at >= away.length;
+      if (element.hidden) return;
+      setText(name, words.t(away[at]));
+      setText(value, controls.find(({ key }) => key === away[at]).says(built));
+    });
   }
 
   /**
@@ -308,7 +319,7 @@ export function createPlaces({ model, info, onShape }) {
         cards.reveal(wish.type);
         picks.reveal(place);
       }
-      if (shown[0] !== place || shown[1] !== wish.type) second = false;
+      if (shown[0] !== place || shown[1] !== wish.type) order = [];
       shown = [place, wish.type];
       // Stacked the reason stands where the settings were, under the cards.
       const keys = phone && onCard ? [] : settingsShown(built, place, library, model.ring());

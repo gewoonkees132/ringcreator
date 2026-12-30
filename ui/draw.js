@@ -58,7 +58,8 @@ export function plainTop(ring, library) {
 
 /**
  * The size above the cut, along the finger, and the one beside it, straight down: the width and the
- * thickness, or while the slider of a detail is in use its size and what it leaves (section 26).
+ * thickness, or while the slider of a detail is in use its size and what it leaves (section 26). Of a depth
+ * there are two beside it: itself and what it leaves (D219).
  * @param {object} ring a ring as it is built (core/details.js)
  * @param {string | null} using the size whose control is in use, that of a detail as "middle.width"
  * @returns {{name: string, value: string, on: boolean, from: {x: number, y: number}, to: {x: number, y: number}}[]}
@@ -79,7 +80,7 @@ export function measured(ring, using, library, words) {
   }
 
   const { type, depth, under } = detail;
-  const [isEdge, isBeads, isPlace] = [place === 'edges', type === 'beads', key === 'place'];
+  const [isEdge, isBeads, isPlace, isDepth] = [place === 'edges', type === 'beads', key === 'place', key === 'depth'];
   const long = isBeads ? detail.size : detail.width;
   // Of two edges or grooves the one on the right, nearest to what stands beside the cut.
   const middle = isEdge ? half - (isBeads ? findDetail(library, place, type).inset : 0) - long / 2 : detail.at.at(-1);
@@ -97,9 +98,13 @@ export function measured(ring, using, library, words) {
   const high = isSide ? top : low + under;
   const text = formatDiameter(isPlace ? half + middle : long, words);
   const rest = isSide ? formatParts({ thickness, dome, inside, depth: isBeads ? 0 : depth }, words).side : formatDiameter(high - low, words);
-  const across = isEdge || isBeads || isPlace ? mm(text) : say(words, 'line.size', { width: text, thickness: formatDiameter(depth, words) });
+  const across = isEdge || isBeads || isPlace || isDepth ? mm(text) : say(words, 'line.size', { width: text, thickness: formatDiameter(depth, words) });
+  // The depth stands at the wall, and that of a slant at the side, below the upper corner of the plain band.
+  const at = type === 'bevel' ? half : isEdge ? left : x;
+  const upper = type === 'bevel' ? thickness - dome : surface(at).y;
   return [
-    size(isPlace ? 'drawing.place' : `${choiceKey(place, detail)}.inline`, across, true, surface(isPlace ? -half : left), surface(isPlace ? middle : right)),
+    size(isPlace ? 'drawing.place' : `${choiceKey(place, detail)}.inline`, across, !isDepth, surface(isPlace ? -half : left), surface(isPlace ? middle : right)),
+    ...(isDepth ? [size('drawing.depth', mm(formatDiameter(depth, words)), true, { x: at, y: upper }, { x: at, y: upper - depth })] : []),
     size(isSide ? 'drawing.side' : 'drawing.under', mm(rest), false, { x, y: high }, { x, y: low }),
   ];
 }
@@ -191,7 +196,8 @@ export function createDrawing({ model, tools }) {
     const ring = builtRing(model.design(), index, library);
     const sizes = sizesOnCut(ring, library);
     const using = model.sizeInUse();
-    const [over, beside] = measured(ring, using, library, all);
+    const [over, ...sides] = measured(ring, using, library, all);
+    const [beside] = sides;
     const tuning = model.tuning() !== null;
     const half = sizes.width / 2;
     const middle = (sizes.rows.find((row) => row.key === 'side').from + sizes.rows.find((row) => row.key === 'side').to) / 2;
@@ -199,13 +205,15 @@ export function createDrawing({ model, tools }) {
     // The inside edge of the band below the cut: its label keeps off the metal.
     const edge = Array.from({ length: 12 }, (_, k) => at(half, 0, TOP - 0.01 * k));
     const places = stage.project([
-      ...[over.from, over.to, beside.from, beside.to, sizes.rounding].map(({ x, y }) => at(x, y)),
-      at(half, middle), at(0, sizes.thickness), at(0, 0), ...sizes.rows.map((row) => at(0, row.from)), ...edge,
+      ...[over.from, over.to, sizes.rounding].map(({ x, y }) => at(x, y)), at(half, middle), at(0, sizes.thickness), at(0, 0),
+      ...sides.flatMap(({ from, to }) => [from, to]).map(({ x, y }) => at(x, y)), ...sizes.rows.map((row) => at(0, row.from)), ...edge,
     ]);
     if (places.includes(null)) return parts;
-    const [left, right, high, low, round, side, top, bottom] = places;
-    const rows = sizes.rows.map((row, k) => ({ ...row, upper: k === 0 ? top.y : places[8 + k - 1].y, lower: places[8 + k].y }));
-    const inner = places.slice(8 + rows.length);
+    const [left, right, round, side, top, bottom] = places.splice(0, 6);
+    const ends = places.splice(0, 2 * sides.length); // of the sizes that stand beside the cut
+    const [high, low] = ends;
+    const inner = places.splice(sizes.rows.length);
+    const rows = sizes.rows.map((row, k) => ({ ...row, upper: k === 0 ? top.y : places[k - 1].y, lower: places[k].y }));
     const mm = (value) => words.t('format.mm', { value: formatMm(value, all) });
     const plain = stage.project(plainTop(ring, library).map(({ x, y }) => at(x, y)));
     if (plain.length && !plain.includes(null)) parts.push(svg('polyline', { class: 'plain', points: plain.map(({ x, y }) => `${x} ${y}`).join(' ') }));
@@ -232,7 +240,41 @@ export function createDrawing({ model, tools }) {
     const x = side.x + (tight ? 9 : small ? 16 : 44);
     const textX = x + (tight ? 7 : small ? 10 : 14);
     const room = width - textX - 4;
+
+    /** Sizes above each other at the right, each with its figure and its name: the one in use in a pill, and labels without room for each other apart. */
+    function column(stack) {
+      const labels = stack.map(({ name, value, figure, on }) => {
+        if (!on) return { on, lines: wrap(`${figure} ${name}`, room) };
+        const beside = widthOf(value, 600, 13.5) + 18 + 6 + widthOf(name, 400, 12) <= room;
+        return { on, value, beside, lines: beside ? [name] : [value, ...wrap(name, room)] };
+      });
+      const most = Math.max(...labels.map((label) => label.lines.length));
+      const spots = spread(stack.map(({ upper, lower }) => (upper + lower) / 2), Math.max(most * 15 + (labels.some((label) => label.on && !label.beside) ? 8 : 3), 25));
+      labels.forEach(({ on, value, beside, lines }, k) => {
+        const y = spots[k];
+        const own = (stack[k].upper + stack[k].lower) / 2;
+        if (Math.abs(y - own) > 3) parts.push(line(x, own, textX - 2, y, 'help'));
+        const first = y + 4 - ((lines.length - 1) * 15) / 2;
+        if (on) {
+          const [nodes, wide] = pill(value, textX, beside ? y : first - 4, room);
+          parts.push(...nodes);
+          if (beside) parts.push(write(lines[0], textX + wide + 6, y + 4, 'word'));
+          else lines.slice(1).forEach((text, i) => parts.push(write(text, textX + 3, first + 21 + i * 14, 'word')));
+        } else {
+          lines.forEach((text, i) => parts.push(write(text, textX, first + i * 15, 'small')));
+        }
+      });
+    }
+
     parts.push(line(high.x, high.y, x + 7, high.y, 'help'), line(low.x, low.y, x + 7, low.y, 'help'));
+    if (sides.length > 1) {
+      // The depth and what it leaves (D219).
+      const stack = sides.map((size, k) => ({ ...size, figure: size.value, upper: ends[2 * k].y, lower: ends[2 * k + 1].y }));
+      parts.push(line(ends[2].x, ends[2].y, x + 7, ends[2].y, 'help'), line(ends[3].x, ends[3].y, x + 7, ends[3].y, 'help'));
+      for (const { upper, lower } of stack) parts.push(line(x, upper, x, lower), ...[upper, lower].map((y) => line(x - 4, y + 4, x + 4, y - 4)));
+      column(stack);
+      return [...parts, ...finger(side, bottom, inner, { width, height })];
+    }
     if (!tuning) {
       const y = (high.y + low.y) / 2;
       const [inset, drop] = beside.on ? [3, 22] : [0, 16];
@@ -250,30 +292,7 @@ export function createDrawing({ model, tools }) {
     }
     parts.push(line(x - 4, top.y + 4, x + 4, top.y - 4));
     const figures = formatParts(sizes, all);
-    const labels = rows.map((row) => {
-      const name = words.t(`drawing.${row.key}`);
-      const on = using === row.part;
-      if (!on) return { row, on, lines: wrap(`${figures[row.part]} ${name}`, room) };
-      const value = words.t('format.mm', { value: figures[row.part] });
-      const beside = widthOf(value, 600, 13.5) + 18 + 6 + widthOf(name, 400, 12) <= room;
-      return { row, on, value, beside, lines: beside ? [name] : [value, ...wrap(name, room)] };
-    });
-    const most = Math.max(...labels.map((label) => label.lines.length));
-    const spots = spread(rows.map((row) => (row.upper + row.lower) / 2), Math.max(most * 15 + (labels.some((label) => label.on && !label.beside) ? 8 : 3), 25));
-    labels.forEach(({ row, on, value, beside, lines }, k) => {
-      const y = spots[k];
-      const own = (row.upper + row.lower) / 2;
-      if (Math.abs(y - own) > 3) parts.push(line(x, own, textX - 2, y, 'help'));
-      const first = y + 4 - ((lines.length - 1) * 15) / 2;
-      if (on) {
-        const [nodes, wide] = pill(value, textX, beside ? y : first - 4, room);
-        parts.push(...nodes);
-        if (beside) parts.push(write(lines[0], textX + wide + 6, y + 4, 'word'));
-        else lines.slice(1).forEach((text, i) => parts.push(write(text, textX + 3, first + 21 + i * 14, 'word')));
-      } else {
-        lines.forEach((text, i) => parts.push(write(text, textX, first + i * 15, 'small')));
-      }
-    });
+    column(rows.map(({ part, key, upper, lower }) => ({ name: words.t(`drawing.${key}`), figure: figures[part], value: words.t('format.mm', { value: figures[part] }), on: using === part, upper, lower })));
 
     const label = `${words.t('drawing.thickness')} ${mm(sizes.thickness)}`;
     const wide = widthOf(label, 600, 12) + 12;

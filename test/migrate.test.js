@@ -1,6 +1,6 @@
 // Old designs keep working (design document, section 14): every version has an upgrade
 // step to the next and a stored example here, and an upgrade step is never removed.
-// Everything of section 32, "The upgrade step from version 1" and "from version 2", goes through the cleaner
+// Everything of section 32, "The upgrade step from version 1", "from version 2" and "from version 3", goes through the cleaner
 // here, because that is the only way in; most of it with documents nobody had cleaned.
 
 import { test } from 'node:test';
@@ -15,12 +15,17 @@ import { isCorrected, normaliseDesign, readDesign, writeDesign } from '../core/d
 const library = loadLibrary();
 const fixture = (version) => new URL(`./fixtures/design-v${version}.json`, import.meta.url);
 
-// Section 14, the Classic pair as version 1 wrote it, and section 32: the same pair in version 2, and in version 3 "with another number".
+// Section 14, the Classic pair as version 1 wrote it, and section 32: the same pair in version 2, and in versions 3 and 4 "with another number".
 const CLASSIC_1 = '{"schema":"ringcreator.design","version":1,"base":{"profile":{"type":"court","dome":0.36,"inside":0.22,"edge":0.6},"width":4,"thickness":1.7,"thicknessFollows":true,"metal":"gold-yellow-14k","finish":"polished","details":[]},"rings":[{"size":{"diameter":17.5,"method":"average"}},{"size":{"diameter":20,"method":"average"}}]}';
-const CLASSIC = '{"schema":"ringcreator.design","version":3,"base":{"profile":{"type":"court","dome":0.36,"inside":0.22,"edge":0.6},"width":4,"thickness":1.7,"thicknessFollows":true,"metal":"gold-yellow-14k","edges":{"type":"none"},"middle":{"type":"none"},"surface":{"type":"polished"}},"rings":[{"size":{"diameter":17.5,"method":"average"}},{"size":{"diameter":20,"method":"average"}}]}';
+const CLASSIC = '{"schema":"ringcreator.design","version":4,"base":{"profile":{"type":"court","dome":0.36,"inside":0.22,"edge":0.6},"width":4,"thickness":1.7,"thicknessFollows":true,"metal":"gold-yellow-14k","edges":{"type":"none"},"middle":{"type":"none"},"surface":{"type":"polished"}},"rings":[{"size":{"diameter":17.5,"method":"average"}},{"size":{"diameter":20,"method":"average"}}]}';
 const CLASSIC_2 = '{"schema":"ringcreator.design","version":2,"base":{"profile":{"type":"court","dome":0.36,"inside":0.22,"edge":0.6},"width":4,"thickness":1.7,"thicknessFollows":true,"metal":"gold-yellow-14k","edges":{"type":"none"},"middle":{"type":"none"},"surface":{"type":"polished"}},"rings":[{"size":{"diameter":17.5,"method":"average"}},{"size":{"diameter":20,"method":"average"}}]}';
+const CLASSIC_3 = CLASSIC_2.replace('"version":2', '"version":3');
 const POLISHED = { type: 'polished' };
 const MATTE = { type: 'matte', where: 'between' }; // "with `where` as `between` for matte"
+
+/** Section 32: "every bevel gets 0.6, every step 0.35 and every groove 0.5", right after the width. Anything else has no depth. */
+const DEPTHS = { bevel: 0.6, step: 0.35, groove: 0.5, grooves: 0.5 };
+const deep = ({ type, level, width, ...others }) => (DEPTHS[type] ? { type, ...(level && { level }), width, depth: DEPTHS[type], ...others } : { type, ...(level && { level }), ...(width && { width }), ...others });
 
 /** The Classic pair of version 1 with one thing changed, cleaned; and the one of today with one thing changed. */
 const old = (change) => { const doc = JSON.parse(CLASSIC_1); change(doc); return doc; };
@@ -55,22 +60,33 @@ test('every version has a stored example, and it opens without a correction', ()
 test('the example of version 1 is the pair of section 14, and opens as the same pair today', () => {
   const stored = JSON.parse(readFileSync(fixture(1), 'utf8'));
   const result = normaliseDesign(stored, library);
-  assert.equal(writeDesign(result.design), '{"schema":"ringcreator.design","version":3,"base":{"profile":{"type":"court","dome":0.36,"inside":0.22,"edge":0.6},"width":4,"thickness":1.7,"thicknessFollows":false,"metal":"gold-yellow-14k","edges":{"type":"none"},"middle":{"type":"none"},"surface":{"type":"polished"}},"rings":[{"size":{"diameter":17.5,"method":"screen"},"name":"Sam"},{"size":{"diameter":20,"method":"average"},"own":{"width":5}}]}');
+  assert.equal(writeDesign(result.design), '{"schema":"ringcreator.design","version":4,"base":{"profile":{"type":"court","dome":0.36,"inside":0.22,"edge":0.6},"width":4,"thickness":1.7,"thicknessFollows":false,"metal":"gold-yellow-14k","edges":{"type":"none"},"middle":{"type":"none"},"surface":{"type":"polished"}},"rings":[{"size":{"diameter":17.5,"method":"screen"},"name":"Sam"},{"size":{"diameter":20,"method":"average"},"own":{"width":5}}]}');
   assert.deepEqual(notesOf(result), [UPGRADED]);
 });
 
 test('the example of version 2 opens as it was written, with a lowered step on ring B', () => {
   const stored = JSON.parse(readFileSync(fixture(2), 'utf8'));
   const result = normaliseDesign(stored, library);
-  const [before, after] = ['"type":"step","width":0.8', '"type":"step","level":"lowered","width":0.8'];
-  assert.ok(JSON.stringify(stored).includes(before));
-  assert.equal(writeDesign(result.design), JSON.stringify(stored).replace('"version":2', '"version":3').replace(before, after));
+  const [before, after] = ['"type":"step","width":0.8', '"type":"step","level":"lowered","width":0.8,"depth":0.35'];
+  const [line, deeper] = ['"type":"groove","width":0.5', '"type":"groove","width":0.5,"depth":0.5'];
+  for (const text of [before, line]) assert.ok(JSON.stringify(stored).includes(text));
+  assert.equal(writeDesign(result.design), JSON.stringify(stored).replace('"version":2', '"version":4').replace(before, after).replace(line, deeper));
   assert.deepEqual(notesOf(result), [UPGRADED]);
 });
 
 test('the example of version 3 opens as it was written, with a raised step on ring A and a lowered one on ring B', () => {
   const stored = JSON.parse(readFileSync(fixture(3), 'utf8'));
   assert.deepEqual([stored.base.edges, stored.rings[1].own.edges], [{ type: 'step', level: 'raised', width: 0.8 }, { type: 'step', level: 'lowered', width: 1.1 }]);
+  const result = normaliseDesign(stored, library);
+  const texts = [['"width":0.8}', '"width":0.8,"depth":0.35}'], ['"width":1.1}', '"width":1.1,"depth":0.35}'], ['"type":"grooves","width":0.5', '"type":"grooves","width":0.5,"depth":0.5']];
+  assert.equal(writeDesign(result.design), texts.reduce((text, [before, after]) => { assert.ok(text.includes(before)); return text.replace(before, after); }, JSON.stringify(stored).replace('"version":3', '"version":4')));
+  assert.deepEqual(notesOf(result), [UPGRADED]);
+});
+
+test('the example of version 4 opens as it was written, with a depth of its own on both rings and in both places', () => {
+  const stored = JSON.parse(readFileSync(fixture(4), 'utf8'));
+  const { base, rings: [, { own }] } = stored;
+  assert.deepEqual([base.edges, base.middle, own.edges, own.middle].map(({ type, depth }) => [type, depth]), [['step', 0.5], ['grooves', 0.4], ['bevel', 1], ['groove', 0.3]]);
   const result = normaliseDesign(stored, library);
   assert.equal(writeDesign(result.design), JSON.stringify(stored));
   assert.deepEqual(result.notes, []);
@@ -246,9 +262,9 @@ test('random documents of version 1 never break the upgrade, and come out in nor
 
 /** The Classic pair of version 2 with one thing changed, cleaned. */
 const open2 = (change) => { const doc = JSON.parse(CLASSIC_2); change(doc); return normaliseDesign(doc, library); };
-const LOWERED = (width) => ({ type: 'step', level: 'lowered', width });
+const LOWERED = (width) => ({ type: 'step', level: 'lowered', width, depth: 0.35 });
 
-test('the Classic pair of version 2 opens as the Classic pair of version 3, and nothing is said about it', () => {
+test('the Classic pair of version 2 opens as the Classic pair of today, and nothing is said about it', () => {
   const result = readDesign(CLASSIC_2, library);
   assert.equal(writeDesign(result.design), CLASSIC);
   assert.deepEqual(notesOf(result), [UPGRADED]);
@@ -271,14 +287,14 @@ test('every step of version 2 is a lowered one: for both rings, for one of them,
   assert.deepEqual(notesOf(result), [UPGRADED]);
 });
 
-test('everything else of version 2 comes through as it was', () => {
+test('everything else of version 2 comes through as it was, but for the depth that version 4 gives it', () => {
   const others = { edges: [{ type: 'none' }, { type: 'beads', size: 0.45 }, { type: 'bevel', width: 0.7 }], middle: [{ type: 'none' }, { type: 'groove', width: 0.5, place: 0.33 }, { type: 'grooves', width: 0.8 }, { type: 'beads', size: 0.6 }],
     surface: [POLISHED, MATTE, { type: 'brushed', direction: 'across', where: 'all' }, { type: 'hammered', size: 1.6, where: 'between' }, { type: 'sparkle', where: 'all' }] };
   for (const [place, values] of Object.entries(others)) {
     for (const value of values) {
       for (const change of [(doc) => { doc.base[place] = value; }, (doc) => { doc.base[place] = values.find(({ type }) => type !== value.type); doc.rings[1].own = { [place]: value }; }]) {
         const result = open2(change);
-        assert.equal(writeDesign(result.design), now(change), JSON.stringify(value));
+        assert.equal(writeDesign(result.design), now((doc) => { change(doc); for (const at of [doc.base, doc.rings[1].own]) if (at?.[place]) at[place] = deep(at[place]); }), JSON.stringify(value));
         assert.deepEqual(notesOf(result), [UPGRADED]);
       }
     }
@@ -296,7 +312,7 @@ test('a level that stood in a document of version 2 meant nothing there, so the 
     assert.deepEqual(notesOf(result), [UPGRADED], JSON.stringify(level));
     // On anything but a step it is an unknown key, as it was then.
     result = open2((doc) => { doc.base.edges = { type: 'bevel', level, width: 0.8 }; });
-    assert.equal(writeDesign(result.design), now((doc) => { doc.base.edges = { type: 'bevel', width: 0.8 }; }));
+    assert.equal(writeDesign(result.design), now((doc) => { doc.base.edges = { type: 'bevel', width: 0.8, depth: 0.6 }; }));
     assert.deepEqual(notesOf(result), [UPGRADED, 'tidying key-dropped base.edges.level']);
   }
 });
@@ -314,7 +330,7 @@ test('a document of version 2 that nobody had cleaned: own values on ring A, a t
   assert.deepEqual(notesOf(result), [UPGRADED, 'correction ring-dropped rings[2]']);
 });
 
-test('what was wrong with a step of version 2 is still said, and its level is no part of that', () => {
+test('what was wrong with a step of version 2 is still said, and neither its level nor its depth is part of that', () => {
   let result = open2((doc) => { doc.base.edges = { type: 'step' }; });
   assert.equal(writeDesign(result.design), now((doc) => { doc.base.edges = LOWERED(0.8); }));
   assert.deepEqual(notesOf(result), [UPGRADED, 'correction default base.edges.width']);
@@ -350,7 +366,7 @@ test('the upgrade from version 2 leaves the document it was given as it was', ()
   assert.equal(JSON.stringify(doc), before);
 });
 
-test('random documents of version 2: no ring comes out raised, and each comes out as version 3 has it', () => {
+test('random documents of version 2: no ring comes out raised, and each comes out as today has it', () => {
   const random = randomSource(20261229);
   const width = () => random.pick([0.5, 0.65, 0.8, 1.1, 0.2, 3, undefined, 'wide']);
   const step = () => ({ type: 'step', width: width(), ...(random.chance(0.4) ? { level: random.pick(['raised', 'lowered', 'x', null]) } : {}) });
@@ -366,15 +382,173 @@ test('random documents of version 2: no ring comes out raised, and each comes ou
     assert.equal(result.status, 'ok');
     const text = writeDesign(result.design);
     assert.doesNotMatch(text, /raised/, JSON.stringify(doc));
-    assert.equal((text.match(/"type":"step"/g) ?? []).length, (text.match(/"type":"step","level":"lowered","width":/g) ?? []).length, text);
+    assert.equal((text.match(/"type":"step"/g) ?? []).length, (text.match(/"type":"step","level":"lowered","width":[\d.]+,"depth":0.35[,}]/g) ?? []).length, text);
     steps += (text.match(/"type":"step"/g) ?? []).length;
-    // Nothing is ever said about a level.
-    assert.deepEqual(notesOf(result).filter((note) => note.startsWith('correction') && note.endsWith('.level')), [], JSON.stringify(doc));
+    // Nothing is ever said about a level or a depth.
+    assert.deepEqual(notesOf(result).filter((note) => note.startsWith('correction') && /\.(level|depth)$/.test(note)), [], JSON.stringify(doc));
     const again = readDesign(text, library);
     assert.equal(writeDesign(again.design), text);
     assert.deepEqual(again.notes, []);
   }
   assert.ok(steps > 3000, `only ${steps} steps`);
+});
+
+// ── From version 3 to version 4 (section 32, D223) ──────────────────────────
+
+/** The Classic pair of version 3 with one thing changed, cleaned. */
+const open3 = (change) => { const doc = JSON.parse(CLASSIC_3); change(doc); return normaliseDesign(doc, library); };
+/** Every choice of version 3 that has a depth today, at both ends of its width and in between, as version 3 wrote it. */
+const SHALLOW = {
+  edges: [0.5, 0.8, 1.1].flatMap((width) => [{ type: 'bevel', width }, { type: 'step', level: 'lowered', width }, { type: 'step', level: 'raised', width }]),
+  middle: [0.3, 0.35, 0.5, 1.2].flatMap((width) => [{ type: 'groove', width, place: 0.33 }, { type: 'grooves', width }]),
+};
+
+test('the Classic pair of version 3 opens as the Classic pair of version 4, and nothing is said about it', () => {
+  const result = readDesign(CLASSIC_3, library);
+  assert.equal(writeDesign(result.design), CLASSIC);
+  assert.deepEqual(notesOf(result), [UPGRADED]);
+  assert.equal(isCorrected(result), false);
+});
+
+test('every bevel, step and groove of version 3 gets the depth it had: for both rings, for one of them, and on each its own', () => {
+  for (const [place, values] of Object.entries(SHALLOW)) {
+    for (const value of values) {
+      let result = open3((doc) => { doc.base[place] = value; });
+      assert.equal(writeDesign(result.design), now((doc) => { doc.base[place] = deep(value); }), JSON.stringify(value));
+      assert.deepEqual(notesOf(result), [UPGRADED]);
+      result = open3((doc) => { doc.rings[1].own = { [place]: value }; });
+      assert.equal(writeDesign(result.design), now((doc) => { doc.rings[1].own = { [place]: deep(value) }; }), JSON.stringify(value));
+      assert.deepEqual(notesOf(result), [UPGRADED]);
+      // One ring.
+      result = open3((doc) => { doc.rings.pop(); doc.base[place] = value; });
+      assert.equal(writeDesign(result.design), now((doc) => { doc.rings.pop(); doc.base[place] = deep(value); }));
+    }
+  }
+  const all = (doc, how) => { doc.base.edges = how(SHALLOW.edges[0]); doc.base.middle = how(SHALLOW.middle[1]); doc.rings[1].own = { width: 5, edges: how(SHALLOW.edges[5]), middle: how(SHALLOW.middle[6]), surface: MATTE }; doc.base.thicknessFollows = false; };
+  const result = open3((doc) => all(doc, (value) => value));
+  assert.equal(writeDesign(result.design), now((doc) => all(doc, deep)));
+  assert.deepEqual(notesOf(result), [UPGRADED]);
+});
+
+test('everything else of version 3 comes through as it was', () => {
+  const others = { edges: [{ type: 'none' }, { type: 'beads', size: 0.45 }], middle: [{ type: 'none' }, { type: 'beads', size: 0.6 }], surface: [POLISHED, MATTE, { type: 'brushed', direction: 'across', where: 'all' }, { type: 'hammered', size: 1.6, where: 'between' }, { type: 'sparkle', where: 'all' }] };
+  for (const [place, values] of Object.entries(others)) {
+    for (const value of values) {
+      for (const change of [(doc) => { doc.base[place] = value; }, (doc) => { doc.base[place] = values.find(({ type }) => type !== value.type); doc.rings[1].own = { [place]: value }; }]) {
+        const result = open3(change);
+        assert.equal(writeDesign(result.design), now(change), JSON.stringify(value));
+        assert.deepEqual(notesOf(result), [UPGRADED]);
+      }
+    }
+  }
+});
+
+test('a depth that stood in a document of version 3 meant nothing there, so the choice keeps the one it was built with', () => {
+  // Version 3 dropped every key it did not know, without a word. "Whatever stood there."
+  for (const depth of [0.6, 0.3, 1, 0.35, 0, -1, 9, '0.5', null, true, [0.5], { start: 0.5 }]) {
+    for (const [place, values] of Object.entries(SHALLOW)) {
+      for (const value of values.slice(0, 3)) {
+        let result = open3((doc) => { doc.base[place] = { ...value, depth }; });
+        assert.equal(writeDesign(result.design), now((doc) => { doc.base[place] = deep(value); }), JSON.stringify([value, depth]));
+        assert.deepEqual(notesOf(result), [UPGRADED]);
+        result = open3((doc) => { doc.rings[1].own = { [place]: { depth, ...value } }; });
+        assert.equal(writeDesign(result.design), now((doc) => { doc.rings[1].own = { [place]: deep(value) }; }), JSON.stringify([value, depth]));
+        assert.deepEqual(notesOf(result), [UPGRADED]);
+      }
+    }
+    // On anything that has none it is an unknown key, as it was then.
+    const result = open3((doc) => { doc.base.edges = { type: 'beads', size: 0.5, depth }; });
+    assert.equal(writeDesign(result.design), now((doc) => { doc.base.edges = { type: 'beads', size: 0.5 }; }));
+    assert.deepEqual(notesOf(result), [UPGRADED, 'tidying key-dropped base.edges.depth']);
+  }
+});
+
+test('a document of version 3 that nobody had cleaned: own values on ring A, a third ring, and values equal to the base', () => {
+  const [raised, lines] = [SHALLOW.edges[2], SHALLOW.middle[1]];
+  let result = open3((doc) => { doc.rings[0].own = { edges: raised, middle: lines }; });
+  assert.equal(writeDesign(result.design), now((doc) => { Object.assign(doc.base, { edges: deep(raised), middle: deep(lines) }); doc.rings[1].own = { edges: { type: 'none' }, middle: { type: 'none' } }; }));
+  assert.deepEqual(notesOf(result), [UPGRADED, 'tidying own-folded rings[0].own.edges', 'tidying own-folded rings[0].own.middle']);
+  // Equal in version 3 is equal today, also where one of the two names a depth.
+  result = open3((doc) => { doc.base.middle = lines; doc.rings[1].own = { middle: { ...lines, depth: 0.3 } }; });
+  assert.equal(writeDesign(result.design), now((doc) => { doc.base.middle = deep(lines); }));
+  assert.deepEqual(notesOf(result), [UPGRADED, 'tidying own-equal rings[1].own.middle']);
+  result = open3((doc) => { doc.rings.push({ own: { edges: raised } }); });
+  assert.equal(writeDesign(result.design), CLASSIC);
+  assert.deepEqual(notesOf(result), [UPGRADED, 'correction ring-dropped rings[2]']);
+});
+
+test('what was wrong with a choice of version 3 is still said, and its depth is no part of that', () => {
+  let result = open3((doc) => { doc.base.edges = { type: 'bevel' }; doc.base.middle = { type: 'groove', width: 7 }; });
+  assert.equal(writeDesign(result.design), now((doc) => { doc.base.edges = { type: 'bevel', width: 0.8, depth: 0.6 }; doc.base.middle = { type: 'groove', width: 1.2, depth: 0.5, place: 0.5 }; }));
+  assert.deepEqual(notesOf(result), [UPGRADED, 'correction default base.edges.width', 'correction moved base.middle.width', 'correction default base.middle.place']);
+  // A step of version 3 without a level was corrected, not one of version 2.
+  result = open3((doc) => { doc.rings[1].own = { edges: { type: 'step', width: 1.1 } }; });
+  assert.equal(writeDesign(result.design), now((doc) => { doc.rings[1].own = { edges: LOWERED(1.1) }; }));
+  assert.deepEqual(notesOf(result), [UPGRADED, 'correction default rings[1].own.edges.level']);
+  // Of the wrong type altogether: nothing to give a depth to, and never a crash.
+  for (const value of [undefined, null, 7, 'groove', [], [{ type: 'groove', width: 0.8 }], { type: ['groove'] }, { type: 'constructor' }, { type: '__proto__' }]) {
+    for (const place of ['edges', 'middle']) {
+      result = open3((doc) => { doc.base[place] = value; });
+      assert.equal(writeDesign(result.design), CLASSIC, JSON.stringify(value));
+      assert.deepEqual(notesOf(result).length, 2, JSON.stringify(value));
+    }
+  }
+  for (const change of [(doc) => { doc.base = null; }, (doc) => { doc.rings[1] = 7; }, (doc) => { doc.rings[1].own = [{ middle: { type: 'groove' } }]; }]) assert.equal(open3(change).status, 'ok');
+  for (const rings of [undefined, null, 'two', {}, []]) assert.deepEqual(open3((doc) => { doc.rings = rings; }), { status: 'damaged' });
+});
+
+test('an old design keeps its ring whatever a depth starts on: it does not come from the library', () => {
+  const tuned = copyOf(library);
+  for (const place of ['edges', 'middle']) for (const choice of tuned.details[place]) if (choice.depth) choice.depth.start = 0.4;
+  for (const [place, values] of Object.entries(SHALLOW)) {
+    for (const value of values) {
+      const doc = JSON.parse(CLASSIC_3);
+      doc.base[place] = value;
+      assert.equal(normaliseDesign(doc, tuned).design.base[place].depth, DEPTHS[value.type], JSON.stringify(value));
+      // And it is that start value that one of today gets where its depth is missing.
+      assert.equal(normaliseDesign({ ...doc, version: 4 }, tuned).design.base[place].depth, 0.4);
+    }
+  }
+});
+
+test('the upgrade from version 3 leaves the document it was given as it was', () => {
+  const doc = JSON.parse(CLASSIC_3);
+  Object.assign(doc.base, { edges: { type: 'bevel', width: 0.8 }, middle: { type: 'grooves', width: 0.5, depth: 0.3 } });
+  doc.rings[1].own = { edges: { type: 'step', level: 'raised', width: 0.5 }, middle: { type: 'groove', width: 0.5, place: 0.5 } };
+  const before = JSON.stringify(deepFreeze(doc));
+  assert.equal(normaliseDesign(doc, library).status, 'ok');
+  assert.equal(JSON.stringify(doc), before);
+});
+
+test('random documents of version 3: each comes out as today has it, with the depths of version 3 and no word about them', () => {
+  const random = randomSource(20261230);
+  const width = () => random.pick([0.3, 0.5, 0.65, 0.8, 1.1, 0.2, 3, undefined, 'wide']);
+  const drawn = () => {
+    const type = random.pick(['bevel', 'step', 'groove', 'grooves', 'beads', 'none']);
+    return { type, width: width(), ...(type === 'step' ? { level: random.pick(['raised', 'lowered', 'x', undefined]) } : {}), ...(random.chance(0.3) ? { depth: random.pick([0.3, 0.6, 'x', null]) } : {}), ...(random.chance(0.5) ? { place: 0.4 } : {}) };
+  };
+  const junk = [undefined, null, 7, 'groove', [], {}, { type: 'depth' }, { type: ['step'] }, { edges: { type: 'step', width: 0.8 } }];
+  const some = () => (random.chance(0.8) ? drawn() : random.pick(junk));
+  let depths = 0;
+  for (let round = 0; round < 3000; round += 1) {
+    const doc = JSON.parse(CLASSIC_3);
+    for (const place of ['edges', 'middle']) if (random.chance(0.8)) doc.base[place] = some();
+    if (random.chance(0.5)) doc.rings[0].own = random.chance(0.9) ? { edges: some(), middle: some() } : random.pick(junk);
+    if (random.chance(0.7)) doc.rings[1].own = random.chance(0.9) ? { edges: some(), middle: some() } : random.pick(junk);
+    const result = normaliseDesign(doc, library);
+    assert.equal(result.status, 'ok');
+    const text = writeDesign(result.design);
+    for (const [, type, depth] of text.matchAll(/"type":"(\w+)"(?:,"level":"\w+")?,"width":[\d.]+,"depth":([\d.]+)/g)) {
+      assert.equal(Number(depth), DEPTHS[type], text);
+      depths += 1;
+    }
+    assert.equal((text.match(/"type":"(bevel|step|grooves?)"/g) ?? []).length, (text.match(/"depth":/g) ?? []).length, text);
+    assert.deepEqual(notesOf(result).filter((note) => note.startsWith('correction') && note.endsWith('.depth')), [], JSON.stringify(doc));
+    const again = readDesign(text, library);
+    assert.equal(writeDesign(again.design), text);
+    assert.deepEqual(again.notes, []);
+  }
+  assert.ok(depths > 2500, `only ${depths} depths`);
 });
 
 // ── The undo steps saved in the browser (section 32) ────────────────────────
@@ -389,12 +563,25 @@ test('a saved step about the finish is read as the same step about the surface',
   assert.deepEqual(upgraded('linkRing', { ring: 1, property: 'finish' }), { operation: 'linkRing', args: { ring: 1, property: 'surface' } });
 });
 
-test('a saved step that set a step along the edges set a lowered one', () => {
-  const upgraded = (operation, args) => JSON.stringify(upgradeStep({ operation, args }).args);
+test('a saved step that set a step along the edges set a lowered one, and gets the depth of its time as well', () => {
+  const upgraded = (operation, args) => upgradeStep({ operation, args }).args;
   // "`setEdges` and `overrideRing` with a step get the level `lowered` where it is missing."
-  assert.equal(upgraded('setEdges', { edges: { type: 'step', width: 0.8 } }), '{"edges":{"type":"step","level":"lowered","width":0.8}}');
-  assert.equal(upgraded('overrideRing', { ring: 1, property: 'edges', value: { type: 'step', width: 1.1 } }), '{"ring":1,"property":"edges","value":{"type":"step","level":"lowered","width":1.1}}');
-  assert.equal(upgraded('overrideRing', { ring: 0, property: 'edges', value: { type: 'step', width: 0.5 } }), '{"ring":0,"property":"edges","value":{"type":"step","level":"lowered","width":0.5}}');
+  assert.deepEqual(upgraded('setEdges', { edges: { type: 'step', width: 0.8 } }), { edges: LOWERED(0.8) });
+  for (const ring of [0, 1]) assert.deepEqual(upgraded('overrideRing', { ring, property: 'edges', value: { type: 'step', width: 1.1 } }), { ring, property: 'edges', value: LOWERED(1.1) });
+});
+
+test('a saved step that set a bevel, a step or a groove gets the depth it had', () => {
+  const upgraded = (operation, args) => upgradeStep({ operation, args }).args;
+  // "`setEdges`, `setMiddle` and `overrideRing` with one of these get the same depth where it is missing."
+  for (const [operation, place, values] of [
+    ['setEdges', 'edges', [{ type: 'bevel', width: 0.55 }, { type: 'step', level: 'lowered', width: 0.8 }, { type: 'step', level: 'raised', width: 1.1 }]],
+    ['setMiddle', 'middle', [{ type: 'groove', width: 0.3, place: 0.67 }, { type: 'groove', width: 1.2, place: 0.5 }, { type: 'grooves', width: 0.35 }]],
+  ]) {
+    for (const value of values) {
+      assert.deepEqual(upgraded(operation, { [place]: value }), { [place]: deep(value) });
+      for (const ring of [0, 1]) assert.deepEqual(upgraded('overrideRing', { ring, property: place, value }), { ring, property: place, value: deep(value) });
+    }
+  }
 });
 
 test('every other saved step stays as it is, and so does one that is upgraded already', () => {
@@ -402,10 +589,12 @@ test('every other saved step stays as it is, and so does one that is upgraded al
     ['startFrom', { design: 'bold' }], ['setRingCount', { count: 1 }], ['setMetal', { metal: 'platinum-950' }], ['open', {}], ['setName', { ring: 0, name: 'finish' }],
     ['overrideRing', { ring: 1, property: 'metal', value: 'platinum-950' }], ['overrideRing', { ring: 1, property: 'width', value: 5 }], ['linkRing', { ring: 0, property: 'width' }],
     ['setSurface', { surface: MATTE }], ['overrideRing', { ring: 1, property: 'surface', value: MATTE }], ['linkRing', { ring: 1, property: 'surface' }],
-    ...['lowered', 'raised'].flatMap((level) => [['setEdges', { edges: { type: 'step', level, width: 0.8 } }], ['overrideRing', { ring: 1, property: 'edges', value: { type: 'step', level, width: 0.8 } }]]),
-    ['setEdges', { edges: { type: 'bevel', width: 0.8 } }], ['setEdges', { edges: { type: 'none' } }], ['overrideRing', { ring: 0, property: 'edges', value: { type: 'beads', size: 0.5 } }], ['linkRing', { ring: 0, property: 'edges' }],
-    // No step along the edges, whatever it looks like.
-    ['overrideRing', { ring: 0, property: 'middle', value: { type: 'step', width: 0.8 } }], ['setMiddle', { middle: { type: 'step', width: 0.8 } }],
+    ...['lowered', 'raised'].flatMap((level) => [['setEdges', { edges: { type: 'step', level, width: 0.8, depth: 0.5 } }], ['overrideRing', { ring: 1, property: 'edges', value: { type: 'step', level, width: 0.8, depth: 0.3 } }]]),
+    ['setEdges', { edges: { type: 'bevel', width: 0.8, depth: 1 } }], ['setMiddle', { middle: { type: 'groove', width: 0.5, depth: 0.3, place: 0.5 } }], ['overrideRing', { ring: 0, property: 'middle', value: { type: 'grooves', width: 0.5, depth: 0.4 } }],
+    ['setMiddle', { middle: { type: 'beads', size: 0.5 } }], ['setEdges', { edges: { type: 'none' } }], ['overrideRing', { ring: 0, property: 'edges', value: { type: 'beads', size: 0.5 } }], ['linkRing', { ring: 0, property: 'edges' }],
+    // No choice of that place, whatever it looks like.
+    ['overrideRing', { ring: 0, property: 'middle', value: { type: 'step', width: 0.8 } }], ['setMiddle', { middle: { type: 'step', width: 0.8 } }], ['setEdges', { edges: { type: 'groove', width: 0.5, place: 0.5 } }],
+    ['setSurface', { surface: { type: 'bevel', width: 0.8 } }], ['linkRing', { ring: 1, property: 'middle', value: { type: 'grooves', width: 0.5 } }],
   ].map(([operation, args]) => ({ operation, args }));
   for (const step of steps) assert.equal(upgradeStep(step), step, JSON.stringify(step));
 });
@@ -413,8 +602,10 @@ test('every other saved step stays as it is, and so does one that is upgraded al
 test('a damaged step never breaks the upgrade, which leaves the one it was given as it was', () => {
   for (const step of [undefined, null, 7, 'setFinish', [], [{ operation: 'setFinish' }], {}, { operation: 7 }, { operation: ['setFinish'], args: {} }, { operation: '__proto__', args: {} },
     { operation: 'overrideRing' }, { operation: 'linkRing', args: null }, { operation: 'overrideRing', args: 'finish' }, { operation: 'overrideRing', args: { property: ['finish'] } },
-    ...[undefined, null, 7, 'step', [], ['step'], {}, { type: ['step'] }].flatMap((value) => [{ operation: 'setEdges', args: { edges: value } }, { operation: 'overrideRing', args: { ring: 1, property: 'edges', value } }]),
-    { operation: 'setEdges' }, { operation: 'setEdges', args: null }, { operation: 'setEdges', args: [] }]) {
+    ...[undefined, null, 7, 'step', [], ['step'], {}, { type: ['step'] }, { type: 'constructor' }, { type: '__proto__' }].flatMap((value) => [{ operation: 'setEdges', args: { edges: value } }, { operation: 'overrideRing', args: { ring: 1, property: 'edges', value } }]),
+    ...[undefined, null, 7, 'groove', [], ['groove'], {}, { type: ['groove'] }, { type: 'toString' }].flatMap((value) => [{ operation: 'setMiddle', args: { middle: value } }, { operation: 'overrideRing', args: { ring: 1, property: 'middle', value } }]),
+    ...['constructor', '__proto__', 7, null, undefined, ['edges'], { toString: 1 }].map((property) => ({ operation: 'overrideRing', args: { ring: 1, property, value: { type: 'bevel', width: 0.8 } } })),
+    { operation: 'setEdges' }, { operation: 'setEdges', args: null }, { operation: 'setEdges', args: [] }, { operation: 'setMiddle' }, { operation: 'setMiddle', args: 7 }, { operation: { toString: 1 }, args: { edges: { type: 'bevel', width: 0.8 } } }, { operation: ['setEdges'], args: { edges: { type: 'bevel', width: 0.8 } } }]) {
     assert.equal(upgradeStep(step), step, JSON.stringify(step));
   }
   // Without arguments version 1 could still walk it, so it keeps its new name.

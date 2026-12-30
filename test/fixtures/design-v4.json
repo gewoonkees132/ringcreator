@@ -1,0 +1,21 @@
+{
+  "schema": "ringcreator.design",
+  "version": 4,
+  "base": {
+    "profile": { "type": "flat", "dome": 0, "inside": 0, "edge": 0.2 },
+    "width": 5,
+    "thickness": 2,
+    "thicknessFollows": false,
+    "metal": "platinum-950",
+    "edges": { "type": "step", "level": "raised", "width": 0.8, "depth": 0.5 },
+    "middle": { "type": "grooves", "width": 0.5, "depth": 0.4 },
+    "surface": { "type": "matte", "where": "between" }
+  },
+  "rings": [
+    { "size": { "diameter": 18.25, "method": "testring" }, "name": "Noor" },
+    {
+      "size": { "diameter": 20, "method": "average" },
+      "own": { "metal": "gold-yellow-14k", "edges": { "type": "bevel", "width": 1.1, "depth": 1 }, "middle": { "type": "groove", "width": 0.8, "depth": 0.3, "place": 0.67 } }
+    }
+  ]
+}

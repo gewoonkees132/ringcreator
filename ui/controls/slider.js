@@ -96,7 +96,9 @@ export function createSlider({ typed = true, ...listeners }) {
   let pulled = false; // by a mouse or a finger: the browser rounds nothing then, so that a drag catches where it should
   const pull = (on) => {
     pulled = on;
-    setAttribute(range, 'step', on && state.names ? 'any' : state.step);
+    // Nor where the thumb stands between two steps, at the end of what the band has room for.
+    const isBetween = Math.abs(state.value / state.step - Math.round(state.value / state.step)) > 1e-6;
+    setAttribute(range, 'step', (on && state.names) || isBetween ? 'any' : state.step);
   };
 
   let reach; // of a name: half a finger, for one that has not moved yet

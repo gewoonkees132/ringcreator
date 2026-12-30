@@ -5,11 +5,12 @@ import { pictureRing } from '../../core/details.js';
 import { standardProfile, tuningRange } from '../../core/library.js';
 
 export const NONE = { type: 'none' };
-export const bevel = (width = 0.8) => ({ type: 'bevel', width });
-export const step = (width = 0.8, level = 'lowered') => ({ type: 'step', level, width });
-export const raised = (width) => step(width, 'raised');
-export const groove = (width = 0.5, place = 0.5) => ({ type: 'groove', width, place });
-export const grooves = (width = 0.5) => ({ type: 'grooves', width });
+// Each as deep as it starts, unless a test says otherwise.
+export const bevel = (width = 0.8, depth = 0.6) => ({ type: 'bevel', width, depth });
+export const step = (width = 0.8, level = 'lowered', depth = 0.35) => ({ type: 'step', level, width, depth });
+export const raised = (width, depth) => step(width, 'raised', depth);
+export const groove = (width = 0.5, place = 0.5, depth = 0.5) => ({ type: 'groove', width, depth, place });
+export const grooves = (width = 0.5, depth = 0.5) => ({ type: 'grooves', width, depth });
 export const beads = (size = 0.5) => ({ type: 'beads', size });
 
 /** A ring as the stage hands it to the worker: with what section 28 lets it have of these wishes. */
@@ -53,10 +54,19 @@ export const PAIRS = [
     NONE, groove(0.3, 0.25), groove(0.3, 0.75), groove(1.2, 0.25), groove(1.2, 0.5), grooves(0.3), grooves(1.2),
   ].map((middle) => ({ edges, middle }))).slice(1),
   ...[raised(0.5), raised(1.1)].flatMap((edges) => [NONE, groove(0.3, 0.25), groove(1.2, 0.25), grooves(1.2)].map((middle) => ({ edges, middle }))),
+  // And at both ends of their depths. How deep a bevel or a lowered step is changes nothing for the middle; how deep raised edges are does.
+  ...[bevel(0.5, 1), bevel(1.1, 1), bevel(1.1, 0.3), step(0.5, 'lowered', 0.6), step(1.1, 'lowered', 0.6), step(0.8, 'lowered', 0.3)].map((edges) => ({ edges, middle: NONE })),
+  ...[groove(1.2, 0.25, 0.3), groove(0.5, 0.5, 0.3), grooves(1.2, 0.3)].map((middle) => ({ edges: NONE, middle })),
+  ...[raised(0.5, 0.6), raised(1.1, 0.6), raised(0.8, 0.3)].flatMap((edges) => [NONE, groove(1.2, 0.25, 0.3), grooves(0.5)].map((middle) => ({ edges, middle }))),
 ];
 
 /** The eleven pairs of kinds, each at its start values. */
 export const KINDS = [NONE, bevel(), step(), raised()].flatMap((edges) => [NONE, groove(), grooves()].map((middle) => ({ edges, middle }))).slice(1);
+
+/** Each kind as deep as it can be asked for, and a groove as shallow. */
+export const DEEP = [
+  { edges: bevel(0.8, 1), middle: groove(0.8, 0.5, 0.3) }, { edges: step(0.8, 'lowered', 0.6), middle: grooves(0.5, 0.3) }, { edges: raised(0.8, 0.6), middle: NONE }, { edges: raised(0.8, 0.6), middle: groove(0.8, 0.5, 0.3) },
+];
 
 /** The eight pairs of kinds with beads in them, each at its start values. */
 export const BEAD_KINDS = [
@@ -125,6 +135,21 @@ export const troubleSpots = (library) => {
     'raised edges on the steepest Ridge': ring('knife-edge', 2.5, 3, { edges: raised(0.5), tuning: { dome: 0.7, inside: 0 } }),
     'raised edges on the ridge itself': ring('knife-edge', 2.5, 1.8, { edges: raised(1.1), tuning: { dome: 0.15 } }),
     'raised edges on the largest finger': ring('court', 10, 3, { edges: raised(1.1), middle: grooves(1.2), diameter: 24 }),
+    'the deepest bevels': ring('flat', 5, 1.8, { edges: bevel(1.1, 1), middle: groove() }),
+    'the steepest bevels on the narrowest band': ring('flat', 2.5, 1.5, { edges: bevel(0.5, 1) }),
+    'the deepest bevels, with a hair of side above the softest inside corner': ring('flat', 3, 1.7, { edges: bevel(1.1, 1), tuning: soft }),
+    'the deepest bevels on a dome': ring('court', 5, 3, { edges: bevel(0.8, 1) }),
+    'shallow bevels on the softest edges': ring('flat', 3, 3, { edges: bevel(0.5, 0.3), tuning: soft }),
+    'the shallowest bevels on a steep dome': ring('half-round', 2.5, 2.1, { edges: bevel(1.1, 0.3) }),
+    'the deepest steps, with 0.25 mm of side': ring('court', 4, 2, { edges: step(0.8, 'lowered', 0.6) }),
+    'the deepest steps on the thinnest band for them': ring('flat', 4, 1.4, { edges: step(1.1, 'lowered', 0.6), middle: groove() }),
+    'the deepest steps on the softest edges': ring('flat', 3, 3, { edges: step(0.5, 'lowered', 0.6), tuning: soft }),
+    'the deepest raised edges': ring('flat', 5, 2.1, { edges: raised(0.8, 0.6), middle: grooves() }),
+    'raised edges that are deeper than they are wide': ring('court', 4, 2.1, { edges: raised(0.5, 0.6), middle: groove(0.5, 0.33) }),
+    'the deepest raised edges with a groove that got shallower': ring('flat', 5, 1.8, { edges: raised(0.8, 0.6), middle: groove(1.2, 0.3) }),
+    'the deepest raised edges on the softest edges': ring('flat', 3, 3, { edges: raised(0.5, 0.6), tuning: soft }),
+    'the deepest raised edges on a High dome': ring('half-round', 3, 3, { edges: raised(0.5, 0.6) }),
+    'the shallowest raised edges and grooves': ring('d-shape', 6, 2, { edges: raised(1.1, 0.3), middle: grooves(1.2, 0.3) }),
   };
 };
 

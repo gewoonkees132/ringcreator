@@ -85,6 +85,14 @@ test('a ring is that of a starting design of the app, and its thickness follows 
   assert.equal(edge.shape.diameter, 20, 'without losing the rest');
 });
 
+test('a scene names a choice with what it wants of it, and the rest is as the app starts with it', () => {
+  const { stage } = world();
+  // Section 27 of the design of the app: a bevel starts 0.8 wide and 0.6 deep, a step lowered and 0.35 deep, a groove 0.5 deep in the middle.
+  const { shape } = stage.ring({ profile: 'flat', width: 5, edges: { type: 'bevel', width: 1.1 }, middle: { type: 'groove', depth: 0.3 }, surface: { type: 'matte' } });
+  assert.deepEqual([shape.edges, shape.middle, shape.surface], [{ type: 'bevel', width: 1.1, depth: 0.6 }, { type: 'groove', width: 0.5, depth: 0.3, place: 0.5 }, { type: 'matte', where: 'between' }]);
+  assert.deepEqual(stage.ring({ edges: { type: 'step' } }).shape.edges, { type: 'step', level: 'lowered', width: 0.8, depth: 0.35 });
+});
+
 test('rings of one shape share one mesh, and a mesh that no ring has any more is let go', () => {
   const { stage } = world();
   const [one, two] = [stage.ring({ width: 5 }), stage.ring({ width: 5, metal: 'platinum-950' })];

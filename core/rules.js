@@ -10,10 +10,29 @@
 import { ringDesign } from './design.js';
 import { fitDetails } from './details.js';
 import { limitsOf } from './fields.js';
-import { PROFILE_PARTS, findMetal, isRaised } from './library.js';
+import { PROFILE_PARTS, findDetail, findMetal, isRaised } from './library.js';
+import { raisedTenths, suggestThickness } from './suggest.js';
 
-/** Under which thickness a ring is thin (D56), with the edges it is built with: a raised one asks for more (D213). */
-export const thinBelow = (edges, library) => library.rules.thickness[isRaised(edges) ? 'warnBelowRaised' : 'warnBelow'];
+/**
+ * Under which thickness a ring is thin (D56). A raised edge asks for more, by how deep it is built (D213, D221), and a thicker band can have room for a deeper one:
+ * so it is the least thickness that has room for the edge and is not thin with it (section 28, D226). An edge that is left off does not count, unless it is back where
+ * a plain band is no longer thin.
+ * @param {object} ring what a ring shows, with what was asked for, as `ringDesign` gives it
+ */
+export function thinBelow(ring, library) {
+  const { warnBelow } = library.rules.thickness;
+  const edgesAt = (thickness) => fitDetails({ ...ring, thickness }, library).edges;
+  if (!isRaised(edgesAt(Math.max(ring.thickness, warnBelow)))) return warnBelow;
+  const wears = (tenths) => { const edges = edgesAt(tenths / 10); return isRaised(edges) && tenths >= raisedTenths(edges, library); };
+  // The suggestion is enough for the depth that was asked for. A High dome and a Ridge may have no room for the edge there either: that is as far as it goes.
+  const suggested = Math.round(suggestThickness(ring.profile.type, ring.width, library, ring.edges) * 10);
+  let tenths = raisedTenths({ depth: findDetail(library, 'edges', ring.edges.type).depth.min }, library);
+  while (tenths < suggested && !wears(tenths)) tenths += 1;
+  return tenths / 10;
+}
+
+/** Where the recommended thickness begins: where a ring is no longer thin, with the edges it has on a band thick enough for them (section 28, D225, D226). */
+export const wearsWellFrom = (ring, library) => thinBelow({ ...ring, thickness: library.rules.thickness.max }, library);
 
 /**
  * Everything the rules have to say about a design.
@@ -41,9 +60,8 @@ export function checkDesign(design, library) {
     outside(ring.size.diameter, limitsOf('diameter', library), 'size', 'size');
     if (ring.name !== undefined && Array.from(ring.name).length > library.rules.nameLength) add('block', 'name-long', 'name');
 
-    const { edges, leftOff } = fitDetails(shown, library);
-    if (shown.thickness < thinBelow(edges, library)) add('warning', 'thin', 'thickness');
-    for (const { place, reason } of leftOff) findings.push({ level: 'warning', code: 'left-off', ring: index, property: place, reason });
+    if (shown.thickness < thinBelow(shown, library)) add('warning', 'thin', 'thickness');
+    for (const { place, reason } of fitDetails(shown, library).leftOff) findings.push({ level: 'warning', code: 'left-off', ring: index, property: place, reason });
 
     if (shown.width >= library.rules.wideRingFrom) add('note', 'wide-ring', 'width');
     for (const code of findMetal(library, shown.metal)?.notes ?? []) add('note', code, 'metal');

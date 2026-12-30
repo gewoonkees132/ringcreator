@@ -16,8 +16,8 @@ const apply = (design, name, args) => applyOperation(design, name, args, library
 const own = (design, property, value) => apply(design, 'overrideRing', { ring: 1, property, value });
 /** Something other than plain in each of the three places, and the operation that sets it. */
 const DETAILS = {
-  edges: ['setEdges', { type: 'bevel', width: 0.8 }],
-  middle: ['setMiddle', { type: 'groove', width: 0.5, place: 0.33 }],
+  edges: ['setEdges', { type: 'bevel', width: 0.8, depth: 0.6 }],
+  middle: ['setMiddle', { type: 'groove', width: 0.5, depth: 0.5, place: 0.33 }],
   surface: ['setSurface', { type: 'matte', where: 'between' }],
 };
 const MATTE = DETAILS.surface[1];
@@ -95,9 +95,9 @@ test('whatever else differs, in the order of section 13: thickness, fine-tuning,
     assert.deepEqual(also(own(classic, place, value)), ['details'], place);
   }
   // Another size of the same choice is another design.
-  const bevel = apply(classic, 'setEdges', { edges: { type: 'bevel', width: 0.8 } });
-  assert.deepEqual(compareDesigns(bevel, apply(classic, 'setEdges', { edges: { type: 'bevel', width: 0.85 } })).also, ['details']);
-  assert.deepEqual(compareDesigns(bevel, apply(classic, 'setEdges', { edges: { type: 'bevel', width: 0.8 } })), { same: true, lines: nothing, also: [] });
+  const bevel = apply(classic, 'setEdges', { edges: { type: 'bevel', width: 0.8, depth: 0.6 } });
+  assert.deepEqual(compareDesigns(bevel, apply(classic, 'setEdges', { edges: { type: 'bevel', width: 0.85, depth: 0.6 } })).also, ['details']);
+  assert.deepEqual(compareDesigns(bevel, apply(classic, 'setEdges', { edges: { type: 'bevel', width: 0.8, depth: 0.6 } })), { same: true, lines: nothing, also: [] });
   assert.deepEqual(also(apply(classic, 'setSize', { ring: 1, diameter: 19, method: 'ruler' })), ['sizes']);
   // The same diameter found another way is another size: the sheet says how it was found.
   assert.deepEqual(also(apply(classic, 'setSize', { ring: 0, diameter: 17.5, method: 'known' })), ['sizes']);
@@ -106,7 +106,7 @@ test('whatever else differs, in the order of section 13: thickness, fine-tuning,
   let other = apply(classic, 'setName', { ring: 1, name: 'Robin' });
   other = apply(other, 'setSize', { ring: 0, diameter: 18, method: 'screen' });
   other = apply(other, 'setSurface', { surface: MATTE });
-  other = apply(other, 'setEdges', { edges: { type: 'step', level: 'lowered', width: 1 } });
+  other = apply(other, 'setEdges', { edges: { type: 'step', level: 'lowered', width: 1, depth: 0.35 } });
   other = apply(other, 'tuneProfile', { edge: 0.3 });
   other = apply(other, 'setThickness', { thickness: 2.2 });
   assert.deepEqual(compareDesigns(classic, other), {

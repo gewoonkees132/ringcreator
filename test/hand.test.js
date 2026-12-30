@@ -32,7 +32,7 @@ test('on a shared step a control calls the base setter', () => {
   assert.deepEqual(step('suggestion'), { operation: 'followThickness', args: {} });
   assert.deepEqual(step('metal', 'silver-925'), { operation: 'setMetal', args: { metal: 'silver-925' } });
   // Section 32: "take one whole value and set the base".
-  assert.deepEqual(step('edges', { type: 'bevel', width: 0.8 }), { operation: 'setEdges', args: { edges: { type: 'bevel', width: 0.8 } } });
+  assert.deepEqual(step('edges', { type: 'bevel', width: 0.8, depth: 0.6 }), { operation: 'setEdges', args: { edges: { type: 'bevel', width: 0.8, depth: 0.6 } } });
   assert.deepEqual(step('middle', { type: 'none' }), { operation: 'setMiddle', args: { middle: { type: 'none' } } });
   assert.deepEqual(step('surface', MATTE), { operation: 'setSurface', args: { surface: MATTE } });
 });
@@ -47,7 +47,7 @@ test('a control that changes one ring calls overrideRing, always with the whole 
   assert.deepEqual(step('width', 5), whole('width', 5));
   assert.deepEqual(step('thickness', 2), whole('thickness', 2));
   assert.deepEqual(step('metal', 'silver-925'), whole('metal', 'silver-925'));
-  assert.deepEqual(step('edges', { type: 'bevel', width: 0.8 }), whole('edges', { type: 'bevel', width: 0.8 }));
+  assert.deepEqual(step('edges', { type: 'bevel', width: 0.8, depth: 0.6 }), whole('edges', { type: 'bevel', width: 0.8, depth: 0.6 }));
   assert.deepEqual(step('middle', { type: 'none' }), whole('middle', { type: 'none' }));
   assert.deepEqual(step('surface', MATTE), whole('surface', MATTE));
 });
@@ -74,7 +74,7 @@ test('the suggestion for one ring is worked out for that ring, and following is 
 
 test('the suggestion for one ring goes by its own edges: a raised one asks for 1.8 mm (section 28, D213)', () => {
   // Rounded all round, 4.0 mm wide: 1.7 mm, and with a raised edge 1.8.
-  const raised = own(classic, 'edges', { type: 'step', level: 'raised', width: 0.8 });
+  const raised = own(classic, 'edges', { type: 'step', level: 'raised', width: 0.8, depth: 0.35 });
   assert.deepEqual([0, 1].map((ring) => ringDesign(use(raised, ring, 'suggestion'), ring).thickness), [1.7, 1.8]);
 });
 

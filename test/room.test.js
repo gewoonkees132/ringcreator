@@ -21,10 +21,10 @@ const [en, nl] = ['en', 'nl'].map((language) => JSON.parse(readFileSync(new URL(
 const SHAPES = library.profiles.map(({ id }) => id);
 
 const beads = (size = 0.5) => ({ type: 'beads', size });
-const bevel = (width = 0.8) => ({ type: 'bevel', width });
-const step = (width = 0.8, level = 'lowered') => ({ type: 'step', level, width });
-const groove = (width = 0.5, place = 0.5) => ({ type: 'groove', width, place });
-const grooves = (width = 0.5) => ({ type: 'grooves', width });
+const bevel = (width = 0.8, depth = 0.6) => ({ type: 'bevel', width, depth });
+const step = (width = 0.8, level = 'lowered', depth = 0.35) => ({ type: 'step', level, width, depth });
+const groove = (width = 0.5, place = 0.5, depth = 0.5) => ({ type: 'groove', width, depth, place });
+const grooves = (width = 0.5, depth = 0.5) => ({ type: 'grooves', width, depth });
 const hammered = { type: 'hammered', size: 1.25, where: 'between' };
 const sparkle = { type: 'sparkle', where: 'between' };
 

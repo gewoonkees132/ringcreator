@@ -8,6 +8,12 @@ import { findDetail, isRaised, settingsOf } from '../../core/library.js';
 const APART = 54; // on the ruler, the pixels between the two names nearest to each other: room for a thumb
 const EVERY = 0.05; // and a line for every so much of the value
 
+/**
+ * What a slider asks for with its thumb at `value`: that step. Where the band has room for a depth between two steps the slider ends there, and
+ * asks for the next one, so that all there is room for is built (section 27).
+ */
+export const askedAt = (value, { step }) => Math.ceil(value / step - 1e-6) * step;
+
 /** Whether a band has no room for the raised step that was asked for, and does have it for a lowered one. */
 const isTooHigh = (built, edges, library) => isRaised(edges) && built.edges.type !== edges.type
   && builtOf({ ...built, edges: { ...edges, level: 'lowered' } }, library).edges.type === edges.type;
@@ -31,14 +37,16 @@ export function settingScale(ring, place, key, library, words) {
   const { min, max, step, marks } = findDetail(library, place, ring[place].type)[key];
   const builtWith = (value) => builtOf({ ...ring, [place]: { ...ring[place], [key]: value } }, library);
   const built = builtWith(ring[place][key]);
-  const value = built[place][key];
-  // Asked for the most and the least, the band shows how far it goes.
-  const [low, cap] = [min, max].map((end) => builtWith(end)[place][key]);
+  // Asked for the most and the least, the band shows how far it goes. In ten-thousandths, as ui/controls/marks.js counts.
+  const [value, low, cap] = [built, builtWith(min), builtWith(max)].map((one) => Math.round(one[place][key] * 1e4) / 1e4);
   const names = marks.map((mark) => ({ at: mark.value, text: say(words, `mark.${mark.id}`) }));
   const name = names.find(({ at }) => at === value)?.text;
   const isPlace = key === 'place';
-  const written = settingText(built, place, key, library, words);
-  const hint = cap === max ? null : say(words, `fit.${isPlace ? 'further' : 'most'}`, { value: formatDiameter(cap, words) });
+  // The slider is called Depth already, so its value is said as that of the others.
+  const written = isPlace ? settingText(built, place, key, library, words) : say(words, 'format.mm', { value: formatDiameter(value, words) });
+  // Where a groove goes no deeper than it is wide, it is not the band that ends the slider.
+  const isOwn = key === 'depth' && place === 'middle' && cap === built.middle.width;
+  const hint = cap === max ? null : say(words, `fit.${isPlace ? 'further' : isOwn ? 'deeper' : 'most'}`, { value: formatDiameter(cap, words) });
   const end = (value === low && low > min) || (value === cap && cap < max) ? hint : null;
   return {
     name: say(words, key),

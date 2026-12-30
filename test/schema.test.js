@@ -67,7 +67,7 @@ test('library/design.schema.json is up to date: run `npm run schema` after chang
 test('the schema is JSON Schema 2020-12 and names the document', () => {
   assert.equal(schema.$schema, 'https://json-schema.org/draft/2020-12/schema');
   assert.equal(schema.properties.schema.const, 'ringcreator.design');
-  assert.equal(schema.properties.version.const, 3);
+  assert.equal(schema.properties.version.const, 4);
   assert.deepEqual(schema.required, ['schema', 'version', 'base', 'rings']);
 });
 
@@ -103,8 +103,8 @@ test('the schema has one alternative per choice of a place, with the settings an
     return [type.const, Object.fromEntries(Object.entries(settings).map(([key, rule]) => [key, rule.enum ?? [rule.minimum, rule.maximum]]))];
   }));
   const where = ['between', 'all'];
-  assert.deepEqual(alternatives('edges'), { none: {}, beads: { size: [0.4, 0.6] }, bevel: { width: [0.5, 1.1] }, step: { level: ['lowered', 'raised'], width: [0.5, 1.1] } });
-  assert.deepEqual(alternatives('middle'), { none: {}, groove: { width: [0.3, 1.2], place: [0.25, 0.75] }, grooves: { width: [0.3, 1.2] }, beads: { size: [0.4, 0.6] } });
+  assert.deepEqual(alternatives('edges'), { none: {}, beads: { size: [0.4, 0.6] }, bevel: { width: [0.5, 1.1], depth: [0.3, 1] }, step: { level: ['lowered', 'raised'], width: [0.5, 1.1], depth: [0.3, 0.6] } });
+  assert.deepEqual(alternatives('middle'), { none: {}, groove: { width: [0.3, 1.2], depth: [0.3, 0.5], place: [0.25, 0.75] }, grooves: { width: [0.3, 1.2], depth: [0.3, 0.5] }, beads: { size: [0.4, 0.6] } });
   assert.deepEqual(alternatives('surface'), {
     polished: {}, matte: { where }, brushed: { direction: ['along', 'across', 'slanted'], where }, 'ice-matte': { where }, sandblasted: { where },
     hammered: { size: [1, 1.6], where }, sparkle: { where },
@@ -139,9 +139,9 @@ test('the schema accepts the Classic pair and the stored example of this version
   assert.deepEqual(valid(firstDesign(library)), []);
   assert.deepEqual(valid(firstDesign(library, 1)), []);
   const read = (version) => JSON.parse(readFileSync(new URL(`./fixtures/design-v${version}.json`, import.meta.url), 'utf8'));
-  assert.deepEqual(valid(read(3)), []);
+  assert.deepEqual(valid(read(4)), []);
   // It describes what the app writes: an older document is upgraded first.
-  for (const old of [read(1), read(2)]) {
+  for (const old of [read(1), read(2), read(3)]) {
     assert.notDeepEqual(valid(old), []);
     assert.deepEqual(valid(normaliseDesign(old, library).design), []);
   }
@@ -156,12 +156,18 @@ test('the schema refuses what the cleaner would correct', () => {
   assert.notDeepEqual(broken((doc) => { doc.base.profile = { type: 'flat', dome: 0.3, inside: 0, edge: 0.2 }; }), []);
   assert.notDeepEqual(broken((doc) => { doc.base.edges = { type: 'rope' }; }), []);
   assert.notDeepEqual(broken((doc) => { doc.base.edges = { type: 'bevel' }; }), []);
-  assert.notDeepEqual(broken((doc) => { doc.base.edges = { type: 'bevel', width: 1.2 }; }), []); // at most 1.10
+  assert.notDeepEqual(broken((doc) => { doc.base.edges = { type: 'bevel', width: 1.2, depth: 0.6 }; }), []); // at most 1.10
+  assert.notDeepEqual(broken((doc) => { doc.base.edges = { type: 'bevel', width: 0.8 }; }), []);
+  assert.notDeepEqual(broken((doc) => { doc.base.edges = { type: 'bevel', width: 0.8, depth: 1.05 }; }), []); // at most 1.00
+  assert.notDeepEqual(broken((doc) => { doc.base.edges = { type: 'step', level: 'raised', width: 0.8, depth: 0.65 }; }), []); // at most 0.60
+  assert.notDeepEqual(broken((doc) => { doc.base.middle = { type: 'grooves', width: 0.8, depth: 0.25 }; }), []); // at least 0.30
+  assert.notDeepEqual(broken((doc) => { doc.base.edges = { type: 'beads', size: 0.5, depth: 0.3 }; }), []);
+  assert.deepEqual(broken((doc) => { doc.base.edges = { type: 'step', level: 'raised', width: 0.8, depth: 0.6 }; doc.rings[1].own = { middle: { type: 'groove', width: 0.3, depth: 0.5, place: 0.5 } }; }), []);
   assert.notDeepEqual(broken((doc) => { doc.base.edges = { type: 'none', width: 0.8 }; }), []);
-  assert.notDeepEqual(broken((doc) => { doc.base.edges = { type: 'step', width: 0.8 }; }), []);
-  assert.notDeepEqual(broken((doc) => { doc.base.edges = { type: 'step', level: 'higher', width: 0.8 }; }), []);
-  assert.notDeepEqual(broken((doc) => { doc.base.edges = { type: 'bevel', level: 'raised', width: 0.8 }; }), []);
-  assert.notDeepEqual(broken((doc) => { doc.base.middle = { type: 'bevel', width: 0.8 }; }), []);
+  assert.notDeepEqual(broken((doc) => { doc.base.edges = { type: 'step', width: 0.8, depth: 0.35 }; }), []);
+  assert.notDeepEqual(broken((doc) => { doc.base.edges = { type: 'step', level: 'higher', width: 0.8, depth: 0.35 }; }), []);
+  assert.notDeepEqual(broken((doc) => { doc.base.edges = { type: 'bevel', level: 'raised', width: 0.8, depth: 0.6 }; }), []);
+  assert.notDeepEqual(broken((doc) => { doc.base.middle = { type: 'bevel', width: 0.8, depth: 0.6 }; }), []);
   assert.notDeepEqual(broken((doc) => { delete doc.base.middle; }), []);
   assert.notDeepEqual(broken((doc) => { doc.base.surface = 'matte'; }), []);
   assert.notDeepEqual(broken((doc) => { doc.base.surface = { type: 'matte', where: 'everywhere' }; }), []);
@@ -174,7 +180,7 @@ test('the schema refuses what the cleaner would correct', () => {
   assert.notDeepEqual(broken((doc) => { doc.rings[1].name = 'x'.repeat(25); }), []);
   assert.notDeepEqual(broken((doc) => { doc.rings[1].size.diameter = 25; }), []);
   assert.notDeepEqual(broken((doc) => { doc.step = 'done'; }), []);
-  assert.notDeepEqual(broken((doc) => { doc.version = 4; }), []);
+  assert.notDeepEqual(broken((doc) => { doc.version = 5; }), []);
 });
 
 test('the schema accepts every design the operations make', () => {
@@ -198,8 +204,8 @@ test('the schema accepts every design the operations make', () => {
       ['overrideRing', { ring, property: 'width', value: number(1, 11) }],
       ['overrideRing', { ring, property: 'thickness', value: number(0.5, 3.5) }],
       ['overrideRing', { ring, property: 'metal', value: random.pick(metals) }],
-      ['setEdges', { edges: random.pick([{ type: 'none' }, { type: 'beads', size: number(0.3, 0.7) }, { type: 'bevel', width: number(0.4, 1.2) }, { type: 'step', level: random.pick(['lowered', 'raised']), width: number(0.4, 1.2) }]) }],
-      ['setMiddle', { middle: random.pick([{ type: 'none' }, { type: 'groove', width: number(0.2, 1.3), place: number(0, 1) }, { type: 'grooves', width: number(0.2, 1.3) }, { type: 'beads', size: number(0.3, 0.7) }]) }],
+      ['setEdges', { edges: random.pick([{ type: 'none' }, { type: 'beads', size: number(0.3, 0.7) }, { type: 'bevel', width: number(0.4, 1.2), depth: number(0.2, 1.1) }, { type: 'step', level: random.pick(['lowered', 'raised']), width: number(0.4, 1.2), depth: number(0.2, 0.7) }]) }],
+      ['setMiddle', { middle: random.pick([{ type: 'none' }, { type: 'groove', width: number(0.2, 1.3), depth: number(0.2, 0.6), place: number(0, 1) }, { type: 'grooves', width: number(0.2, 1.3), depth: number(0.2, 0.6) }, { type: 'beads', size: number(0.3, 0.7) }]) }],
       ['overrideRing', { ring, property: 'surface', value: random.pick([{ type: 'polished' }, { type: 'sparkle', where: 'all' }, { type: 'brushed', direction: 'across', where: 'between' }, { type: 'hammered', size: number(0.9, 1.7), where: 'all' }]) }],
     ]);
     design = applyOperation(design, name, args, library).design;

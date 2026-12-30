@@ -16,7 +16,7 @@ const classic = firstDesign(library);
 /** The pair of section 14 with two short names, and what is given put into its base and into ring B's own values. */
 const named = (base, own) => normaliseDesign({
   schema: 'ringcreator.design',
-  version: 3,
+  version: 4,
   base: {
     profile: { type: 'court', dome: 0.36, inside: 0.22, edge: 0.6 }, width: 4, thickness: 1.7, thicknessFollows: false, metal: 'gold-yellow-14k',
     edges: { type: 'none' }, middle: { type: 'none' }, surface: { type: 'polished' }, ...base,
@@ -27,10 +27,10 @@ const named = (base, own) => normaliseDesign({
   ],
 }, library).design;
 const plain = named({}, {});
-const detailed = named({ edges: { type: 'bevel', width: 0.8 }, middle: { type: 'groove', width: 0.5, place: 0.33 }, surface: { type: 'matte', where: 'between' } }, {});
-const example = named({ edges: { type: 'bevel', width: 0.8 }, middle: { type: 'groove', width: 0.5, place: 0.33 }, surface: { type: 'matte', where: 'between' } }, {
+const detailed = named({ edges: { type: 'bevel', width: 0.8, depth: 0.6 }, middle: { type: 'groove', width: 0.5, depth: 0.5, place: 0.33 }, surface: { type: 'matte', where: 'between' } }, {});
+const example = named({ edges: { type: 'bevel', width: 0.8, depth: 0.6 }, middle: { type: 'groove', width: 0.5, depth: 0.5, place: 0.33 }, surface: { type: 'matte', where: 'between' } }, {
   profile: { type: 'd-shape', dome: 0.45, inside: 0, edge: 0.35 }, width: 5.5, thickness: 2.1, metal: 'platinum-950',
-  edges: { type: 'beads', size: 0.6 }, middle: { type: 'grooves', width: 0.8 }, surface: { type: 'brushed', direction: 'slanted', where: 'all' },
+  edges: { type: 'beads', size: 0.6 }, middle: { type: 'grooves', width: 0.8, depth: 0.5 }, surface: { type: 'brushed', direction: 'slanted', where: 'all' },
 });
 
 /** A link with any text in it, packed by Node's own zlib and not by the code under test. */

@@ -25,8 +25,9 @@ const example = readJson('./fixtures/lowered-step.json');
 const kept = JSON.parse(example.storage[DESIGN_KEY]);
 
 /** What section 32 makes of a text or a step of version 2, worked out on the text itself and not with the upgrade step that is on trial. */
-const today = (text) => text.replace('"version":2,', '"version":3,').replaceAll('"type":"step",', '"type":"step","level":"lowered",');
-const LOWERED = /"type":"step","level":"lowered","width":/g;
+const today = (text) => text.replace('"version":2,', '"version":4,').replaceAll(/"type":"step",("width":[\d.]+)/g, '"type":"step","level":"lowered",$1,"depth":0.35')
+  .replaceAll(/("type":"grooves?","width":[\d.]+)/g, '$1,"depth":0.5').replaceAll(/("type":"bevel","width":[\d.]+)/g, '$1,"depth":0.6');
+const LOWERED = /"type":"step","level":"lowered","width":[\d.]+,"depth":0.35/g;
 const stepsIn = (text) => (text.match(/"type":"step"/g) ?? []).length;
 
 /** A browser that holds what version 2 left there. */
@@ -56,7 +57,7 @@ test('the document and the link open as they were, and nothing is said', async (
   assert.deepEqual([link.status, link.corrected], ['ok', false]);
   for (const { design } of [opened, link]) {
     assert.equal(writeDesign(design), today(example.document));
-    assert.deepEqual([0, 1].map((index) => ringDesign(design, index).edges), [{ type: 'step', level: 'lowered', width: 0.5 }, { type: 'step', level: 'lowered', width: 1.05 }]);
+    assert.deepEqual([0, 1].map((index) => ringDesign(design, index).edges), [{ type: 'step', level: 'lowered', width: 0.5, depth: 0.35 }, { type: 'step', level: 'lowered', width: 1.05, depth: 0.35 }]);
   }
   // Shared again it is a link of today, with the same rings.
   const again = await readLink(await writeLink(link.design), library);
@@ -117,7 +118,7 @@ test('every undo step still does what it did: on the design before it, it gives 
   assert.deepEqual(seen, { setEdges: 2, overrideRing: 4 });
 });
 
-test('the next save writes all of it as version 3, and the visit after that opens it as it is', () => {
+test('the next save writes all of it as the version of today, and the visit after that opens it as it is', () => {
   const { loaded, persist, storage } = visit();
   const store = createStore({ library, saved: loaded.saved });
   store.undo();
@@ -132,7 +133,7 @@ test('the next save writes all of it as version 3, and the visit after that open
   const later = createStore({ library, saved: next.saved });
   const before = writeDesign(later.design());
   later.commit('setEdges', { edges: { ...later.design().base.edges, level: 'raised' } });
-  assert.deepEqual(later.design().base.edges, { type: 'step', level: 'raised', width: 0.5 });
+  assert.deepEqual(later.design().base.edges, { type: 'step', level: 'raised', width: 0.5, depth: 0.35 });
   assert.equal(later.undo().change.property, 'edges');
   assert.equal(writeDesign(later.design()), before);
   assert.equal(later.redo().design.base.edges.level, 'raised');

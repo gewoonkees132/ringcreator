@@ -33,6 +33,7 @@ const library = loadLibrary();
 
 const apply = (design, name, args) => applyOperation(design, name, args, library).design;
 const own = (design, property, value) => apply(design, 'overrideRing', { ring: 1, property, value });
+const applyAll = (design, ...steps) => steps.reduce((now, [name, args]) => apply(now, name, args), design);
 const named = (design, ring, name) => apply(design, 'setName', { ring, name });
 
 const classic = firstDesign(library);
@@ -228,7 +229,7 @@ test('on the rail a name takes the place of B: "Robin differs" (section 13)', ()
 // ── Details: the row on Metal, and the second line on the rail (section 26) ─
 
 const MATTE = { type: 'matte', where: 'between' };
-const BEVEL = { type: 'bevel', width: 0.8 };
+const BEVEL = { type: 'bevel', width: 0.8, depth: 0.6 };
 const matte = apply(classic, 'setSurface', { surface: MATTE });
 
 test('the row Details: "Polished, no extras" with "Add", and the choices with "Change" once there is one', () => {
@@ -397,7 +398,7 @@ const together = (...parts) => [0, 1].map((language) => parts.map((part) => part
 
 test('one sentence says what the chosen file is', () => {
   const edges = { type: 'beads', size: 0.5 };
-  for (const design of [apply(classic, 'setEdges', { edges }), own(classic, 'edges', edges), apply(single, 'setMiddle', { middle: { type: 'groove', width: 0.5, place: 0.5 } })]) {
+  for (const design of [apply(classic, 'setEdges', { edges }), own(classic, 'edges', edges), apply(single, 'setMiddle', { middle: { type: 'groove', width: 0.5, depth: 0.5, place: 0.5 } })]) {
     for (const kind of FILE_KINDS) assert.deepEqual(holds(design, kind), HOLDS[kind]);
   }
   assert.throws(() => fileText(classic, 'wax', library, en), RangeError);
@@ -504,7 +505,7 @@ test('what a ring has in the three places: edges, middle, surface, and polished 
 
 test('the row Details on Each ring names the choices of a ring as the row on Metal does (section 29)', () => {
   // Section 26: "Polished, no extras", and once something is chosen "Bevel, matte".
-  let design = own(classic, 'edges', { type: 'bevel', width: 0.8 });
+  let design = own(classic, 'edges', { type: 'bevel', width: 0.8, depth: 0.6 });
   design = own(design, 'surface', { type: 'matte', where: 'between' });
   const texts = (language) => [0, 1].map((index) => detailsText(builtRing(design, index, library), library, language));
   assert.deepEqual(texts(en), ['Polished, no extras', 'Bevel, matte']);
@@ -513,7 +514,7 @@ test('the row Details on Each ring names the choices of a ring as the row on Met
 });
 
 test('Done, the open row and the picture for screen readers name all that ring B has in the three places', () => {
-  let design = apply(pair, 'setEdges', { edges: { type: 'bevel', width: 0.8 } });
+  let design = apply(pair, 'setEdges', { edges: { type: 'bevel', width: 0.8, depth: 0.6 } });
   design = own(design, 'edges', { type: 'beads', size: 0.5 });
   design = own(design, 'surface', { type: 'brushed', direction: 'along', where: 'between' });
   assert.equal(doneLines(design, library, en)[1], 'Ring B: 5.0 mm wide · beads, brushed');
@@ -542,7 +543,7 @@ test('both rings brushed, each in its own direction: the name alone would not sa
 });
 
 test('wherever a line names the edge of a ring with a step, it is the lowered or the raised edge (section 35)', () => {
-  const step = (level, width = 0.8) => ({ type: 'step', level, width });
+  const step = (level, width = 0.8, depth = 0.35) => ({ type: 'step', level, width, depth });
   for (const [level, english, dutch] of [['lowered', 'lowered edge', 'verlaagde rand'], ['raised', 'raised edge', 'verhoogde rand']]) {
     const design = apply(classic, 'setEdges', { edges: step(level) });
     const [English, Dutch] = [english, dutch].map((name) => name[0].toUpperCase() + name.slice(1));
@@ -559,7 +560,7 @@ test('wherever a line names the edge of a ring with a step, it is the lowered or
 });
 
 test('a lowered and a raised edge beside each other: the name says which is which, and does not say it twice', () => {
-  const step = (level, width = 0.8) => ({ type: 'step', level, width });
+  const step = (level, width = 0.8, depth = 0.35) => ({ type: 'step', level, width, depth });
   const design = own(apply(classic, 'setEdges', { edges: step('lowered') }), 'edges', step('raised'));
   assert.equal(otherRingLine(design, 0, 'details', library, en), 'Ring A: lowered edge');
   assert.equal(otherRingLine(design, 1, 'details', library, en), 'Ring B: raised edge');
@@ -572,8 +573,50 @@ test('a lowered and a raised edge beside each other: the name says which is whic
   assert.equal(otherRingLine(own(design, 'edges', step('lowered', 1.1)), 1, 'details', library, en), 'Ring B: lowered edge, 1.1 mm');
 });
 
+test('two rings with the same choice are told apart by the depth that was asked for on each, as it is built (section 29)', () => {
+  const flat = applyAll(classic, ['setProfile', { profile: 'flat' }], ['setWidth', { width: 5 }], ['setThickness', { thickness: 1.8 }]);
+  const step = (depth, width = 0.8, level = 'raised') => ({ type: 'step', level, width, depth });
+  const design = own(apply(flat, 'setEdges', { edges: step(0.35) }), 'edges', step(0.45));
+  assert.equal(otherRingLine(design, 0, 'details', library, en), 'Ring A: raised edge, 0.35 mm deep');
+  assert.equal(otherRingLine(design, 1, 'details', library, en), 'Ring B: raised edge, 0.45 mm deep');
+  assert.equal(otherRingLine(design, 1, 'details', library, nl), 'Ring B: verhoogde rand, 0,45 mm diep');
+  assert.equal(doneLines(design, library, en)[1], 'Ring B: raised edge, 0.45 mm deep');
+  assert.equal(line(design, 'edges', 'choice', nl), 'Ring B heeft eigen randen: verhoogde rand, 0,45 mm diep. Dit verandert ring A. Maak ze gelijk');
+  assert.equal(railLines(design, library, en).details, 'Raised edge · B differs');
+  // With the width beside it, in the order of the sliders; and for a bevel and a groove.
+  assert.equal(otherRingLine(own(design, 'edges', step(0.6, 1.1)), 1, 'details', library, en), 'Ring B: raised edge, 1.1 mm, 0.6 mm deep');
+  const lines = own(applyAll(flat, ['setEdges', { edges: { type: 'bevel', width: 0.8, depth: 0.6 } }], ['setMiddle', { middle: { type: 'groove', width: 0.5, depth: 0.5, place: 0.33 } }]), 'middle', { type: 'groove', width: 0.5, depth: 0.3, place: 0.5 });
+  assert.equal(otherRingLine(lines, 1, 'details', library, en), 'Ring B: bevel, groove, 0.3 mm deep, middle');
+  assert.equal(otherRingLine(own(lines, 'edges', { type: 'bevel', width: 0.8, depth: 1 }), 1, 'details', library, nl), 'Ring B: schuine rand, 1,0 mm diep, groef, 0,3 mm diep, midden');
+});
+
+test('a depth that only the band makes different is not named, nor one that comes to the same on both (section 29)', () => {
+  // Rounded all round, 1.8 mm thick: 4.0 mm wide has room for a raised edge of 0.43 and 5.0 mm for 0.34 (section 28). Both were asked for 0.6.
+  const raised = { type: 'step', level: 'raised', width: 0.8, depth: 0.6 };
+  const design = own(applyAll(classic, ['setThickness', { thickness: 1.8 }], ['setEdges', { edges: raised }]), 'width', 5);
+  const [a, b] = [0, 1].map((index) => builtRing(design, index, library).edges.depth);
+  assert.ok(a > b + 0.05, `${a} and ${b}`);
+  assert.equal(otherRingLine(design, 1, 'details', library, en), 'Ring B: raised edge');
+  assert.equal(doneLines(design, library, en)[1], 'Ring B: 5.0 mm wide');
+  assert.equal(railLines(design, library, en).details, 'Raised edge');
+  // Another depth asked for on a band that has room for neither: 0.46 on both.
+  const same = own(apply(classic, 'setEdges', { edges: { type: 'bevel', width: 0.8, depth: 0.6 } }), 'edges', { type: 'bevel', width: 0.8, depth: 1 });
+  assert.equal(otherRingLine(same, 1, 'details', library, en), 'Ring B: bevel');
+  assert.equal(doneLines(same, library, en)[1], doneLines(classic, library, en)[1]);
+});
+
+test('undo and redo over another depth name the depth they come to, and over the switch only the level', () => {
+  const change = { property: 'edges', ring: null };
+  const [shallow, deep] = [0.35, 0.6].map((depth) => applyAll(classic, ['setProfile', { profile: 'flat' }], ['setEdges', { edges: { type: 'step', level: 'lowered', width: 0.8, depth } }]));
+  assert.equal(undoLine(change, shallow, library, en, deep), 'Undone: edges back to lowered edge, 0.35 mm deep');
+  assert.equal(redoLine(change, deep, library, nl, shallow), 'Opnieuw gedaan: randen verlaagde rand, 0,6 mm diep');
+  // On Rounded all round a deep edge is built 0.46 deep lowered and 0.36 raised: the depth that was asked for is the same.
+  const [lowered, raised] = ['lowered', 'raised'].map((level) => apply(classic, 'setEdges', { edges: { type: 'step', level, width: 0.8, depth: 0.6 } }));
+  assert.equal(undoLine(change, lowered, library, en, raised), 'Undone: edges back to lowered edge');
+});
+
 test('undo and redo over the switch name the level they come to', () => {
-  const step = (level) => ({ type: 'step', level, width: 0.8 });
+  const step = (level) => ({ type: 'step', level, width: 0.8, depth: 0.35 });
   const [lowered, raised] = ['lowered', 'raised'].map((level) => apply(classic, 'setEdges', { edges: step(level) }));
   const change = { property: 'edges', ring: null };
   assert.equal(undoLine(change, lowered, library, en, raised), 'Undone: edges back to lowered edge');
@@ -633,7 +676,7 @@ test('ring B has its own value: the line says it, and which ring the control cha
 });
 
 test('each of the three places names what ring B has there (sections 29 and 35)', () => {
-  const beads = own(own(matte, 'edges', { type: 'beads', size: 0.5 }), 'middle', { type: 'grooves', width: 0.5 });
+  const beads = own(own(matte, 'edges', { type: 'beads', size: 0.5 }), 'middle', { type: 'grooves', width: 0.5, depth: 0.5 });
   assert.equal(line(beads, 'edges', 'choice'), 'Ring B has its own edges: beads. This changes ring A. Make them the same');
   assert.equal(line(beads, 'edges', 'choice', nl), 'Ring B heeft eigen randen: bolletjes. Dit verandert ring A. Maak ze gelijk');
   assert.equal(line(beads, 'middle', 'choice'), 'Ring B has its own middle: two grooves. This changes ring A. Make them the same');
@@ -642,7 +685,7 @@ test('each of the three places names what ring B has there (sections 29 and 35)'
   assert.equal(line(matte, 'edges', 'choice'), 'Both rings have the same edges now. This still changes ring A only. Change both');
   assert.equal(line(matte, 'middle', 'choice', nl), 'Beide ringen hebben nu hetzelfde midden. Dit verandert nog steeds alleen ring A. Beide veranderen');
   // The same choice in another size: the size says what is its own.
-  const wide = own(apply(matte, 'setEdges', { edges: BEVEL }), 'edges', { type: 'bevel', width: 1.1 });
+  const wide = own(apply(matte, 'setEdges', { edges: BEVEL }), 'edges', { type: 'bevel', width: 1.1, depth: 0.6 });
   assert.equal(line(wide, 'edges', 'choice'), 'Ring B has its own edges: bevel, 1.1 mm. This changes ring A. Make them the same');
   // What ring B asked for is its own, also while it has no room for it (section 28).
   assert.equal(line(own(own(classic, 'width', 2), 'edges', { type: 'beads', size: 0.5 }), 'edges', 'choice'),
@@ -661,7 +704,7 @@ test('ring A has come to ring B\'s value: the control still changes ring A only'
   assert.equal(line(classic, 'surface', 'choice'), 'Both rings have the same surface now. This still changes ring A only. Change both');
   assert.equal(line(classic, 'surface', 'choice', nl), 'Beide ringen hebben nu hetzelfde oppervlak. Dit verandert nog steeds alleen ring A. Beide veranderen');
   // "D102 holds for each place by itself" (section 29): own edges are no own surface.
-  assert.equal(onlyLine(own(classic, 'edges', { type: 'bevel', width: 0.8 }), 'surface', 'choice', library, en).differs, false);
+  assert.equal(onlyLine(own(classic, 'edges', { type: 'bevel', width: 0.8, depth: 0.6 }), 'surface', 'choice', library, en).differs, false);
 });
 
 test('with names: "Robin\'s ring has its own width: 5.0 mm. This slider changes Sam\'s ring."', () => {
@@ -737,7 +780,7 @@ test('undo names the property, the ring when it was one ring\'s, and the value i
 });
 
 test('undo and redo of the edges, the middle and the three together', () => {
-  const edged = apply(classic, 'setEdges', { edges: { type: 'bevel', width: 0.8 } });
+  const edged = apply(classic, 'setEdges', { edges: { type: 'bevel', width: 0.8, depth: 0.6 } });
   assert.equal(undoLine({ property: 'edges', ring: null }, edged, library, en), 'Undone: edges back to bevel');
   assert.equal(undoLine({ property: 'middle', ring: 1 }, edged, library, en), 'Undone: middle of ring B back to nothing');
   assert.equal(redoLine({ property: 'edges', ring: null }, edged, library, nl), 'Opnieuw gedaan: randen schuine rand');
@@ -750,9 +793,9 @@ test('undo and redo of the edges, the middle and the three together', () => {
 test('undo and redo of what is set on a detail: the line names the setting that moved, and no other', () => {
   const at = (place, value, design = classic) => apply(design, `set${place[0].toUpperCase()}${place.slice(1)}`, { [place]: value });
   const back = (place, from, to, language = en) => undoLine({ property: place, ring: null }, at(place, to), library, language, at(place, from));
-  assert.equal(back('edges', { type: 'bevel', width: 1.1 }, BEVEL), 'Undone: edges back to bevel, 0.8 mm');
+  assert.equal(back('edges', { type: 'bevel', width: 1.1, depth: 0.6 }, BEVEL), 'Undone: edges back to bevel, 0.8 mm');
   assert.equal(back('edges', { type: 'beads', size: 0.45 }, { type: 'beads', size: 0.6 }, nl), 'Ongedaan gemaakt: randen terug naar bolletjes, 0,6 mm');
-  const groove = (width, place) => ({ type: 'groove', width, place });
+  const groove = (width, place) => ({ type: 'groove', width, depth: 0.5, place });
   assert.equal(back('middle', groove(0.5, 0.5), groove(0.5, 0.33)), 'Undone: middle back to groove, one third');
   // 0.4 of the 4.0 mm of the Classic pair is 1.6 mm from the left.
   assert.equal(back('middle', groove(0.5, 0.5), groove(0.5, 0.4), nl), 'Ongedaan gemaakt: midden terug naar groef, 1,6 mm van links');
@@ -766,7 +809,7 @@ test('undo and redo of what is set on a detail: the line names the setting that 
   assert.equal(back('edges', BEVEL, { type: 'beads', size: 0.6 }), 'Undone: edges back to beads');
   // One ring of the pair, by what is built there: 2.5 mm less two bevels of 0.8 has room for a groove of 0.3.
   const narrow = own(at('middle', groove(0.8, 0.5), edged), 'width', 2.5);
-  const smaller = own(narrow, 'edges', { type: 'bevel', width: 0.5 });
+  const smaller = own(narrow, 'edges', { type: 'bevel', width: 0.5, depth: 0.6 });
   assert.equal(undoLine({ property: 'edges', ring: 1 }, narrow, library, en, smaller), 'Undone: edges of ring B back to bevel, 0.8 mm');
   assert.equal(undoLine({ property: 'middle', ring: 1 }, narrow, library, en, own(narrow, 'middle', { type: 'none' })), 'Undone: middle of ring B back to groove');
 });
@@ -841,7 +884,7 @@ test('under 1.5 mm the warning takes the sentence\'s place', () => {
 });
 
 test('with a raised edge the sentence for the two numbers starts from 1.8 mm (section 28, D213)', () => {
-  const [lowered, raised] = ['lowered', 'raised'].map((level) => ({ type: 'step', level, width: 0.8 }));
+  const [lowered, raised] = ['lowered', 'raised'].map((level) => ({ type: 'step', level, width: 0.8, depth: 0.35 }));
   const feel = (...band) => feelSentence(bandOf(...band), library, en);
   // Rounded all round, 4.0 mm: the suggestion is 1.7 mm, and with a raised edge 1.8. So 1.9 is solid for the one and balanced for the other.
   assert.match(feel('court', 4, 1.9), /a sturdy band with real weight to it\.$/);
@@ -851,6 +894,10 @@ test('with a raised edge the sentence for the two numbers starts from 1.8 mm (se
   // Under it the warning takes the place of the sentence.
   assert.equal(feel('court', 4, 1.7, raised), null);
   assert.notEqual(feel('court', 4, 1.7, lowered), null);
+  // With 0.60 asked for that is under 2.0 mm, where there is room for 0.57 (section 28). The suggestion is 2.1 there.
+  const deep = { ...raised, depth: 0.6 };
+  assert.deepEqual([1.7, 1.8, 1.9].map((thickness) => feel('court', 4, thickness, deep)), [null, null, null]);
+  assert.match(feel('court', 4, 2, deep), /^4 mm wide and 2 mm thick: a balanced band/);
   // The warning goes by what is built: a High dome of 1.6 mm has no room for a raised edge (it does from 1.9), so 1.5 counts there. The
   // suggestion goes by what is chosen: 0.9 + 0.25 × 4 = 1.9, and 1.6 is light beside it.
   assert.match(feel('half-round', 4, 1.6, raised), /a light band that sits low on the finger\.$/);
@@ -983,17 +1030,17 @@ test('perGramLine gives each counted metal once, in the order gold, palladium, p
 });
 
 test('beside the metal value: the weight is that of the plain ring, and what a lowered edge takes off (section 35, D215)', () => {
-  const edge = (level) => ({ edges: { type: 'step', level, width: 0.8 } });
+  const edge = (level) => ({ edges: { type: 'step', level, width: 0.8, depth: 0.35 } });
   const lines = (design) => [en, nl].map((words) => weightLine(design, library, words));
   const said = [
-    'Weight is calculated from the plain ring. A lowered edge takes about 15 % of the gold off a 3 mm band.',
-    'Het gewicht is berekend op basis van de gladde ring. Een verlaagde rand haalt bij een ring van 3 mm ongeveer 15 % van het goud weg.',
+    'Weight is calculated from the plain ring. A lowered edge 0.35 mm deep takes about 15 % of the gold off a 3 mm band.',
+    'Het gewicht is berekend op basis van de gladde ring. Een verlaagde rand van 0,35 mm diep haalt bij een ring van 3 mm ongeveer 15 % van het goud weg.',
   ];
   // Where a ring is built with a shaped detail, whichever it is and on whichever ring; also for one ring.
   assert.deepEqual(lines(apply(classic, 'setEdges', edge('lowered'))), said);
   assert.deepEqual(lines(apply(classic, 'setEdges', edge('raised'))), said);
   assert.deepEqual(lines(own(classic, 'surface', { type: 'sparkle', where: 'between' })), said);
-  assert.deepEqual(lines(apply(single, 'setMiddle', { middle: { type: 'groove', width: 0.5, place: 0.5 } })), said);
+  assert.deepEqual(lines(apply(single, 'setMiddle', { middle: { type: 'groove', width: 0.5, depth: 0.5, place: 0.5 } })), said);
   // It names the metal as the sentence before it does.
   const inMetal = (metal) => weightLine(apply(apply(classic, 'setMetal', { metal }), 'setEdges', edge('lowered')), library, en);
   assert.match(inMetal('platinum-950'), / 15 % of the platinum off /);
@@ -1005,7 +1052,7 @@ test('beside the metal value: the weight is that of the plain ring, and what a l
 test('a lowered edge does take about 15 % of the metal off a band of 3 mm (section 30)', () => {
   // The start width of 0.8 mm at the suggested thickness, at 17.5 mm: 15 % for Rounded all round, and between 12 and 16 % for the shapes that have room for it.
   const edges = standardDetail(library, 'edges', 'step');
-  assert.deepEqual(edges, { type: 'step', level: 'lowered', width: 0.8 });
+  assert.deepEqual(edges, { type: 'step', level: 'lowered', width: 0.8, depth: 0.35 });
   const share = (shape) => {
     const ring = { ...bandOf(shape, 3, suggestThickness(shape, 3, library)), diameter: 17.5 };
     const lined = pictureRing({ ...ring, edges }, 17.5, library);

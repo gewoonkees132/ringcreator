@@ -42,9 +42,9 @@ export const hasDetail = (ring) => PLACES.some((place) => ring[place].type !== P
 export const isRaised = (edges) => edges?.type === 'step' && edges.level === 'raised';
 /**
  * Everything that can be set on a choice, in the order in which the document writes it. In
- * the library a setting is a range with a start value and marks, or a list of options.
+ * the library a setting is a range with a start value and marks, or a list of options with one.
  */
-export const SETTINGS = ['size', 'level', 'width', 'place', 'direction', 'where'];
+export const SETTINGS = ['size', 'level', 'width', 'depth', 'place', 'direction', 'where'];
 
 const byId = (list, id) => list.find((item) => item.id === id);
 
@@ -86,8 +86,8 @@ export function standardProfile(library, profileId) {
   return value;
 }
 
-/** @returns {string[]} what can be set on a choice of `details.json`, in the order of the document */
-export const settingsOf = (choice) => SETTINGS.filter((key) => choice[key] !== undefined);
+/** @returns {string[]} what can be set on a choice of `details.json`, in the order of the document: what has a start value. The depth of a dent is a figure and has none. */
+export const settingsOf = (choice) => SETTINGS.filter((key) => choice[key]?.start !== undefined);
 
 /**
  * A choice at its start values, as the design document stores it.

@@ -56,7 +56,7 @@ function* designsOf(core, count, seed) {
   const read = (path) => readFileSync(new URL(`../fixtures/${path}`, import.meta.url), 'utf8');
   for (const file of readdirSync(new URL('../fixtures/v1/', import.meta.url))) if (file.endsWith('.json')) yield { name: `v1/${file}`, text: JSON.parse(read(`v1/${file}`)).document };
   for (const [name, { document }] of Object.entries(JSON.parse(read('left-start.json')).examples)) yield { name: `left-start.json, ${name}`, text: document };
-  for (const file of ['design-v1.json', 'design-v2.json']) yield { name: file, text: JSON.stringify(JSON.parse(read(file))) };
+  for (const file of ['design-v1.json', 'design-v2.json', 'design-v3.json']) yield { name: file, text: JSON.stringify(JSON.parse(read(file))) };
   // These say nothing that is new in a version, so that the app as it was can read them under its own number.
   const { version } = core.firstDesign(core.library);
   for (const [name, design] of [...Object.entries(STARTING), ...Object.entries(STARTING_M1)]) yield { name: `the starting design ${name}`, text: JSON.stringify({ ...design, version }) };
@@ -75,12 +75,14 @@ export async function run({ before, count, seed }, say) {
   const root = checkoutOf(commit);
   const was = await coreOf(root);
 
-  // First with a fault in it: a step that lies a ten-thousandth of a millimetre lower has to be noticed.
-  const text = was.writeDesign(was.applyOperation(was.firstDesign(was.library), 'setEdges', { edges: was.standardDetail(was.library, 'edges', 'step') }, was.library).design);
+  // First with a fault in it: a step that is a ten-thousandth of a millimetre less deep has to be noticed. On this band, with 0.6 mm of side and the softest edges,
+  // it goes as deep as the rounding of the inside corner lets it, in every version of the app: 0.32 mm.
+  const steps = [['setThickness', { thickness: 1.5 }], ['tuneProfile', { dome: 0.38, edge: 1 }], ['setEdges', { edges: was.standardDetail(was.library, 'edges', 'step') }]];
+  const text = was.writeDesign(steps.reduce((design, [name, args]) => was.applyOperation(design, name, args, was.library).design, was.firstDesign(was.library)));
   const library = copyOf(was.library);
-  library.details.edges.find(({ id }) => id === 'step').depth += 1e-4;
+  library.rules.lines.clear += 1e-4;
   const seen = differing(madeOf(was, text), madeOf({ ...was, library }, text));
-  if (!seen.includes('ring A: file as-designed')) throw new Error('This check no longer notices a step that is 0.0001 mm deeper.');
+  if (!seen.includes('ring A: file as-designed')) throw new Error('This check no longer notices a step that is 0.0001 mm less deep.');
 
   const designs = [...designsOf(was, Number(count), Number(seed))];
   const answers = await inParallel(import.meta.url, { before: root }, designs);

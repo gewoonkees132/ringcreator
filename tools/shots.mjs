@@ -141,17 +141,17 @@ const ROUND_AND_FLAT = (surface, metal = 'gold-yellow-14k') => change(
 // The lines in the metal.
 const NONE = { type: 'none' };
 const LINES = {
-  bevel: [{ type: 'bevel', width: 0.8 }, NONE],
-  step: [{ type: 'step', level: 'lowered', width: 0.8 }, NONE],
-  groove: [NONE, { type: 'groove', width: 0.5, place: 0.33 }],
-  grooves: [NONE, { type: 'grooves', width: 0.5 }],
+  bevel: [{ type: 'bevel', width: 0.8, depth: 0.6 }, NONE],
+  step: [{ type: 'step', level: 'lowered', width: 0.8, depth: 0.35 }, NONE],
+  groove: [NONE, { type: 'groove', width: 0.5, depth: 0.5, place: 0.33 }],
+  grooves: [NONE, { type: 'grooves', width: 0.5, depth: 0.5 }],
   beads: [{ type: 'beads', size: 0.5 }, NONE],
   'bead-line': [NONE, { type: 'beads', size: 0.5 }],
   'beads-and-line': [{ type: 'beads', size: 0.6 }, { type: 'beads', size: 0.4 }],
 };
 const LINED = ([edges, middle]) => change(['setEdges', { edges }], ['setMiddle', { middle }]);
 // A groove in the middle and nothing else: the first position of "Where" reads "Both sides of the line" (D156).
-const IN_THE_MIDDLE = LINED([NONE, { type: 'groove', width: 0.5, place: 0.5 }]);
+const IN_THE_MIDDLE = LINED([NONE, { type: 'groove', width: 0.5, depth: 0.5, place: 0.5 }]);
 // Hammered on ring A and sparkle on ring B.
 const PATTERNS = change(['setSurface', { surface: HAMMERED }], ['overrideRing', { ring: 1, property: 'surface', value: SPARKLE }]);
 // A flat pair of this width; what it had room for before is left off or built smaller.
@@ -159,9 +159,15 @@ const FLAT = (width) => change(['setProfile', { profile: 'flat' }], ['setWidth',
 const THICK = (thickness) => change(['setThickness', { thickness }]);
 // A step raised by a press on its switch, in the panel or on Each ring; and rings that have one.
 const RAISE = "[...document.querySelectorAll('.settings .segment')].filter((one) => one.offsetParent)[1].click();";
-const RAISED = { type: 'step', level: 'raised', width: 0.8 };
+const RAISED = { type: 'step', level: 'raised', width: 0.8, depth: 0.35 };
 const RAISED_PAIR = LINED([RAISED, NONE]);
 const LOWERED_B = change(['overrideRing', { ring: 1, property: 'edges', value: LINES.step[0] }]);
+// An edge or a groove as deep as is asked for (section 27, D219); and on a phone its depth in hand, by a press on the chip that names it.
+const CUT = (type, depth, more = {}) => ({ type, ...(type === 'step' ? { level: 'raised' } : {}), width: 0.8, depth, ...(type === 'groove' ? { place: 0.5 } : {}), ...more });
+const DEPTH = `{
+  const chip = [...document.querySelectorAll('.settings > .pick')].find((one) => one.offsetParent && ['Depth', 'Diepte'].includes(one.firstChild.textContent));
+  chip?.click();
+}`;
 // From close by, as a visitor gets there: the arrow keys turn the outside to the front, the wheel zooms all the way in.
 const NEAR = `{
   const canvas = document.querySelector('#stage');
@@ -277,7 +283,7 @@ export const SHOTS = [
   { name: 'fit-card-nl', language: 'nl', prepare: `${FLAT(2.5)} ${PLACE('edges', 'beads')}` },
   { name: 'fit-ridge-nl', language: 'nl', prepare: `${KNIFE_EDGE} ${PLACE('middle', 'groove')}` },
   { name: 'fit-slider-nl', language: 'nl', prepare: `${FLAT(4)} ${change(['setThickness', { thickness: 1.6 }])} ${LINED([LINES.beads[0], LINES.grooves[1]])} ${PLACE('middle')}` },
-  { name: 'fit-place', prepare: `${FLAT(2.5)} ${LINED([NONE, { type: 'groove', width: 1.2, place: 0.25 }])} ${PLACE('middle')}` },
+  { name: 'fit-place', prepare: `${FLAT(2.5)} ${LINED([NONE, { type: 'groove', width: 1.2, depth: 0.5, place: 0.25 }])} ${PLACE('middle')}` },
   { name: 'fit-off-nl', language: 'nl', prepare: `${FLAT(5)} ${LINED(LINES.beads)} ${FLAT(2.5)} ${PLACE('edges')}` },
   { name: 'fit-off-other', prepare: `${FLAT(5)} ${LINED([LINES.beads[0], LINES.groove[1]])} ${FLAT(2.5)} ${PLACE('middle')}` },
   { name: 'fit-off-b-nl', language: 'nl', prepare: `${FLAT(5)} ${LINED(LINES.beads)} ${change(['overrideRing', { ring: 1, property: 'width', value: 2.5 }])} ${PLACE('edges')}` },
@@ -293,17 +299,17 @@ export const SHOTS = [
   { name: 'small-fit-width-nl', language: 'nl', layouts: SMALL, prepare: `${FLAT(5)} ${LINED([LINES.beads[0], LINES.grooves[1]])} ${FLAT(2.5)} ${GO(2)} ${USE('width')}` },
   // The same places on Each ring, for the chosen ring.
   { name: 'each-edges', prepare: `${FLAT(5)} ${ROW(1, 'bevel', null, 'edges')}` },
-  { name: 'each-middle-nl', language: 'nl', prepare: `${NAMES} ${FLAT(5)} ${LINED(LINES.groove)} ${change(['overrideRing', { ring: 1, property: 'middle', value: { type: 'groove', width: 1.2, place: 0.33 } }])} ${ROW(1, null, null, 'middle')}` },
+  { name: 'each-middle-nl', language: 'nl', prepare: `${NAMES} ${FLAT(5)} ${LINED(LINES.groove)} ${change(['overrideRing', { ring: 1, property: 'middle', value: { type: 'groove', width: 1.2, depth: 0.5, place: 0.33 } }])} ${ROW(1, null, null, 'middle')}` },
   { name: 'each-fit-nl', language: 'nl', prepare: `${FLAT(5)} ${change(['overrideRing', { ring: 1, property: 'width', value: 2.5 }])} ${ROW(1, 'beads', null, 'edges')}` },
   { name: 'small-ring-edges-nl', language: 'nl', layouts: SMALL, prepare: `${NAMES} ${FLAT(5)} ${ROW(1, 'step', null, 'edges')}` },
   { name: 'small-ring-fit-nl', language: 'nl', layouts: SMALL, prepare: `${FLAT(5)} ${LINED(LINES.beads)} ${change(['overrideRing', { ring: 1, property: 'width', value: 2.5 }])} ${ROW(1, null, null, 'edges')}` },
   // The drawing on the cut while the slider of a detail is in use.
   { name: 'draw-groove', prepare: `${FLAT(5)} ${THICK(1.8)} ${LINED(LINES.groove)} ${PLACE('middle')} ${HOLD('middle.width')}` },
   { name: 'draw-place-nl', language: 'nl', prepare: `${FLAT(5)} ${THICK(1.8)} ${LINED(LINES.groove)} ${PLACE('middle')} ${HOLD('middle.place')}` },
-  { name: 'draw-grooves-nl', language: 'nl', prepare: `${FLAT(5)} ${LINED([LINES.bevel[0], { type: 'grooves', width: 0.3 }])} ${PLACE('middle')} ${HOLD('middle.width')}` },
+  { name: 'draw-grooves-nl', language: 'nl', prepare: `${FLAT(5)} ${LINED([LINES.bevel[0], { type: 'grooves', width: 0.3, depth: 0.5 }])} ${PLACE('middle')} ${HOLD('middle.width')}` },
   { name: 'draw-line', prepare: `${LINED(LINES['bead-line'])} ${PLACE('middle')} ${HOLD('middle.size')}` },
   { name: 'draw-bevel', prepare: `${FLAT(5)} ${THICK(1.8)} ${LINED(LINES.bevel)} ${PLACE('edges')} ${HOLD('edges.width')}` },
-  { name: 'draw-step-nl', language: 'nl', prepare: `${LINED([{ type: 'step', level: 'lowered', width: 1.1 }, NONE])} ${PLACE('edges')} ${HOLD('edges.width')}` },
+  { name: 'draw-step-nl', language: 'nl', prepare: `${LINED([{ type: 'step', level: 'lowered', width: 1.1, depth: 0.35 }, NONE])} ${PLACE('edges')} ${HOLD('edges.width')}` },
   { name: 'draw-beads-nl', language: 'nl', prepare: `${LINED(LINES.beads)} ${PLACE('edges')} ${HOLD('edges.size')}` },
   { name: 'draw-tune-bevel', prepare: `${LINED(LINES.bevel)} ${GO(1)} app.model.tune('edge');` },
   { name: 'draw-tune-step-nl', language: 'nl', prepare: `${LINED(LINES.step)} ${GO(1)} app.model.tune('dome');` },
@@ -330,6 +336,29 @@ export const SHOTS = [
       ];
     });
   }),
+  // The depth beside the width (D219): the panel with three settings, the end of what a band has room for, and the depth in hand with the cut open.
+  ...['', 'small-'].flatMap((small) => ['', '-nl'].flatMap((nl) => {
+    const shot = (name, prepare) => ({ name: `${small}${name}${nl}`, ...(nl ? { language: 'nl' } : {}), ...(small ? { layouts: SMALL } : {}), prepare });
+    return [
+      shot('depth-step', `${FLAT(5)} ${THICK(2)} ${LINED([CUT('step', 0.45), NONE])} ${PLACE('edges')} ${DEPTH}`),
+      shot('depth-groove', `${FLAT(5)} ${LINED([NONE, CUT('groove', 0.4)])} ${PLACE('middle')}`),
+      shot('depth-room', `${LINED([CUT('bevel', 1), NONE])} ${PLACE('edges')} ${DEPTH}`),
+      shot('depth-draw-step', `${THICK(2)} ${LINED([CUT('step', 0.6, { level: 'lowered' }), NONE])} ${PLACE('edges')} ${DEPTH} ${HOLD('edges.depth')}`),
+    ];
+  })),
+  { name: 'depth-thin-nl', language: 'nl', prepare: `${FLAT(5)} ${THICK(1.8)} ${LINED([CUT('step', 0.6), NONE])} ${PLACE('edges')}` },
+  // A thicker band has room for a deeper edge: the figure is the thickness that is enough for the edge it has there. The stripes end at it, and the blue band begins (D225).
+  { name: 'depth-thin-width', prepare: `${THICK(1.7)} ${LINED([CUT('step', 0.6), NONE])} ${GO(2)} ${USE('thickness')}` },
+  // Slim on a wide band, after the press: it keeps the edge (D226).
+  { name: 'depth-slim-width', prepare: `${change(['setWidth', { width: 6 }], ['setThickness', { thickness: 1.9 }])} ${LINED([CUT('step', 0.6), NONE])} ${GO(2)} ${USE('thickness')}` },
+  { name: 'depth-narrow-groove', prepare: `${FLAT(5)} ${LINED([NONE, CUT('groove', 0.5, { width: 0.3 })])} ${PLACE('middle')} ${DEPTH}` },
+  { name: 'depth-draw-raised-nl', language: 'nl', prepare: `${THICK(2)} ${LINED([CUT('step', 0.45), NONE])} ${PLACE('edges')} ${DEPTH} ${HOLD('edges.depth')}` },
+  { name: 'depth-draw-bevel', prepare: `${LINED([CUT('bevel', 0.6), NONE])} ${PLACE('edges')} ${DEPTH} ${HOLD('edges.depth')}` },
+  { name: 'depth-draw-bevel-flat-nl', language: 'nl', prepare: `${FLAT(5)} ${THICK(1.8)} ${LINED([CUT('bevel', 1), NONE])} ${PLACE('edges')} ${DEPTH} ${HOLD('edges.depth')}` },
+  { name: 'depth-draw-groove-nl', language: 'nl', prepare: `${FLAT(5)} ${THICK(1.8)} ${LINED([NONE, CUT('groove', 0.4, { place: 0.33 })])} ${PLACE('middle')} ${DEPTH} ${HOLD('middle.depth')}` },
+  { name: 'depth-draw-grooves', prepare: `${FLAT(6)} ${THICK(2.1)} ${LINED([CUT('step', 0.6), { type: 'grooves', width: 0.5, depth: 0.5 }])} ${PLACE('middle')} ${DEPTH} ${HOLD('middle.depth')}` },
+  { name: 'depth-each-nl', language: 'nl', prepare: `${NAMES} ${FLAT(5)} ${THICK(2)} ${LINED([CUT('step', 0.35), NONE])} ${change(['overrideRing', { ring: 1, property: 'edges', value: CUT('step', 0.5) }])} ${ROW(1, null, null, 'edges')}` },
+  { name: 'depth-done', prepare: `${NAMES} ${FLAT(5)} ${THICK(2)} ${LINED([CUT('step', 0.35), NONE])} ${change(['overrideRing', { ring: 1, property: 'edges', value: CUT('step', 0.5) }])} ${GO(5)}` },
   // On a phone the note about a thin band stands under the line about ring B, and gives way to the one about a detail that is lost.
   { name: 'raised-own-nl', language: 'nl', prepare: `${FLAT(5)} ${THICK(1.6)} ${RAISED_PAIR} ${LOWERED_B} ${PLACE('edges')}` },
   { name: 'small-raised-own-nl', language: 'nl', layouts: SMALL, prepare: `${FLAT(5)} ${THICK(1.6)} ${RAISED_PAIR} ${LOWERED_B} ${PLACE('edges')}` },
@@ -461,6 +490,7 @@ export const SHOTS = [
   { name: 'sheet-options-one', ...PAPER(2), prepare: `${change(['setRingCount', { count: 1 }], ['setWidth', { width: 5 }], ['setName', { ring: 0, name: 'Sam' }])} ${LINED(LINES['bead-line'])} ${SHEET}` },
   // A raised edge: how much metal is left between the two, beside a lowered one and with a line in the middle (D213, D217).
   { name: 'sheet-options-raised', ...PAPER(2), prepare: `${NAMES} ${MEASURED} ${FLAT(5)} ${LINED([RAISED, LINES.groove[1]])} ${SHEET}` },
+  { name: 'sheet-options-depth-nl', language: 'nl', ...PAPER(2), prepare: `${NAMES} ${FLAT(5)} ${THICK(2)} ${LINED([CUT('step', 0.6), CUT('groove', 0.3)])} ${change(['overrideRing', { ring: 1, property: 'edges', value: CUT('bevel', 1) }])} ${SHEET}` },
   { name: 'sheet-options-raised-nl', language: 'nl', ...PAPER(2), prepare: `${NAMES} ${THICK(1.8)} ${RAISED_PAIR} ${LOWERED_B} ${SHEET}` },
   { name: 'sheet-options-raised-wide-nl', language: 'nl', ...PAPER(2), prepare: `${change(['setWidth', { width: 5 }], ['setThickness', { thickness: 2.2 }])} ${LINED([RAISED, LINES['bead-line'][1]])} ${change(['setSurface', { surface: HAMMERED }])} ${SHEET}` },
   // Page 1 at its fullest: the longest names, high drawings and long rows. Its white gives way.

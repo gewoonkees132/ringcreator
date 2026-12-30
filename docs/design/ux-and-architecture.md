@@ -888,6 +888,7 @@ A later server would hold nothing: a design or a link comes in with an operation
 - **M1 · the plain band.** Parts 1 and 2. Built and approved on 22 December 2026.
 - **M2 · details.** Part 4. Built on 25 December 2026; the owner's review is open.
 - **The raised edge,** added to the step of M2 (D211–D218). It is described in Part 4, and built from `docs/build-plan-raised-edge.md`.
+- **The depth** of a bevel, a step and a groove as a choice (D219–D226). It is described in Part 4 as well, and built from `docs/build-plan-depth.md`.
 - **M3 · image relief** (D28, D71). Faceting has moved to M2, as the surface Sparkle (D115).
 
 How each was built is in `docs/build-plan.md` and `docs/build-plan-m2.md`.
@@ -898,7 +899,7 @@ How each was built is in `docs/build-plan.md` and `docs/build-plan-m2.md`.
 
 ### 23. Decisions
 
-Decisions D40–D83, D96 and D97 are the owner's answers in the interview (the question number is in brackets). D84–D95 came out of the design sections, and D98–D103 out of the check of this document; they have no question number. D104 and D105 are the owner's answers to questions of the M1 build, which numbers its questions from Q50. D106–D123 are the owner's answers in the design session of M2, on 22 December 2026 (Q59–Q82 and Q87–Q94); D124–D127 came out of its design sections, which the owner approved as a whole. D128–D140 are the owner's answers at the review of M1, also on 22 December 2026 (Q51, Q52, Q54–Q58, Q96 and Q97, the look and the amount of text). The owner approved M1 that day (D29), and no question of its build is open. D141–D143 are the owner's answers to the plan of the M2 build, on the same day (Q98–Q100). D144 and later are the owner's answers to questions of that build, which numbers them from Q101. D158–D210 are in `docs/design/ring-guide.md`. D211–D218 are the owner's answers about the raised edge, on 29 December 2026 (Q124–Q128, Q130 and Q131); D216 follows from them.
+Decisions D40–D83, D96 and D97 are the owner's answers in the interview (the question number is in brackets). D84–D95 came out of the design sections, and D98–D103 out of the check of this document; they have no question number. D104 and D105 are the owner's answers to questions of the M1 build, which numbers its questions from Q50. D106–D123 are the owner's answers in the design session of M2, on 22 December 2026 (Q59–Q82 and Q87–Q94); D124–D127 came out of its design sections, which the owner approved as a whole. D128–D140 are the owner's answers at the review of M1, also on 22 December 2026 (Q51, Q52, Q54–Q58, Q96 and Q97, the look and the amount of text). The owner approved M1 that day (D29), and no question of its build is open. D141–D143 are the owner's answers to the plan of the M2 build, on the same day (Q98–Q100). D144 and later are the owner's answers to questions of that build, which numbers them from Q101. D158–D210 are in `docs/design/ring-guide.md`. D211–D218 are the owner's answers about the raised edge, on 29 December 2026 (Q124–Q128, Q130 and Q131); D216 follows from them. D219–D222 are the owner's answers about the depth, on the same day (Q132–Q135); D223 and D224 follow from them. D225 and D226 are the owner's answers to questions of that build, on 30 December 2026 (Q137 and Q138).
 
 | No. | Decision | Changes or adds to |
 |---|---|---|
@@ -1028,6 +1029,14 @@ Decisions D40–D83, D96 and D97 are the owner's answers in the interview (the q
 | D216 | Version 3 of the design document: a step carries its `level`. | adds to D126 |
 | D217 [Q130] | Domed shapes take a raised edge too. The ring is thinner there than its number says, because its highest part is cut away. So the cut-open view shows the plain band as a dashed line, and it is clear where the thickness is measured. The sentence of D211 stays, also where the middle comes up as high as the edges. | adds to D41, D212 |
 | D218 [Q131] | Between raised edges 0.8 mm of metal also stays under the deepest dent of hammered and the deepest facet of sparkle. Where the band is too thin for that, the surface is left off. | adds to D213; section 28 |
+| D219 [Q132] | The depth of a detail can be chosen beside its width. The owner, right after the raised edge went live: "can we also implement that you can select the depth, nextto the width". It goes for the step, lowered and raised, the bevel and both kinds of groove: every choice that has a width. A bead is a half ball, so its size is its depth. | adds to D113, D114 |
+| D220 [Q133] | The depth runs from 0.30 to 0.60 mm for a step, to 1.00 for a bevel and to 0.50 for a groove, which is also never deeper than it is wide. Each starts where it was before it could be chosen: 0.35, 0.6 and 0.5. The marks are called shallow, medium and deep. | adds to D114; for a goldsmith to correct |
+| D221 [Q134] | With a raised edge the warning for a thin band follows the depth: it comes under 1.5 mm plus the depth. At 0.35 mm deep that is the 1.8 mm of D213, at 0.60 it is 2.1. A lowered edge, a bevel and a groove keep the 1.5 mm. | widens D213 |
+| D222 [Q135] | The line beside the metal value names the depth its 15 % belongs to: "A lowered edge 0.35 mm deep takes about 15 % of the gold off a 3 mm band." | D215 |
+| D223 | Version 4 of the design document: a bevel, a step and a groove carry their `depth`. | adds to D126, D216 |
+| D224 | A lowered edge that is deeper than 0.35 mm leaves at least 0.8 mm of the thickness. Without that rule a flat band of 0.8 mm could have edges 0.55 mm deep, with 0.25 mm of metal under them. | adds to D124; for a goldsmith to correct |
+| D225 [Q137] | The blue band of the thickness begins where the amber stripes end, so that the app names one thickness under which a ring can bend. With a deep raised edge on a domed band there were two: the stripes went by the depth that the edge has, the blue band by the depth that was asked for. The suggestion still goes by what was asked for. The owner, on 30 December 2026: "Yes, one figure". | adds to D221; section 28 |
+| D226 [Q138] | The blue band and Slim begin at a thickness that has room for the raised edge. On Rounded all round wider than 5.6 mm and Rounded outside wider than 6.6 mm Slim was 1.8 mm, where there is none, so that a press on it took the edge off. They never begin above the suggestion. The owner, on 30 December 2026: "Yes, where the edge fits". | adds to D225; section 28 |
 
 ### 24. Changes to the brief
 
@@ -1046,7 +1055,7 @@ Parts 1 and 2 describe the app without M2, which is the app of the M1 review (D1
 | 2 | the words under Metal on the rail | 26 |
 | 3.1 | eight starting designs | 31 |
 | 3.2, 3.3 | an info button beside the sentence; at least 0.25 mm of side | 26, 33 |
-| 3.3 | with a raised edge, 1.8 mm in the place of 1.5 mm | 28 |
+| 3.3 | with a raised edge, 1.5 mm plus its depth in the place of 1.5 mm | 28 |
 | 3.4 | a row Details takes the place of the switch [Polished / Matte] | 26 |
 | 3.5 | a row Details takes the place of the row Finish | 29 |
 | 3.6 | a second page of the sheet; three files per ring | 30 |
@@ -1055,7 +1064,7 @@ Parts 1 and 2 describe the app without M2, which is the app of the M1 review (D1
 | 9, 17 | the pair turns further; a ring is drawn in two materials | 26, 34 |
 | 12 | the download budget | 34 |
 | 13 | new words | 35 |
-| 14, 15 | version 2 of the document and its operations; version 3 for the raised edge | 32 |
+| 14, 15 | version 2 of the document and its operations; version 3 for the raised edge; version 4 for the depth | 32 |
 | 16 | the side of the band; details; the wax file | 33 |
 | 20 | library files and tests | 34 |
 
@@ -1076,7 +1085,7 @@ Three words have a fixed meaning in this part. A *detail* is any choice other th
 **The view** (D108).
 
 - For as long as the panel is open, the pair turns further, so that the outside of the bands shows: 62° instead of 34°, with the camera 16° above the floor *(starting values)*. On Done the pair stands the same way when either ring has a detail.
-- While a slider of Edges or Middle is in use, the band is cut open (D41). The drawing shows the size that is changing, filled blue, and what it leaves: the metal under a groove or a bead line, the side under a bevel, a lowered step or a row of beads, and with a raised step the metal left between the two edges, at the foot of their walls: that is the thinnest place, but for a line in the middle, which has a figure of its own. Whenever a band with a raised step is cut open, the plain band stands round the cut as a dashed line, as on page 2 of the sheet, so that the thickness has something to end on (D217). The view goes back 1.5 s after release. Choosing a card, and everything under Surface, leaves the band whole.
+- While a slider of Edges or Middle is in use, the band is cut open (D41). The drawing shows the size that is changing, filled blue, and what it leaves: the metal under a groove or a bead line, the side under a bevel, a lowered step or a row of beads, and with a raised step the metal left between the two edges, at the foot of their walls: that is the thinnest place, but for a line in the middle, which has a figure of its own. Whenever a band with a raised step is cut open, the plain band stands round the cut as a dashed line, as on page 2 of the sheet, so that the thickness has something to end on (D217). While the depth is in use two sizes stand beside the cut, one above the other: the depth itself, filled blue, and what it leaves (D219). The view goes back 1.5 s after release. Choosing a card, and everything under Surface, leaves the band whole.
 
 **The info button** (D111). At most one shows on a screen, beside the sentence of the choice: on Shape, on Width, on Metal and in the panel. A tap opens a small note with one short fact, mostly about how something is made or how it wears. It never opens by itself. Every fact has a source in the research; a choice without a fact has no button (section 35). A place for a link to an article is kept in the data and stays empty for now.
 
@@ -1090,24 +1099,29 @@ Three words have a fixed meaning in this part. A *detail* is any choice other th
 |---|---|---|---|---|---|
 | Edges | None | – | – | – | the edges of the shape |
 | Edges | Beads (*milgrain*) | bead size 0.40–0.60 | small 0.4 · medium 0.5 · large 0.6 | 0.5 | a row of half balls in a shallow channel along each edge |
-| Edges | Bevel | width 0.50–1.10 | small 0.5 · medium 0.8 · large 1.1 | 0.8 | the edge cut at a slant, 0.6 deep, less where the side is low (section 28) |
-| Edges | Step, lowered | width 0.50–1.10 | small 0.5 · medium 0.8 · large 1.1 | 0.8 | the edge lies 0.35 lower |
-| | Step, raised | the same | the same | 0.8 | the outside between the two edges lies 0.35 lower, less where the metal is thin (section 28) |
+| Edges | Bevel | width 0.50–1.10 | small 0.5 · medium 0.8 · large 1.1 | 0.8 | the edge cut at a slant |
+| | | depth 0.30–1.00 | shallow 0.3 · medium 0.6 · deep 1.0 | 0.6 | how far down the side the slant goes, less where the side is low (section 28) |
+| Edges | Step, lowered | width 0.50–1.10 | small 0.5 · medium 0.8 · large 1.1 | 0.8 | the edge lies lower |
+| | Step, raised | the same | the same | 0.8 | the outside between the two edges lies lower |
+| | either | depth 0.30–0.60 | shallow 0.35 · medium 0.45 · deep 0.6 | 0.35 | how much lower, less where the side is low or the metal is thin (section 28) |
 | Middle | Nothing | – | – | – | – |
-| Middle | Groove | width 0.30–1.20 | fine 0.5 · medium 0.8 · wide 1.2 | 0.5 | as deep as it is wide, at least 0.3 and at most 0.5 |
+| Middle | Groove | width 0.30–1.20 | fine 0.5 · medium 0.8 · wide 1.2 | 0.5 | a line with a flat floor |
+| | | depth 0.30–0.50 | shallow 0.3 · medium 0.4 · deep 0.5 | 0.5 | never deeper than the groove is wide, less where the metal is thin (section 28) |
 | | | place, 0.25–0.75 of the free outside | one third · middle · two thirds | middle | |
-| Middle | Two grooves | width 0.30–1.20 | fine 0.5 · medium 0.8 · wide 1.2 | 0.5 | the same groove twice, at 0.22 and 0.78 of the free outside |
+| Middle | Two grooves | width and depth | as for one groove | 0.5 and 0.5 | the same groove twice, at 0.22 and 0.78 of the free outside |
 | Middle | Bead line (*milgrain*) | bead size 0.40–0.60 | small 0.4 · medium 0.5 · large 0.6 | 0.5 | one row of half balls in a channel round the middle |
 
 The *free outside* is the part of the outside between the edge details, or between the two sides of the band where there is no edge detail.
 
-**Lowered or raised** (D211, D212). A step is one card with a switch under it, Height: [Lowered | Raised], above the slider for its width. It starts on Lowered. Raised is the lowered step the other way round: the edges keep the outside of the plain band, and everything between them is cut lower. So nothing stands above the plain band (D125), and the ring is never thicker than its number says. The card's picture keeps the start value, a lowered step; the sentence under the cards follows the switch. No sentence says that the edges are higher than the middle: on a wide domed band the middle comes up as high as they are.
+**Depth** (D219, D220). The slider for the depth stands right under the one for the width. It starts where the app was before there was a choice, so no design that was there changes: a step at 0.35, a bevel at 0.6, and a groove at 0.5, which with its width as the limit comes out as deep as it is wide, as ever. Casters advise at most 0.6 mm for what stands up and 0.5 mm for a groove, no deeper than it is wide *(`docs/research/foundation.md`, 5.4 and 5.9)*. For a bevel there is no source: 1.0 mm lets one of every width come near 45°. On a phone one setting is in hand and the others are chips beside it, each with its name and value; a tap on a chip exchanges the two.
 
-- *On a domed shape* (D217) the ring comes out thinner than its number, because its highest part is cut away: at 1.8 mm, Rounded all round of 4.0 mm wide is 1.58 mm at its thickest, and Rounded outside of 5.0 mm wide 1.45. The thickness stays that of the plain band, everywhere in the app. The drawing shows where it is measured (section 26).
-- *The switch* is one undo step, and so is the slider. Changing the level keeps the width.
+**Lowered or raised** (D211, D212). A step is one card with a switch under it, Height: [Lowered | Raised], above the sliders for its width and its depth. It starts on Lowered. Raised is the lowered step the other way round: the edges keep the outside of the plain band, and everything between them is cut lower. So nothing stands above the plain band (D125), and the ring is never thicker than its number says. The card's picture keeps the start value, a lowered step; the sentence under the cards follows the switch. No sentence says that the edges are higher than the middle: on a wide domed band the middle comes up as high as they are.
+
+- *On a domed shape* (D217) the ring comes out thinner than its number, because its highest part is cut away: at 1.8 mm and with an edge 0.35 mm deep, Rounded all round of 4.0 mm wide is 1.58 mm at its thickest, and Rounded outside of 5.0 mm wide 1.45. The thickness stays that of the plain band, everywhere in the app. The drawing shows where it is measured (section 26).
+- *The switch* is one undo step, and so is the slider. Changing the level keeps the width and the depth.
 - *No room for Raised.* Width and side ask the same of both levels, but a thin band can have too little metal for Raised alone. A tap on Raised then changes nothing. It shows the reason with its button, as a dimmed card does (section 28), and the button also sets the level. A raised step that is left off later, because the band became thinner, keeps its switch beside the amber note wherever a lowered one would fit: a press on Lowered builds that.
 
-**Sliders that snap** (D114). A slider moves freely in steps of 0.05 mm (the place: 0.01) and catches at its marks: within 4 % of its length from a mark, a drag lands on that mark. The names of the marks stand under the slider and can be tapped. Arrow keys go one step, Page Up and Page Down go to the next mark.
+**Sliders that snap** (D114). A slider moves freely in steps of 0.05 mm (the place: 0.01) and catches at its marks: within 4 % of its length from a mark, a drag lands on that mark. Where the band has room for a depth between two steps, the slider ends there and asks for the next step; a drag to that end or past it lands on it, also with a mark close beside it. The names of the marks stand under the slider and can be tapped. Arrow keys go one step, Page Up and Page Down go to the next mark.
 
 **Surface.** One surface per ring, on the outside only. The two sides and the inside are always polished (D116).
 
@@ -1135,7 +1149,7 @@ The *free outside* is the part of the outside between the edge details, or betwe
 |---|---|
 | every shape | at least 0.25 mm of side between the two curves; a curve that would leave less is built lower (section 33) |
 | beads along the edges | a band of 3.0 mm wide or more, and 0.6 mm of side |
-| bevel, step | 2.5 mm wide or more, and 0.6 mm of side; 0.25 mm of side always stays under a bevel and a lowered step |
+| bevel, step | 2.5 mm wide or more, and 0.6 mm of side; 0.25 mm of side always stays under a bevel and a lowered step, and 0.8 mm of the thickness under a lowered step deeper than 0.35 mm (D224) |
 | step, raised | the same width and side, and 0.8 mm of metal left underneath, measured straight down to the inside at the thinnest place between the two edges (D213) |
 | one groove | 2.5 mm wide or more; not on Ridge |
 | two grooves, bead line | 4.0 mm wide or more; not on Ridge |
@@ -1147,16 +1161,33 @@ Fine surfaces fit every band. The *side* is the straight part of the band's side
 
 **Smaller before nothing.** The core places the edges first, then the middle, then the surface. A detail for which there is no room at the chosen size is built at the largest size that fits; one that does not fit at its smallest size is left off. A groove off the middle first moves towards the middle, as far as it must, and only then gets narrower. The design keeps what was asked for, and it shows again when there is room. The slider shows what is built, as in 3.2: the thumb stops there, the track beyond it is greyed out, and one line says why ("This band has room for 0.35 mm.").
 
-**A raised step** (D212, D213) is cut 0.35 mm deep. Where 0.8 mm would not remain it is less deep, down to 0.30 mm; where that is too deep as well it is left off, because the band is too thin. The metal is measured with the narrowest edge (0.50 mm), whatever width is chosen, so that the slider changes neither whether a raised step fits nor how deep it is. A line in the middle is cut into the lower part: its own 0.8 mm counts from there.
+**How deep** (D219). A detail is built as deep as was asked for, or as deep as the band has room for:
 
-**Hammered and sparkle between raised edges** (D218) take metal off that lower part once more: at the deepest 0.12 mm for hammered and 0.3 mm for sparkle (section 33). 0.8 mm stays under that too, measured where the pattern lies: where it comes up to the edges, with the narrowest edge, as for the step itself; where two grooves keep it away from them, beside those grooves. Where it would not, the surface is left off, because the band is too thin for it; the raised step stays. What the app says is left between the edges is what is left at the foot of their walls, and under the deepest point of the pattern where that comes up to them. At the standard fine-tuning, 4.0 mm wide, hammered fits from 1.9 mm thick on Rounded all round, 1.8 on Rounded outside and 1.5 on the two flat shapes; sparkle from 2.2, 2.0, 1.7 (Flat with a soft inside) and 1.5 (Flat).
+| Detail | The most there can be |
+|---|---|
+| bevel | what leaves 0.25 mm of side |
+| step, lowered | what leaves 0.25 mm of side; deeper than 0.35 mm only as far as 0.8 mm of the thickness stays (D224) |
+| step, raised | what leaves 0.8 mm of metal between the edges; where that is less than 0.30 mm it is left off |
+| one groove, two grooves | the width of the groove, and what leaves 0.8 mm of metal; where that is less than 0.30 mm it is left off |
 
-**Thin, with a raised edge** (D213). For a ring with a raised edge 1.8 mm takes the place of the 1.5 mm of D56 *(starting value)*. The warning, the amber stripes, the blue band, the suggested thickness and the three named stops of 3.3 all start from there, and so does the sentence for the two numbers.
+- The rounding of the inside corner does not change (section 33). Where that takes more than 0.25 mm of the side, a bevel and a lowered step end just above it.
+- The depth never decides whether its own choice fits, nor how wide it is or where it lies. The slider ends where the room does and says so, as for a width: "This band has room for 0.46 mm." Of a groove that is narrower than 0.5 mm it says: "A groove is never deeper than it is wide."
+- Deeper raised edges leave less metal for what comes after them. A line in the middle then gets shallower, and is left off where no 0.30 mm remains; so are hammered and sparkle. Each has its amber note, as everywhere.
+- On a domed shape of the suggested thickness there is little room: on Rounded all round of 4.0 × 1.7 mm a bevel and a lowered step go to 0.46 mm, and a raised one of 1.8 mm thick to 0.43. A thicker band has room for more.
 
-- The warning and the stripes go by what is built: a raised edge that is left off does not count. The suggestion, the blue band and the stops go by what is chosen, on a band wide enough for a step.
-- The warning stands beside the thickness, as ever, and also in the panel under the choices of Edges: there its button reads "Make it 1.8 mm thick". On a phone the panel has room for one note: what is left off goes first, then this warning, and it takes the place of the sentence.
-- Choosing Raised never changes the thickness by itself, also not while it follows (section 32). The next change of shape or width then follows the new suggestion.
-- *Why 1.8.* To resist bending as well as a plain band of 1.5 mm, a band of 2.5 to 6 mm wide with a raised edge of 0.8 mm has to be 0.1 to 0.33 mm thicker (calculated on 29 December 2026 from the full plastic moment of the cross-section). With a lowered edge that is 0.03 to 0.22 mm, and there the 1.5 mm stays.
+**A raised step** (D212, D213) goes as deep as was asked for. Where 0.8 mm would not remain it is less deep, down to 0.30 mm; where that is too deep as well it is left off, because the band is too thin. The metal is measured with the narrowest edge (0.50 mm), whatever width is chosen, so that the slider changes neither whether a raised step fits nor how deep it is. A line in the middle is cut into the lower part: its own 0.8 mm counts from there.
+
+**Hammered and sparkle between raised edges** (D218) take metal off that lower part once more: at the deepest 0.12 mm for hammered and 0.3 mm for sparkle (section 33). 0.8 mm stays under that too, measured where the pattern lies: where it comes up to the edges, with the narrowest edge, as for the step itself; where two grooves keep it away from them, beside those grooves. Where it would not, the surface is left off, because the band is too thin for it; the raised step stays. What the app says is left between the edges is what is left at the foot of their walls, and under the deepest point of the pattern where that comes up to them. At the standard fine-tuning, 4.0 mm wide and with edges 0.35 mm deep, hammered fits from 1.9 mm thick on Rounded all round, 1.8 on Rounded outside and 1.5 on the two flat shapes; sparkle from 2.2, 2.0, 1.7 (Flat with a soft inside) and 1.5 (Flat). Deeper edges ask for more: with 0.60 hammered fits from 2.3, 2.1, 1.8 and 1.6, and sparkle from 2.5, 2.3, 2.0 and 1.7.
+
+**Thin, with a raised edge** (D213, D221). For a ring with a raised edge 1.5 mm plus the depth of that edge takes the place of the 1.5 mm of D56 *(starting value)*, rounded down to a tenth: 1.8 mm for 0.30 and 0.35 deep, 1.9 for 0.40 and 0.45, 2.0 for 0.50 and 0.55, 2.1 for 0.60. The warning, the amber stripes, the blue band, the suggested thickness and the three named stops of 3.3 all start from there, and so does the sentence for the two numbers.
+
+- *Who is warned* goes by what is built: a raised edge that is left off does not count, and of one that is less deep than was asked for the depth counts that it has.
+- *One figure* (D225). A thicker band can have room for a deeper edge, or for one that was left off, and that asks for more again. So the warning and its button name the thickness from which the ring is no longer thin, with the edge it has there, and one press is enough. For Rounded all round of 4.0 × 1.7 mm with a raised edge of 0.60 that is 2.0 mm: there it has room for 0.57. The amber stripes end at that thickness, and the blue band, the line under the slider and Slim begin at it. The two can only differ while an edge is left off that a thicker band has: the stripes then go by the band as it is, and the blue band by the one with the edge.
+- *Slim keeps the edge* (D226). That thickness has room for the raised edge as well. At the standard fine-tuning Rounded all round wider than 5.6 mm and Rounded outside wider than 6.6 mm have none at 1.8 mm, so for 6.0 and 7.0 mm the figure is 1.9. It never lies above the suggestion: where a High dome or a Ridge has no room for the edge there either, it is the suggestion.
+- *The suggestion* goes by what is chosen, on a band wide enough for a step, and with it Comfortable and Substantial: it is 1.5 mm plus the depth that was asked for, where there is more room for it.
+- The warning stands beside the thickness, as ever, and also in the panel under the choices of Edges: there its button reads "Make it 1.8 mm thick", with the figure for that edge. On a phone the panel has room for one note: what is left off goes first, then this warning, and it takes the place of the sentence.
+- Choosing Raised, or a deeper edge, never changes the thickness by itself, also not while it follows (section 32). The next change of shape or width then follows the new suggestion.
+- *Why the depth.* To resist bending as well as a plain band of 1.5 mm, a band of 2.5 to 6 mm wide with a raised edge of 0.8 mm has to be thicker by about as much as the edge is deep: by at most 0.33 mm at 0.35 deep, 0.42 at 0.45, and 0.56 at 0.60 (calculated on 29 December 2026 from the full plastic moment of the cross-section). With a lowered edge that is 0.03 to 0.22 mm at 0.35 deep and 0.05 to 0.34 at 0.60, most of it on the narrowest bands; with a bevel of 1.0 mm deep at most 0.25. There the 1.5 mm stays.
 
 **From which width each detail fits,** alone, at the standard fine-tuning and the suggested thickness (calculated with the core of M1 on 22 December 2026, and for the raised step on 27 December):
 
@@ -1178,7 +1209,7 @@ On a much thicker band than the suggestion a raised step fits a High dome too (f
 ### 29. Details on Each ring (D119)
 
 - The two rings start with the same details and may differ. The row Details takes the place of the row Finish, so there are still five things that can differ: width, thickness, shape, metal and details.
-- The row names the ring's choices as the row on Metal does, with the mark "Same for both" or "Different". It is the same when edges, middle and surface are all three equal. It opens in place to the three places with their cards, sliders and switches, for the chosen ring only.
+- The row names the ring's choices as the row on Metal does, with the mark "Same for both" or "Different". It is the same when edges, middle and surface are all three equal. Where a line names what differs between two rings with the same choice, it names a depth only where another one was asked for on each ring (D219): that the band of one has less room is for the drawing and for page 2. It opens in place to the three places with their cards, sliders and switches, for the chosen ring only.
 - "Match ring A" gives this ring all three choices of the other ring, in one undo step.
 - While the row is open, the chosen ring stands turned 62° instead of 34°.
 - In the panel on Metal, D102 holds for each place by itself: where ring B has its own edges, the choices for the edges change ring A only, and the panel says so: "Ring B has its own edges: beads. This changes ring A. Make them the same".
@@ -1188,7 +1219,7 @@ On a much thicker band than the suggestion a raised step fits a High dome too (f
 
 **Page 1 is the plain band.** Weight and metal value belong to it, on the sheet and everywhere else in the app: a detail changes neither.
 
-**Beside the metal value** (D215). Where a ring is built with a shaped detail, the explanation behind the price (section 7) goes on with one line: "Weight is calculated from the plain ring. A lowered edge takes about 15 % of the gold off a 3 mm band." It names the metal as the sentence before it does. The 15 % is that of the start width, 0.8 mm, on Rounded all round at the suggested thickness and a size of 17.5 mm (14.8 %); the four shapes that take a step there lie between 12 and 16 %.
+**Beside the metal value** (D215, D222). Where a ring is built with a shaped detail, the explanation behind the price (section 7) goes on with one line: "Weight is calculated from the plain ring. A lowered edge 0.35 mm deep takes about 15 % of the gold off a 3 mm band." It names the metal as the sentence before it does. The 15 % is that of the start width and the start depth, 0.8 and 0.35 mm, on Rounded all round at the suggested thickness and a size of 17.5 mm (14.8 %); the four shapes that take a step there lie between 12 and 16 %.
 
 **Page 2, "Options to discuss",** is printed when either ring is built with an edge detail, a middle detail, or a surface other than polished and matte. Without it the sheet is one page, as in M1.
 
@@ -1253,8 +1284,8 @@ Page 2, from top to bottom:
 
 | Field | Values |
 |---|---|
-| `edges` | `{"type":"none"}` · `{"type":"beads","size":0.5}` · `{"type":"bevel","width":0.8}` · `{"type":"step","width":0.8}`, from version 3 on with its level (below) |
-| `middle` | `{"type":"none"}` · `{"type":"groove","width":0.5,"place":0.5}` · `{"type":"grooves","width":0.5}` · `{"type":"beads","size":0.5}` |
+| `edges` | `{"type":"none"}` · `{"type":"beads","size":0.5}` · `{"type":"bevel","width":0.8}` · `{"type":"step","width":0.8}`, from version 3 on with the level of a step and from version 4 on with a depth (below) |
+| `middle` | `{"type":"none"}` · `{"type":"groove","width":0.5,"place":0.5}` · `{"type":"grooves","width":0.5}` · `{"type":"beads","size":0.5}`, from version 4 on with the depth of a groove |
 | `surface` | `{"type":"polished"}` · `matte`, `ice-matte`, `sandblasted`, `sparkle`: `{"type":"matte","where":"between"}` · `{"type":"brushed","direction":"along","where":"between"}` · `{"type":"hammered","size":1.25,"where":"between"}` |
 
 - `where` is `between` or `all`; `direction` is `along`, `across` or `slanted`. Sizes and widths are in millimetres, in steps of 0.05, within the ranges of section 27. `place` is a share of the free outside, counted from the left of the cross-section as it is drawn, 0.25–0.75 in steps of 0.01; one third is 0.33 and two thirds 0.67.
@@ -1269,6 +1300,11 @@ Page 2, from top to bottom:
   - *The upgrade step from version 2:* every step, in the base and in ring B's `own`, gets the level `lowered`, whatever stood there. It is tidying, so nothing is said about it. The value is written in the step itself and does not come from the library: an old design keeps its ring whatever the start value becomes.
   - *The undo steps saved in the browser:* `setEdges` and `overrideRing` with a step get the level `lowered` where it is missing.
   - The Classic pair of version 3 is that of version 2 with another number.
+- **Version 4** (D223) gives a bevel, a step and a groove their depth, right after the width: `{"type":"bevel","width":0.8,"depth":0.6}`, `{"type":"step","level":"lowered","width":0.8,"depth":0.35}`, `{"type":"groove","width":0.5,"depth":0.5,"place":0.5}` and `{"type":"grooves","width":0.5,"depth":0.5}`, in steps of 0.05 within the ranges of section 27. Nothing else changes. Without a version of its own, an app that is still open in version 3 would drop the depth and show another ring, without a word.
+  - *The cleaner:* a missing depth gets its start value, and one outside its range moves to the nearest end; both are corrections. On anything without a depth the key is dropped.
+  - *The upgrade step from version 3:* every bevel gets 0.6, every step 0.35 and every groove 0.5, in the base and in ring B's `own`, whatever stood there. Those are the depths of version 3: a groove was as deep as it is wide and at most 0.5, and that is what 0.5 gives now. It is tidying, so nothing is said about it. As with the level, the values are written in the step itself and do not come from the library.
+  - *The undo steps saved in the browser:* `setEdges`, `setMiddle` and `overrideRing` with one of these get the same depth where it is missing.
+  - The Classic pair of version 4 is that of version 3 with another number.
 - *Links.* Measured on 22 December 2026 with two short names: 306 characters for a plain pair, 358 with a detail in all three places, 463 where everything differs between the rings. With the site's address and long names the QR code (D68) can need one version more than the largest one of M1. The build checks that one on paper too.
 
 **Operations.** `setEdges`, `setMiddle` and `setSurface` take one whole value and set the base. They replace `setFinish` and the four operations section 15 planned for M2. `overrideRing` and `linkRing` take `edges`, `middle` and `surface` in place of `finish`, and `linkRing` also takes `details`, which means all three. `startFrom` sets all three. None of them touches the following of the thickness.
@@ -1292,10 +1328,10 @@ Page 2, from top to bottom:
 
 **Edges and grooves are part of the outline.** The plain outline of section 16 comes first; details then replace stretches of it, the left edge as the mirror image of the right. Widths are measured along the finger from the side of the band, depths straight down towards the finger.
 
-- *Bevel* of width b: a straight line from the outside at b from the side, to the side at e below its upper corner; e = the smaller of 0.6 mm and side − 0.25 mm. On a court of 4.0 × 1.7 mm that is 0.46 mm.
-- *Step* of width b, lowered: straight down by 0.35 mm at b from the side, then along the outside line moved down by 0.35 mm, to the side.
-- *Step* of width b, raised: the plain outline up to b from the side, then straight down by g, and between the two walls along the outside line moved down by g; g is the depth of section 28, 0.35 mm or less. The side and its two corners are those of the plain band. A groove, a bead line and a surface with a shape are cut into this lower outside as they are into a plain one.
-- *Groove* of width w: straight down by g, along the outside line moved down by g, and straight up; g = w, but at least 0.3 and at most 0.5 mm, and less than w where 0.8 mm would not remain.
+- *Bevel* of width b: a straight line from the outside at b from the side, to the side at e below its upper corner; e is the depth of section 28, at most side − 0.25 mm. On a court of 4.0 × 1.7 mm that is 0.46 mm at the most, and a bevel at its start value of 0.6 is built so.
+- *Step* of width b, lowered: straight down by g at b from the side, then along the outside line moved down by g, to the side; g is the depth of section 28.
+- *Step* of width b, raised: the plain outline up to b from the side, then straight down by g, and between the two walls along the outside line moved down by g; g is the depth of section 28. The side and its two corners are those of the plain band. A groove, a bead line and a surface with a shape are cut into this lower outside as they are into a plain one.
+- *Groove* of width w: straight down by g, along the outside line moved down by g, and straight up; g is the depth of section 28: at least 0.3 and at most 0.5 mm, never more than w, and less where 0.8 mm would not remain.
 - *Corners.* A new corner is rounded by the curve of section 16 with a reach of 0.08 mm *(starting value)*, at most 45 % of the shorter part. The outer corner of a step keeps the rounding of the shape. The two inside corners do not change.
 - *Points.* On the new parts at least one every 0.1 mm at rest and in the file, 0.2 mm while dragging, with both ends of every part. The inside and the sides keep the points of section 16.
 
@@ -1379,7 +1415,7 @@ The rest of section 12 holds as it is, with one addition: the 60 frames a second
 | Solid | the tests of M1 for every detail, every combination of edges and middle, and each surface with a shape, on every shape at the ends of its ranges; no point of the as-designed solid lies outside the plain one; the wax solid measures W + 0.2 and T + 0.1 mm with the same inside diameter |
 | Fits | every rule of section 28 on both sides of its limit; the table of widths; smaller before nothing; a wish comes back when there is room; `makeRoom` gives the smallest change that works |
 | File | the hashes of the twelve M1 files, of which only the two of Bold change; new hashes for the three files of the four designs with a shaped detail (Edge, Heirloom, Hammered, Sparkle), for the wax file of Classic, and for one fine and one wide set of test rings; the plain file equals the M1 file |
-| Document | the Classic pair of version 3, byte for byte; the stored examples of versions 1 and 2 upgrade, and show the same rings; the random input of the cleaner covers the new fields |
+| Document | the Classic pair of version 4, byte for byte; the stored examples of versions 1, 2 and 3 upgrade, and show the same rings; the random input of the cleaner covers the new fields |
 | Words | every choice, reason and fact has its words in both languages; every fact names its source |
 
 ### 35. Words
@@ -1413,10 +1449,12 @@ As section 13: English and Dutch, figures are examples, and what is not listed h
 | **Sparkle.** Tiny cut facets all round. *diamond-cut* | **Fonkeling.** Kleine geslepen vlakjes rondom. *diamond-cut* |
 | Size: small · medium · large | Maat: klein · middel · groot |
 | Width: fine · medium · wide | Breedte: fijn · middel · breed |
+| Depth: shallow · medium · deep | Diepte: ondiep · middel · diep |
+| *Where a line tells two depths apart:* lowered edge, 0.45 mm deep · raised edge, 0.6 mm deep | *Waar een regel twee dieptes uit elkaar houdt:* verlaagde rand, 0,45 mm diep · verhoogde rand, 0,6 mm diep |
 | Place: one third · middle · two thirds | Plek: een derde · midden · twee derde |
 | Direction: Along · Across · Slanted | Richting: In de lengte · Overdwars · Schuin |
 | Where: Between the edges · One side of the line · Both sides of the line · All of the outside | Waar: Tussen de randen · Eén kant van de lijn · Beide kanten van de lijn · De hele buitenkant |
-| *On the drawing:* groove 0.5 × 0.5 · 1.3 left underneath · bevel 0.8 · side 1.2 | *Op de tekening:* groef 0,5 × 0,5 · 1,3 blijft eronder · schuine rand 0,8 · zijkant 1,2 |
+| *On the drawing:* groove 0.5 × 0.5 · 1.3 left underneath · bevel 0.8 · side 1.2 · depth 0.6 | *Op de tekening:* groef 0,5 × 0,5 · 1,3 blijft eronder · schuine rand 0,8 · zijkant 1,2 · diepte 0,6 |
 | Ring B has its own edges: beads. This changes ring A. Make them the same | Ring B heeft eigen randen: bolletjes. Dit verandert ring A. Maak ze gelijk |
 
 **What fits**
@@ -1430,8 +1468,9 @@ As section 13: English and Dutch, figures are examples, and what is not listed h
 | The ridge leaves no room for a line in the middle. Choose another shape | De rug laat in het midden geen plaats voor een lijn. Kies een andere vorm |
 | The beads are left off: this band is too narrow for them. They come back from 3.0 mm. Make it 3.0 mm wide | De bolletjes zijn weggelaten: deze ring is er te smal voor. Vanaf 3,0 mm komen ze terug. Maak de ring 3,0 mm breed |
 | A raised edge needs a band of at least 1.1 mm thick. Make it 1.1 mm thick | Voor een verhoogde rand moet de ring minstens 1,1 mm dik zijn. Maak de ring 1,1 mm dik |
-| **Thin.** With a raised edge, a ring under 1.8 mm can bend out of shape with daily wear. Make it 1.8 mm · *in the panel:* Make it 1.8 mm thick | **Dun.** Met een verhoogde rand kan een ring onder 1,8 mm bij dagelijks dragen vervormen. Maak er 1,8 mm van · *in het paneel:* Maak de ring 1,8 mm dik |
+| **Thin.** With this raised edge, a ring under 1.8 mm can bend out of shape with daily wear. Make it 1.8 mm · *in the panel:* Make it 1.8 mm thick | **Dun.** Met deze verhoogde rand kan een ring onder 1,8 mm bij dagelijks dragen vervormen. Maak er 1,8 mm van · *in het paneel:* Maak de ring 1,8 mm dik |
 | This band has room for 0.35 mm. | Op deze ring is plaats voor 0,35 mm. |
+| A groove is never deeper than it is wide. | Een groef is nooit dieper dan breed. |
 | This band is too thin for a higher curve. | Deze ring is te dun voor een hogere bolling. |
 
 **Done and the sheet**
@@ -1455,11 +1494,11 @@ As section 13: English and Dutch, figures are examples, and what is not listed h
 | See page 2: options to discuss · Matte on the outside; the sides and the inside polished | Zie pagina 2: opties om te bespreken · Mat aan de buitenkant; de zijkanten en de binnenkant gepolijst |
 | Three 3D files for each ring: "as-designed" has every edge, groove, bead and facet; "plain" is the band of page 1; "for-wax" is for casting, with 0.1 mm extra on the outside and the sides, and no allowance for shrinkage. Weight and metal value on page 1 are for the plain bands. | Drie 3D-bestanden voor elke ring: "as-designed" heeft elke rand, elke groef, elk bolletje en elk vlakje; "plain" is de ring van pagina 1; "for-wax" is om te gieten, met 0,1 mm extra aan de buitenkant en de zijkanten en zonder krimptoeslag. Gewicht en metaalwaarde op pagina 1 horen bij de gladde ringen. |
 
-**The metal value,** where a ring is built with a shaped detail (D215)
+**The metal value,** where a ring is built with a shaped detail (D215, D222)
 
 | English | Dutch |
 |---|---|
-| Weight is calculated from the plain ring. A lowered edge takes about 15 % of the gold off a 3 mm band. | Het gewicht is berekend op basis van de gladde ring. Een verlaagde rand haalt bij een ring van 3 mm ongeveer 15 % van het goud weg. |
+| Weight is calculated from the plain ring. A lowered edge 0.35 mm deep takes about 15 % of the gold off a 3 mm band. | Het gewicht is berekend op basis van de gladde ring. Een verlaagde rand van 0,35 mm diep haalt bij een ring van 3 mm ongeveer 15 % van het goud weg. |
 
 **Start and test rings**
 

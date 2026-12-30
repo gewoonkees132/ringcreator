@@ -7,7 +7,7 @@ import { PLACES, PROFILE_PARTS, tuningRange } from './library.js';
 
 export const SCHEMA = 'ringcreator.design';
 /** Rises whenever the structure of the document changes; core/migrate.js then gains a step. */
-export const VERSION = 3;
+export const VERSION = 4;
 /** One or two rings, ring A first. */
 export const MAX_RINGS = 2;
 /** What ring B can have of its own, in the order it is written down. */
@@ -36,6 +36,7 @@ export const FIELDS = {
   'detail.size': 'Size of a bead, or of a mark of the hammer, in millimetres.',
   'detail.level': 'What lies lower: the two edges ("lowered") or the outside between them ("raised"). Nothing stands above the plain band.',
   'detail.width': 'Width of the bevel, the step or the groove in millimetres.',
+  'detail.depth': 'How deep it is cut, in millimetres: how far down the side the slant of a bevel goes, how much lower a step or the floor of a groove lies. The document holds the wish: a band with less room gets less, and a groove is never deeper than it is wide.',
   'detail.place': 'Where the groove lies: a share of the free outside, counted from the left of the cross-section as it is drawn.',
   'detail.direction': 'The direction of the brushed lines.',
   'detail.where': 'Whether the surface stops at the lines ("between") or covers all of the outside ("all").',

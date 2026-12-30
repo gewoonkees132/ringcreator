@@ -95,7 +95,7 @@ test('labels that would touch move apart about their middle, and keep their orde
 // --- Details (section 26, "The view"). A Flat band of 5.0 × 1.8 mm, as in section 35.
 
 const flat = (details) => builtWith('flat', 5, 1.8, details);
-const GROOVE = { type: 'groove', width: 0.5, place: 0.33 };
+const GROOVE = { type: 'groove', width: 0.5, depth: 0.5, place: 0.33 };
 /** What is written, and from where to where it is measured. */
 function saysAndSpans(ring, using, words, [over, beside]) {
   const sizes = measured(ring, using, library, words);
@@ -106,6 +106,53 @@ function saysAndSpans(ring, using, words, [over, beside]) {
   near(sizes[1].to.y, beside.y[1], 'beside, to');
   return sizes;
 }
+
+// --- The depth in use: "two sizes stand beside the cut, one above the other: the depth itself, filled blue, and what it leaves" (section 26, D219).
+
+/** What is said above the cut, and what stands beside it, with where each is measured. */
+function depthOf(ring, place, words = en) {
+  const [over, ...beside] = measured(ring, `${place}.depth`, library, words);
+  return { over: [over.value, over.name, over.on, over.from.x, over.to.x], beside: beside.map(({ value, name, on, from, to }) => [value, name, on, from.x, from.y, to.x, to.y]) };
+}
+const nearly = (found, expected) => found.flat().forEach((value, k) => (typeof value === 'number' ? near(value, expected.flat()[k], `figure ${k}`) : assert.equal(value, expected.flat()[k])));
+
+test('the depth of a bevel stands at the side: from the upper corner of the plain band to the foot of the slant, and under it the side', () => {
+  // Flat, 5.0 × 1.8 mm, 0.8 wide and 0.6 deep.
+  const { over, beside } = depthOf(flat({ edges: { type: 'bevel', width: 0.8, depth: 0.6 } }), 'edges');
+  nearly(over, ['0.8 mm', 'bevel', false, 1.7, 2.5]);
+  nearly(beside, [['0.6 mm', 'depth', true, 2.5, 1.8, 2.5, 1.2], ['1.2 mm', 'side', false, 2.5, 1.2, 2.5, 0]]);
+  // On Rounded all round, 4.0 × 1.7 mm, the upper corner lies at 1.088 and 0.464 fits: "On a court of 4.0 × 1.7 mm that is 0.46 mm at the most".
+  const round = depthOf(builtWith('court', 4, 1.7, { edges: { type: 'bevel', width: 0.8, depth: 1 } }), 'edges', nl);
+  nearly(round.beside, [['0,46 mm', 'diepte', true, 2, 1.088, 2, 0.624], ['0,26 mm', 'zijkant', false, 2, 0.624, 2, 0.374]]); // what the others leave as they are written: 1.70 − 0.61 − 0.46 − 0.37 (D145)
+});
+
+test('the depth of a step stands at its wall, and what it leaves is the side, or with raised edges what stays between them', () => {
+  const step = (level, depth) => ({ type: 'step', level, width: 0.8, depth });
+  const low = depthOf(flat({ edges: step('lowered', 0.45) }), 'edges');
+  nearly(low.over, ['0.8 mm', 'lowered edge', false, 1.7, 2.5]);
+  nearly(low.beside, [['0.45 mm', 'depth', true, 1.7, 1.8, 1.7, 1.35], ['1.35 mm', 'side', false, 2.5, 1.35, 2.5, 0]]);
+  const high = depthOf(flat({ edges: step('raised', 0.6) }), 'edges', nl);
+  nearly(high.over, ['0,8 mm', 'verhoogde rand', false, 1.7, 2.5]);
+  nearly(high.beside, [['0,6 mm', 'diepte', true, 1.7, 1.8, 1.7, 1.2], ['1,2 mm', 'blijft eronder', false, 1.7, 1.2, 1.7, 0]]);
+  // On a dome the wall begins on it: Rounded outside of 5.0 × 1.8 mm, with 1.7 of 2.5 mm from the middle. The dome is 0.99 high.
+  const radius = (2.5 ** 2 + 0.99 ** 2) / (2 * 0.99);
+  const top = 1.8 - radius + Math.sqrt(radius ** 2 - 1.7 ** 2);
+  const [[, , , x, from, , to]] = depthOf(builtWith('d-shape', 5, 1.8, { edges: step('lowered', 0.35) }), 'edges').beside;
+  assert.ok(Math.abs(x - 1.7) < 1e-9 && Math.abs(from - top) < 0.002 && Math.abs(from - to - 0.35) < 1e-9, `${x}, ${from} to ${to}, not from ${top}`);
+});
+
+test('the depth of a groove stands at the wall where least metal is left, and between raised edges it counts from the lower outside', () => {
+  const groove = (depth, place = 0.33) => ({ type: 'groove', width: 0.5, depth, place });
+  // At one third of 5.0 mm: 0.85 left of the middle, so from −1.1 to −0.6.
+  const one = depthOf(flat({ middle: groove(0.4) }), 'middle');
+  nearly(one.over, ['0.5 mm', 'groove', false, -1.1, -0.6]);
+  nearly(one.beside, [['0.4 mm', 'depth', true, -1.1, 1.8, -1.1, 1.4], ['1.4 mm', 'left underneath', false, -1.1, 1.4, -1.1, 0]]);
+  // Of two grooves the one on the right: at 1.4, out to 1.65.
+  nearly(depthOf(flat({ middle: { type: 'grooves', width: 0.5, depth: 0.3 } }), 'middle').beside, [['0.3 mm', 'depth', true, 1.65, 1.8, 1.65, 1.5], ['1.5 mm', 'left underneath', false, 1.65, 1.5, 1.65, 0]]);
+  // Between edges raised by 0.5 the outside lies at 1.3, and a groove of 0.5 would leave 0.8 of it.
+  const between = flat({ edges: { type: 'step', level: 'raised', width: 0.8, depth: 0.5 }, middle: groove(0.5, 0.5) });
+  nearly(depthOf(between, 'middle').beside, [['0.5 mm', 'depth', true, 0.25, 1.3, 0.25, 0.8], ['0.8 mm', 'left underneath', false, 0.25, 0.8, 0.25, 0]]);
+});
 
 test('without a slider of a detail in use the drawing measures the width and the thickness', () => {
   for (const [using, isWidth, isThickness] of [[null, false, false], ['width', true, false], ['thickness', false, true], ['dome', false, false]]) {
@@ -143,7 +190,7 @@ test('the place of a groove: from the left side of the band to its middle, as it
 
 test('two grooves are measured on the right, near what stands beside the cut; a bead line in the middle', () => {
   // At 0.78 of the outside: 0.28 × 5 = 1.4.
-  saysAndSpans(flat({ middle: { type: 'grooves', width: 0.5 } }), 'middle.width', en, [
+  saysAndSpans(flat({ middle: { type: 'grooves', width: 0.5, depth: 0.5 } }), 'middle.width', en, [
     { says: ['0.5 × 0.5 mm', 'two grooves', true], x: [1.15, 1.65] }, { says: ['1.3 mm', 'left underneath', false], y: [1.3, 0] },
   ]);
   // A channel half a bead deep: 1.8 − 0.25 = 1.55.
@@ -158,9 +205,9 @@ test('two grooves are measured on the right, near what stands beside the cut; a 
 test('an edge is measured on the right, with the side that is left under it', () => {
   const edge = (edges, using, words, over, beside) => saysAndSpans(flat({ edges }), using, words, [over, beside]);
   // A bevel is 0.6 deep: 1.8 − 0.6 = 1.2. A step lies 0.35 lower: 1.45.
-  edge({ type: 'bevel', width: 0.8 }, 'edges.width', en, { says: ['0.8 mm', 'bevel', true], x: [1.7, 2.5] }, { says: ['1.2 mm', 'side', false], y: [1.2, 0] });
-  edge({ type: 'bevel', width: 0.8 }, 'edges.width', nl, { says: ['0,8 mm', 'schuine rand', true], x: [1.7, 2.5] }, { says: ['1,2 mm', 'zijkant', false], y: [1.2, 0] });
-  edge({ type: 'step', level: 'lowered', width: 1.1 }, 'edges.width', nl, { says: ['1,1 mm', 'verlaagde rand', true], x: [1.4, 2.5] }, { says: ['1,45 mm', 'zijkant', false], y: [1.45, 0] });
+  edge({ type: 'bevel', width: 0.8, depth: 0.6 }, 'edges.width', en, { says: ['0.8 mm', 'bevel', true], x: [1.7, 2.5] }, { says: ['1.2 mm', 'side', false], y: [1.2, 0] });
+  edge({ type: 'bevel', width: 0.8, depth: 0.6 }, 'edges.width', nl, { says: ['0,8 mm', 'schuine rand', true], x: [1.7, 2.5] }, { says: ['1,2 mm', 'zijkant', false], y: [1.2, 0] });
+  edge({ type: 'step', level: 'lowered', width: 1.1, depth: 0.35 }, 'edges.width', nl, { says: ['1,1 mm', 'verlaagde rand', true], x: [1.4, 2.5] }, { says: ['1,45 mm', 'zijkant', false], y: [1.45, 0] });
   // A row of beads begins 0.17 mm from the side and leaves the side as it is.
   edge({ type: 'beads', size: 0.5 }, 'edges.size', en, { says: ['0.5 mm', 'beads', true], x: [1.83, 2.33] }, { says: ['1.8 mm', 'side', false], y: [1.8, 0] });
 });
@@ -174,7 +221,7 @@ test('the side under a row of beads reads as it does while fine-tuning (D145)', 
 
 test('a size is measured from the metal that is there', () => {
   // Up to the side of the band: with a bevel that ends 0.6 lower, with a step 0.35.
-  for (const [edges, y] of [[{ type: 'bevel', width: 0.8 }, 1.2], [{ type: 'step', level: 'lowered', width: 0.8 }, 1.45]]) {
+  for (const [edges, y] of [[{ type: 'bevel', width: 0.8, depth: 0.6 }, 1.2], [{ type: 'step', level: 'lowered', width: 0.8, depth: 0.35 }, 1.45]]) {
     near(measured(flat({ edges }), 'edges.width', library, en)[0].to.y, y, `${edges.type}: its outer end`);
     near(measured(flat({ edges, middle: GROOVE }), 'middle.place', library, en)[0].from.y, y, `${edges.type}: the left side of the band`);
   }
@@ -185,7 +232,7 @@ test('a size is measured from the metal that is there', () => {
 test('on a curved band the metal and the side are measured between the curves', () => {
   // A court of 5.0 × 1.7 mm: dome 0.612, inside curve 0.374, so the side runs from 0.374 to 1.088, and a step
   // takes 0.35 of it: up to 0.738. Written it is what the others leave (D145): 1.70 − 0.61 − 0.37 − 0.35 = 0.37.
-  saysAndSpans(builtWith('court', 5, 1.7, { edges: { type: 'step', level: 'lowered', width: 0.8 } }), 'edges.width', en, [
+  saysAndSpans(builtWith('court', 5, 1.7, { edges: { type: 'step', level: 'lowered', width: 0.8, depth: 0.35 } }), 'edges.width', en, [
     { says: ['0.8 mm', 'lowered edge', true], x: [1.7, 2.5] }, { says: ['0.37 mm', 'side', false], y: [0.738, 0.374] },
   ]);
   // The outside is an arc through (2.5, 1.088) and (0, 1.7), the inside one through (2.5, 0.374) and (0, 0). What either
@@ -199,7 +246,7 @@ test('on a curved band the metal and the side are measured between the curves', 
   assert.ok(Math.abs(from.y - to.y - under) < 2e-3 && Math.abs(to.y - bend(0.374, 0.275)) < 1e-3, `${from.y} to ${to.y}`);
 });
 
-const RAISED = { type: 'step', level: 'raised', width: 0.8 };
+const RAISED = { type: 'step', level: 'raised', width: 0.8, depth: 0.35 };
 /** How far an arc over a band of this half width, h high in the middle, has come down at x: R − √(R² − x²), with R = (half² + h²) / 2h. */
 const bend = (half, h, x) => { const R = (half * half + h * h) / (2 * h); return R - Math.sqrt(R * R - x * x); };
 
@@ -228,7 +275,7 @@ test('a raised edge is measured on the plain band, with the metal left between t
 
 test('between raised edges the sizes of a line count from the lower outside', () => {
   // The floor of a groove of 0.5 lies at 1.8 − 0.35 − 0.5 = 0.95.
-  const middle = { type: 'groove', width: 0.5, place: 0.5 };
+  const middle = { type: 'groove', width: 0.5, depth: 0.5, place: 0.5 };
   const [over] = saysAndSpans(flat({ edges: RAISED, middle }), 'middle.width', en, [
     { says: ['0.5 × 0.5 mm', 'groove', true], x: [-0.25, 0.25] }, { says: ['0.95 mm', 'left underneath', false], y: [0.95, 0] },
   ]);
@@ -242,7 +289,7 @@ test('between raised edges the sizes of a line count from the lower outside', ()
 });
 
 test('with a raised edge the plain band goes on over what is cut away, from wall to wall, and with no other edge (D217)', () => {
-  for (const edges of [NONE, { type: 'step', level: 'lowered', width: 0.8 }, { type: 'bevel', width: 0.8 }, { type: 'beads', size: 0.5 }]) assert.deepEqual(plainTop(flat({ edges }), library), []);
+  for (const edges of [NONE, { type: 'step', level: 'lowered', width: 0.8, depth: 0.35 }, { type: 'bevel', width: 0.8, depth: 0.6 }, { type: 'beads', size: 0.5 }]) assert.deepEqual(plainTop(flat({ edges }), library), []);
   // A step that is left off has nothing cut away: 1.0 mm is too thin for it.
   assert.deepEqual(plainTop(builtWith('flat', 5, 1, { edges: RAISED }), library), []);
   for (const { x, y } of plainTop(flat({ edges: RAISED }), library)) assert.ok(Math.abs(x) < 1.7 + 1e-9 && Math.abs(y - 1.8) < 1e-9);
@@ -261,7 +308,7 @@ test('with a raised edge the plain band goes on over what is cut away, from wall
 test('the drawing gives what is built', () => {
   // Beads of 0.5 on a band of 3.0 mm take 0.17 + 0.25 + 0.95 × 0.5 = 0.895 on either side, which leaves 1.21 mm: with 0.3 mm
   // beside the groove on both sides 0.61, so 0.6 in steps of 0.05.
-  const ring = builtWith('flat', 3, 1.8, { edges: { type: 'beads', size: 0.5 }, middle: { type: 'groove', width: 1.2, place: 0.5 } });
+  const ring = builtWith('flat', 3, 1.8, { edges: { type: 'beads', size: 0.5 }, middle: { type: 'groove', width: 1.2, depth: 0.5, place: 0.5 } });
   assert.equal(measured(ring, 'middle.width', library, en)[0].value, '0.6 × 0.5 mm');
 });
 
@@ -270,7 +317,7 @@ test('when the detail is gone while its slider still counts as in use, the width
     assert.deepEqual(measured(flat({}), using, library, en).map(({ name, on }) => [name, on]), [['width', false], ['thickness', false]]);
   }
   // A card that has no such setting: two grooves have their places from the library.
-  assert.equal(measured(flat({ middle: { type: 'grooves', width: 0.5 } }), 'middle.place', library, en)[0].name, 'width');
+  assert.equal(measured(flat({ middle: { type: 'grooves', width: 0.5, depth: 0.5 } }), 'middle.place', library, en)[0].name, 'width');
 });
 
 test('while fine-tuning, the R points at an edge that is there', () => {
@@ -279,16 +326,16 @@ test('while fine-tuning, the R points at an edge that is there', () => {
   // Flat, 5.0 × 1.8: its outside edge on the left is at (−2.5, 1.8).
   close(at('flat', 5, 1.8, NONE), [-2.5, 1.8], 'plain');
   // A step lowers it by 0.35 and leaves it its rounding (section 33).
-  close(at('flat', 5, 1.8, { type: 'step', level: 'lowered', width: 0.8 }), [-2.5, 1.45], 'step');
+  close(at('flat', 5, 1.8, { type: 'step', level: 'lowered', width: 0.8, depth: 0.35 }), [-2.5, 1.45], 'step');
   // A raised one keeps the outside of the plain band.
-  close(at('flat', 5, 1.8, { type: 'step', level: 'raised', width: 0.8 }), [-2.5, 1.8], 'raised');
+  close(at('flat', 5, 1.8, { type: 'step', level: 'raised', width: 0.8, depth: 0.35 }), [-2.5, 1.8], 'raised');
   // A bevel takes it away and beads break it up: the inside edge does not change.
-  for (const edges of [{ type: 'bevel', width: 0.8 }, { type: 'beads', size: 0.5 }]) close(at('flat', 5, 1.8, edges), [-2.5, 0], edges.type);
+  for (const edges of [{ type: 'bevel', width: 0.8, depth: 0.6 }, { type: 'beads', size: 0.5 }]) close(at('flat', 5, 1.8, edges), [-2.5, 0], edges.type);
   // On a court the inside edge lies at 0.22 × 1.7 = 0.374.
-  close(at('court', 4, 1.7, { type: 'bevel', width: 0.8 }), [-2, 0.374], 'court');
+  close(at('court', 4, 1.7, { type: 'bevel', width: 0.8, depth: 0.6 }), [-2, 0.374], 'court');
   // Flat with a soft inside, 2.5 × 2.8 mm with 0.1 × 2.8 = 0.28 of curve: the side is 2.52 mm, a little more than the outside is wide, so the
   // inside edge has more room for its rounding (section 16) and the R points there. A step leaves that edge where it is.
-  const tall = { ...ringWith('flat-court', 2.5, 2.8), edges: { type: 'step', level: 'lowered', width: 0.8 }, middle: NONE, surface: { type: 'polished' } };
+  const tall = { ...ringWith('flat-court', 2.5, 2.8), edges: { type: 'step', level: 'lowered', width: 0.8, depth: 0.35 }, middle: NONE, surface: { type: 'polished' } };
   tall.profile = { ...tall.profile, inside: 0.1 };
   const { x, y, value } = sizesOnCut(builtOf(tall, library), library).rounding;
   assert.ok(x > -1.25 && x < -1.25 + value && y > 0.28 && y < 0.28 + value, `tall: ${x}, ${y}`);
