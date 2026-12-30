@@ -11,28 +11,27 @@ import { ringDesign } from './design.js';
 import { fitDetails } from './details.js';
 import { limitsOf } from './fields.js';
 import { PROFILE_PARTS, findDetail, findMetal, isRaised } from './library.js';
-import { raisedTenths } from './suggest.js';
+import { raisedTenths, suggestThickness } from './suggest.js';
 
 /**
  * Under which thickness a ring is thin (D56). A raised edge asks for more, by how deep it is built (D213, D221), and a thicker band can have room for a deeper one:
- * so it is the thickness from which the ring is no longer thin, with the edge it has there (section 28). An edge that is left off does not count, unless it is back
- * where a plain band is no longer thin.
+ * so it is the least thickness that has room for the edge and is not thin with it (section 28, D226). An edge that is left off does not count, unless it is back where
+ * a plain band is no longer thin.
  * @param {object} ring what a ring shows, with what was asked for, as `ringDesign` gives it
  */
 export function thinBelow(ring, library) {
   const { warnBelow } = library.rules.thickness;
   const edgesAt = (thickness) => fitDetails({ ...ring, thickness }, library).edges;
   if (!isRaised(edgesAt(Math.max(ring.thickness, warnBelow)))) return warnBelow;
-  const isThin = (tenths) => { const edges = edgesAt(tenths / 10); return isRaised(edges) && tenths < raisedTenths(edges, library); };
-  // At the most it is what the depth that was asked for takes. From there it goes down and not up, because a band that has the edge as deep as that can lie one
-  // tenth above a band without one: on a High dome the side decides.
-  const least = raisedTenths({ depth: findDetail(library, 'edges', ring.edges.type).depth.min }, library);
-  let tenths = raisedTenths(ring.edges, library);
-  while (tenths > least && !isThin(tenths - 1)) tenths -= 1;
+  const wears = (tenths) => { const edges = edgesAt(tenths / 10); return isRaised(edges) && tenths >= raisedTenths(edges, library); };
+  // The suggestion is enough for the depth that was asked for. A High dome and a Ridge may have no room for the edge there either: that is as far as it goes.
+  const suggested = Math.round(suggestThickness(ring.profile.type, ring.width, library, ring.edges) * 10);
+  let tenths = raisedTenths({ depth: findDetail(library, 'edges', ring.edges.type).depth.min }, library);
+  while (tenths < suggested && !wears(tenths)) tenths += 1;
   return tenths / 10;
 }
 
-/** Where the recommended thickness begins: where a ring is no longer thin, with the edges it has on a band thick enough for them (section 28, D225). */
+/** Where the recommended thickness begins: where a ring is no longer thin, with the edges it has on a band thick enough for them (section 28, D225, D226). */
 export const wearsWellFrom = (ring, library) => thinBelow({ ...ring, thickness: library.rules.thickness.max }, library);
 
 /**

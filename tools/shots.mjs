@@ -336,7 +336,6 @@ export const SHOTS = [
       ];
     });
   }),
-  // On a phone the note about a thin band stands under the line about ring B, and gives way to the one about a detail that is lost.
   // The depth beside the width (D219): the panel with three settings, the end of what a band has room for, and the depth in hand with the cut open.
   ...['', 'small-'].flatMap((small) => ['', '-nl'].flatMap((nl) => {
     const shot = (name, prepare) => ({ name: `${small}${name}${nl}`, ...(nl ? { language: 'nl' } : {}), ...(small ? { layouts: SMALL } : {}), prepare });
@@ -350,6 +349,8 @@ export const SHOTS = [
   { name: 'depth-thin-nl', language: 'nl', prepare: `${FLAT(5)} ${THICK(1.8)} ${LINED([CUT('step', 0.6), NONE])} ${PLACE('edges')}` },
   // A thicker band has room for a deeper edge: the figure is the thickness that is enough for the edge it has there. The stripes end at it, and the blue band begins (D225).
   { name: 'depth-thin-width', prepare: `${THICK(1.7)} ${LINED([CUT('step', 0.6), NONE])} ${GO(2)} ${USE('thickness')}` },
+  // Slim on a wide band, after the press: it keeps the edge (D226).
+  { name: 'depth-slim-width', prepare: `${change(['setWidth', { width: 6 }], ['setThickness', { thickness: 1.9 }])} ${LINED([CUT('step', 0.6), NONE])} ${GO(2)} ${USE('thickness')}` },
   { name: 'depth-narrow-groove', prepare: `${FLAT(5)} ${LINED([NONE, CUT('groove', 0.5, { width: 0.3 })])} ${PLACE('middle')} ${DEPTH}` },
   { name: 'depth-draw-raised-nl', language: 'nl', prepare: `${THICK(2)} ${LINED([CUT('step', 0.45), NONE])} ${PLACE('edges')} ${DEPTH} ${HOLD('edges.depth')}` },
   { name: 'depth-draw-bevel', prepare: `${LINED([CUT('bevel', 0.6), NONE])} ${PLACE('edges')} ${DEPTH} ${HOLD('edges.depth')}` },
@@ -358,6 +359,7 @@ export const SHOTS = [
   { name: 'depth-draw-grooves', prepare: `${FLAT(6)} ${THICK(2.1)} ${LINED([CUT('step', 0.6), { type: 'grooves', width: 0.5, depth: 0.5 }])} ${PLACE('middle')} ${DEPTH} ${HOLD('middle.depth')}` },
   { name: 'depth-each-nl', language: 'nl', prepare: `${NAMES} ${FLAT(5)} ${THICK(2)} ${LINED([CUT('step', 0.35), NONE])} ${change(['overrideRing', { ring: 1, property: 'edges', value: CUT('step', 0.5) }])} ${ROW(1, null, null, 'edges')}` },
   { name: 'depth-done', prepare: `${NAMES} ${FLAT(5)} ${THICK(2)} ${LINED([CUT('step', 0.35), NONE])} ${change(['overrideRing', { ring: 1, property: 'edges', value: CUT('step', 0.5) }])} ${GO(5)}` },
+  // On a phone the note about a thin band stands under the line about ring B, and gives way to the one about a detail that is lost.
   { name: 'raised-own-nl', language: 'nl', prepare: `${FLAT(5)} ${THICK(1.6)} ${RAISED_PAIR} ${LOWERED_B} ${PLACE('edges')}` },
   { name: 'small-raised-own-nl', language: 'nl', layouts: SMALL, prepare: `${FLAT(5)} ${THICK(1.6)} ${RAISED_PAIR} ${LOWERED_B} ${PLACE('edges')}` },
   { name: 'raised-off-hammered', prepare: `${THICK(1.7)} ${RAISED_PAIR} ${change(['setSurface', { surface: HAMMERED }])} ${PLACE('edges')}` },

@@ -8,6 +8,7 @@ import { firstDesign, ringDesign } from '../core/design.js';
 import { fitDetails } from '../core/details.js';
 import { applyOperation } from '../core/ops.js';
 import { checkDesign, thinBelow, wearsWellFrom } from '../core/rules.js';
+import { suggestThickness } from '../core/suggest.js';
 
 const library = loadLibrary();
 const pair = () => firstDesign(library);
@@ -98,16 +99,31 @@ test('the figure of that warning is the thickness from which the ring is no long
   assert.deepEqual([figures('flat', 4, 0.35, 1), figures('flat', 4, 0.6, 1), figures('court', 2.5, 0.35, 1.4), figures('court', 4, 0.6, 1.4)], [[1.8], [2.1], [1.8], [1.5]]);
 });
 
+/** Where the amber stripes end and where the recommended thickness begins. */
+const both = (...band) => [thinBelow, wearsWellFrom].map((from) => from(ringOf(...band), library));
+
 test('the recommended thickness begins where the stripes end, so that there is one figure under which a ring can bend (D225)', () => {
-  const both = (...band) => [thinBelow, wearsWellFrom].map((from) => from(ringOf(...band), library));
   // The picture the owner answered to: Rounded all round of 5.0 × 1.8 mm with 0.60 asked for. Less the dome of 0.36 T, the inside curve of 0.22 T and 0.8 mm it has room for
   // 0.34, 0.41 at 1.9 mm and 0.54 at 2.1, so 1.8 is enough, and so is every thickness above it.
   assert.deepEqual([1.8, 1.9, 2.1, 3].map((thickness) => both('court', 5, thickness, raised(0.6))), Array(4).fill([1.8, 1.8]));
   assert.deepEqual([both('court', 4, 1.7, raised(0.6)), both('flat', 4, 1.6, raised(0.6)), both('half-round', 2.5, 1.9, raised(0.6))], [[2, 2], [2.1, 2.1], [2.1, 2.1]]);
   // Without a raised edge, and with one that no thickness makes room for: a band of 2.4 mm, and a High dome of 6.0 mm, which has 0.3 mm of side where it is 3.0 thick.
   assert.deepEqual([both('court', 4, 1.7, { type: 'none' }), both('flat', 5, 1.6, { ...raised(0.6), level: 'lowered' }), both('flat', 2.4, 1.6, raised(0.6)), both('half-round', 6, 2.4, raised(0.6))], Array(4).fill([1.5, 1.5]));
-  // One that is left off for now: the stripes go by the band as it is, and the range by the edge that a thicker band has. A Ridge of 4.0 mm has 0.24 T of side, so 0.6 from 2.5 mm.
-  assert.deepEqual([both('court', 4, 1.6, raised(0.6)), both('knife-edge', 4, 2, raised(0.35))], [[1.5, 2], [1.5, 1.8]]);
+  // One that is left off for now: the stripes go by the band as it is, and the range by the edge that a thicker band has.
+  assert.deepEqual([both('court', 4, 1.6, raised(0.6)), both('court', 6, 1.8, raised(0.6))], [[1.5, 2], [1.5, 1.9]]);
+});
+
+test('that thickness has room for the raised edge, and never lies above the suggestion (D226)', () => {
+  // Rounded all round of 6.0 mm: half a millimetre from the side the dome of 0.36 T has come down 0.44 mm at 1.8 thick and 0.47 at 1.9, and the inside curve of 0.22 T has come up
+  // 0.27 and 0.29. Less those and 0.8 mm that leaves 0.28, which is too little, and 0.34, which asks for 1.8. So 1.9 it is, whatever depth was asked for.
+  assert.deepEqual([1.9, 2, 2.1, 3].map((thickness) => both('court', 6, thickness, raised(0.6))), Array(4).fill([1.9, 1.9]));
+  assert.deepEqual(both('court', 6, 1.9, raised(0.35)), [1.9, 1.9]);
+  // Rounded outside of 7.0 mm: the dome of 0.55 T has come down 0.71 and 0.75, which leaves 0.29 at 1.8 thick and 0.35 at 1.9.
+  assert.deepEqual([0.35, 0.6].map((depth) => both('d-shape', 7, 2, raised(depth))), [[1.9, 1.9], [1.9, 1.9]]);
+  // A Ridge of 4.0 mm has 0.24 T of side, so 0.6 from 2.5 thick on. That is above what is suggested for it: 1.2 + 0.2 × 4 is 2.0, and with 0.6 deep it is 2.1.
+  assert.deepEqual([both('knife-edge', 4, 2.6, raised(0.35)), both('knife-edge', 4, 2.6, raised(0.6)), both('knife-edge', 4, 2, raised(0.35))], [[2, 2], [2.1, 2.1], [1.5, 2]]);
+  // The High dome of 2.5 mm has room from 1.9 on, and 1.8 is suggested for 0.35 deep.
+  assert.deepEqual([0.35, 0.45].map((depth) => both('half-round', 2.5, 2.2, raised(depth))), [[1.8, 1.8], [1.9, 1.9]]);
 });
 
 test('on any band that thickness ends the warning and a tenth less does not, and who is warned goes by the edge as it is built (section 28)', () => {
@@ -117,7 +133,7 @@ test('on any band that thickness ends the warning and a tenth less does not, and
   // "1.5 mm plus the depth of that edge, rounded down to a tenth", and "of one that is less deep than was asked for the depth counts that it has".
   const raisedOf = (ring) => { const { edges } = fitDetails(ring, library); return edges.level === 'raised' ? edges : null; };
   const asks = (ring) => (raisedOf(ring) ? Math.floor(Math.round((1.5 + raisedOf(ring).depth) * 1e6) / 1e5) / 10 : 1.5);
-  const seen = { pressed: 0, deeper: 0, back: 0 };
+  const seen = { pressed: 0, deeper: 0, back: 0, kept: 0 };
   for (let round = 0; round < 3000; round += 1) {
     const shape = random.pick(library.profiles);
     const tuning = Object.fromEntries(['dome', 'inside', 'edge'].map((part) => [part, !shape[part] ? 0 : random.chance(0.5) ? shape[part].standard
@@ -130,7 +146,15 @@ test('on any band that thickness ends the warning and a tenth less does not, and
     const name = `${JSON.stringify(ring)}: ${limit}`;
     assert.deepEqual([isThin(ring), ring.thickness < limit], Array(2).fill(ring.thickness < asks(ring)), name);
     // The recommended range begins there too, but for an edge that is left off now and that a thicker band has.
-    if (raisedOf(ring) || !raisedOf({ ...ring, thickness: 3 })) assert.equal(wearsWellFrom(ring, library), limit, name);
+    const from = wearsWellFrom(ring, library);
+    if (raisedOf(ring) || !raisedOf({ ...ring, thickness: 3 })) assert.equal(from, limit, name);
+    // Where the suggested thickness has room for the edge, so has that one, and it is the least that has and is not thin (D226).
+    const suggested = suggestThickness(shape.id, ring.width, library, ring.edges);
+    if (raisedOf({ ...ring, thickness: suggested })) {
+      const wears = (tenths) => { const band = { ...ring, thickness: Math.round(tenths) / 10 }; return raisedOf(band) !== null && band.thickness >= asks(band); };
+      assert.deepEqual([wears(from * 10), wears(from * 10 - 1), from <= suggested], [true, false, true], `${name}, from ${from}`);
+      seen.kept += 1;
+    }
     if (!isThin(ring)) continue;
     const thicker = { ...ring, thickness: limit };
     assert.deepEqual([isThin(thicker), thinBelow(thicker, library)], [false, limit], name);
@@ -140,7 +164,7 @@ test('on any band that thickness ends the warning and a tenth less does not, and
     if (limit > asks(ring)) seen[raisedOf(ring) ? 'deeper' : 'back'] += 1;
   }
   // Often enough a thicker band has room for a deeper edge, or for one that was left off, which then asks for more than the band of now does.
-  assert.ok(seen.pressed > 800 && seen.deeper > 80 && seen.back > 80, JSON.stringify(seen));
+  assert.ok(seen.pressed > 800 && seen.deeper > 80 && seen.back > 80 && seen.kept > 1500, JSON.stringify(seen));
 });
 
 test('warning: a detail that is left off, with the ring, the place and the reason (section 32)', () => {
