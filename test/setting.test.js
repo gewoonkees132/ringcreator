@@ -78,16 +78,16 @@ test('a depth ends where the band does, also between two steps, and one line say
   // "On a court of 4.0 × 1.7 mm that is 0.46 mm at the most": 0.714 of side less 0.25. A bevel starts at 0.6, so it stands there from the start.
   const court = (edges, thickness = 1.7) => scale(ringOf(4, { edges }, 'court', thickness), 'edges', 'depth');
   assert.deepEqual(pick(court(bevel()), 'value', 'text', 'unit', 'low', 'cap', 'hint', 'end', 'spoken', 'disabled'), {
-    value: 0.464, text: '0.46', unit: 'mm', low: 0.3, cap: 0.464, hint: 'This band has room for 0.46 mm.', end: 'This band has room for 0.46 mm.', spoken: '0.46 mm deep. This band has room for 0.46 mm.', disabled: false,
+    value: 0.464, text: '0.46', unit: 'mm', low: 0.3, cap: 0.464, hint: 'This band has room for 0.46 mm.', end: 'This band has room for 0.46 mm.', spoken: '0.46 mm. This band has room for 0.46 mm.', disabled: false,
   });
-  assert.equal(scale(ringOf(4, { edges: bevel() }, 'court', 1.7), 'edges', 'depth', nl).spoken, '0,46 mm diep. Op deze ring is plaats voor 0,46 mm.');
+  assert.equal(scale(ringOf(4, { edges: bevel() }, 'court', 1.7), 'edges', 'depth', nl).spoken, '0,46 mm. Op deze ring is plaats voor 0,46 mm.');
   // Under the end the thumb is where it was put, and the line stays under the grey part.
-  assert.deepEqual(pick(court(step(0.8, 0.4)), 'value', 'cap', 'hint', 'end', 'spoken'), { value: 0.4, cap: 0.464, hint: 'This band has room for 0.46 mm.', end: null, spoken: '0.4 mm deep' });
+  assert.deepEqual(pick(court(step(0.8, 0.4)), 'value', 'cap', 'hint', 'end', 'spoken'), { value: 0.4, cap: 0.464, hint: 'This band has room for 0.46 mm.', end: null, spoken: '0.4 mm' });
   // Raised, 1.8 mm thick: "to 0.43". A slider counts in ten-thousandths, so that its thumb and its end are the same.
   const { value, cap } = court(raised(0.8, 0.6), 1.8);
   assert.ok(value === cap && Math.abs(value - 0.43) < 0.005 && Number(value.toFixed(4)) === value, String(value));
   // A flat band has room for all of it.
-  assert.deepEqual(pick(scale(ringOf(5, { edges: step(0.8, 0.45) }), 'edges', 'depth'), 'value', 'cap', 'hint', 'spoken'), { value: 0.45, cap: 0.6, hint: null, spoken: '0.45 mm deep, medium' });
+  assert.deepEqual(pick(scale(ringOf(5, { edges: step(0.8, 0.45) }), 'edges', 'depth'), 'value', 'cap', 'hint', 'spoken'), { value: 0.45, cap: 0.6, hint: null, spoken: '0.45 mm, medium' });
 });
 
 test('a groove that is narrower than the slider goes ends its depth itself, and the line says so (section 28)', () => {
@@ -134,6 +134,8 @@ test('the note on a thin band names the thickness from which it is no longer thi
   // Without a raised edge, or with one that is left off, it is the 1.5 mm of D56 and its sentence.
   for (const edges of [step(0.8, 0.6), raised(0.8, 0.6)]) assert.deepEqual(pick(noteOn(court(1.4, edges)), 'text', 'limit'), { text: 'A ring under 1.5 mm can bend out of shape with daily wear.', limit: 1.5 });
   assert.equal(noteOn(court(1.6)), null);
+  // One that is back at 1.5 mm counts already, so that the press that brings it back is enough: Flat of 1.0 mm.
+  assert.deepEqual(pick(noteOn(ringOf(4, { edges: raised() }, 'flat', 1)), 'text', 'limit'), { text: 'With this raised edge, a ring under 1.8 mm can bend out of shape with daily wear.', limit: 1.8 });
 });
 
 test('a slider says its value with its unit, and the name of the mark it stands at', () => {
@@ -143,8 +145,8 @@ test('a slider says its value with its unit, and the name of the mark it stands 
   assert.equal(says({ middle: groove(0.65) }, 'middle', 'width'), '0.65 mm');
   assert.equal(says({ edges: beads(0.6) }, 'edges', 'size', nl), '0,6 mm, groot');
   assert.equal(says({ edges: bevel(1.05) }, 'edges', 'width', nl), '1,05 mm');
-  assert.equal(says({ edges: bevel(0.8, 1) }, 'edges', 'depth'), '1.0 mm deep, deep');
-  assert.equal(says({ middle: groove(0.5, 0.5, 0.45) }, 'middle', 'depth', nl), '0,45 mm diep');
+  assert.equal(says({ edges: bevel(0.8, 1) }, 'edges', 'depth'), '1.0 mm, deep');
+  assert.equal(says({ middle: groove(0.5, 0.5, 0.45) }, 'middle', 'depth', nl), '0,45 mm');
   assert.equal(says({ middle: groove(0.5, 0.33) }, 'middle', 'place'), 'one third');
   assert.equal(says({ middle: groove(0.5, 0.5) }, 'middle', 'place', nl), 'midden');
   // Between two marks a place is measured from the left side: 0.4 of 5.0 mm, and with bevels of 0.8 it is 0.8 + 0.4 × 3.4 = 2.16.

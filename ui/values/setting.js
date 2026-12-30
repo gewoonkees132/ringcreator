@@ -42,7 +42,8 @@ export function settingScale(ring, place, key, library, words) {
   const names = marks.map((mark) => ({ at: mark.value, text: say(words, `mark.${mark.id}`) }));
   const name = names.find(({ at }) => at === value)?.text;
   const isPlace = key === 'place';
-  const written = settingText(built, place, key, library, words);
+  // The slider is called Depth already, so its value is said as that of the others.
+  const written = isPlace ? settingText(built, place, key, library, words) : say(words, 'format.mm', { value: formatDiameter(value, words) });
   // Where a groove goes no deeper than it is wide, it is not the band that ends the slider.
   const isOwn = key === 'depth' && place === 'middle' && cap === built.middle.width;
   const hint = cap === max ? null : say(words, `fit.${isPlace ? 'further' : isOwn ? 'deeper' : 'most'}`, { value: formatDiameter(cap, words) });

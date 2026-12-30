@@ -2,11 +2,10 @@
 // Width step and for an open row of Each ring: a slider, the ruler under the thumb that does
 // the same, the three stops of the thickness, and the note under it. It shows and changes
 // the ring in hand; ui/hand.js decides which operation that is. What is suggested for a thickness goes by the
-// edges that are chosen, and when it is thin by those that are built (section 28).
+// edges that are chosen; when it is thin, and where the recommended range begins, by those that are built (section 28).
 
 import { formatMm, formatShort } from '../../core/describe.js';
-import { isRaised } from '../../core/library.js';
-import { thinBelow } from '../../core/rules.js';
+import { thinBelow, wearsWellFrom } from '../../core/rules.js';
 import {
   recommendedThickness, recommendedWidth, recommendedWidthForSize, suggestThickness, thicknessStops,
 } from '../../core/suggest.js';
@@ -31,14 +30,14 @@ function marksOf({ min, max }, step, write) {
 
 /**
  * What there is to say while the ring in hand is thin, or null: a note without its button, and the `limit` in
- * millimetres, from which it is no longer. With a raised edge that is higher, and the sentence says why (D213).
+ * millimetres, from which it is no longer. Where a raised edge asks for more, the sentence says so (D213).
  */
 export function thinRemark(model) {
   const { library, words } = model;
   const ring = model.ring();
   const limit = thinBelow(ring, library);
   if (ring.thickness >= limit) return null;
-  const text = isRaised(model.built().edges) ? 'rule.thin.raised' : 'rule.thin.text';
+  const text = limit > library.rules.thickness.warnBelow ? 'rule.thin.raised' : 'rule.thin.text';
   return { kind: 'warning', title: words.t('rule.thin.title'), text: words.t(text, { limit: formatMm(limit, words.all) }), limit };
 }
 
@@ -55,8 +54,9 @@ function createStops({ model, onSet, onSuggestion }) {
   });
   return {
     element: el('div.stops', {}, ...stops.map((stop) => stop.button)),
-    update({ profile, width, edges }) {
-      const values = Object.fromEntries(thicknessStops(profile.type, width, library, edges).map(({ id, value }) => [id, value]));
+    /** @param {number} from where the recommended range begins */
+    update({ profile, width, edges }, from) {
+      const values = Object.fromEntries(thicknessStops(profile.type, width, library, edges, from).map(({ id, value }) => [id, value]));
       for (const { id, button, name, value } of stops) {
         button.hidden = values[id] === undefined;
         if (button.hidden) continue;
@@ -139,7 +139,7 @@ export function createMeasure({ model, part }) {
       const name = words.t(part === 'width' ? 'width.label' : 'width.thickness.label');
       // On Each ring the width has the range that suits the size of that ring (D79).
       const forSize = part === 'width' && model.step() === 'each';
-      const good = part === 'thickness' ? recommendedThickness(ring.profile.type, ring.width, library, ring.edges)
+      const good = part === 'thickness' ? recommendedThickness(ring.profile.type, ring.width, library, ring.edges, wearsWellFrom(ring, library))
         : forSize ? recommendedWidthForSize(model.design().rings[model.ringInHand()].size.diameter, library) : recommendedWidth(library);
       const state = {
         name, value, text: formatMm(value, all), unit: 'mm', wrong: refused !== null,
@@ -160,7 +160,7 @@ export function createMeasure({ model, part }) {
           : words.t(part === 'width' ? 'width.hint' : 'width.thickness.hint', { from: write(good.min), to: write(good.max) });
         slider.update({ ...state, ticks: marksOf(limits, every, (at) => formatShort(at, all)), hint, legend: forSize });
       }
-      stops?.update(ring);
+      stops?.update(ring, good.min);
     },
   };
 }

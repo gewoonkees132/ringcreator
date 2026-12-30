@@ -15,12 +15,14 @@ import { raisedTenths } from './suggest.js';
 
 /**
  * Under which thickness a ring is thin (D56). A raised edge asks for more, by how deep it is built (D213, D221), and a thicker band can have room for a deeper one:
- * so it is the thickness from which the ring is no longer thin, with the edge it has there (section 28).
+ * so it is the thickness from which the ring is no longer thin, with the edge it has there (section 28). An edge that is left off does not count, unless it is back
+ * where a plain band is no longer thin.
  * @param {object} ring what a ring shows, with what was asked for, as `ringDesign` gives it
  */
 export function thinBelow(ring, library) {
+  const { warnBelow } = library.rules.thickness;
   const edgesAt = (thickness) => fitDetails({ ...ring, thickness }, library).edges;
-  if (!isRaised(edgesAt(ring.thickness))) return library.rules.thickness.warnBelow;
+  if (!isRaised(edgesAt(Math.max(ring.thickness, warnBelow)))) return warnBelow;
   const isThin = (tenths) => { const edges = edgesAt(tenths / 10); return isRaised(edges) && tenths < raisedTenths(edges, library); };
   // At the most it is what the depth that was asked for takes. From there it goes down and not up, because a band that has the edge as deep as that can lie one
   // tenth above a band without one: on a High dome the side decides.
@@ -29,6 +31,9 @@ export function thinBelow(ring, library) {
   while (tenths > least && !isThin(tenths - 1)) tenths -= 1;
   return tenths / 10;
 }
+
+/** Where the recommended thickness begins: where a ring is no longer thin, with the edges it has on a band thick enough for them (section 28, D225). */
+export const wearsWellFrom = (ring, library) => thinBelow({ ...ring, thickness: library.rules.thickness.max }, library);
 
 /**
  * Everything the rules have to say about a design.

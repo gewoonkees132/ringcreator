@@ -59,22 +59,21 @@ export function suggestThickness(profileId, width, library, edges) {
 
 /**
  * The recommended thickness range for a shape and width.
+ * @param {number} [from] mm, where it begins: `wearsWellFrom` in core/rules.js. Left out, as on a band with room for all that was chosen
  * @returns {{min: number, max: number}} mm
  */
-export function recommendedThickness(profileId, width, library, edges) {
-  return {
-    min: leastTenths(width, library, edges) / 10,
-    max: rangeTopTenths(profileId, width, library, edges) / 10,
-  };
+export function recommendedThickness(profileId, width, library, edges, from = leastTenths(width, library, edges) / 10) {
+  return { min: from, max: rangeTopTenths(profileId, width, library, edges) / 10 };
 }
 
 /**
  * The three named stops under the thickness slider, rising. A stop that falls on the same
  * value as the suggestion is left out; the suggestion is Comfortable.
+ * @param {number} [from] mm, where the recommended range begins
  * @returns {{id: 'slim'|'comfortable'|'substantial', value: number}[]}
  */
-export function thicknessStops(profileId, width, library, edges) {
-  const low = leastTenths(width, library, edges);
+export function thicknessStops(profileId, width, library, edges, from) {
+  const low = Math.round(recommendedThickness(profileId, width, library, edges, from).min * 10);
   const mid = suggestionTenths(profileId, width, library, edges);
   const high = rangeTopTenths(profileId, width, library, edges);
   const stops = [];

@@ -221,6 +221,15 @@ test('the deeper the raised edge, the thicker the band that is suggested: 1.5 mm
   }
 });
 
+test('the recommended range and Slim begin where the ring is no longer thin, and what is suggested stays that of the depth that was chosen (D225)', () => {
+  const edges = { ...RAISED, depth: 0.6 };
+  // Rounded all round of 5.0 mm is no longer thin from 1.8 mm (test/rules.test.js). For 0.60 deep 2.1 is suggested, and the range goes 0.3 further.
+  assert.deepEqual(recommendedThickness('court', 5, library, edges, 1.8), { min: 1.8, max: 2.4 });
+  assert.deepEqual(thicknessStops('court', 5, library, edges, 1.8), [{ id: 'slim', value: 1.8 }, { id: 'comfortable', value: 2.1 }, { id: 'substantial', value: 2.4 }]);
+  // Where both are one there are two stops, as ever.
+  assert.deepEqual(thicknessStops('flat', 5, library, edges, 2.1), [{ id: 'comfortable', value: 2.1 }, { id: 'substantial', value: 2.4 }]);
+});
+
 test('every other edge, and none, leaves each suggestion as it was, on every shape and width', () => {
   const others = [undefined, { type: 'none' }, { type: 'beads', size: 0.5 }, { type: 'bevel', width: 0.8, depth: 0.6 }, { type: 'bevel', width: 0.8, depth: 1 }, { type: 'step', level: 'lowered', width: 0.8, depth: 0.35 }, { type: 'step', level: 'lowered', width: 0.8, depth: 0.6 }];
   // Section 3.3, with the numbers of the table there: a + b × width, a half up to 0.1 mm, within 1.5 and 3.0 mm.
